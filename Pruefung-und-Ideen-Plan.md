@@ -76,7 +76,8 @@ Bereits nachgesehen: kein `loadstring`, `RunScript`, `setfenv` im Addon; kein `S
     hängt, geschützt (warcraft.wiki.gg, IsProtected und SecureActionButtonTemplate). Er lag im gemeinsamen Dialog:
     nach einem abgebrochenen Neuladen-Dialog konnte im Kampf kein Dialog des Tagebuchs mehr erscheinen. Behoben: der
     Knopf ist ein eigener Rahmen auf UIParent, liegt per Koordinaten über OK, nur außerhalb des Kampfes sichtbar, bei
-    Kampfbeginn versteckt. Text fest `/reload`. Im Spiel noch nicht geprüft.
+    Kampfbeginn versteckt. Text fest `/reload`. Im Spiel geprüft außerhalb des Kampfes: Abbrechen, danach normaler
+    Dialog (OK lädt nicht neu), dann „Jetzt neu laden“ lädt neu. Der Fall im Kampf ist nicht geprüft.
   - Bildschirmfotos nur mit Einstellung; Tooltip-Zeile über `TooltipDataProcessor` bzw. `HookScript`, nur lesend;
     Export (Text, JSON, Markdown) enthält NPCs, keine Gruppenmitglieder; der Umzugs-Code enthält das ganze Tagebuch
     samt Notizbuch und Gruppenmitgliedern (gewollt, er ist für den eigenen Umzug).
