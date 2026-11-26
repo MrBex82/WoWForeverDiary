@@ -27,6 +27,11 @@ function WFD:NoteCreature(id, m)
     e.rare = m.rare or e.rare
     if m.map and not e.m then e.m, e.x, e.y = m.map, m.x, m.y end
     e.who = e.who or (self.C and self.C.name)
+    -- how often each character slew it (the bestiary of the whole account adds them up)
+    if m.kills then
+        e.by = e.by or {}
+        e.by[self:FamilyKey()] = m.kills
+    end
 end
 
 -- creatures this character slew before the account bestiary existed
@@ -35,6 +40,24 @@ WFD:OnInit(function()
     if not C or C.creaturesShared or WFD.demo then return end
     for id, m in pairs(C.mobs or {}) do WFD:NoteCreature(id, m) end
     C.creaturesShared = true
+end)
+
+-- at every login the kills of this character go into the account, also of the kinds it knew before the account
+-- counted kills (the game loads only the own character's diary: another character counts once it logged in)
+WFD:OnInit(function()
+    local C, S = WFD.C, WFD.S
+    if not C or not S or WFD.demo then return end
+    local key = WFD:FamilyKey()
+    for id, m in pairs(C.mobs or {}) do
+        if type(id) == "number" and m.kills then
+            local e = entryFor(id)
+            if e then
+                e.n = e.n or m.name
+                e.by = e.by or {}
+                e.by[key] = m.kills
+            end
+        end
+    end
 end)
 
 -- a rough direction on the map: "north-east", "middle" ...

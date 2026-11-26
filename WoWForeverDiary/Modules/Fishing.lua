@@ -194,6 +194,9 @@ local function landed(id, link, quality, count)
             S.catches[id] = a
         end
         a.n = e.name or a.n
+        -- how often each character caught it (the angler's log of the whole account adds them up)
+        a.by = a.by or {}
+        a.by[WFD:FamilyKey()] = e.n
     end
     -- only the first catch is a moment of the diary; the ranks and the honour "Fish Lore" tell the rest
     -- (and a rare find is noted by the loot tracker)
@@ -277,3 +280,24 @@ function WFD:CatchSummary()
     end
     return { species = species, total = total, kinds = kinds, casts = C.catchCasts or 0 }
 end
+
+-- at every login the catches of this character go into the account (another character counts once it logged in)
+WFD:OnInit(function()
+    local C, S = WFD.C, WFD.S
+    if not C or not S or WFD.demo then return end
+    local key = WFD:FamilyKey()
+    S.catches = S.catches or {}
+    for id, e in pairs(C.catch or {}) do
+        local a = S.catches[id]
+        if not a then
+            -- (the water it bit in most often names where it lives)
+            local best, bn = nil, -1
+            for map, n in pairs(e.zones or {}) do if n > bn then best, bn = map, n end end
+            a = { z = best and WFD:MapName(best) or nil, q = e.q, kind = e.kind, who = C.name }
+            S.catches[id] = a
+        end
+        a.n = a.n or e.name
+        a.by = a.by or {}
+        a.by[key] = e.n
+    end
+end)
