@@ -159,6 +159,7 @@ UI.CollectionView({
     },
     detail = function(rp, id) UI.CreatureReport(rp, id) end,          -- (Cards.lua)
     keyOf = function(e) if not e.hint then return e.id end end,
+    newAt = function(e) return e.m and e.m.first end,
     empty = function(state)
         if next(WFD.C.mobs) == nil then return { icon = UI.Icon("bestiary"), title = L["Nothing here yet."], hint = L["Every creature I slay gets its card here: where it lives, how often it fell, what it left behind."], button = { L["Hunting grounds"], UI.PartRoute("huntgrounds") } } end
         return L["Nothing matches this choice."]
@@ -247,6 +248,7 @@ UI.CollectionView({
     },
     detail = function(rp, id) UI.CatchReport(rp, id) end,          -- (Cards.lua)
     keyOf = function(a) if not a.hint then return a.id end end,
+    newAt = function(a) return a.e and a.e.first end,
     empty = function()
         if next(WFD.C.catch or {}) == nil then return { icon = UI.Icon("fish"), title = L["Nothing here yet."], hint = L["Fish with a rod anywhere: every new catch gets its card here."], button = { L["Waters and tackle"], UI.PartRoute("fishwaters") } } end
         return L["Nothing matches this choice."]

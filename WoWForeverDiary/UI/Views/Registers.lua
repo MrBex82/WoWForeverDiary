@@ -251,6 +251,7 @@ UI.CollectionView({
     },
     detail = personReport,
     keyOf = function(e) return e.key end,
+    newAt = function(e) return e.n and e.n.first end,
     empty = function()
         if next(WFD.C.npcs or {}) == nil then return { icon = UI.Icon("people"), title = L["I have not talked to anyone yet."], hint = L["Everyone I speak to gets a calling card here: merchants, trainers, quest givers."] } end
         return L["Nothing matches this choice."]
@@ -410,6 +411,7 @@ UI.CollectionView({
     },
     detail = questReport,
     keyOf = function(e) return e.id end,
+    newAt = function(e) return e.q and e.q.done end,
     empty = function()
         if next(WFD.C.quests or {}) == nil then return { icon = UI.Icon("quests"), title = L["No quests recorded yet."], hint = L["Every quest I take is written down here: who gave it, where, and what it brought."] } end
         return L["Nothing matches this choice."]

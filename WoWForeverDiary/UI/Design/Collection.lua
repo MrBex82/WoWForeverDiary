@@ -128,6 +128,9 @@ end
 --   detail = function(report, key)              (or a report of its own in that column, see Report.lua;
 --                                                V:Select(key) opens it)
 --   keyOf = function(entry) return key end      (to leaf through the cards in the order shown)
+--   newAt = function(entry) return time end     (when an entry came in: what came after the part was last read
+--                                                stands once more at the top under "New since I last read" and
+--                                                carries a mark in the margin, see UI.IsNew)
 --   extra = { { label, fn } }                  (buttons at the end of the filter bar)
 -- }
 -- the part of the register a view stands for (its route leads to the view instead of the book), its name,
@@ -274,8 +277,26 @@ function UI.CollectionView(def)
             -- the collection
             V.list = K.Virtual(host)
             local kinds = { head = { make = makeHead, fill = fillHead } }
-            if def.cell then kinds.cell = { make = def.cell.make, fill = def.cell.fill } end
-            if def.row then kinds.row = { make = def.row.make, fill = def.row.fill } end
+            -- what is new since the part was last read: a stroke of red ink in the margin beside it
+            local part = def.part or def.key
+            local function markNew(f, item)
+                local on = def.newAt and UI.IsNew(part, def.newAt(item.entry)) or false
+                if on and not f.newMark then
+                    f.newMark = K.Fill(f, "rubric", "OVERLAY", 6)
+                    f.newMark:SetWidth(3)
+                    f.newMark:SetPoint("TOPRIGHT", f, "TOPLEFT", -3, -4)
+                    f.newMark:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", -3, 4)
+                end
+                if f.newMark then f.newMark:SetShown(on) end
+            end
+            local function marked(fill)
+                return function(f, item)
+                    fill(f, item)
+                    markNew(f, item)
+                end
+            end
+            if def.cell then kinds.cell = { make = def.cell.make, fill = marked(def.cell.fill) } end
+            if def.row then kinds.row = { make = def.row.make, fill = marked(def.row.fill) } end
             V.list:SetKinds(kinds)
             V.empty = K.Text(host, "body", "soft", "CENTER")
             V.empty:SetSpacing(3)
@@ -519,9 +540,11 @@ function UI.CollectionView(def)
                             end
                             y = y + 14
                         end
+                        -- (the news at the top stand again in their place below: they are leafed through there)
                         for _, e in ipairs(sec.items) do
                             n = n + 1
-                            local k = def.keyOf and def.keyOf(e)
+                            local k
+                            if not sec.news and def.keyOf then k = def.keyOf(e) end
                             if k ~= nil then self.order[#self.order + 1] = k end
                         end
                     end
@@ -559,6 +582,23 @@ function UI.CollectionView(def)
             function V:Refresh(keepScroll)
                 local ok, sections = pcall(def.data, self.state)
                 if not ok then WFD:Error("view " .. def.key, sections) sections = {} end
+                -- what came in since the part was last read stands once more at the top (not while a filter
+                -- or the search chooses: then the list shows only what was asked for)
+                if def.newAt and not self:Filtered() then
+                    local news, seen = {}, {}
+                    for _, sec in ipairs(sections) do
+                        for _, e in ipairs(sec.items or {}) do
+                            if not seen[e] and UI.IsNew(def.part or def.key, def.newAt(e)) then
+                                seen[e] = true
+                                news[#news + 1] = e
+                            end
+                        end
+                    end
+                    if #news > 0 then
+                        table.sort(news, function(a, b) return (def.newAt(a) or 0) > (def.newAt(b) or 0) end)
+                        table.insert(sections, 1, { title = L["New since I last read"], right = tostring(#news), items = news, news = true })
+                    end
+                end
                 self.sections = sections
                 self.keepScroll = keepScroll
                 self:Arrange()

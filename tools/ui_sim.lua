@@ -763,6 +763,21 @@ step("news per part", function()
     n = UI.NewCounts()
     if (n.bestiary or 0) ~= 0 then error("looking at the bestiary did not read its news") end
     if (n.quests or 0) < 1 then error("looking at the bestiary read the news of the quests") end
+    -- what is new stands once more at the top of the list, marked in the margin; a filter hides that section
+    UI.Router.Go(UI.PartRoute("quests"))
+    local qv = UI.ViewInstance("quests")
+    local top = qv and qv.sections and qv.sections[1]
+    if not (top and top.news) then error("the news of the quests do not stand at the top of the list") end
+    local found
+    for _, e in ipairs(top.items) do if e.q == C.quests[999002] then found = true end end
+    if not found then error("the new quest is missing from the news at the top") end
+    for _, e in ipairs(top.items) do
+        if not UI.IsNew("quests", e.q.done) then error("an old quest stands among the news") end
+    end
+    qv.state.q = "neue"
+    qv:Refresh()
+    if qv.sections[1] and qv.sections[1].news then error("the news stay at the top while the search chooses") end
+    qv:ClearFilter()
     C.mobs[999001], C.quests[999002] = nil, nil
     if demo then WFD:ToggleDemo() end
 end)

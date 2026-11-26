@@ -240,6 +240,7 @@ UI.CollectionView({
         end
     end,
     keyOf = function(e) return e.def and e.def.key end,
+    newAt = function(e) return e.f and e.f.t end,
     empty = function(state)
         if state.chip == "done" and state.q == "" and next(WFD.C.firsts or {}) == nil then
             return L["No first time yet. They come by themselves while I play."]

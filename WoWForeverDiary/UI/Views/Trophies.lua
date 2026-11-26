@@ -202,6 +202,11 @@ UI.CollectionView({
     },
     detail = treasureReport,
     keyOf = function(a) return a.id end,
+    -- (a treasure counts as new from the moment it was first found, as in the register)
+    newAt = function(a)
+        local t = WFD.C.rares and WFD.C.rares[a.id]
+        return type(t) == "number" and t or nil
+    end,
     empty = function()
         if #UI.TreasureList() == 0 then return { icon = UI.Icon("loot"), title = L["No treasures found yet."], hint = L["Every find of uncommon quality or better is kept here, with its day and who dropped it."] } end
         return L["Nothing matches this choice."]
@@ -370,5 +375,13 @@ UI.CollectionView({
             r.tipLines = tipLines(e)
         end,
     },
+    -- an honour is new when a step of it was reached after the part was last read (the moment of its note)
+    newAt = function(e)
+        local last
+        for _, ev in ipairs(WFD.C.events or {}) do
+            if ev.k == "honour" and ev.honour == e.def.key and (ev.t or 0) > (last or 0) then last = ev.t end
+        end
+        return last
+    end,
     empty = function() return L["Nothing matches this choice."] end,
 })

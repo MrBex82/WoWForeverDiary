@@ -87,6 +87,7 @@ UI.CollectionView({
         end
     end,
     keyOf = function(it) return it.id end,
+    newAt = function(it) return it.found and it.t or nil end,
     empty = function()
         local _, _, total = WFD:LandmarkState()
         if total == 0 then return L["This game client knows none of the landmarks."] end
