@@ -1009,7 +1009,11 @@ local function buildDialog()
     d.cancel = K.Button(d.box, L["Cancel"], "secondary", function() d:Hide() end)
     d.input:SetScript("OnEnterPressed", function() d.ok:Click() end)
     d.input:SetScript("OnEscapePressed", function() d:Hide() end)
-    d:SetScript("OnHide", function(self) self.input:ClearFocus() self.multi:ClearFocus() end)
+    d:SetScript("OnHide", function(self)
+        self.input:ClearFocus()
+        self.multi:ClearFocus()
+        if self.reloadBtn and not (InCombatLockdown and InCombatLockdown()) then self.reloadBtn:Hide() end
+    end)
     K.EscapeLayer(d, "WoWForeverDiaryDialog")
     d:Hide()
     return d
@@ -1017,15 +1021,19 @@ end
 
 -- Some game clients refuse ReloadUI() from an addon. A secure button of the game that runs "/reload" like a macro
 -- is always allowed: it lies over the OK button of a dialog that reloads, and onOk runs just before it.
+-- It is a frame of its own on UIParent and is placed by coordinates, not anchored: a secure button makes its parents
+-- and the frame it is anchored to protected, and the dialog (shared by every question of the diary) could then no
+-- longer be shown, hidden or moved during a fight. It is only shown out of a fight and hidden when a fight begins.
 local function secureReload(d)
     if d.reloadBtn ~= nil then return d.reloadBtn end
-    local ok, b = pcall(CreateFrame, "Button", nil, d.box, "SecureActionButtonTemplate")
+    local ok, b = pcall(CreateFrame, "Button", nil, UIParent, "SecureActionButtonTemplate")
     if not (ok and b) then d.reloadBtn = false return false end
     b:SetAttribute("type", "macro")
     b:SetAttribute("macrotext", "/reload")
     b:RegisterForClicks("AnyUp", "AnyDown")
-    b:SetAllPoints(d.ok)
-    b:SetFrameLevel(d.ok:GetFrameLevel() + 5)
+    b:SetFrameStrata("FULLSCREEN_DIALOG")
+    b:SetFrameLevel(d:GetFrameLevel() + 60)
+    b:Hide()
     b:SetScript("PreClick", function()
         local fn = d.preReload
         d.preReload = nil
@@ -1036,6 +1044,23 @@ local function secureReload(d)
     d.reloadBtn = b
     return b
 end
+
+-- lays the secure button over a frame by the frame's place on the screen (out of a fight only)
+local function cover(b, target)
+    local l, bt, w, h = target:GetRect()
+    if not (l and w and w > 0 and h > 0) then return false end
+    local k = target:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    b:ClearAllPoints()
+    b:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l * k, bt * k)
+    b:SetSize(w * k, h * k)
+    return true
+end
+
+-- when a fight begins the secure button goes (the event comes just before the lockdown); afterwards it is
+-- not shown again by itself: the OK of the dialog then tells to type /reload
+WFD:On("PLAYER_REGEN_DISABLED", function()
+    if dlg and dlg.reloadBtn then dlg.reloadBtn:Hide() end
+end)
 
 -- opt = { title, text, ok, danger, onOk, input = { value, numeric, max, lines }, cancel, reload }
 -- (input.lines: a text of several lines, that many lines high)
@@ -1100,21 +1125,22 @@ local function openDialog(opt)
     d.box:SetHeight(y + d.ok:GetHeight() + 18)
     local fighting = InCombatLockdown and InCombatLockdown()
     local rb = not fighting and secureReload(d)
-    if rb then
-        if opt.reload then
-            d.preReload = opt.onOk
-            rb:Show()
-        else
-            rb:Hide()
-        end
-    end
-    if opt.reload and not rb then
-        -- no secure button (in a fight, or an old client): the player reloads by hand
+    if rb then rb:Hide() end
+    if opt.reload then
+        -- the plain OK (in a fight, an old client, or before the secure button lies over it): the player reloads
+        -- by hand
         local onOk = opt.onOk
         d.ok.onClick = function()
             d:Hide()
             if onOk then onOk() end
             print("|cffffd100WoW Forever Diary:|r " .. L["Type /reload to finish."])
+        end
+        if rb then
+            d.preReload = onOk
+            -- a frame later, when the dialog has its place: the secure button over the OK
+            C_Timer.After(0, function()
+                if d:IsShown() and not (InCombatLockdown and InCombatLockdown()) and cover(rb, d.ok) then rb:Show() end
+            end)
         end
     end
     d.box:SetWidth(multi and 460 or 380)

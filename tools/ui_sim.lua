@@ -831,6 +831,38 @@ step("all characters", function()
     S.creatures[999101], S.creatures[999102], S.creatures[999103], S.catches[999201], S.catches[999202] = nil, nil, nil, nil, nil
     if demo then WFD:ToggleDemo() end
 end)
+-- the moving code: its own code reads back; damaged, cut, oversized, too deep and made-up codes are refused; bad
+-- entries of the account's creature list are dropped and display codes in texts are removed
+step("moving code", function()
+    local function sum(s)
+        local a, b = 1, 0
+        for i = 1, #s do a = (a + s:byte(i)) % 65521 b = (b + a) % 65521 end
+        return b * 65536 + a
+    end
+    local function code(data)
+        local raw = WFD:Serialize(data)
+        return string.format("WFD1:%d:%d:%s", #raw, sum(raw), WFD:Pack(raw))
+    end
+    local C = WFD.C
+    local own = WFD:MovingCode()
+    if own then
+        if not WFD:ReadMovingCode(own) then error("moving code: the own code does not read back") end
+        if WFD:ReadMovingCode(own:sub(1, -4)) then error("moving code: a cut code was taken") end
+    end
+    if WFD:ReadMovingCode("WFD1:5:5:AAAA") then error("moving code: a damaged code was taken") end
+    if WFD:ReadMovingCode("WFD1:99999999:1:AB") then error("moving code: an oversized code was taken") end
+    if WFD:ReadMovingCode(code({ v = 1, char = { born = "x" } })) then error("moving code: something that is no diary was taken") end
+    local deep, t = {}, nil
+    t = deep
+    for _ = 1, 60 do t.x = {} t = t.x end
+    if WFD:ReadMovingCode(code({ v = 1, char = C, deep = deep })) then error("moving code: a code nested too deep was taken") end
+    local d = WFD:ReadMovingCode(code({ v = 1, char = C, creatures = { [5] = "x", [6] = { n = "Wolf|Tx|t" }, bad = {} },
+        names = { ["Player-1-AB"] = "Zweit" } }))
+    if not d then error("moving code: a made-up but proper code was refused") end
+    if d.creatures[5] or d.creatures.bad then error("moving code: bad creature entries were kept") end
+    if d.creatures[6].n ~= "Wolf" then error("moving code: a texture code in a name was kept") end
+    if WFD:ReadMovingCode(code({ v = 1, char = C, names = "x" })) then error("moving code: names that are no table were taken") end
+end)
 -- the settings: going through their sections makes no places in the history, the gear leaves them in one step;
 -- the buttons for backups and tidying up ask or tell in the window
 step("settings in one step", function()

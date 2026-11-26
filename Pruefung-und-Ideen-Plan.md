@@ -66,6 +66,20 @@ Bereits nachgesehen: kein `loadstring`, `RunScript`, `setfenv` im Addon; kein `S
 - **Gespeicherte Daten anderer Spieler:** Namen von Gruppenmitgliedern und Handelspartnern, Texte gelesener Bücher.
   Prüfen, was in Export (Text, JSON, Markdown) und Umzugs-Code landet, und ob der Hinweis im Disclaimer stimmt.
 - **Bildschirmfotos:** `Screenshot()` in `Core.lua:440` nur bei Meilensteinen und nur mit der Einstellung.
+- **Ergebnis (26.11.):**
+  - Umzugs-Code: liest nur ein eigenes Textformat (kein Code), Tiefe höchstens 40, Größe höchstens 16 MB und 1:200,
+    Prüfsumme, Bild- und Linkcodes in Texten werden entfernt; geprüft wird die Form der obersten Teile, nicht jedes
+    Feld darin (ein manipulierter Code kann nur das eigene Tagebuch stören, `/wfd restore` holt das alte zurück).
+    Neu: Namen der Charaktere zu den Kontozahlen reisen mit; `ui_sim` prüft beschädigte, gekürzte, zu große, zu tiefe
+    und erfundene Codes.
+  - **Fund Neuladen-Knopf:** Ein Knopf mit `SecureActionButtonTemplate` macht seine Eltern und den Rahmen, an dem er
+    hängt, geschützt (warcraft.wiki.gg, IsProtected und SecureActionButtonTemplate). Er lag im gemeinsamen Dialog:
+    nach einem abgebrochenen Neuladen-Dialog konnte im Kampf kein Dialog des Tagebuchs mehr erscheinen. Behoben: der
+    Knopf ist ein eigener Rahmen auf UIParent, liegt per Koordinaten über OK, nur außerhalb des Kampfes sichtbar, bei
+    Kampfbeginn versteckt. Text fest `/reload`. Im Spiel noch nicht geprüft.
+  - Bildschirmfotos nur mit Einstellung; Tooltip-Zeile über `TooltipDataProcessor` bzw. `HookScript`, nur lesend;
+    Export (Text, JSON, Markdown) enthält NPCs, keine Gruppenmitglieder; der Umzugs-Code enthält das ganze Tagebuch
+    samt Notizbuch und Gruppenmitgliedern (gewollt, er ist für den eigenen Umzug).
 
 ### Phase 4: Blizzards Regeln (UI Add-On Development Policy, 8 Punkte, dazu Terms of Use und EULA)
 | Regel | Stand | Zu tun |

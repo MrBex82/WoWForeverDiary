@@ -266,7 +266,13 @@ function WFD:MovingCode()
     -- the diary put aside stays on this computer
     local previous, backup = C.previous, C.backup
     C.previous, C.backup = nil, nil
-    local ok, raw = pcall(self.Serialize, self, { v = 1, addon = self.version, char = C, family = fam, creatures = creatures })
+    -- the names of the characters whose counts these kinds carry (S.charNames, keyed like the counts)
+    local names = {}
+    for _, e in pairs(creatures) do
+        for k in pairs(type(e.by) == "table" and e.by or {}) do names[k] = S.charNames and S.charNames[k] end
+    end
+    local ok, raw = pcall(self.Serialize, self, { v = 1, addon = self.version, char = C, family = fam, creatures = creatures,
+        names = names })
     C.previous, C.backup = previous, backup
     if not ok then error(raw, 0) end
     local packed = self:Pack(raw)
@@ -284,7 +290,7 @@ function WFD:ReadMovingCode(code)
     if not raw or #raw ~= len or sum(raw) ~= check then return nil, "damaged" end
     local data = self:Deserialize(raw)
     if type(data) ~= "table" or not looksLikeDiary(data.char) then return nil, "damaged" end
-    if not isT(data.family) or not isT(data.creatures) then return nil, "damaged" end
+    if not isT(data.family) or not isT(data.creatures) or not isT(data.names) then return nil, "damaged" end
     -- only entries the account's list can use: a number as id, a table as entry (anything else broke every later
     -- kill of that kind)
     for id, e in pairs(data.creatures or {}) do
@@ -315,6 +321,10 @@ function WFD:ApplyMovingCode(data)
         S.creatures = S.creatures or {}
         for id, e in pairs(data.creatures or {}) do
             if not S.creatures[id] then S.creatures[id] = e end
+        end
+        S.charNames = S.charNames or {}
+        for k, n in pairs(data.names or {}) do
+            if type(k) == "string" and type(n) == "string" and not S.charNames[k] then S.charNames[k] = n end
         end
     end
 end
