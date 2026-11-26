@@ -1409,6 +1409,27 @@ function UI.Painting(parent, w, h)
     for _, e in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
         UI.EdgeFade(vignette, e, 26, { 0.10, 0.06, 0.02 }, 0.55, "OVERLAY")
     end
+    -- in the styles of the book the picture is pasted into the diary: a strip of tape over each upper corner
+    local tape = CreateFrame("Frame", nil, f)
+    tape:SetAllPoints(f)
+    tape:SetFrameLevel(f:GetFrameLevel() + 8)
+    f.tape = {}
+    -- (small and inside the corner, or the strips of two pictures side by side meet in a cross)
+    for i, corner in ipairs({ { "TOPLEFT", 0.62, 7 }, { "TOPRIGHT", -0.62, -7 } }) do
+        local t = tape:CreateTexture(nil, "OVERLAY", nil, 3)
+        t:SetTexture(UI.WHITE)
+        t:SetSize(28, 9)
+        t:SetPoint("CENTER", f, corner[1], corner[3], -6)
+        if t.SetRotation then t:SetRotation(corner[2]) end
+        f.tape[i] = t
+    end
+    UI.Skin.Add(tape, function()
+        local on = UI.Kit and UI.Kit.IsBook and UI.Kit.IsBook()
+        for _, t in ipairs(f.tape) do
+            t:SetVertexColor(0.86, 0.80, 0.62, 0.55)
+            t:SetShown(on and true or false)
+        end
+    end)
     f.plaque = UI.Frame(vignette, 160, 18)
     f.plaque:SetPoint("BOTTOM", 0, 6)
     UI.Backdrop(f.plaque, "tooltip", 8, 2, { 0.55, 0.40, 0.14, 1 }, { 1, 0.85, 0.42, 1 })

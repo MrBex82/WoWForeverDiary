@@ -1595,6 +1595,7 @@ function K.Spread(parent)
     function b:SetHeads(l, r, route)
         self.headL, self.headR, self.headRoute = l, r, route
         self:PlaceHeads()
+        if self.PaintWear then self:PaintWear() end
     end
     function b:PlaceHeads()
         local l, r = self.headL, self.headR
@@ -1642,6 +1643,82 @@ function K.Spread(parent)
         o.text:SetPoint("CENTER", 0, 1)
         b.orn[i] = o
     end
+    -- The worn look of the parchment, as in the old book: stains of a hard life (blood, sweat, tears) near the
+    -- edges of the pages, under the writing and faint, so the writing stays clear. Which stains and where follows
+    -- from the running heads, so a page looks the same every time it opens and two parts look different.
+    b.stains = {}
+    local function hashOf(text)
+        local h = 7
+        for i = 1, #text do h = (h * 31 + text:byte(i)) % 2147483647 end
+        return h
+    end
+    local function rnd(seed, n)
+        local x = math.sin(seed * 0.0001 + n * 12.9898) * 43758.5453
+        return x - floor(x)
+    end
+    function b:PaintWear()
+        local n = 0
+        if UI.THEME == "parchment" and UI.STAINS_ART then
+            local seed = hashOf((self.headL or "") .. "|" .. (self.headR or ""))
+            -- (the sizes from the book itself: the pages are anchored and may not know theirs yet)
+            local W, H = self:GetWidth() or 0, self:GetHeight() or 0
+            local pages = self.split and { { self.left, self.split }, { self.right, W - self.split } } or { { self.right, W } }
+            for pi, pg in ipairs(pages) do
+                local page, pw, ph = pg[1], pg[2], H
+                for k = 1, 3 do
+                    local base = pi * 10 + k
+                    -- about every second page carries a stain of each kind
+                    if pw > 120 and ph > 160 and rnd(seed, base) < 0.45 then
+                        n = n + 1
+                        local t = self.stains[n]
+                        if not t then
+                            t = self:CreateTexture(nil, "BACKGROUND", nil, 4)
+                            t:SetTexture(UI.STAINS_ART)
+                            self.stains[n] = t
+                        end
+                        -- the cell: 1 blood (one of two), 2 sweat, 3 tears
+                        local cx, cy
+                        if k == 1 then cx, cy = (rnd(seed, base + 1) < 0.5) and 0 or 1, 0
+                        elseif k == 2 then cx, cy = 0, 1
+                        else cx, cy = 1, 1 end
+                        -- (the tears are small rings in their picture: drawn larger, or they are only dots)
+                        local size = (k == 3) and (150 + 40 * rnd(seed, base + 2)) or (80 + 40 * rnd(seed, base + 2))
+                        -- near an edge: the outer side, the foot or the head; the middle stays free
+                        local zone = floor(rnd(seed, base + 3) * 3)
+                        local outerLeft = (pi == 1 and self.split) and true or false
+                        local x, y
+                        if zone == 0 then
+                            x = outerLeft and (24 + 20 * rnd(seed, base + 4)) or (pw - 24 - 20 * rnd(seed, base + 4))
+                            y = 60 + (ph - 120) * rnd(seed, base + 5)
+                        else
+                            x = (rnd(seed, base + 4) < 0.5) and (40 + 60 * rnd(seed, base + 5)) or (pw - 40 - 60 * rnd(seed, base + 5))
+                            y = (zone == 1) and (ph - 30 - 20 * rnd(seed, base + 6)) or (30 + 16 * rnd(seed, base + 6))
+                        end
+                        -- the visible stain reaches about this part of its size from the middle (tears a little
+                        -- more): the middle moves in so that no stain lies beyond the edge of the page
+                        local reach = size * ((k == 3) and 0.38 or 0.30)
+                        x = max(12 + reach, min(pw - 12 - reach, x))
+                        y = max(12 + reach, min(ph - 12 - reach, y))
+                        local u0, v0 = cx * 0.5, cy * 0.5
+                        local mx, my = rnd(seed, base + 7) < 0.5, rnd(seed, base + 8) < 0.5
+                        t:SetTexCoord(mx and u0 + 0.5 or u0, mx and u0 or u0 + 0.5, my and v0 + 0.5 or v0, my and v0 or v0 + 0.5)
+                        t:SetSize(size, size)
+                        -- (the pictures are faint by nature and the paper here is lighter than in the old book:
+                        -- stronger than there, sweat and tears a little darker, or they vanish on the light paper)
+                        if k == 1 then t:SetVertexColor(1, 1, 1, 1) else t:SetVertexColor(0.62, 0.50, 0.36, 1) end
+                        t:SetAlpha(0.8)
+                        t:ClearAllPoints()
+                        t:SetPoint("CENTER", page, "TOPLEFT", x, -y)
+                        t:Show()
+                    end
+                end
+            end
+        end
+        for i = n + 1, #self.stains do self.stains[i]:Hide() end
+    end
+    b:HookScript("OnSizeChanged", function(s) s:PaintWear() end)
+    UI.Skin.Add(b.stains, function() b:PaintWear() end)
+
     -- the flourish only in the styles of the book; the folio (a place in the part) in every style, in the styles of
     -- the book between tildes as the numbers of the old book ("~ 12 of 46 ~"), without the flourish
     function b:PaintOrn()
@@ -1695,6 +1772,7 @@ function K.Spread(parent)
             self.fold:Hide()
             if self.PlaceHeads then self:PlaceHeads() end
         end
+        if self.PaintWear then self:PaintWear() end
     end
     b:Lay(nil)
     return b
