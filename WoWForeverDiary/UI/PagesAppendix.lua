@@ -87,7 +87,8 @@ local function syllableBreaks(word)
         if not VOWEL[chars[i]] and VOWEL[chars[i - 1]] then
             local e = i
             while e < #chars and not VOWEL[chars[e + 1]] do e = e + 1 end
-            if e < #chars and e - i <= 5 then
+            -- (up to eight consonants in a row: German compounds such as "Matsch-schnapper" have "tschschn")
+            if e < #chars and e - i <= 7 then
                 local cut = e                      -- before the last consonant ...
                 for len = math.min(4, e - i + 1), 2, -1 do
                     if ONSET[table.concat(chars, "", e - len + 1, e)] then cut = e - len + 1 break end
@@ -108,14 +109,16 @@ end
 -- too long for one line broken at its hyphen, else between two syllables near its middle
 -- (the card grows with the writing, see Fit: the room for the name with it)
 local NAME_W = CARD_W - 20
-local function fitName(fs, text, k)
-    local NAME_W = NAME_W * (k or 1)
+-- (w: the width for the name before growing, lines: how many lines it may take; by default those of this card)
+local function fitName(fs, text, k, w, lines)
+    local NAME_W = (w or NAME_W) * (k or 1)
+    lines = lines or 2
     local function px(s) return UI.FS and UI.FS(s) or s end
     local function fits(s, t)
         for w in t:gmatch("[^%s]+") do
             if UI.MeasureWidth(w, px(s), UI.FONT) > NAME_W then return false end
         end
-        return UI.Measure(t, px(s), NAME_W, 0, UI.FONT) <= px(s) * 2.7
+        return UI.Measure(t, px(s), NAME_W, 0, UI.FONT) <= px(s) * (lines + 0.7)
     end
     local function set(s, t)
         fs:SetFont(UI.FONT, px(s), "")
@@ -493,6 +496,7 @@ end
 
 -- the trading card is used by the album on the travel desk as well
 UI.NewCreatureCard, UI.CREATURE_CARD_W, UI.CREATURE_CARD_H = newCard, CARD_W, CARD_H
+UI.FitCardName = fitName          -- (the cards of the angler's log name their catch the same way)
 
 local function kindsText(n) return n == 1 and L["1 kind"] or format(L["%d kinds"], n) end
 UI.KindsText = kindsText

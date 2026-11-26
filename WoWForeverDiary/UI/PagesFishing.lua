@@ -5,7 +5,7 @@ local UI = WFD.UI
 local L = WFD.L
 local min, format = math.min, string.format
 
-local CARD_W, CARD_H = 108, 118
+local CARD_W, CARD_H = 108, 130          -- (room for a name of three lines: "Roher Langzahniger Matschschnapper")
 
 local TIERS = {           -- ranks of the log, by the number of different catches
     { 5, "Bronze", { 0.70, 0.42, 0.20, 1 } }, { 15, "Silver", { 0.70, 0.72, 0.76, 1 } },
@@ -91,7 +91,10 @@ UI.CATCH_CARD_W, UI.CATCH_CARD_H = CARD_W, CARD_H
 -- One card, drawn on the page
 ------------------------------------------------------------------------
 -- a covered card: a catch another character made - only the kind and who knows it
+-- (both cards grow with the size of the writing, as the cards of the bestiary: their writing grows with it)
 local function drawHint(pool, canvas, x, y, a)
+    local k = UI.FK()
+    local CARD_W, CARD_H = CARD_W * k, CARD_H * k
     local h = a.h
     local kind = KINDS[h.kind or "other"] or KINDS.other
     local sh = pool:Rect({ 0, 0, 0 }, 0.20, "BACKGROUND", -3)
@@ -110,14 +113,14 @@ local function drawHint(pool, canvas, x, y, a)
     local q = pool:Text(40, { 0.55, 0.45, 0.30, 0.7 }, UI.HEAD, "CENTER")
     q:SetText("?")
     q:SetWidth(CARD_W)
-    q:SetPoint("TOPLEFT", canvas, "TOPLEFT", x, y - 36)
+    q:SetPoint("TOPLEFT", canvas, "TOPLEFT", x, y - 36 * k)
     local who = pool:Text(9, { 0.88, 0.76, 0.54, 1 }, UI.FONT, "CENTER")
     who:SetText(h.who and format(L["Known to %s"], h.who) or L["not yet found"])
     who:SetWidth(CARD_W - 12)
-    who:SetHeight(24)
+    who:SetHeight(24 * k)
     if who.SetMaxLines then who:SetMaxLines(2) end
     who:SetJustifyV("MIDDLE")
-    who:SetPoint("TOPLEFT", canvas, "TOPLEFT", x + 6, y - CARD_H + 30)
+    who:SetPoint("TOPLEFT", canvas, "TOPLEFT", x + 6, y - CARD_H + 30 * k)
     -- like the covered cards of the bestiary: a click leads to where it bites (the map of its water, if known)
     local map = WFD.C.zoneMaps and WFD.C.zoneMaps[a.zone]
     local lines = { L["Not yet discovered"], a.zone, h.who and format(L["Known to %s"], h.who) or "" }
@@ -136,6 +139,8 @@ end
 
 local function drawCard(pool, canvas, x, y, a)
     if a.hint then return drawHint(pool, canvas, x, y, a) end
+    local k = UI.FK()
+    local CARD_W, CARD_H = CARD_W * k, CARD_H * k
     local e = a.e
     local kind = kindOf(e)
     local qc = QCOL[min(5, e.q or 1)] or QCOL[1]
@@ -166,15 +171,16 @@ local function drawCard(pool, canvas, x, y, a)
     tag:SetWidth(room)
     tag:SetPoint("TOPRIGHT", canvas, "TOPLEFT", x + CARD_W - 7, y - 6)
     -- the picture
-    local pl = pool:Plaque(x + CARD_W / 2, y - 48, 46, iconOf(e, a.id), qc, true, UI.ShortCount(e.n or 0))
+    local pl = pool:Plaque(x + CARD_W / 2, y - 48 * k, 46 * k, iconOf(e, a.id), qc, true, UI.ShortCount(e.n or 0))
     -- the name, two lines at most
     local nm = pool:Text(10, qc, UI.FONT, "CENTER")
-    nm:SetText(e.name or "?")
+    -- (smaller before anything is cut, a word too long for its line broken between two syllables)
+    if UI.FitCardName then UI.FitCardName(nm, e.name or "?", k, 108 - 12, 3) else nm:SetText(e.name or "?") end
     nm:SetWidth(CARD_W - 12)
-    nm:SetHeight(26)
+    nm:SetHeight(38 * k)
     nm:SetWordWrap(true)
-    if nm.SetMaxLines then nm:SetMaxLines(2) end
-    nm:SetPoint("TOPLEFT", canvas, "TOPLEFT", x + 6, y - 84)
+    if nm.SetMaxLines then nm:SetMaxLines(3) end
+    nm:SetPoint("TOPLEFT", canvas, "TOPLEFT", x + 6, y - 84 * k)
     nm:SetJustifyV("MIDDLE")
     local isNew = e.day and e.day == WFD:NumDays()
     if isNew then

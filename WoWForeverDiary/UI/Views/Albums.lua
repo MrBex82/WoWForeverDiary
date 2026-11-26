@@ -234,7 +234,7 @@ UI.CollectionView({
     end,
     data = fishData,
     cell = {
-        w = UI.CATCH_CARD_W, h = UI.CATCH_CARD_H, gap = 12,
+        w = UI.CATCH_CARD_W, h = UI.CATCH_CARD_H, gap = 12, grow = true,
         make = function(parent)
             local f = CreateFrame("Frame", nil, parent)
             f.pool = UI.NewPool(f)
