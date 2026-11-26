@@ -6,9 +6,15 @@ changed since 0.3.5, in short.
 ## English
 
 **Still a book**
-- Every part lies in an open book on the desk: two pages with a fold between them and the leaves below. The diary has its chapters on the left page and the day on the right,
-  every list its entries on the left and the open one on the right.
+- The window is the book: the head, the register and the open pages lie on the leather of the binding, with a
+  seam around it. Two pages with a fold between them and the leaves below. The diary has its chapters on the left
+  page and the day on the right, every list its entries on the left and the open one on the right.
+- Every page has its title large in the middle with the flourish of the old book below it, and its number at the
+  foot ("~ 12 of 46 ~"). In Leather and gold and in Parchment the arrows in the corners turn to the entry or the
+  day before and after.
 - The leaves turn when another page opens (it can be switched off under Appearance).
+- Parchment carries the stains of a hard life again (blood, sweat and tears near the edges), and the paintings of
+  great moments are pasted in with strips of tape.
 - A notebook of your own in the register: as many pages as you like, each with a title, written like in an
   editor with the numbers of the lines at the margin. The notes you kept on the groups moved into it.
 
@@ -24,10 +30,13 @@ changed since 0.3.5, in short.
 - Start is today's double page: the day on the left, what comes next on the right.
 
 **Find everything quickly**
-- A window you can make as large as you like. On the left a register with every part, on top back and forward,
-  where you are, and a search for everything (Ctrl + F).
+- A book you can make as large as you like. On the left of its leather a register with every part, on top back
+  and forward and a search for everything (Ctrl + F).
 - Start shows today at a glance and leads on to everything new.
-- Every list scrolls and can be filtered and sorted. Nothing is cut off any more.
+- Every list scrolls and can be filtered and sorted. Nothing is cut off any more. The head of a list scrolls away
+  with it, so the entries have the whole page.
+- What came in since you last read a part stands at the top of its list once more, marked in the margin.
+- The cards of the bestiary and of the angler's log grow with the writing, so long names fit whole.
 
 **Read your days**
 - The diary shows one day on one page, with the chapters beside it, "Go to day" and bookmarks.
@@ -60,10 +69,15 @@ changed since 0.3.5, in short.
 ## Deutsch
 
 **Weiter ein Buch**
-- Jeder Teil liegt in einem aufgeschlagenen Buch auf dem Tisch: zwei Seiten mit dem Falz dazwischen und den Blättern
-  darunter. Im Tagebuch stehen links die Kapitel und rechts der
-  Tag, in jeder Liste links die Einträge und rechts der geöffnete.
+- Das Fenster ist das Buch: Kopf, Register und die aufgeschlagenen Seiten liegen auf dem Leder des Einbands, mit
+  einer Naht ringsum. Zwei Seiten mit dem Falz dazwischen und den Blättern darunter. Im Tagebuch stehen links die
+  Kapitel und rechts der Tag, in jeder Liste links die Einträge und rechts der geöffnete.
+- Jede Seite trägt ihren Titel groß in der Mitte, darunter den Zierstrich des alten Buchs, und unten ihre Zahl
+  („~ 12 von 46 ~“). In Leder und Gold und in Pergament blättern die Pfeile in den Ecken zum Eintrag oder Tag davor
+  und danach.
 - Beim Wechsel der Seite wird umgeblättert (lässt sich unter Aussehen abschalten).
+- Das Pergament trägt wieder die Flecken eines harten Lebens (Blut, Schweiß und Tränen nahe den Rändern), und die
+  Bilder großer Momente sind mit Klebestreifen eingeklebt.
 - Ein eigenes Notizbuch im Register: so viele Seiten du willst, jede mit Titel, geschrieben wie in einem Editor
   mit Zeilennummern am Rand. Die Notizen, die du bei den Gruppen hattest, sind dorthin umgezogen.
 
@@ -79,10 +93,13 @@ changed since 0.3.5, in short.
 - Start ist die Doppelseite des heutigen Tages: links der Tag, rechts, was als Nächstes kommt.
 
 **Alles schnell finden**
-- Ein Fenster, so groß du willst. Links ein Register mit allen Teilen, oben Zurück und Vor, wo du bist, und eine
+- Ein Buch, so groß du willst. Links auf dem Leder ein Register mit allen Teilen, oben Zurück und Vor und eine
   Suche über alles (Strg + F).
 - Start zeigt den Tag auf einen Blick und führt zu allem Neuen.
-- Jede Liste scrollt und lässt sich filtern und sortieren. Nichts wird mehr abgeschnitten.
+- Jede Liste scrollt und lässt sich filtern und sortieren. Nichts wird mehr abgeschnitten. Der Kopf einer Liste
+  scrollt mit weg, so gehört den Einträgen die ganze Seite.
+- Was seit dem letzten Lesen eines Teils dazukam, steht oben in seiner Liste noch einmal, am Rand markiert.
+- Die Karten im Bestiarium und im Anglerbuch wachsen mit der Schrift, lange Namen passen ganz darauf.
 
 **Deine Tage lesen**
 - Das Tagebuch zeigt einen Tag auf einer Seite, mit den Kapiteln daneben, "Gehe zu Tag" und Lesezeichen.
