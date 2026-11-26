@@ -849,6 +849,8 @@ function K.Scroll(parent)
         local show = r > 1
         -- more below: the foot of the area fades into its surface, so the page does not end hard
         if sf.fade then sf.fade:SetShown(show and sf:GetVerticalScroll() < r - 2) end
+        -- scrolled down: the top edge fades (at the top of the page nothing is above, the title stays whole)
+        if sf.topFade then sf.topFade:SetShown(show and sf:GetVerticalScroll() > 2) end
         sf.bar:SetShown(show)
         sf.thumb:SetShown(show)
         if not show then return end
@@ -884,6 +886,26 @@ function K.Scroll(parent)
         end
         self.fade.colorKey = key or "card"
         K.Repaint(self.fade)
+        place()
+    end
+    -- the same at the top edge: what scrolls away above fades into the paper instead of being cut
+    function sf:SetTopFade(key)
+        if not self.topFade then
+            local holder = CreateFrame("Frame", nil, self)
+            holder:SetAllPoints(self)
+            holder:SetFrameLevel(content:GetFrameLevel() + 20)
+            self.topFade = holder:CreateTexture(nil, "OVERLAY")
+            self.topFade:SetTexture(WHITE)
+            self.topFade:SetPoint("TOPLEFT", 0, 0)
+            self.topFade:SetPoint("TOPRIGHT", -8, 0)
+            self.topFade:SetHeight(20)
+            Skin.Add(self.topFade, function(t)
+                local r, g, b = Tok(t.colorKey)
+                UI.Gradient(t, "VERTICAL", { r, g, b, 0 }, { r, g, b, 1 })
+            end)
+        end
+        self.topFade.colorKey = key or "card"
+        K.Repaint(self.topFade)
         place()
     end
     function sf:SetContentHeight(h)

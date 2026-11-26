@@ -176,6 +176,10 @@ function UI.CollectionView(def)
             V.ptitle = K.Text(V.top, "display", "title", "CENTER")
             V.pdiv = K.Divider(V.top)
             V.lead = K.Text(V.top, "body", "ink")
+            -- in the styles of the book the figures are one line in the margin, as on the page of today
+            V.figline = K.Text(V.top, "small", "rubric")
+            V.figline:SetJustifyH("LEFT")
+            V.figline:SetSpacing(2)
             V.lead:SetJustifyH("LEFT")
             V.lead:SetSpacing(2)
 
@@ -279,6 +283,7 @@ function UI.CollectionView(def)
 
             -- the collection
             V.list = K.Virtual(host)
+            V.list.sf:SetTopFade("card")          -- (the head of the page scrolls away under the running head)
             local kinds = { head = { make = makeHead, fill = fillHead } }
             -- what is new since the part was last read: a stroke of red ink in the margin beside it
             local part = def.part or def.key
@@ -424,6 +429,18 @@ function UI.CollectionView(def)
                     y = y - 2 - self.lead:GetStringHeight() - 10
                 end
                 local tiles = def.summary and def.summary() or {}
+                local bookFig = K.IsBook() and #tiles > 0
+                self.figline:SetShown(bookFig)
+                if bookFig then
+                    local parts = {}
+                    for _, t in ipairs(tiles) do parts[#parts + 1] = tostring(t[1]) .. " " .. tostring(t[2]) end
+                    self.figline:SetWidth(max(60, w - 2 * PAD))
+                    self.figline:SetText(table.concat(parts, "   |   "))
+                    self.figline:ClearAllPoints()
+                    self.figline:SetPoint("TOPLEFT", self.top, "TOPLEFT", PAD, y)
+                    y = y - self.figline:GetStringHeight() - 12
+                    tiles = {}
+                end
                 for i, t in ipairs(tiles) do
                     local f = self.tiles[i]
                     if not f then
@@ -527,22 +544,29 @@ function UI.CollectionView(def)
                 local lw = W - dw
                 -- a report beside the list: they are the two pages of the open book
                 V.book:Lay(dw > 0 and lw or nil)
+                -- the head of the page (title, telling, figures, filters) is the top of the scrolling page: it
+                -- scrolls away with the list, as the head of a printed page does, and leaves the room to the entries
+                local sf = self.list.sf
+                if self.top:GetParent() ~= sf.content then
+                    self.top:SetParent(sf.content)
+                    self.rule:SetParent(sf.content)
+                end
                 self.top:ClearAllPoints()
-                self.top:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+                self.top:SetPoint("TOPLEFT", sf.content, "TOPLEFT", 0, 0)
                 self.top:SetWidth(lw)
                 local topH = self:PlaceTop(lw)
+                self.topH = topH
                 self.rule:ClearAllPoints()
-                self.rule:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -topH)
+                self.rule:SetPoint("TOPLEFT", sf.content, "TOPLEFT", 0, -topH)
                 self.rule:SetWidth(lw)
-                local sf = self.list.sf
                 sf:ClearAllPoints()
-                sf:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -topH - 1)
+                sf:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
                 sf:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 0, 0)
                 sf:SetWidth(lw)
-                self.list.viewH = H - topH - 1
+                self.list.viewH = H
                 sf.content:SetWidth(lw)
 
-                local items, y = {}, 14
+                local items, y = {}, topH + 1 + 14
                 local inner = lw - 2 * PAD - 8
                 self.order = {}
                 local n = 0
@@ -596,11 +620,11 @@ function UI.CollectionView(def)
                     end)
                     self.emptyPlace:Measure(lw - 80)
                     self.emptyPlace:ClearAllPoints()
-                    self.emptyPlace:SetPoint("TOP", sf, "TOP", 0, -40)
+                    self.emptyPlace:SetPoint("TOP", sf, "TOP", 0, -40 - topH)
                 elseif n == 0 then
                     self.empty:SetWidth(max(100, lw - 80))
                     self.empty:ClearAllPoints()
-                    self.empty:SetPoint("TOP", sf, "TOP", 0, -50)
+                    self.empty:SetPoint("TOP", sf, "TOP", 0, -50 - topH)
                     self.empty:SetText(type(said) == "table" and (said.filtered or L["Nothing matches this choice."]) or said)
                     self.emptyClear:ClearAllPoints()
                     self.emptyClear:SetPoint("TOP", self.empty, "BOTTOM", 0, -14)
