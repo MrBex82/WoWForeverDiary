@@ -1622,6 +1622,7 @@ function K.Spread(parent)
     function b:PaintOrn()
         for _, o in ipairs(self.orn) do
             local has = o.raw ~= nil and o.raw ~= ""
+            K.Recolor(o.text, nil, o.classic and "folio" or "small")
             o.text:SetText(has and (o.classic and ("~ " .. o.raw .. " ~") or o.raw) or "")
             o.text:SetShown(has)
             o:SetShown(o.want ~= false and (o.classic or has) and true or false)
