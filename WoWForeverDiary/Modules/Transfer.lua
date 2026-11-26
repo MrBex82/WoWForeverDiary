@@ -285,6 +285,11 @@ function WFD:ReadMovingCode(code)
     local data = self:Deserialize(raw)
     if type(data) ~= "table" or not looksLikeDiary(data.char) then return nil, "damaged" end
     if not isT(data.family) or not isT(data.creatures) then return nil, "damaged" end
+    -- only entries the account's list can use: a number as id, a table as entry (anything else broke every later
+    -- kill of that kind)
+    for id, e in pairs(data.creatures or {}) do
+        if type(id) ~= "number" or type(e) ~= "table" then data.creatures[id] = nil end
+    end
     data.char.previous, data.char.backup = nil, nil
     cleanAll(data, 0)
     return data

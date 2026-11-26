@@ -196,7 +196,7 @@ local function landed(id, link, quality, count)
         a.n = e.name or a.n
         -- how often each character caught it (the angler's log of the whole account adds them up)
         a.by = a.by or {}
-        a.by[WFD:FamilyKey()] = e.n
+        a.by[WFD:AccountKey()] = e.n
     end
     -- only the first catch is a moment of the diary; the ranks and the honour "Fish Lore" tell the rest
     -- (and a rare find is noted by the loot tracker)
@@ -285,7 +285,7 @@ end
 WFD:OnInit(function()
     local C, S = WFD.C, WFD.S
     if not C or not S or WFD.demo then return end
-    local key = WFD:FamilyKey()
+    local key = WFD:AccountKey()
     S.catches = S.catches or {}
     for id, e in pairs(C.catch or {}) do
         local a = S.catches[id]

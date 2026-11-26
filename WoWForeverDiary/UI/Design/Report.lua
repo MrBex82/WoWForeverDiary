@@ -279,13 +279,16 @@ function K.Report(parent)
         self.w = w
         -- the head of the page, as in the old book: what stands first (a small word above, the title, one line
         -- below it) is centred, and the ornament closes it before the first other thing (see flushHead)
-        self.head = "open"
+        self.head, self.headKicker = "open", nil
         return self.w
     end
 
     -- the ornament under the head of the page; anything written before a title ends the head without one
     local function flushHead(self)
         local h = self.head
+        -- a small word above that got no title stays in line with what follows
+        if h == "open" and self.headKicker then self.headKicker:SetJustifyH("LEFT") end
+        self.headKicker = nil
         if h == "title" or h == "sub" then
             local d = st.divider:Take(area)
             d:SetWidth(math.min(240, self.w))
@@ -306,6 +309,7 @@ function K.Report(parent)
             K.Recolor(t, key or K.PageTitleKey(), "display")
             t:SetJustifyH("CENTER")
             self.head = "title"
+            self.headKicker = nil
         else
             K.Recolor(t, key or "title", role or "title")
             t:SetJustifyH("LEFT")
@@ -467,6 +471,7 @@ function K.Report(parent)
         if not head then flushHead(self) end
         local t = st.text:Take(area)
         t:SetJustifyH(head and "CENTER" or "LEFT")
+        if head then self.headKicker = t end
         K.Recolor(t, key or "gold", "section")
         t:SetWidth(self.w)
         t:SetText(UI.Upper(text or ""))

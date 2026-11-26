@@ -52,8 +52,12 @@ local function accountMode(view)
     return v and v.state and v.state.chip == "account" or false
 end
 
--- the name of a character from its key ("Realm-Name")
-local function nameOfKey(key) return key and key:match("([^%-]+)$") or key or "?" end
+-- the name of a character from its key: the name kept for it (its GUID as key), else the end of "Realm-Name"
+local function nameOfKey(key)
+    local names = WFD.S and WFD.S.charNames
+    if names and names[key] then return names[key] end
+    return key and key:match("([^%-]+)$") or key or "?"
+end
 
 local function addUp(by)
     local total = 0
@@ -65,13 +69,13 @@ end
 local function countsOf(shared, ownCount)
     local by = {}
     for k, n in pairs(shared and shared.by or {}) do by[k] = n end
-    if ownCount then by[WFD:FamilyKey()] = ownCount end
+    if ownCount then by[WFD:AccountKey()] = ownCount end
     return by
 end
 
 -- one line per character, the most first, this character in the colour of headings
 local function countLines(rp, head, by)
-    local me = WFD:FamilyKey()
+    local me = WFD:AccountKey()
     local rows = {}
     for k, n in pairs(by) do rows[#rows + 1] = { k = k, n = tonumber(n) or 0 } end
     table.sort(rows, function(a, b) return a.n > b.n end)
@@ -98,6 +102,14 @@ local function accountCreatures(state)
     local list, seen = {}, {}
     local function add(id, own, e)
         local by = countsOf(e, own and own.kills)
+        -- a kind no character has counted yet (they last logged in before this version): a covered card with
+        -- the hint who knows it, not a sketch that says "slain 0 times"
+        if not own and next(by) == nil then
+            seen[id] = true
+            local zone = e.z or (e.m and WFD:MapName(e.m)) or "?"
+            if matches(state.q, e.n, zone) then list[#list + 1] = { id = id, hint = true, h = e, zone = zone } end
+            return
+        end
         local m = {
             name = (own and own.name) or (e and e.n), level = (own and own.level) or (e and e.lv),
             cls = (own and own.cls) or (e and e.cls), boss = (own and own.boss) or (e and e.boss),
@@ -118,10 +130,15 @@ local function accountCreatures(state)
     for id, own in pairs(C.mobs or {}) do
         if not seen[id] then add(id, own, nil) end
     end
-    table.sort(list, function(a, b) return (a.m.name or "") < (b.m.name or "") end)
+    -- (covered cards have no name to sort by and come after the others of their area)
+    local function nameOf(a) return a.m and a.m.name or "" end
+    table.sort(list, function(a, b)
+        if (a.hint and 1 or 0) ~= (b.hint and 1 or 0) then return not a.hint end
+        return nameOf(a) < nameOf(b)
+    end)
     for i, e in ipairs(list) do e.num = i end
     if state.sort == "kills" then
-        return sortedSection(nil, list, function(a, b) return a.m.kills > b.m.kills end)
+        return sortedSection(nil, list, function(a, b) return (a.m and a.m.kills or -1) > (b.m and b.m.kills or -1) end)
     end
     local out = groupBy(list, function(e) return e.zone end)
     table.sort(out, function(a, b) return a.title < b.title end)
@@ -277,6 +294,12 @@ local function accountCatches(state)
     local list, seen = {}, {}
     local function add(id, own, a)
         local by = countsOf(a, own and own.n)
+        -- a catch no character has counted yet: a covered card with the hint who knows it (see above)
+        if not own and next(by) == nil then
+            seen[id] = true
+            if matches(state.q, a.n, a.z) then list[#list + 1] = { id = id, hint = true, h = a, zone = a.z or "?" } end
+            return
+        end
         local e = {
             name = (own and own.name) or (a and a.n), q = (own and own.q) or (a and a.q) or 1,
             kind = (own and own.kind) or (a and a.kind), icon = own and own.icon, link = own and own.link,
@@ -301,10 +324,14 @@ local function accountCatches(state)
     for id, own in pairs(C.catch or {}) do
         if not seen[id] then add(id, own, nil) end
     end
-    table.sort(list, function(a, b) return (a.e.name or "") < (b.e.name or "") end)
+    local function nameOf(a) return a.e and a.e.name or "" end
+    table.sort(list, function(a, b)
+        if (a.hint and 1 or 0) ~= (b.hint and 1 or 0) then return not a.hint end
+        return nameOf(a) < nameOf(b)
+    end)
     for i, a in ipairs(list) do a.num = i end
     if state.sort == "most" then
-        return sortedSection(nil, list, function(a, b) return a.e.n > b.e.n end)
+        return sortedSection(nil, list, function(a, b) return (a.e and a.e.n or -1) > (b.e and b.e.n or -1) end)
     end
     local out = groupBy(list, function(a) return a.zone end)
     table.sort(out, function(a, b) return a.title < b.title end)

@@ -311,6 +311,21 @@ local function honourData(state)
     return out
 end
 
+-- the moment each honour last reached a step, from the notes of the chronicle: built once and again only when
+-- notes were added or another diary is open (the book asks for every honour on every refresh)
+local honourLast, honourLastN, honourLastC
+local function lastHonourAt(key)
+    local C = WFD.C
+    local events = C and C.events or {}
+    if honourLastC ~= C or honourLastN ~= #events then
+        honourLast, honourLastN, honourLastC = {}, #events, C
+        for _, ev in ipairs(events) do
+            if ev.k == "honour" and ev.honour and (ev.t or 0) > (honourLast[ev.honour] or 0) then honourLast[ev.honour] = ev.t end
+        end
+    end
+    return honourLast[key]
+end
+
 UI.CollectionView({
     key = "honour", label = "Book of honour", group = "goals",
     chips = { { "all", "All" }, { "earned", "Earned" }, { "progress", "In progress" }, { "secret", "Secret" } },
@@ -378,12 +393,6 @@ UI.CollectionView({
         end,
     },
     -- an honour is new when a step of it was reached after the part was last read (the moment of its note)
-    newAt = function(e)
-        local last
-        for _, ev in ipairs(WFD.C.events or {}) do
-            if ev.k == "honour" and ev.honour == e.def.key and (ev.t or 0) > (last or 0) then last = ev.t end
-        end
-        return last
-    end,
+    newAt = function(e) return lastHonourAt(e.def.key) end,
     empty = function() return L["Nothing matches this choice."] end,
 })

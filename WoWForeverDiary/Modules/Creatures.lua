@@ -14,6 +14,15 @@ local function entryFor(id)
     return e
 end
 
+-- The key of this character in the counts of the whole account: its GUID, which a new name does not change (a
+-- realm or faction transfer gives a new one), else realm and name. Its name is kept beside it (S.charNames), so the
+-- lists show the name it has now.
+function WFD:AccountKey()
+    local C = self.C
+    local g = (C and C.guid) or (UnitGUID and UnitGUID("player"))
+    return g or self:FamilyKey()
+end
+
 -- called by the kill tracker for every kill
 function WFD:NoteCreature(id, m)
     if self.paused or self.demo or type(id) ~= "number" then return end
@@ -30,7 +39,7 @@ function WFD:NoteCreature(id, m)
     -- how often each character slew it (the bestiary of the whole account adds them up)
     if m.kills then
         e.by = e.by or {}
-        e.by[self:FamilyKey()] = m.kills
+        e.by[self:AccountKey()] = m.kills
     end
 end
 
@@ -47,7 +56,18 @@ end)
 WFD:OnInit(function()
     local C, S = WFD.C, WFD.S
     if not C or not S or WFD.demo then return end
-    local key = WFD:FamilyKey()
+    local key, old = WFD:AccountKey(), WFD:FamilyKey()
+    S.charNames = S.charNames or {}
+    S.charNames[key] = C.name or S.charNames[key]
+    -- counts written under realm and name (the first days of this feature) move to the GUID
+    if key ~= old then
+        for _, e in pairs(S.creatures or {}) do
+            if type(e) == "table" and e.by and e.by[old] then e.by[key], e.by[old] = e.by[old], nil end
+        end
+        for _, a in pairs(S.catches or {}) do
+            if type(a) == "table" and a.by and a.by[old] then a.by[key], a.by[old] = a.by[old], nil end
+        end
+    end
     for id, m in pairs(C.mobs or {}) do
         if type(id) == "number" and m.kills then
             local e = entryFor(id)

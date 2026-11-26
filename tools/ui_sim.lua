@@ -787,11 +787,12 @@ step("all characters", function()
     local demo = WFD.demo
     if demo then WFD:ToggleDemo() end
     local C, S = WFD.C, WFD.S
-    local me = WFD:FamilyKey()
+    local me = WFD:AccountKey()
     C.mobs[999101] = { name = "Kontowolf", kills = 3, first = os.time(), zone = "Elwynn" }
     S.creatures = S.creatures or {}
     S.creatures[999101] = { n = "Kontowolf", z = "Elwynn", by = { ["Realm-Zweitchar"] = 7, [me] = 1 } }
     S.creatures[999102] = { n = "Fremdbaer", z = "Westfall", by = { ["Realm-Zweitchar"] = 12 } }
+    S.creatures[999103] = { n = "Altwolf", z = "Westfall", who = "Zweitchar" }          -- known, never counted
     C.catch = C.catch or {}
     C.catch[999202] = { n = 2, name = "Eigenfisch", kind = "fish", q = 1, first = os.time(), zones = {} }
     S.catches = S.catches or {}
@@ -807,6 +808,10 @@ step("all characters", function()
     local own, other = find("bestiary", 999101), find("bestiary", 999102)
     if not own or own.m.kills ~= 10 then error("account bestiary: 3 own + 7 other should be 10, is " .. tostring(own and own.m.kills)) end
     if not other or other.m.kills ~= 12 then error("account bestiary: the kind of another character is missing") end
+    local old = find("bestiary", 999103)
+    if not old or not old.hint then error("account bestiary: a kind without counts is not a covered card") end
+    UI:OpenShell({ view = "bestiary", chip = "account", sort = "kills" })
+    if not find("bestiary", 999103) then error("account bestiary: sorting by kills loses the covered card") end
     UI.ViewInstance("bestiary"):Select(999102)
     UI.ViewInstance("bestiary"):Select(999101)
     UI:OpenShell({ view = "bestiary", chip = "account", q = "fremd" })
@@ -823,7 +828,7 @@ step("all characters", function()
     if find("bestiary", 999102) then error("account bestiary: the demo shows other characters") end
     WFD:ToggleDemo()
     C.mobs[999101], C.catch[999202] = nil, nil
-    S.creatures[999101], S.creatures[999102], S.catches[999201], S.catches[999202] = nil, nil, nil, nil
+    S.creatures[999101], S.creatures[999102], S.creatures[999103], S.catches[999201], S.catches[999202] = nil, nil, nil, nil, nil
     if demo then WFD:ToggleDemo() end
 end)
 -- the settings: going through their sections makes no places in the history, the gear leaves them in one step;
