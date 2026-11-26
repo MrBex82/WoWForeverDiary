@@ -490,9 +490,17 @@ UI:RegisterView({
             self.nextB:ClearAllPoints()
             self.nextB:SetPoint("RIGHT", self.foot, "RIGHT", 0, 0)
             -- (in the styles of the book the two buttons give way to the arrows in the corners)
+            -- (the bookmark in the middle of the foot, the corner below belongs to the arrow; "Go to day" at the
+            -- inner foot of the index, away from the arrow in its outer corner)
             local inBook = K.IsBook()
             self.mark:ClearAllPoints()
-            if inBook then self.mark:SetPoint("RIGHT", self.foot, "RIGHT", 0, 0) else self.mark:SetPoint("RIGHT", self.nextB, "LEFT", -6, 0) end
+            if inBook then self.mark:SetPoint("CENTER", self.foot, "CENTER", 0, 0) else self.mark:SetPoint("RIGHT", self.nextB, "LEFT", -6, 0) end
+            self.jump:ClearAllPoints()
+            if inBook then
+                self.jump:SetPoint("BOTTOMRIGHT", self.index, "BOTTOMRIGHT", -14, 12)
+            else
+                self.jump:SetPoint("BOTTOMLEFT", self.index, "BOTTOMLEFT", 14, 12)
+            end
             self.indexBtn:ClearAllPoints()
             if inBook then self.indexBtn:SetPoint("LEFT", self.foot, "LEFT", 0, 0) else self.indexBtn:SetPoint("LEFT", self.prev, "RIGHT", 6, 0) end
             self.jumpBtn:ClearAllPoints()

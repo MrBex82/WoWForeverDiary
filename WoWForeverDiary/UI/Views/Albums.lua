@@ -150,7 +150,7 @@ UI.CollectionView({
     end,
     data = bestiaryData,
     cell = {
-        w = UI.CREATURE_CARD_W, h = UI.CREATURE_CARD_H, gap = 12,
+        w = UI.CREATURE_CARD_W, h = UI.CREATURE_CARD_H, gap = 12, grow = true,
         make = function(parent) return UI.NewCreatureCard(parent) end,
         fill = function(f, item)
             local e = item.entry

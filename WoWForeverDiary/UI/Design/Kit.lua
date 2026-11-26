@@ -1300,10 +1300,13 @@ end
 -- An arrow in the corner at the foot of a page, as in the old book (the spell book's arrows of the game):
 -- dir -1 back, 1 on; tip: the word for the tooltip. Used in the styles of the book only; Modern and Strong
 -- contrast keep their buttons.
+-- The arrow grows with the writing (K.CornerArrowSize), or it looks lost beside big writing.
+function K.CornerArrowSize() return floor(32 * UI.FK() + 0.5) end
 function K.CornerArrow(parent, dir, tip, onClick)
     local b = UI.PageArrow(parent, dir < 0 and "Prev" or "Next", function() onClick() end)
     b:SetFrameLevel(parent:GetFrameLevel() + 20)
     K.Tip(b, tip)
+    UI.Skin.Add(b, function(s) local n = K.CornerArrowSize() s:SetSize(n, n) end)
     return b
 end
 

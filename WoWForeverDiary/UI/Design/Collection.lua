@@ -395,8 +395,8 @@ function UI.CollectionView(def)
                     self.cnext:ClearAllPoints()
                     self.cnext:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -8, 2)
                 end
-                -- (room at the foot of the card for the arrows)
-                self.dock:SetPoint("BOTTOMRIGHT", 0, (many and book) and 22 or 0)
+                -- (room at the foot of the card for the arrows, which grow with the writing)
+                self.dock:SetPoint("BOTTOMRIGHT", 0, (many and book) and (K.CornerArrowSize() - 10) or 0)
                 self.list:Reveal(function(item) return item.entry and def.keyOf and def.keyOf(item.entry) == key end)
             end
 
@@ -553,7 +553,9 @@ function UI.CollectionView(def)
                             y = y + 36 + 10
                         end
                         if def.cell then
-                            local cw, ch, gap = def.cell.w, def.cell.h, def.cell.gap or 12
+                            -- (cards that grow with the writing: def.cell.grow)
+                            local gk = def.cell.grow and UI.FK() or 1
+                            local cw, ch, gap = def.cell.w * gk, def.cell.h * gk, def.cell.gap or 12
                             local cols = max(1, floor((inner + gap) / (cw + gap)))
                             local off = floor((inner - (cols * cw + (cols - 1) * gap)) / 2)
                             for i, e in ipairs(sec.items) do

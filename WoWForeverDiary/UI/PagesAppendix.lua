@@ -106,8 +106,10 @@ end
 
 -- the name on the plate of a card: two lines at most, a smaller size before anything is cut, and a word
 -- too long for one line broken at its hyphen, else between two syllables near its middle
+-- (the card grows with the writing, see Fit: the room for the name with it)
 local NAME_W = CARD_W - 20
-local function fitName(fs, text)
+local function fitName(fs, text, k)
+    local NAME_W = NAME_W * (k or 1)
     local function px(s) return UI.FS and UI.FS(s) or s end
     local function fits(s, t)
         for w in t:gmatch("[^%s]+") do
@@ -349,7 +351,21 @@ local function newCard(parent)
         UI:ShowCard("creature", self.entry.id)
     end)
 
+    -- the card grows with the size of the writing (its writing grows, so its picture and plate grow with it;
+    -- at 150 % a name of three words did not fit the plate any more)
+    function f:Fit(k)
+        if self.k == k then return end
+        self.k = k
+        self:SetSize(CARD_W * k, CARD_H * k)
+        self.window:SetSize((CARD_W - 16) * k, 78 * k)
+        self.window:ClearAllPoints()
+        self.window:SetPoint("TOP", 0, -18 * k)
+        self.plate:ClearAllPoints()
+        self.plate:SetPoint("TOPLEFT", 6, -100 * k)
+        self.plate:SetPoint("BOTTOMRIGHT", -6, 6)
+    end
     function f:SetEntry(e, fill, zone)
+        self:Fit(UI.FK())
         self.lifted = nil          -- the card was placed anew
         self.entry = e
         self.spot = (not e) and fill or false     -- false, not nil: the field must exist on the frame
@@ -451,7 +467,7 @@ local function newCard(parent)
                 end
             end
         end
-        fitName(self.name, m.name or "?")
+        fitName(self.name, m.name or "?", self.k)
         self.badge:SetCount(UI.ShortCount(m.kills), UI.BADGE_COLOURS[rarityOf(m)] or UI.BADGE_COLOURS.normal)
         -- new since the bestiary was last looked at (shown once: the next look counts it as read)
         local isNew = UI.IsNew and UI.IsNew("bestiary", m.first)
