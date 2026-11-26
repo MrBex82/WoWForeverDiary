@@ -427,13 +427,14 @@ UI:RegisterView({
             r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
             UI.Round(r.icon, r)
             r.name = K.Text(r, "heading", "title")
-            r.name:SetPoint("TOPLEFT", r.ring, "TOPRIGHT", 14, 6)
+            r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 14 + 40 + 14, -12)
             r.count = K.Text(r, "value", "ink", "RIGHT")
             r.count:SetPoint("TOPRIGHT", -16, -12)
             r.sub = K.Text(r, "small", "soft")
             r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -3)
+            -- the bar below the line under the name (on the foot of the sign it ran through big writing)
             r.bar = K.Bar(r, 6)
-            r.bar:SetPoint("BOTTOMLEFT", r.ring, "BOTTOMRIGHT", 14, -4)
+            r.bar:SetPoint("TOPLEFT", r.sub, "BOTTOMLEFT", 0, -6)
             r.bar:SetPoint("RIGHT", r, "RIGHT", -16, 0)
             r:SetHeight(72)
             r:SetScript("OnEnter", function(self) self:SetSurface("hover", "gold") end)
@@ -492,7 +493,10 @@ UI:RegisterView({
                 r:SetWidth(w)
                 r.name:SetWidth(w - 80 - r.count:GetStringWidth() - 30)
                 r.sub:SetWidth(w - 80 - 30)
-                y = y + 72 + 10
+                -- as tall as the writing needs (the name, the line below it, the bar), at least as before
+                local h = max(72, 12 + r.name:GetStringHeight() + 3 + r.sub:GetStringHeight() + 6 + 6 + 12)
+                r:SetHeight(h)
+                y = y + h + 10
             end
             scroll:SetContentHeight(y + 10)
         end
