@@ -532,6 +532,8 @@ local function buildSearch(top)
     box.hint:SetPoint("RIGHT", -8, 0)
     box.hint:SetWordWrap(false)
     box.hint:SetText(L["Search the diary"] .. "  (" .. L["Ctrl + F"] .. ")")
+    -- the keys also in a tooltip: in a narrow field the hint keeps only its words (see layout)
+    K.Tip(box, L["Search the diary"], { L["Ctrl + F"] })
     box:SetScript("OnEditFocusGained", function(s)
         s.hint:Hide()
         s:SetSurface("inset", "gold")
@@ -656,7 +658,13 @@ local function layout()
     S.narrow = (w < NARROW_AT + 2 * (UI.RailWidth() - RAIL_W)) or WFD.S.navCollapsed and true or false
     local rw = S.narrow and RAIL_NARROW or UI.RailWidth()
     S.rail:SetWidth(rw)
-    S.search:SetWidth(max(160, min(300, w - rw - 556)))
+    -- the search grows with the writing as far as the head has room; when its hint still does not fit whole, it
+    -- keeps only its words and the keys stay in the tooltip
+    local sw = max(160, min(floor(300 * UI.FK() + 0.5), w - rw - 556))
+    S.search:SetWidth(sw)
+    local font, size = UI.TypeFont("body")
+    local full = L["Search the diary"] .. "  (" .. L["Ctrl + F"] .. ")"
+    S.search.hint:SetText((UI.MeasureWidth(full, size, font) <= sw - 36) and full or L["Search the diary"])
     UI:RefreshRail()
     local cur = R.cur and views[R.cur.view]
     if cur and cur.Layout then cur:Layout(contentSize()) end

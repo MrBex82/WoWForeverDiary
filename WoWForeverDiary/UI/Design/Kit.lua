@@ -713,8 +713,14 @@ function K.Dropdown(parent, items, get, set, width)
     -- one line, as wide as the writing needs it (it grows with the size of the writing)
     b.label:SetWordWrap(false)
     b.baseW = width or 220
+    -- and at least as wide as its longest choice with the arrow ("Am meisten gemeinsam" was cut in 190 points)
     Skin.Add(b, function(s)
-        s.fixedW = floor(s.baseW * max(1, UI.FONT_SCALE or 1) + 0.5)
+        local need = 0
+        if UI.MeasureWidth then
+            local font, size = UI.TypeFont("strong")
+            for _, it in ipairs(items) do need = max(need, UI.MeasureWidth(it[2] or "", size, font)) end
+        end
+        s.fixedW = max(floor(s.baseW * max(1, UI.FONT_SCALE or 1) + 0.5), floor(need + 12 + 26 + 4 + 0.5))
         s:SetWidth(s.fixedW)
     end)
     function b:Refresh()

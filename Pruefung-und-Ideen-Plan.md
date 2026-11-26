@@ -101,6 +101,10 @@ Vorher Sicherung: Tag `backup-vor-bereinigung` und Kopie wie am 19.11.
   - Start in Modern und Kontrast bei 120 %: Gold heute „-37 56“ gekürzt, trotz der Umstellung auf zwei Kacheln je Reihe
     (24bf06b). Nachsehen, ob `UI.MeasureWidth` die Münzbilder im Text mitmisst.
   - Galerie bei 120 und 150 %: „Lauf diese Woche 28 Kilometer …“ gekürzt. Woher die Zeile in der Galerie kommt, nachsehen.
+  - Erledigt (26.11.): Suchfeld wächst mit der Schrift, sonst nur „Tagebuch durchsuchen“ und Tasten im Tooltip;
+    Sortierauswahl mindestens so breit wie ihre längste Wahl; Gold heute misst am eigenen Text (es fehlte 1 Punkt);
+    Galerie: der Titel unter einem Bild ist gewollt gekürzt, der Tooltip zeigt ihn ganz. Zweiter Lauf: 0 Funde in allen
+    12 Kombinationen.
 
 ### Phase 7: Buchgefühl
 - **Mausrad blättert**, wie in 0.3.x (dort `UI:Flip` am Buch). Heute scrollt es nur, Strg + Mausrad skaliert

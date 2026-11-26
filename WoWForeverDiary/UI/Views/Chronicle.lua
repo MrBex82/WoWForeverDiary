@@ -552,6 +552,7 @@ UI.CollectionView({
             f.title:SetPoint("TOP", f.pic, "BOTTOM", 0, -5)
             f.title:SetWidth(PIC_W)
             f.title:SetWordWrap(false)
+            f.title.mayCut = true          -- (the tooltip of the picture shows the whole moment; see UI/LayoutCheck.lua)
             f.sub = K.Text(f, "small", "muted", "CENTER")
             f.sub:SetPoint("TOP", f.title, "BOTTOM", 0, -2)
             f:SetScript("OnClick", function(s) if s.go then s.go() end end)

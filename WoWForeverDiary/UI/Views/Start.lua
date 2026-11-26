@@ -186,10 +186,11 @@ function cards.today(parent)
         end
         local cols = (w >= 520 * UI.FK()) and 4 or 2          -- two to a row when the writing is big or the card narrow
         -- and two to a row when a figure would not fit its tile whole (the gold of the day with its coins was cut)
+        -- (measured on the figure itself: a separate measure counted the coins a point too narrow, "-37 90" was cut)
         if cols == 4 then
-            local font, size = UI.TypeFont("value")
             for _, t in ipairs(self.tiles) do
-                if UI.MeasureWidth(t.value:GetText() or "", size, font) + 18 > (w - 2 * PAD - 30) / 4 then cols = 2 break end
+                local need = t.value.GetUnboundedStringWidth and t.value:GetUnboundedStringWidth() or t.value:GetStringWidth()
+                if (need or 0) + 18 + 2 > (w - 2 * PAD - 30) / 4 then cols = 2 break end
             end
         end
         local tw = (w - 2 * PAD - (cols - 1) * 10) / cols
