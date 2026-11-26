@@ -1027,7 +1027,6 @@ function UI.ViewInstance(key) return views[key] end
 function UI:ShellCloseLayer()
     return closeResults()
 end
-function UI:ShellBack() R.Back() end
 
 ------------------------------------------------------------------------
 -- The place where the window was left: the route and the way back, kept through closing and through /reload

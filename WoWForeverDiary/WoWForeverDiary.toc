@@ -73,7 +73,6 @@ UI\Design\Collection.lua
 UI\Design\Report.lua
 UI\Components.lua
 UI\Book.lua
-UI\PagesFront.lua
 UI\PagesToday.lua
 UI\PagesDiary.lua
 UI\PagesAppendix.lua

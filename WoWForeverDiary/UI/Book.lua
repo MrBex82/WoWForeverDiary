@@ -37,8 +37,6 @@ local LAYOUT = {
 
 UI.LAYOUT = LAYOUT        -- the overview pages read the lines of parts that are views of the travel desk now
 
--- x of the text column on a page side
-function UI.TextW() return PW - UI.INNER - UI.OUTER end
 
 ------------------------------------------------------------------------
 -- Text measuring for pagination

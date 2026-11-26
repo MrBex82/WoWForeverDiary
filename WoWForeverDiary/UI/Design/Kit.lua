@@ -185,12 +185,6 @@ function K.ShowFull(owner, anchor, ...)
     return true
 end
 
--- the same for one frame: while the mouse is on it, its texts in full when one is cut short
-function K.FullTip(frame, anchor, ...)
-    local list = { ... }
-    frame:HookScript("OnEnter", function(self) K.ShowFull(self, anchor, unpack(list)) end)
-    frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
-end
 
 -- frame shows a tooltip while the mouse is on it (title and lines may be functions)
 function K.Tip(frame, title, lines, anchor)
