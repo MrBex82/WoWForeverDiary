@@ -51,10 +51,13 @@ local function makeLine(parent)
     r.name:SetWordWrap(false)
     r.sub = K.Text(r, "small", "muted")
     r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -2)
+    -- (shortened with "...", the tooltip of the line shows them whole)
+    r.name.mayCut, r.sub.mayCut, r.right.mayCut = true, true, true
     r.bar = K.Bar(r, 4)
     r.dots = K.Text(r, "small", "muted")
     r.dots:SetWordWrap(false)
     r.dots:SetText(string.rep(" .", 80))
+    r.dots.mayCut = true          -- (filler, cut where the figure begins; see UI/LayoutCheck.lua)
     r:SetScript("OnEnter", function(self)
         if self.go then self.hl:Show() end
         if self.link then

@@ -19,6 +19,7 @@ local function leader(pool, canvas, x, y, w, label, value, size, labelCol, onCli
     local d = pool:Text(size - 1, c.inkFaint, UI.FONT)
     d:SetWordWrap(false)
     d:SetText(string.rep(" .", 90))
+    d.mayCut = true
     d:SetPoint("TOPLEFT", a, "TOPRIGHT", 4, 0)
     d:SetPoint("TOPRIGHT", b, "TOPLEFT", -6, 0)
     d:SetJustifyH("LEFT")

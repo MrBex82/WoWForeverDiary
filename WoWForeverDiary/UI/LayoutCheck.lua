@@ -78,8 +78,18 @@ local function checkView(tag, issues)
             if over > SLACK then
                 issues[#issues + 1] = format("%s: über den Rand (%d) '%s'", tag, floor(over), short(fs))
             end
-            if fs.IsTruncated and fs:IsTruncated() and fs:CanWordWrap() and (fs:GetMaxLines() or 0) == 0 then
-                issues[#issues + 1] = format("%s: abgeschnitten '%s'", tag, short(fs))
+            -- shortened by the client: a text that wraps and still does not fit ("abgeschnitten"), or one line cut
+            -- with "..." ("gekürzt"). Not counted: filler and writing whose tooltip shows it whole (fs.mayCut), and
+            -- a text limited to some lines on purpose (SetMaxLines)
+            local cut = UI.IsCut and UI.IsCut(fs) or (fs.IsTruncated and fs:IsTruncated())
+            if cut and not fs.mayCut then
+                if fs:CanWordWrap() then
+                    if (fs:GetMaxLines() or 0) == 0 then
+                        issues[#issues + 1] = format("%s: abgeschnitten '%s'", tag, short(fs))
+                    end
+                else
+                    issues[#issues + 1] = format("%s: gekürzt '%s'", tag, short(fs))
+                end
             end
         end
     end

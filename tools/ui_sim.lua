@@ -781,6 +781,51 @@ step("news per part", function()
     C.mobs[999001], C.quests[999002] = nil, nil
     if demo then WFD:ToggleDemo() end
 end)
+-- the albums of the whole account: the kinds of every character, the counts of all added up, this character's own
+-- count as it is now (not the one stored at its last login); in the demo only the own diary
+step("all characters", function()
+    local demo = WFD.demo
+    if demo then WFD:ToggleDemo() end
+    local C, S = WFD.C, WFD.S
+    local me = WFD:FamilyKey()
+    C.mobs[999101] = { name = "Kontowolf", kills = 3, first = os.time(), zone = "Elwynn" }
+    S.creatures = S.creatures or {}
+    S.creatures[999101] = { n = "Kontowolf", z = "Elwynn", by = { ["Realm-Zweitchar"] = 7, [me] = 1 } }
+    S.creatures[999102] = { n = "Fremdbaer", z = "Westfall", by = { ["Realm-Zweitchar"] = 12 } }
+    C.catch = C.catch or {}
+    C.catch[999202] = { n = 2, name = "Eigenfisch", kind = "fish", q = 1, first = os.time(), zones = {} }
+    S.catches = S.catches or {}
+    S.catches[999201] = { n = "Fremdfisch", z = "See", kind = "fish", q = 1, by = { ["Realm-Zweitchar"] = 4 } }
+    S.catches[999202] = { n = "Eigenfisch", z = "See", kind = "fish", q = 1, by = { ["Realm-Zweitchar"] = 5 } }
+    local function find(view, id)
+        local v = UI.ViewInstance(view)
+        for _, sec in ipairs(v.sections or {}) do
+            for _, e in ipairs(sec.items or {}) do if e.id == id then return e end end
+        end
+    end
+    UI:OpenShell({ view = "bestiary", chip = "account" })
+    local own, other = find("bestiary", 999101), find("bestiary", 999102)
+    if not own or own.m.kills ~= 10 then error("account bestiary: 3 own + 7 other should be 10, is " .. tostring(own and own.m.kills)) end
+    if not other or other.m.kills ~= 12 then error("account bestiary: the kind of another character is missing") end
+    UI.ViewInstance("bestiary"):Select(999102)
+    UI.ViewInstance("bestiary"):Select(999101)
+    UI:OpenShell({ view = "bestiary", chip = "account", q = "fremd" })
+    if find("bestiary", 999101) or not find("bestiary", 999102) then error("account bestiary: the search does not choose") end
+    UI:OpenShell({ view = "fishbook", chip = "account" })
+    local fo, ff = find("fishbook", 999202), find("fishbook", 999201)
+    if not fo or fo.e.n ~= 7 then error("account angler's log: 2 own + 5 other should be 7, is " .. tostring(fo and fo.e.n)) end
+    if not ff or ff.e.n ~= 4 then error("account angler's log: the catch of another character is missing") end
+    UI.ViewInstance("fishbook"):Select(999201)
+    UI.ViewInstance("fishbook"):Select(999202)
+    -- the demo shows only its own diary
+    WFD:ToggleDemo()
+    UI:OpenShell({ view = "bestiary", chip = "account" })
+    if find("bestiary", 999102) then error("account bestiary: the demo shows other characters") end
+    WFD:ToggleDemo()
+    C.mobs[999101], C.catch[999202] = nil, nil
+    S.creatures[999101], S.creatures[999102], S.catches[999201], S.catches[999202] = nil, nil, nil, nil
+    if demo then WFD:ToggleDemo() end
+end)
 -- the settings: going through their sections makes no places in the history, the gear leaves them in one step;
 -- the buttons for backups and tidying up ask or tell in the window
 step("settings in one step", function()

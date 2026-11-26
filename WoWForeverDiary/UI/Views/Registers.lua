@@ -62,10 +62,12 @@ local function makeRow(parent)
     r.sub = K.Text(r, "small", "muted")
     r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -2)
     r.sub:SetWordWrap(false)
+    r.name.mayCut, r.sub.mayCut = true, true          -- (the tooltip of the line shows them whole)
     -- in the book a line of dots leads from the name to the figure on the right, as in an index
     r.dots = K.Text(r, "small", "muted")
     r.dots:SetWordWrap(false)
     r.dots:SetText(string.rep(" .", 80))
+    r.dots.mayCut = true          -- (filler, cut where the figure begins; see UI/LayoutCheck.lua)
     r:SetScript("OnEnter", function(self)
         self:SetSurface("hover")
         if self.tip then self.tip(self) else K.ShowFull(self, "ANCHOR_RIGHT", self.name, self.sub) end

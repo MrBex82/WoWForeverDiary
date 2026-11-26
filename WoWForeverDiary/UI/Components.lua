@@ -41,6 +41,8 @@ local function truncated(fs)
     return fs.IsTruncated and fs:IsTruncated() and true or false
 end
 
+UI.IsCut = truncated
+
 function UI.Unclip(fs)
     if not fs:IsShown() or (fs:GetText() or "") == "" then return end
     local font, size, flags = fs:GetFont()
