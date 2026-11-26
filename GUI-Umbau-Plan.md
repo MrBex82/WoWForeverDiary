@@ -116,6 +116,9 @@ bildschirmbreit.
   Reiseziel auf Start), Dungeon-Berichte (schnellster Lauf), Premieren (die nächste offene), Galerie (siehe G5).
 - Die Zahlenzeile unter dem Einleitungssatz wandert nach rechts in die Zusammenfassung; links bleiben Satz,
   Zungen und Liste (weniger Kopf, mehr Liste).
+- **Teil 1 erledigt (26.11.):** rechte Seite „Auf einen Blick“ (`V.side`, `V:FillGlance`) mit den Zahlen aus
+  `def.summary`, Platz für `def.overview(rp, V)`; nur wenn das Buch breit genug ist (780 x Schriftfaktor). Im Spiel
+  angesehen (Bestiarium, Bibliothek), Layoutcheck 0 Funde. **Offen:** `def.overview` je Teil (Liste oben).
 
 ### G3: Gruppen-Übersichten als Kapitelanfang
 Nutzen: die heute halb leere Seite wird der Einstieg in ein Kapitel des Buches: was ist neu, was ist das Beste.

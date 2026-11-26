@@ -343,6 +343,29 @@ function UI.CollectionView(def)
                 V.report.fill = function() V:FillDetail() end
                 V.report.scroll:SetFade("card")
             end
+            -- the right page while nothing is chosen: the part at a glance (its figures, then def.overview), so the
+            -- open book never shows an empty page
+            V.side = CreateFrame("Frame", nil, host)
+            V.side:SetPoint("TOPRIGHT", 0, 0)
+            V.side:SetPoint("BOTTOMRIGHT", 0, 0)
+            V.side:Hide()
+            V.glanceRp = K.Report(V.side)
+            V.glanceRp:SetPoint("TOPLEFT", 10, 0)
+            V.glanceRp:SetPoint("BOTTOMRIGHT", -10, 10)
+            V.glanceRp.fill = function() V:FillGlance() end
+            function V:FillGlance()
+                if not self.glance then return end
+                local rp = self.glanceRp
+                rp:Begin()
+                rp:Title(L["At a glance"], "display")
+                local tiles = def.summary and def.summary() or {}
+                if #tiles > 0 then rp:Tiles(tiles, 2) end
+                if def.overview then
+                    local ok, err = pcall(def.overview, rp, self)
+                    if not ok then WFD:Error("view " .. def.key, err) end
+                end
+                rp:End()
+            end
             function V:FillDetail()
                 if self.selected == nil or not self.report then return end
                 self.report:Begin()
@@ -429,6 +452,8 @@ function UI.CollectionView(def)
                     y = y - 2 - self.lead:GetStringHeight() - 10
                 end
                 local tiles = def.summary and def.summary() or {}
+                -- (at a glance the figures stand on the right page)
+                if self.glance then tiles = {} end
                 local bookFig = K.IsBook() and #tiles > 0
                 self.figline:SetShown(bookFig)
                 if bookFig then
@@ -537,10 +562,17 @@ function UI.CollectionView(def)
                 local H = self.h or host:GetHeight() or 0
                 if W <= 0 then return end
                 local dw = 0
-                if self.detail:IsShown() then
+                -- nothing chosen and room for two pages: the part at a glance on the right page
+                local was = self.glance
+                self.glance = (not self.detail:IsShown()) and W >= 780 * UI.FK()
+                    and (def.overview ~= nil or (def.summary ~= nil and #def.summary() > 0)) or false
+                self.side:SetShown(self.glance)
+                if self.detail:IsShown() or self.glance then
                     dw = max(DETAIL_MIN, min(DETAIL_MAX, floor(W * 0.38)))
                     self.detail:SetWidth(dw)
+                    self.side:SetWidth(dw)
                 end
+                if self.glance and not was then self:FillGlance() end
                 local lw = W - dw
                 -- a report beside the list: they are the two pages of the open book
                 V.book:Lay(dw > 0 and lw or nil)
@@ -657,6 +689,7 @@ function UI.CollectionView(def)
                 self.sections = sections
                 self.keepScroll = keepScroll
                 self:Arrange()
+                if self.glance then self:FillGlance() end
             end
 
             function V:Layout(w, h)
