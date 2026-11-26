@@ -163,3 +163,37 @@ function UI:LayoutCheck()
         if not ok and #stats.errors < 5 then stats.errors[#stats.errors + 1] = list[i][1] .. ": " .. tostring(err) end
     end)
 end
+
+-- /wfd tour: opens the same places one after the other and takes a picture of the screen at each, for looking
+-- at all of the book at once. The names of the places go into WFDiaryDB.tour in the order of the pictures.
+-- A tool for working on the look, not for players.
+function UI:Tour()
+    if not self.inShell then
+        if self.OpenStart then self:OpenStart() end
+        C_Timer.After(0.5, function() if self.inShell then self:Tour() end end)
+        return
+    end
+    local list, i, step = stops(), 0, 0
+    local done = {}
+    local p = "|cffffd100WoW Forever Diary:|r "
+    print(p .. format("Rundgang: %d Bilder ...", #list))
+    local ticker
+    -- three ticks a place: open, picture, rest (the game writes the picture in the next frame)
+    ticker = C_Timer.NewTicker(0.6, function()
+        step = step % 3 + 1
+        if step == 1 then
+            i = i + 1
+            if i > #list then
+                ticker:Cancel()
+                WFD.S.tour = { t = time(), style = UI.THEME or "codex", font = floor((UI.FONT_SCALE or 1) * 100 + 0.5), stops = done }
+                self:OpenStart()
+                print(p .. "Rundgang fertig, Liste in WFDiaryDB.tour.")
+                return
+            end
+            pcall(list[i][2])
+        elseif step == 2 then
+            done[#done + 1] = { list[i][1], date("%H%M%S") }
+            Screenshot()
+        end
+    end)
+end

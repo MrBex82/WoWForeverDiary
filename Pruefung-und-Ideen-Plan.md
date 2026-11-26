@@ -134,6 +134,9 @@ Vorher Sicherung: Tag `backup-vor-bereinigung` und Kopie wie am 19.11.
   Bequemlichkeiten). Umstellen auf Tokens ändert sichtbar Farben in allen Stilen und braucht einen eigenen Rundgang
   im Spiel; eigener Schritt, wenn gewünscht.
 
+### Phase 5b: aufgegangen im GUI-Umbau
+Siehe `GUI-Umbau-Plan.md` (Phase G1, dazu Seitenköpfe aus Phase 7 und Bilder aus Phase 8).
+
 ### Phase 6: Kleinigkeiten aus dem Rundgang
 - Randzeile weglassen, wenn eine Liste nur eine Zahl hat und der Einleitungssatz sie schon nennt (Galerie: „39 Galerie“).
 - Kapitelverzeichnis: Zahl der Kapitel zurück in den Seitenkopf („8 Kapitel, Tage 1-22“).

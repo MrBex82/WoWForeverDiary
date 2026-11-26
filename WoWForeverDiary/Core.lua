@@ -783,6 +783,8 @@ SlashCmdList["WOWFOREVERDIARY"] = function(msg)
         WFD:KillDebug()
     elseif msg == "layoutcheck" and WFD.UI.LayoutCheck then
         WFD.UI:LayoutCheck()
+    elseif msg == "tour" and WFD.UI.Tour then
+        WFD.UI:Tour()
     elseif msg == "idtest" and WFD.IdTest then
         WFD:IdTest()
     elseif msg == "cleanup" or msg == "cleanup yes" then
