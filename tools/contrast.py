@@ -55,10 +55,11 @@ def main():
                 if flag:
                     bad += 1
                 print(f"{name:10} {text:7} on {s:6} {r:5.2f} (needs {need}){flag}")
-        # writing on the leather (register, head bar, side columns): dark leather, about the frame colour
+        # writing on the binding (head and register lie on it, as small windows do on their dark leather):
+        # the dark leather in the styles of the book, the frame colour in Modern and Strong contrast
         rails = LEATHER_PARCHMENT if name == "parchment" else {"rail": t["ink"], "railSoft": t["soft"],
                                                              "railMuted": t["muted"], "railGold": t["gold"]}
-        leather = (0.20, 0.13, 0.08) if name in ("parchment", "codex") else t["panel"]
+        leather = (0.20, 0.13, 0.08) if name in ("parchment", "codex") else t["frame"]
         for k, c in rails.items():
             need = 3.0 if k == "railGold" else 4.5
             r = ratio(c, leather)

@@ -1,6 +1,6 @@
--- The travel desk: the window around everything. A head bar (back, forward, where you are, the search, help,
--- settings, close), the register on the left (the groups and their parts, the own bookmarks) and the desk in
--- the middle, where one view lies open: Start, the book, the settings. The window can be resized at its corner.
+-- The window around everything is the binding of the book. On its leather: the head (back, forward, where you are,
+-- the search, help, settings, close), the register on the left (the groups and their parts, the own bookmarks)
+-- and, in the middle, the view that lies open: Start, the diary, a list, the settings. The window can be resized at its corner.
 local ADDON, WFD = ...
 local UI = WFD.UI
 local L = WFD.L
@@ -666,22 +666,23 @@ function UI:BuildShell()
     local h = self.holder
     S = { items = {}, subs = {}, marks = {} }
     UI.shell = S
+    -- the window is the book: its binding reaches to every edge, and the head, the register and the open pages
+    -- all lie on the leather (no desk and no dark bars of their own), with the seam of the old book around it
     local f = K.Box(h, nil, "edge")
-    K.Material(f, "leather")
+    K.Material(f, "cover")
+    K.Seam(f, 4)
     f:SetAllPoints(h)
     f:SetFrameLevel(h:GetFrameLevel())
     f:EnableMouse(true)
     S.frame = f
-    local inner = K.Box(f, nil, "line")
-    K.Material(inner, "leaf")
+    local inner = CreateFrame("Frame", nil, f)
     inner:SetPoint("TOPLEFT", 7, -7)
     inner:SetPoint("BOTTOMRIGHT", -7, 7)
-    inner:SetFrameLevel(f:GetFrameLevel() + 1)      -- above the leather of the rim, or the rim covers the desk
+    inner:SetFrameLevel(f:GetFrameLevel() + 1)      -- above the leather, or the leather covers the pages
     S.inner = inner
 
     -- moving the window by its head bar
-    local top = K.Box(inner, nil, nil)
-    K.Material(top, "dark")
+    local top = CreateFrame("Frame", nil, inner)
     top:SetPoint("TOPLEFT", 1, -1)
     top:SetPoint("TOPRIGHT", -1, -1)
     top:SetHeight(TOP_H)
@@ -739,15 +740,10 @@ function UI:BuildShell()
     S.title:SetPoint("RIGHT", S.search, "LEFT", -12, 0)
 
     -- the register
-    local rail = K.Box(inner, nil, nil)
-    K.Material(rail, "dark")
+    local rail = CreateFrame("Frame", nil, inner)
     rail:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, 0)
     rail:SetPoint("BOTTOMLEFT", 1, 1)
     rail:SetWidth(RAIL_W)
-    local rr = K.Fill(rail, "railGold", "ARTWORK", 1, 0.35)
-    rr:SetWidth(1)
-    rr:SetPoint("TOPRIGHT")
-    rr:SetPoint("BOTTOMRIGHT")
     S.rail = rail
     S.markHead = K.Text(rail, "section", "railGold")
     S.markHead:SetText(UI.Upper(L["Bookmarks"]))

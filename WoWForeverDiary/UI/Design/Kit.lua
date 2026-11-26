@@ -1154,7 +1154,8 @@ local function leaf(f)
     for _, e in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do UI.EdgeFade(f, e, 70, { 0, 0, 0 }, 0.45, "BACKGROUND", 3) end
 end
 
--- kind: "leather" (the frame), "dark" (head bar and register), "leaf" (the desk), "card"
+-- kind: "cover" (the binding of the window: head, register and book all lie on it; the darker leather, so the
+-- writing of the register keeps its contrast), "leather" (a rim), "dark" (small windows), "leaf" (a desk), "card"
 function K.Material(f, kind)
     UI.Themed(f, function(fr)
         local classic = CLASSIC[UI.THEME or "codex"]
@@ -1179,9 +1180,55 @@ function K.Material(f, kind)
             g:SetAllPoints()
             return
         end
-        if kind == "leaf" then leaf(fr) else leather(fr, kind == "dark") end
+        if kind == "leaf" then leaf(fr) else leather(fr, kind == "dark" or kind == "cover") end
     end)
     return f
+end
+
+-- The seam around the binding: stitches 7 points long every 12 points, inset points inside the edge, in the
+-- styles of the book only (the seam of the old book, 0.3.x). The stitches are kept and reused, so resizing the
+-- window only moves them. (Not drawn inside UI.Themed: what a themed drawing creates is hidden in other styles.)
+function K.Seam(f, inset)
+    local s = { st = {}, inset = inset or 9 }
+    f.seam = s
+    local function take(i)
+        local t = s.st[i]
+        if not t then
+            t = f:CreateTexture(nil, "BORDER", nil, 5)
+            t:SetTexture(UI.WHITE)
+            s.st[i] = t
+        end
+        return t
+    end
+    function s:Draw()
+        local w, h = f:GetSize()
+        local n = 0
+        if CLASSIC[UI.THEME or "codex"] and w and h and w > 40 and h > 40 then
+            local r, g, b = UI.Tok("gold")
+            local ins = self.inset
+            local function stitch(x, y, sw, sh)
+                n = n + 1
+                local t = take(n)
+                t:ClearAllPoints()
+                t:SetSize(sw, sh)
+                t:SetPoint("TOPLEFT", f, "TOPLEFT", x, -y)
+                t:SetVertexColor(r, g, b, 0.4)
+                t:Show()
+            end
+            for x = ins + 8, w - ins - 14, 12 do
+                stitch(x, ins, 7, 1)
+                stitch(x, h - ins - 1, 7, 1)
+            end
+            for y = ins + 8, h - ins - 14, 12 do
+                stitch(ins, y, 1, 7)
+                stitch(w - ins - 1, y, 1, 7)
+            end
+        end
+        for i = n + 1, #self.st do self.st[i]:Hide() end
+    end
+    f:HookScript("OnSizeChanged", function() s:Draw() end)
+    UI.Skin.Add(f, function() s:Draw() end)
+    return s
 end
 
 -- a line of gold leaf that fades out at both ends, with a small diamond in the middle (diamond = false: without)
