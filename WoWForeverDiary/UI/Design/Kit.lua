@@ -1682,7 +1682,9 @@ function K.Spread(parent)
                         elseif k == 2 then cx, cy = 0, 1
                         else cx, cy = 1, 1 end
                         -- (the tears are small rings in their picture: drawn larger, or they are only dots)
-                        local size = (k == 3) and (150 + 40 * rnd(seed, base + 2)) or (80 + 40 * rnd(seed, base + 2))
+                        -- (blood smaller: a red splash under the red ink of a heading or a tab disturbs the reading)
+                        local size = (k == 3) and (150 + 40 * rnd(seed, base + 2)) or (k == 1) and (60 + 25 * rnd(seed, base + 2))
+                            or (80 + 40 * rnd(seed, base + 2))
                         -- near an edge: the outer side, the foot or the head; the middle stays free
                         local zone = floor(rnd(seed, base + 3) * 3)
                         local outerLeft = (pi == 1 and self.split) and true or false
@@ -1706,7 +1708,7 @@ function K.Spread(parent)
                         -- (the pictures are faint by nature and the paper here is lighter than in the old book:
                         -- stronger than there, sweat and tears a little darker, or they vanish on the light paper)
                         if k == 1 then t:SetVertexColor(1, 1, 1, 1) else t:SetVertexColor(0.62, 0.50, 0.36, 1) end
-                        t:SetAlpha(0.8)
+                        t:SetAlpha((k == 1) and 0.55 or 0.8)
                         t:ClearAllPoints()
                         t:SetPoint("CENTER", page, "TOPLEFT", x, -y)
                         t:Show()
