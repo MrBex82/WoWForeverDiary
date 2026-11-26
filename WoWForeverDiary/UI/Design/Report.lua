@@ -666,8 +666,10 @@ function K.Report(parent)
 end
 
 ------------------------------------------------------------------------
--- A view that is one report on a sheet in the middle of the desk (records, the level timeline, the year book)
--- def = { key, label (English key), group, part, width, fill = function(report, view) }
+-- A view that is a report on the open book (records, the level timeline, the year book). With def.spread it is
+-- written over both pages: fill writes the left page first, rp:Turn() goes on on the right one. When the book is too
+-- narrow for two pages, both stand one below the other on one page, an ornament between them.
+-- def = { key, label (English key), group, part, spread, fill = function(report, view) }
 ------------------------------------------------------------------------
 function UI.ReportView(def)
     UI.PART_VIEW[def.part or def.key] = def.key
@@ -675,36 +677,66 @@ function UI.ReportView(def)
     UI.PART_LABEL[def.part or def.key] = def.label
     UI:RegisterView({
         key = def.key,
-        build = function(host)
-            local v = {}
-            v.sheet = K.Spread(host)
-            host.book = v.sheet
-            v.report = K.Report(v.sheet)
-            v.report:SetPoint("TOPLEFT", v.sheet, "TOPLEFT", 12, -K.PAGE_HEAD)
-            v.report:SetPoint("BOTTOMRIGHT", v.sheet, "BOTTOMRIGHT", -12, K.PAGE_FOOT)
+        build = function(outer)
+            local book, host = K.BookHost(outer)
+            local v = { book = book }
+            v.pages = { K.Report(host), K.Report(host) }
+            -- the pen the view writes with: it writes on the page being written (v.cur)
+            local pen = setmetatable({}, { __index = function(_, k)
+                local fn = v.cur and v.cur[k]
+                if type(fn) ~= "function" then return fn end
+                return function(_, ...) return fn(v.cur, ...) end
+            end })
+            -- the right page begins: on the open book the other page, on one page an ornament between the two
+            rawset(pen, "Turn", function()
+                if v.two then v.cur = v.pages[2] else v.cur:Flourish() end
+            end)
             function v:Fill()
-                local rp = self.report
-                rp:Begin()
-                local ok, err = pcall(def.fill, rp, self)
+                local two = self.two
+                self.pages[1]:Begin()
+                if two then self.pages[2]:Begin() end
+                self.cur = self.pages[1]
+                local ok, err = pcall(def.fill, pen, self)
                 if not ok then WFD:Error("view " .. def.key, err) end
-                rp:End()
+                self.pages[1]:End()
+                if two then self.pages[2]:End() end
             end
-            v.report.fill = function() v:Fill() end
+            for _, p in ipairs(v.pages) do p.fill = function() v:Fill() end end
             function v:Arrange()
-                local W, H = self.w or host:GetWidth() or 0, self.h or host:GetHeight() or 0
-                if W <= 0 or H <= 0 then return end
-                local sw = min(W - 24, floor((def.width or 760) * max(1, UI.FONT_SCALE or 1)))
-                self.sheet:ClearAllPoints()
-                self.sheet:SetPoint("TOP", host, "TOP", -3, -8)
-                self.sheet:SetSize(sw, H - K.BOOK_H)
+                local W = host:GetWidth() or 0
+                if W <= 0 then W = self.w or 0 end
+                if W <= 0 then return end
+                local two = (def.spread and W >= 780 * UI.FK()) and true or false
+                local turned = two ~= self.two
+                self.two = two
+                local P1, P2 = self.pages[1], self.pages[2]
+                P1:ClearAllPoints()
+                P2:ClearAllPoints()
+                if two then
+                    local half = floor(W / 2)
+                    book:Lay(half)
+                    P1:SetPoint("TOPLEFT", host, "TOPLEFT", 12, 0)
+                    P1:SetPoint("BOTTOMRIGHT", host, "BOTTOMLEFT", half - 12, 0)
+                    P2:SetPoint("TOPLEFT", host, "TOPLEFT", half + 12, 0)
+                    P2:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -12, 0)
+                    P2:Show()
+                else
+                    book:Lay(nil)
+                    P1:SetPoint("TOPLEFT", host, "TOPLEFT", 12, 0)
+                    P1:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -12, 0)
+                    P2:Hide()
+                end
+                -- one page or two: the report is written again for the other form
+                if turned and self.shown then self:Fill() end
             end
             function v:Refresh() self:Arrange() self:Fill() end
             function v:Show(route)
                 self.route = route
+                self.shown = true
                 self:Refresh()
-                self.report.scroll:ScrollTo(0)
+                for _, p in ipairs(self.pages) do p.scroll:ScrollTo(0) end
             end
-            function v:Layout(w, h) self.w, self.h = w, h self:Arrange() end
+            function v:Layout(w, h) self.w = w - K.BOOK_W self:Arrange() end
             UI.OnRestyle(function() if host:IsShown() then v:Refresh() end end)
             function v:Head()
                 local g = UI.NAV_GROUP[def.group]

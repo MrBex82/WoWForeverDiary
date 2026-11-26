@@ -104,7 +104,7 @@ UI.PART_ENABLED.fishwaters = function()
 end
 
 UI.ReportView({
-    key = "fishwaters", label = "Waters and tackle", group = "hunt",
+    key = "fishwaters", label = "Waters and tackle", group = "hunt", spread = true,
     fill = function(rp)
         local C = WFD.C
         rp:Title(L["Waters and tackle"], "display")
@@ -125,7 +125,8 @@ UI.ReportView({
                 go = function() R.Go({ view = "world", map = map }) end,
                 tip = { WFD:MapName(map) or "?", L["Show on the world map"] } })
         end
-        rp:Gap(10)
+        -- the tackle on the right page
+        rp:Turn()
         local rods = {}
         for id, r in pairs(C.tackle or {}) do rods[#rods + 1] = { id = id, r = r } end
         table.sort(rods, function(a, b) return (a.r.n or 0) > (b.r.n or 0) end)
@@ -231,7 +232,7 @@ local function raceLabel(r)
 end
 
 UI.ReportView({
-    key = "family", label = "Family book", group = "keep",
+    key = "family", label = "Family book", group = "keep", spread = true,
     fill = function(rp)
         if WFD.UpdateFamily then WFD.UpdateFamily() end
         local fam = WFD:Family()
@@ -255,8 +256,9 @@ UI.ReportView({
                     L["Deaths"] .. ": " .. (e.deaths or 0) .. "   " .. L["On foot"] .. ": " .. WFD:Dec(e.km or 0) .. " km",
                     L["Time online"] .. ": " .. WFD:DurationText(e.online or 0), format(L["%d honour points"], e.points or 0) } })
         end
+        -- the races between them on the right page
+        rp:Turn()
         if #fam < 2 then
-            rp:Gap(6)
             rp:Text(L["Once I log in with my other characters, they will appear here."], "soft", "body")
             return
         end
@@ -351,7 +353,7 @@ local function seal(kind, value)
 end
 
 UI.ReportView({
-    key = "capsule", label = "Time capsule", group = "keep",
+    key = "capsule", label = "Time capsule", group = "keep", spread = true,
     fill = function(rp)
         local C = WFD.C
         rp:Title(L["Time capsule"], "display")
@@ -374,8 +376,8 @@ UI.ReportView({
         else
             rp:Button(L["Write a letter"], writeLetter, "primary")
         end
-        rp:Gap(8)
-        -- the letters: sealed ones first (soonest to open on top), then the opened ones, newest first
+        rp:Turn()
+        -- the letters on the right page: sealed ones first (soonest to open on top), then the opened ones, newest first
         local letters = {}
         for i, l in ipairs(C.capsules or {}) do letters[#letters + 1] = { l = l, i = i } end
         table.sort(letters, function(a, b)
@@ -412,7 +414,7 @@ UI.ReportView({
 UI.PART_ENABLED.memoriam = function() return WFD.C and WFD.C.obituary ~= nil end
 
 UI.ReportView({
-    key = "memoriam", label = "In memoriam", group = "diary", width = 640,
+    key = "memoriam", label = "In memoriam", group = "diary", spread = true,
     fill = function(rp)
         local C = WFD.C
         local o = C.obituary
@@ -430,6 +432,8 @@ UI.ReportView({
         rp:Picture({ npc = killerId, gear = o.gear, s = o.by and format(L["Killed by %s"], o.by) or L["The last moment"] }, 150)
         rp:Text(format(L["Fell in %s"], (o.sub and o.sub ~= "" and (o.sub .. ", ") or "") .. (o.zone or "?"))
             .. (o.by and ("\n" .. format(L["Slain by %s"], o.by)) or ""), "ink", "body", 10)
+        -- the life in figures and the last day on the right page
+        rp:Turn()
         local tt = WFD:Totals()
         rp:Text(WFD:Count("%d days of life, %d creatures slain, %d quests completed", tt.days, tt.kills, tt.quests), "soft", "body", 14)
         rp:Paragraph(L["\"Here the journey ends, but not the story.\""], "muted")

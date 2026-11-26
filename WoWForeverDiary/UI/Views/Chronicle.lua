@@ -328,11 +328,13 @@ local function records()
 end
 
 UI.ReportView({
-    key = "records", label = "Records", group = "chronicle",
+    key = "records", label = "Records", group = "chronicle", spread = true,
     fill = function(rp)
         rp:Title(L["Records"], "display")
         rp:Text(L["The best and the worst of days"], "soft", "small", 12)
-        for _, r in ipairs(records()) do
+        for i, r in ipairs(records()) do
+            -- the days on the left page; the levels, the longest run and the darkest day on the right one
+            if i == 9 then rp:Turn() end
             local go = r.day and dayGo(r.day)
             rp:Line({ name = r.value or L["Not set yet"], nameKey = r.value and (r.dark and "neg" or "ink") or "muted",
                 sub = UI.Upper(r.label), subKey = r.dark and "neg" or "gold",
@@ -347,7 +349,7 @@ UI.ReportView({
 -- The level timeline
 ------------------------------------------------------------------------
 UI.ReportView({
-    key = "levels", label = "Level timeline", group = "chronicle",
+    key = "levels", label = "Level timeline", group = "chronicle", spread = true,
     fill = function(rp)
         local steps = WFD:LevelSteps()
         local total, n, longest = 0, 0, 1
@@ -368,6 +370,13 @@ UI.ReportView({
             { n > 0 and WFD:DurationText(total / n) or "-", L["Per level"] },
         }, 3)
         if #steps == 0 then rp:Text(L["No level-ups recorded yet."], "soft", "body") return end
+        for _, s in ipairs(slow == fast and { fast } or { fast, slow }) do
+            local isFast = s == fast
+            rp:Line({ name = isFast and L["Fastest level"] or L["Slowest level"],
+                sub = format(L["Level %d"], s.level) .. "  -  " .. WFD:DurationText(s.secs),
+                col = isFast and { 0.30, 0.66, 0.30 } or { 0.75, 0.24, 0.16 }, num = s.level, go = s.day and dayGo(s.day) })
+        end
+        rp:Turn()
         rp:Head(L["Levels"], tostring(#steps))
         for _, s in ipairs(steps) do
             local col = { 0.86, 0.62, 0.18 }
@@ -430,7 +439,7 @@ local function years()
 end
 
 UI.ReportView({
-    key = "yearbook", label = "Year book", group = "chronicle",
+    key = "yearbook", label = "Year book", group = "chronicle", spread = true,
     fill = function(rp)
         rp:Title(L["Year book"], "display")
         rp:Text(L["A year of travel in figures"], "soft", "small", 12)
@@ -459,9 +468,12 @@ UI.ReportView({
             if y.levels > 0 then lines[#lines + 1] = WFD:Count("%d levels gained", y.levels) end
             if y.online > 0 then lines[#lines + 1] = format(L["Time online: %s"], WFD:DurationText(y.online)) end
             rp:Bullets(lines)
-            -- month by month
-            rp:Gap(4)
-            rp:Kicker(L["Month by month"], "soft")
+            rp:Gap(14)
+        end
+        rp:Turn()
+        rp:Title(L["Month by month"], "display")
+        for _, y in ipairs(list) do
+            if #list > 1 then rp:Head(format(L["Year %d"], y.year)) end
             local most = 1
             for m = 1, 12 do most = max(most, y.months[m].kills) end
             -- the first day of every month with entries: a month leads to it
@@ -582,7 +594,7 @@ UI.CollectionView({
 -- The week in review: a calendar week, with the week before and after
 ------------------------------------------------------------------------
 UI.ReportView({
-    key = "recap", label = "The week in review", group = "chronicle",
+    key = "recap", label = "The week in review", group = "chronicle", spread = true,
     fill = function(rp, v)
         local R = UI.Router
         local week = v.route and v.route.week or 1
@@ -597,15 +609,10 @@ UI.ReportView({
             { WFD:Dec(s.km), L["Kilometres"] }, { s.places, L["New places"] },
             { s.deaths, L["Deaths"], nil, s.deaths > 0 and "neg" or nil },
         }, 3)
-        if s.days == 0 then rp:Text(L["The book waits for new stories."], "soft", "body") end
         if s.best then
             rp:Line({ name = L["Best day"], sub = format(L["Day %d"], s.best) .. "  -  " .. WFD:Count("%d kills", s.bestK),
                 icon = UI.Icon("bestiary"), col = { 0.62, 0.10, 0.06 }, go = UI.DayGo(s.best) })
         end
-        -- every one of them, nothing is cut off
-        if #s.zones > 0 then rp:Head(L["New regions"], tostring(#s.zones)) rp:Bullets(s.zones) end
-        if #s.marks > 0 then rp:Head(L["Landmarks"], tostring(#s.marks)) rp:Bullets(s.marks) end
-        if #s.honours > 0 then rp:Head(L["Honours"], tostring(#s.honours)) rp:Bullets(s.honours) end
         rp:Gap(10)
         rp:Button(L["Week before"], function() R.Go({ view = "recap", week = week + 1 }, { noHistory = true }) end, "ghost")
         if week > 0 then
@@ -618,6 +625,12 @@ UI.ReportView({
                     s.kills, s.quests, WFD:Dec(s.km), #s.levels, s.places))
             end, "ghost")
         end
+        -- what was new this week, every one of them, nothing is cut off
+        rp:Turn()
+        if #s.zones > 0 then rp:Head(L["New regions"], tostring(#s.zones)) rp:Bullets(s.zones) end
+        if #s.marks > 0 then rp:Head(L["Landmarks"], tostring(#s.marks)) rp:Bullets(s.marks) end
+        if #s.honours > 0 then rp:Head(L["Honours"], tostring(#s.honours)) rp:Bullets(s.honours) end
+        if #s.zones + #s.marks + #s.honours == 0 then rp:Text(L["The book waits for new stories."], "soft", "body") end
     end,
 })
 

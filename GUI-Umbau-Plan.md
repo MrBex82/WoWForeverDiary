@@ -97,6 +97,9 @@ Nutzen: die sieben schwebenden Blätter werden Buchseiten; Zahlen links, Einzelh
 | In Memoriam | Gedenkbild und Spruch | die letzten Tage, Link zum Tag |
 
 - Reihenfolge: Rahmen, dann Zeitkapsel und Familienbuch (die beiden aus der Rückmeldung), dann die übrigen.
+- **Erledigt (26.11.):** `def.spread` und `rp:Turn()` in `UI.ReportView`; alle acht umgestellt (Rekordbuch: Tage
+  links, Stufen, Serie und dunkelster Tag rechts). Im Spiel angesehen (Leder, 120 %, 1080x700), Layoutcheck 0 Funde.
+  Offen: schmales Fenster (eine Seite) und Pergament/Modern im Spiel ansehen, In Memoriam (nur nach dem Tod sichtbar).
 
 ### G2: Listen mit Zusammenfassung rechts (Form B weg)
 Nutzen: wer einen Teil öffnet, sieht sofort das Wichtigste, ohne zu suchen; die Lesespalte wird buchbreit statt
