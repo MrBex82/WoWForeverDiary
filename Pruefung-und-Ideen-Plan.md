@@ -47,6 +47,11 @@ Zeile, behoben in eigenen Commits.
   `JumpOrAscendStart` in `Modules/Firsts.lua`, `Tracker_Money.lua`, `Tracker_Quests.lua`, `Tracker_Path.lua`):
   nur lesen, nichts verändern. In der Doku zu `hooksecurefunc` nachsehen, was das für Taint heißt.
 - Werkzeug: `/code-review` auf den Stand seit `v0.3.6`, Funde von Hand nachprüfen.
+- Erledigt (26.11., 8912444): Review der heutigen Änderungen und der riskanten Stellen (nicht alle 16.000 Zeilen seit
+  0.3.6 einzeln). 5 Funde, alle behoben: Ehrenbuch-Zeitpunkte zwischengespeichert; Kontozahlen an der GUID statt an
+  Realm und Name (Umbenennung, sofern die GUID bleibt; Quellen sind dazu nicht sicher, im Spiel nicht prüfbar; ein
+  gelöschter oder übertragener Charakter zählt weiter mit seinem Namen); Arten ohne Zahlen als verdeckte Karte;
+  Umzugs-Code prüft Kreatureneinträge; kleines Wort ohne Titel linksbündig.
 
 ### Phase 3: Sicherheitsprüfung
 Bereits nachgesehen: kein `loadstring`, `RunScript`, `setfenv` im Addon; kein `SendChatMessage`, `SendAddonMessage`,
