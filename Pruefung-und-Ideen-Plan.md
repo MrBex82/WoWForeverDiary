@@ -97,6 +97,22 @@ Bereits nachgesehen: kein `loadstring`, `RunScript`, `setfenv` im Addon; kein `S
   Nachsehen, was Blizzard und CurseForge zu Produktnamen in Addon-Namen sagen; der Disclaimer der Beschreibung
   nennt Blizzard schon als Markeninhaber.
 
+- **Ergebnis (26.11.):**
+  - Regel 2: Code im Klartext; die größte Daten-Datei `Modules/PlaceData.lua` (7 KB) ist eine lesbare Tabelle mit
+    Herkunftsangabe; längste Zeilen sind Übersetzungen (unter 620 Zeichen). Nichts verschleiert.
+  - Regel 3: kein Senden an andere, Chat nur lokal. Laufende Arbeit: Wegspur alle 2 s, Prüfungen alle 5 bis 300 s,
+    Fenster-Hilfen nur bei offenem Fenster. Größte Tagebuchdatei 938 KB nach 22 Tagen (Cylinsis), Kontodatei 87 KB.
+    Offen: Kosten der Ehrungsprüfung alle 12 s im Spiel messen (`debugprofilestop`), Wachstum der Datei beobachten.
+  - Regel 5: entschieden, bleibt.
+  - Regel 6: keine groben Wörter in Code und Übersetzungen; Tod, Erzfeinde und Blutflecken entsprechen „T“.
+  - Regel 7 (EULA, Stand 21.3.2024, Abschnitt 1.C): Bots, Hacks und „Data Mining“ sind verboten, Blizzard erlaubt aber
+    ausdrücklich „certain third-party user interfaces“; das Addon nutzt nur die Addon-Schnittstelle, die Hooks lesen
+    nur, nichts steuert den Charakter (der einzige gesicherte Knopf lädt auf Klick neu).
+  - Name: Blizzards Markenrichtlinien regeln Addon-Namen nicht ausdrücklich; sie verbieten aber, eine Marke mit dem
+    eigenen Namen zu verbinden („Acme Warcraft“) und eine Nähe zu Blizzard nahezulegen, und verlangen die Markenzeile.
+    CurseForge hat keine Namensregel. Markenzeile in README und Beschreibung übernommen. Ob „WoW Forever Diary“ als
+    Name bleibt, ist eine Entscheidung des Nutzers.
+
 ### Phase 5: Code-Bereinigung
 Vorher Sicherung: Tag `backup-vor-bereinigung` und Kopie wie am 19.11.
 - **Reste des alten Buchs:** Die Dateien von 0.3.x laden noch (`UI/Book.lua`, `UI/Widgets.lua`, `UI/Pages*.lua`,

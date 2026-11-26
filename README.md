@@ -54,4 +54,4 @@ Alles bleibt auf deinem Rechner, in den SavedVariables des Spiels:
 
 ## Hinweis
 
-WoW Forever Diary ist ein inoffizielles Addon von Fans. Es steht in keiner Verbindung zu Blizzard Entertainment und wird von dort nicht unterstützt. World of Warcraft ist eine Marke von Blizzard Entertainment, Inc.
+WoW Forever Diary ist ein inoffizielles Addon von Fans. Es steht in keiner Verbindung zu Blizzard Entertainment und wird von dort nicht unterstützt. World of Warcraft® und Warcraft sind Marken oder eingetragene Marken von Blizzard Entertainment, Inc., in den USA und/oder anderen Ländern.

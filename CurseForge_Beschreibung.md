@@ -126,4 +126,4 @@ Das Tagebuch schreibt von sich aus nichts in deinen Chat.
 
 # DISCLAIMER
 
-WoW Forever Diary is an unofficial fan-made addon. It is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment, Inc. Names of group members and trade partners, and the texts of books, notes and plaques you read, are saved, but only in your own saved variables and, for the diary, in the moving code you create yourself.
+WoW Forever Diary is an unofficial fan-made addon. It is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft® and Warcraft are trademarks or registered trademarks of Blizzard Entertainment, Inc., in the U.S. and/or other countries. Names of group members and trade partners, and the texts of books, notes and plaques you read, are saved, but only in your own saved variables and, for the diary, in the moving code you create yourself.
