@@ -230,6 +230,7 @@ function K.Report(parent)
             return t
         end),
         para = stock(function(p) return K.Text(p, "body", "ink") end),
+        divider = stock(function(p) return K.Divider(p) end),
         bar2 = stock(function(p) return K.Fill(p, "gold", "ARTWORK", 1, 0.5) end),
         bprimary = stock(function(p) return K.Button(p, "", "primary") end),
         bghost = stock(function(p) return K.Button(p, "", "ghost") end),
@@ -273,22 +274,52 @@ function K.Report(parent)
         if self.modelBox then self.modelBox:Hide() end
         self.y = PAD
         self.w = w
+        -- the head of the page, as in the old book: what stands first (a small word above, the title, one line
+        -- below it) is centred, and the ornament closes it before the first other thing (see flushHead)
+        self.head = "open"
         return self.w
     end
 
+    -- the ornament under the head of the page; anything written before a title ends the head without one
+    local function flushHead(self)
+        local h = self.head
+        if h == "title" or h == "sub" then
+            local d = st.divider:Take(area)
+            d:SetWidth(math.min(240, self.w))
+            d:ClearAllPoints()
+            d:SetPoint("TOP", area, "TOPLEFT", PAD + self.w / 2, -self.y - 2)
+            self.y = self.y + 9 + 16
+        end
+        self.head = "done"
+    end
+
     -- role: "title" (the default) or "display" (the big letters of a day or a chapter)
+    -- The first title of a report is the title of its page: large, centred, in the ink of the headings.
     function rp:Title(text, role, key)
+        local page = self.head == "open"
+        if not page then flushHead(self) end
         local t = st.title:Take(area)
-        K.Recolor(t, key or "title", role or "title")
+        if page then
+            K.Recolor(t, key or K.PageTitleKey(), "display")
+            t:SetJustifyH("CENTER")
+            self.head = "title"
+        else
+            K.Recolor(t, key or "title", role or "title")
+            t:SetJustifyH("LEFT")
+        end
         t:SetWidth(self.w)
         t:SetText(text or "")
-        place(t, t:GetStringHeight() + 4)
+        place(t, t:GetStringHeight() + (page and 8 or 4))
         return t
     end
 
     -- a line of writing; role and key as for K.Text
     function rp:Text(text, key, role, gap)
+        -- the one line right under the title of the page stands centred below it
+        local sub = self.head == "title"
+        if sub then self.head = "sub" else flushHead(self) end
         local t = st.text:Take(area)
+        t:SetJustifyH(sub and "CENTER" or "LEFT")
         t.role = role or "small"
         K.Recolor(t, key or "soft", role or "small")
         t:SetWidth(self.w)
@@ -428,7 +459,11 @@ function K.Report(parent)
     ------------------------------------------------------------------------
     -- a small line in capitals above a title ("CHAPTER III")
     function rp:Kicker(text, key)
+        -- above the title of the page it is centred (as "CHAPTER III" in the old book)
+        local head = self.head == "open"
+        if not head then flushHead(self) end
         local t = st.text:Take(area)
+        t:SetJustifyH(head and "CENTER" or "LEFT")
         K.Recolor(t, key or "gold", "section")
         t:SetWidth(self.w)
         t:SetText(UI.Upper(text or ""))
@@ -438,8 +473,22 @@ function K.Report(parent)
 
     -- small boxes in a row that breaks where the room ends: { { text, key, tip, go } } (go: where a click leads)
     function rp:Chips(list)
+        -- right under the title of the page they stand centred, row by row
+        local centred = self.head == "title"
+        if centred then self.head = "sub" else flushHead(self) end
         local x, rowH = 0, 0
         local book = K.IsBook()
+        local row = {}
+        local function centre()
+            if centred and #row > 0 then
+                local shift = math.floor((self.w - x + (book and 14 or 6)) / 2)
+                for _, b in ipairs(row) do
+                    b:ClearAllPoints()
+                    b:SetPoint("TOPLEFT", area, "TOPLEFT", b.atX + math.max(0, shift), b.atY)
+                end
+            end
+            row = {}
+        end
         for _, it in ipairs(list) do
             local b = st.chip:Take(area)
             b.text:SetText(it[1])
@@ -449,13 +498,19 @@ function K.Report(parent)
             b:rest()
             local bw, bh = b.text:GetStringWidth() + (book and 4 or 18), b.text:GetStringHeight() + (book and 4 or 10)
             b:SetSize(bw, bh)
-            if x > 0 and x + bw > self.w then x, self.y, rowH = 0, self.y + rowH + 6, 0 end
+            if x > 0 and x + bw > self.w then
+                centre()
+                x, self.y, rowH = 0, self.y + rowH + 6, 0
+            end
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + x, -self.y)
+            b.atX, b.atY = PAD + x, -self.y
             b.tip, b.go = it[3], it[4]
+            row[#row + 1] = b
             x = x + bw + (book and 14 or 6)
             rowH = max(rowH, bh)
         end
+        centre()
         if #list > 0 then self.y = self.y + rowH + 12 end
     end
 
@@ -570,6 +625,9 @@ function K.Report(parent)
     end
 
     function rp:Flourish()
+        -- the flourish that ends the head of a page is its ornament
+        if self.head == "title" or self.head == "sub" then flushHead(self) return end
+        self.head = "done"
         local f = st.flourish:Take(area)
         f:ClearAllPoints()
         f:SetPoint("TOP", area, "TOPLEFT", PAD + self.w / 2, -self.y)
@@ -580,6 +638,13 @@ function K.Report(parent)
         for _, s in pairs(st) do s:Done() end
         self.scroll:SetContentHeight(self.y + PAD)
         self.busy = false
+    end
+
+    -- everything else ends the head of the page first (with its ornament under a title)
+    for _, name in ipairs({ "Progress", "Head", "Line", "Tiles", "Bullets", "Icons", "Picture", "Model", "Paragraph",
+        "Button", "Link", "DayLink", "Empty", "End" }) do
+        local fn = rp[name]
+        if fn then rp[name] = function(self, ...) flushHead(self) return fn(self, ...) end end
     end
 
     -- the report is written again when its width changes (fill: the function that writes it)

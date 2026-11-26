@@ -172,6 +172,9 @@ function UI.CollectionView(def)
             V.top = CreateFrame("Frame", nil, host)
             V.top:SetPoint("TOPLEFT", 0, 0)
             V.top:SetPoint("TOPRIGHT", 0, 0)
+            -- the title of the page, as in the old book: the name of the part, centred, with the ornament below
+            V.ptitle = K.Text(V.top, "display", "title", "CENTER")
+            V.pdiv = K.Divider(V.top)
             V.lead = K.Text(V.top, "body", "ink")
             V.lead:SetJustifyH("LEFT")
             V.lead:SetSpacing(2)
@@ -383,6 +386,16 @@ function UI.CollectionView(def)
 
             function V:PlaceTop(w)
                 local x, y, rowH = PAD, -12, 0
+                K.Recolor(self.ptitle, K.PageTitleKey(), "display")
+                self.ptitle:SetWidth(max(60, w - 2 * PAD))
+                self.ptitle:SetText(L[def.label])
+                self.ptitle:ClearAllPoints()
+                self.ptitle:SetPoint("TOP", self.top, "TOPLEFT", w / 2, y)
+                y = y - self.ptitle:GetStringHeight() - 8
+                self.pdiv:SetWidth(min(240, w - 2 * PAD))
+                self.pdiv:ClearAllPoints()
+                self.pdiv:SetPoint("TOP", self.top, "TOPLEFT", w / 2, y)
+                y = y - 9 - 14
                 -- first the telling, then the counting
                 local ok, text = pcall(function() return def.lead and def.lead() end)
                 text = ok and text or nil

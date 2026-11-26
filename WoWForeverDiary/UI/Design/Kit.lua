@@ -1257,6 +1257,44 @@ function K.GoldRule(parent, diamond)
     return f
 end
 
+-- The ornament under the title of a page, as in the old book (0.3.x): two lines of gold that fade towards the
+-- ends, a diamond in the ink of the headings in the middle and a small one on either side. f:SetWidth sets its width.
+function K.Divider(parent)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(240, 9)
+    f.l = f:CreateTexture(nil, "ARTWORK")
+    f.l:SetTexture(UI.WHITE)
+    f.l:SetHeight(1)
+    f.l:SetPoint("LEFT", f, "LEFT", 0, 0)
+    f.l:SetPoint("RIGHT", f, "CENTER", -14, 0)
+    f.r = f:CreateTexture(nil, "ARTWORK")
+    f.r:SetTexture(UI.WHITE)
+    f.r:SetHeight(1)
+    f.r:SetPoint("LEFT", f, "CENTER", 14, 0)
+    f.r:SetPoint("RIGHT", f, "RIGHT", 0, 0)
+    f.d = UI.Diamond(f, 7, { 1, 1, 1, 1 }, "ARTWORK", 2)
+    f.d:SetPoint("CENTER")
+    f.d1 = UI.Diamond(f, 3, { 1, 1, 1, 1 }, "ARTWORK", 2)
+    f.d1:SetPoint("CENTER", f, "CENTER", -8, 0)
+    f.d2 = UI.Diamond(f, 3, { 1, 1, 1, 1 }, "ARTWORK", 2)
+    f.d2:SetPoint("CENTER", f, "CENTER", 8, 0)
+    UI.Skin.Add(f, function(s)
+        local r, g, b = UI.Tok("gold")
+        UI.Gradient(s.l, "HORIZONTAL", { r, g, b, 0 }, { r, g, b, 0.85 })
+        UI.Gradient(s.r, "HORIZONTAL", { r, g, b, 0.85 }, { r, g, b, 0 })
+        s.d:SetVertexColor(UI.Tok("rubric"))
+        s.d1:SetVertexColor(UI.Tok("muted"))
+        s.d2:SetVertexColor(UI.Tok("muted"))
+    end)
+    return f
+end
+
+-- the colour of the title of a page: the ink of the headings in the styles of the book (gold on leather, red on
+-- parchment), the colour of headings elsewhere
+function K.PageTitleKey()
+    return CLASSIC[UI.THEME or "codex"] and "rubric" or "title"
+end
+
 -- small gold diamonds in the four corners of a frame (the old book's corner pieces)
 function K.Corners(f, size, inset)
     size, inset = size or 6, inset or 5
