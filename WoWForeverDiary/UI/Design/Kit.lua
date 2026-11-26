@@ -215,7 +215,8 @@ local BUTTON = {
     -- tabs of a register in the styles of the book: only the word, the chosen one darker and underlined
     tab = { text = "rubric", hoverText = "title" },
     tabOn = { text = "title" },
-    -- a quiet button in the styles of the book: a link in ink, underlined under the mouse
+    -- a quiet button in the styles of the book: a link in ink, always underlined (a link that looks like the
+    -- writing around it is not seen as one), the line darker under the mouse
     link = { text = "rubric", hoverText = "title", downBg = nil },
 }
 
@@ -321,8 +322,9 @@ local function paintButton(b)
             b.under:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -3)
             b.under:SetPoint("TOPRIGHT", b.label, "BOTTOMRIGHT", 0, -3)
             local r, g, bl = Tok(b.style == "tabOn" and "title" or "rubric")
-            b.under:SetVertexColor(r, g, bl, 0.9)
-            b.under:SetShown(tab and (b.style == "tabOn" or hot) or false)
+            local isLink = style == "link"
+            b.under:SetVertexColor(r, g, bl, (isLink and not hot) and 0.45 or 0.9)
+            b.under:SetShown(tab and (b.style == "tabOn" or hot or isLink) or false)
         end
     end
     -- the width follows the label (it changes with the size of the writing and the language)
@@ -1295,6 +1297,16 @@ function K.PageTitleKey()
     return CLASSIC[UI.THEME or "codex"] and "rubric" or "title"
 end
 
+-- An arrow in the corner at the foot of a page, as in the old book (the spell book's arrows of the game):
+-- dir -1 back, 1 on; tip: the word for the tooltip. Used in the styles of the book only; Modern and Strong
+-- contrast keep their buttons.
+function K.CornerArrow(parent, dir, tip, onClick)
+    local b = UI.PageArrow(parent, dir < 0 and "Prev" or "Next", function() onClick() end)
+    b:SetFrameLevel(parent:GetFrameLevel() + 20)
+    K.Tip(b, tip)
+    return b
+end
+
 -- The head of a page that is not a report: the title large and centred, an optional line in capitals below it,
 -- then the ornament. h:Place(x, y, w, title, sub) puts it at x, y (y counted down from the top of the parent)
 -- across the width w and gives back the y where the page goes on.
@@ -1605,27 +1617,22 @@ function K.Spread(parent)
         o.text:SetPoint("CENTER", 0, 1)
         b.orn[i] = o
     end
-    -- the flourish only in the styles of the book; the folio (a place in the part) in every style
+    -- the flourish only in the styles of the book; the folio (a place in the part) in every style, in the styles of
+    -- the book between tildes as the numbers of the old book ("~ 12 of 46 ~"), without the flourish
     function b:PaintOrn()
         for _, o in ipairs(self.orn) do
-            local has = o.text:IsShown()
+            local has = o.raw ~= nil and o.raw ~= ""
+            o.text:SetText(has and (o.classic and ("~ " .. o.raw .. " ~") or o.raw) or "")
+            o.text:SetShown(has)
             o:SetShown(o.want ~= false and (o.classic or has) and true or false)
-            o.l:SetShown(o.classic and true or false)
-            o.r:SetShown(o.classic and true or false)
+            o.l:SetShown(o.classic and not has or false)
+            o.r:SetShown(o.classic and not has or false)
             o.dia:SetShown(o.classic and not has or false)
         end
     end
     function b:SetFolio(l, r)
-        for i, t in ipairs({ l or false, r or false }) do
-            local o = self.orn[i]
-            local has = t and t ~= ""
-            o.text:SetText(has and t or "")
-            o.text:SetShown(has and true or false)
-            o.l:ClearAllPoints()
-            o.r:ClearAllPoints()
-            o.l:SetPoint("RIGHT", has and o.text or o.dia, "LEFT", -6, 0)
-            o.r:SetPoint("LEFT", has and o.text or o.dia, "RIGHT", 6, 0)
-        end
+        self.orn[1].raw = l or nil
+        self.orn[2].raw = r or nil
         self:PaintOrn()
     end
     UI.Skin.Add(b.orn[1], function()

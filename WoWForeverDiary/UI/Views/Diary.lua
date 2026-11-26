@@ -227,6 +227,10 @@ UI:RegisterView({
             v:Arrange()
         end)
         v.jumpBtn = K.IconButton(v.foot, "text:#", { L["Go to day"] }, function() v.jump:Click() end)
+        -- in the styles of the book the day before and after are the arrows in the outer corners of the open book,
+        -- as in the old book; Modern and Strong contrast keep the two buttons in the foot
+        v.cprev = K.CornerArrow(v.book, -1, L["Day before"], function() v:Turn(-1) end)
+        v.cnext = K.CornerArrow(v.book, 1, L["Day after"], function() v:Turn(1) end)
 
         function v:Days()
             self.days = self.days or dayList()
@@ -258,14 +262,21 @@ UI:RegisterView({
             local days = self:Days()
             local at
             for i, d in ipairs(days) do if d == self.day then at = i end end
-            -- in the book the ways to the next pages are links in ink
             local book = K.IsBook()
-            for _, b in ipairs({ self.prev, self.nextB }) do
-                b.style = book and "ghost" or "secondary"
-                K.Repaint(b)
-            end
+            self.prev:SetShown(not book)
+            self.nextB:SetShown(not book)
+            self.cprev:SetShown(book)
+            self.cnext:SetShown(book)
             self.prev:SetEnabled(at ~= nil and at > 1)
             self.nextB:SetEnabled(at ~= nil and at < #days)
+            self.cprev:SetEnabled(at ~= nil and at > 1)
+            self.cnext:SetEnabled(at ~= nil and at < #days)
+            -- (the day before at the foot of the left page, or of the only page when the index is folded away)
+            local left = self.book.split and self.book.left or self.book.right
+            self.cprev:ClearAllPoints()
+            self.cprev:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 8, 2)
+            self.cnext:ClearAllPoints()
+            self.cnext:SetPoint("BOTTOMRIGHT", self.book.right, "BOTTOMRIGHT", -8, 2)
             self.mark:SetLabel(self:Marked() and L["Remove the bookmark"] or L["Set a bookmark"])
             self.where:SetText(self.day and format(L["Day %d of %d"], self.day, days[#days] or self.day) or "")
             -- the place in the diary stands at the foot of the page, as the number of a printed page
@@ -478,10 +489,12 @@ UI:RegisterView({
             self.prev:SetPoint("LEFT", self.foot, "LEFT", 0, 0)
             self.nextB:ClearAllPoints()
             self.nextB:SetPoint("RIGHT", self.foot, "RIGHT", 0, 0)
+            -- (in the styles of the book the two buttons give way to the arrows in the corners)
+            local inBook = K.IsBook()
             self.mark:ClearAllPoints()
-            self.mark:SetPoint("RIGHT", self.nextB, "LEFT", -6, 0)
+            if inBook then self.mark:SetPoint("RIGHT", self.foot, "RIGHT", 0, 0) else self.mark:SetPoint("RIGHT", self.nextB, "LEFT", -6, 0) end
             self.indexBtn:ClearAllPoints()
-            self.indexBtn:SetPoint("LEFT", self.prev, "RIGHT", 6, 0)
+            if inBook then self.indexBtn:SetPoint("LEFT", self.foot, "LEFT", 0, 0) else self.indexBtn:SetPoint("LEFT", self.prev, "RIGHT", 6, 0) end
             self.jumpBtn:ClearAllPoints()
             self.jumpBtn:SetPoint("LEFT", self.indexBtn, "RIGHT", 4, 0)
             self.where:ClearAllPoints()

@@ -323,6 +323,10 @@ function UI.CollectionView(def)
             V.dock = CreateFrame("Frame", nil, V.detail)
             V.dock:SetPoint("TOPLEFT", 0, -46)
             V.dock:SetPoint("BOTTOMRIGHT", 0, 0)
+            -- in the styles of the book the way to the card before and after are the arrows in the corners at the
+            -- foot of the page, as in the old book (placed in ShowingCard; the buttons above stay in Modern)
+            V.cprev = K.CornerArrow(V.detail, -1, L["Previous"], function() V:Step(-1) end)
+            V.cnext = K.CornerArrow(V.detail, 1, L["Next"], function() V:Step(1) end)
 
             -- a report of its own in the column: a card on the leather, written by def.detail
             if def.detail then
@@ -379,8 +383,20 @@ function UI.CollectionView(def)
                 self.pos:SetText("")
                 self.book:SetFolio(nil, at and string.format(L["%d of %d"], at, #self.order) or nil)
                 local many = #self.order > 1
-                self.prev:SetShown(many)
-                self.next:SetShown(many)
+                local book = K.IsBook()
+                self.prev:SetShown(many and not book)
+                self.next:SetShown(many and not book)
+                self.cprev:SetShown(many and book)
+                self.cnext:SetShown(many and book)
+                if book then
+                    local page = self.book.right
+                    self.cprev:ClearAllPoints()
+                    self.cprev:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 8, 2)
+                    self.cnext:ClearAllPoints()
+                    self.cnext:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -8, 2)
+                end
+                -- (room at the foot of the card for the arrows)
+                self.dock:SetPoint("BOTTOMRIGHT", 0, (many and book) and 22 or 0)
                 self.list:Reveal(function(item) return item.entry and def.keyOf and def.keyOf(item.entry) == key end)
             end
 
