@@ -95,11 +95,8 @@ local cards = {}
 -- Today: the day in four figures, its mood and its first lines
 function cards.today(parent)
     local c = K.Section(parent)
-    c.title = K.Text(c, "display", "title")
-    c.title:SetPoint("TOPLEFT", PAD + 2, -PAD)
-    c.title:SetText(L["Today"])
-    c.date = K.Text(c, "body", "soft")
-    c.date:SetPoint("BOTTOMLEFT", c.title, "BOTTOMRIGHT", 12, 3)
+    -- the head of the page of today, as in the old book: "Today" large and centred, the date below, the ornament
+    c.head = K.PageHead(c)
     c.mood = K.Box(c, "inset", "line")
     c.mood.text = K.Text(c.mood, "small", "soft", "CENTER")
     c.mood.text:SetPoint("CENTER", 0, 0)
@@ -117,7 +114,7 @@ function cards.today(parent)
         local C = WFD.C
         local day = WFD:NumDays()
         local d = C.days[day] or {}
-        self.date:SetText(WFD:LongDate(day) .. "  -  " .. format(L["Day %d"], day))
+        self.dateText = WFD:LongDate(day) .. "  -  " .. format(L["Day %d"], day)
         local mood = WFD.DayMood and WFD:DayMood(d)
         self.mood.text:SetText(mood and L[mood] or "")
         self.mood:SetShown(mood ~= nil)
@@ -162,10 +159,12 @@ function cards.today(parent)
 
     function c:Measure(w)
         self:SetWidth(w)
-        local y = PAD + self.title:GetStringHeight() + 12
+        local y = self.head:Place(PAD, PAD, w - 2 * PAD, L["Today"], self.dateText)
+        -- the mood of the day below the head, in the middle
         self.mood:ClearAllPoints()
-        self.mood:SetPoint("TOPRIGHT", self, "TOPRIGHT", -PAD, -PAD - 4)
+        self.mood:SetPoint("TOP", self, "TOPLEFT", w / 2, -y + 6)
         self.mood:SetSize(self.mood.text:GetStringWidth() + 20, 24)
+        if self.mood:IsShown() then y = y + 24 + 6 end
         -- in the book: the figures as one line in the margin, the story right below
         local book = K.IsBook()
         self.margin:SetShown(book)

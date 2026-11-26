@@ -1295,6 +1295,43 @@ function K.PageTitleKey()
     return CLASSIC[UI.THEME or "codex"] and "rubric" or "title"
 end
 
+-- The head of a page that is not a report: the title large and centred, an optional line in capitals below it,
+-- then the ornament. h:Place(x, y, w, title, sub) puts it at x, y (y counted down from the top of the parent)
+-- across the width w and gives back the y where the page goes on.
+function K.PageHead(parent)
+    local h = { title = K.Text(parent, "display", "title", "CENTER"), sub = K.Text(parent, "small", "muted", "CENTER") }
+    h.div = K.Divider(parent)
+    function h:Place(x, y, w, title, sub)
+        w = max(60, w)
+        K.Recolor(self.title, K.PageTitleKey(), "display")
+        self.title:SetWidth(w)
+        self.title:SetText(title or "")
+        self.title:ClearAllPoints()
+        self.title:SetPoint("TOP", parent, "TOPLEFT", x + w / 2, -y)
+        self.title:Show()
+        y = y + self.title:GetStringHeight() + 6
+        self.sub:SetShown(sub ~= nil and sub ~= "")
+        if self.sub:IsShown() then
+            self.sub:SetWidth(w)
+            self.sub:SetText(UI.Upper(sub))
+            self.sub:ClearAllPoints()
+            self.sub:SetPoint("TOP", parent, "TOPLEFT", x + w / 2, -y)
+            y = y + self.sub:GetStringHeight() + 6
+        end
+        self.div:SetWidth(min(240, w))
+        self.div:ClearAllPoints()
+        self.div:SetPoint("TOP", parent, "TOPLEFT", x + w / 2, -y - 2)
+        self.div:Show()
+        return y + 9 + 16
+    end
+    function h:SetShown(on)
+        self.title:SetShown(on)
+        self.sub:SetShown(on and (self.sub:GetText() or "") ~= "")
+        self.div:SetShown(on)
+    end
+    return h
+end
+
 -- small gold diamonds in the four corners of a frame (the old book's corner pieces)
 function K.Corners(f, size, inset)
     size, inset = size or 6, inset or 5

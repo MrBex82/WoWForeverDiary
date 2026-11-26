@@ -128,10 +128,11 @@ local function tilesRow(parent, n)
 end
 
 -- lays cards out in one or two columns; rows = { { card, card }, { card } ... } (a single card spans the row)
-local function arrange(scroll, rows, W)
+-- (head, title: the head of the page above the cards, see K.PageHead)
+local function arrange(scroll, rows, W, head, title)
     local area = scroll.content
-    local y = 20
     local inner = W - 40
+    local y = head and head:Place(20, 20, inner, title) or 20
     for _, row in ipairs(rows) do
         local two = #row == 2 and inner >= 760
         if two then
@@ -372,10 +373,11 @@ UI:RegisterView({
         end
 
         local cards = { day, long, own }
+        local pageHead = K.PageHead(scroll.content)
         function v:Arrange()
             local W = self.w or scroll:GetWidth() or 0
             if W <= 0 then return end
-            arrange(scroll, { { day, long }, { own } }, W)
+            arrange(scroll, { { day, long }, { own } }, W, pageHead, UI.PartLabel("tasks"))
         end
         function v:Refresh()
             for _, cd in ipairs(cards) do
@@ -482,7 +484,8 @@ UI:RegisterView({
             local W = self.w or scroll:GetWidth() or 0
             if W <= 0 then return end
             local w = min(W - 40, 820)
-            local y = 20
+            self.head = self.head or K.PageHead(area)
+            local y = self.head:Place(20, 20, W - 40, UI.PartLabel("collection"))
             for i, r in ipairs(self.rows) do
                 r:ClearAllPoints()
                 r:SetPoint("TOPLEFT", area, "TOPLEFT", 20, -y)

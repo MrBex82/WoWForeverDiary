@@ -476,8 +476,8 @@ UI:RegisterView({
             local sec = UI.SETTINGS[i]
             local p = CreateFrame("Frame", nil, scroll.content)
             p:SetAllPoints(scroll.content)
-            p.title = K.Text(p, "display", "title")
-            p.title:SetText(sec.label)
+            p.head = K.PageHead(p)
+            p.label = sec.label
             p.controls = {}
             for k, it in ipairs(sec.items) do p.controls[k] = control(p, it) end
             v.panes[i] = p
@@ -508,9 +508,8 @@ UI:RegisterView({
             if not p then return end
             local w = min(720, ((self.w and self.w - tw) or scroll:GetWidth() or 0) - 2 * 28)
             if w <= 0 then return end
-            p.title:ClearAllPoints()
-            p.title:SetPoint("TOPLEFT", p, "TOPLEFT", 28, -22)
-            local y = 22 + p.title:GetStringHeight() + 20
+            -- (the title in the middle of the whole page, the switches in a column of reading width)
+            local y = p.head:Place(28, 22, ((self.w and self.w - tw) or scroll:GetWidth() or 0) - 56, p.label)
             for _, c in ipairs(p.controls) do
                 c.x = 28
                 y = y + c:Measure(w, y) + 22

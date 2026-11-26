@@ -288,7 +288,10 @@ UI:RegisterView({
             rp:Begin()
             local chapters = self.chapters or {}
             local open = self.day and chapterOf(chapters, self.day)
-            rp:Head(L["Chapters"], tostring(#chapters))
+            -- the contents of the diary have the head of a page, as in the old book
+            rp:Title(L["Chapters"])
+            local nd = WFD:NumDays()
+            rp:Text(UI.Upper(nd > 1 and format(L["Days %d-%d"], 1, nd) or format(L["Day %d"], nd)), "muted", "small")
             for _, ch in ipairs(chapters) do
                 local first, last = ch.days[1], ch.days[#ch.days]
                 local here = ch == open

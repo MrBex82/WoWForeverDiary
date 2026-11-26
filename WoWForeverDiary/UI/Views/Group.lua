@@ -163,23 +163,33 @@ UI:RegisterView({
             local W = (spread and half or BW) - 2 * 24
             if W <= 0 then return end
             local x0, y = 24, 22
+            -- the head of the page, as in the old book: the crest in the middle, the name large below it, the
+            -- figures in a line under the name, then the ornament
+            local cx = x0 + W / 2
             self.rim:ClearAllPoints()
-            self.rim:SetPoint("TOPLEFT", area, "TOPLEFT", x0, -y)
+            self.rim:SetPoint("TOP", area, "TOPLEFT", cx, -y)
             self.ring:ClearAllPoints()
             self.ring:SetPoint("CENTER", self.rim, "CENTER")
             self.icon:ClearAllPoints()
             self.icon:SetPoint("CENTER", self.rim, "CENTER")
+            y = y + (self.rim:GetHeight() or 64) + 10
+            K.Recolor(self.title, K.PageTitleKey(), "display")
+            self.title:SetJustifyH("CENTER")
+            self.title:SetWidth(W)
             self.title:ClearAllPoints()
-            self.title:SetPoint("TOPLEFT", self.rim, "TOPRIGHT", 16, -6)
-            self.title:SetWidth(W - 90)
+            self.title:SetPoint("TOP", area, "TOPLEFT", cx, -y)
+            y = y + self.title:GetStringHeight() + 6
+            self.sub:SetJustifyH("CENTER")
+            self.sub:SetWidth(W)
             self.sub:ClearAllPoints()
-            self.sub:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 2, -6)
-            self.sub:SetWidth(W - 90)
-            y = y + 70 + 14
-            self.rule:ClearAllPoints()
-            self.rule:SetPoint("TOPLEFT", area, "TOPLEFT", x0, -y)
-            self.rule:SetWidth(W)
-            y = y + 22
+            self.sub:SetPoint("TOP", area, "TOPLEFT", cx, -y)
+            y = y + self.sub:GetStringHeight() + 8
+            self.rule:Hide()
+            self.pdiv = self.pdiv or K.Divider(area)
+            self.pdiv:SetWidth(min(240, W))
+            self.pdiv:ClearAllPoints()
+            self.pdiv:SetPoint("TOP", area, "TOPLEFT", cx, -y)
+            y = y + 9 + 18
             local leftY = y
             if spread then x0, y = half + 24, 22 end
             local cols = (W >= 900) and 3 or ((W >= 560) and 2 or 1)

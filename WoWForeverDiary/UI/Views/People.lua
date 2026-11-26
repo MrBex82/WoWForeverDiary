@@ -879,7 +879,8 @@ UI:RegisterView({
             local W = self.w or scroll:GetWidth() or 0
             if W <= 0 then return end
             local inner = W - 40
-            local y = 20
+            self.head = self.head or K.PageHead(area)
+            local y = self.head:Place(20, 20, inner, UI.PartLabel("ledger"))
             local function full(cd)
                 local h = cd:Measure(min(inner, 980))
                 cd:ClearAllPoints()

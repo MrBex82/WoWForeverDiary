@@ -58,8 +58,7 @@ UI:RegisterView({
         local scroll = K.Scroll(host)
         scroll:SetAllPoints(host)
         local area = scroll.content
-        local title = K.Text(area, "display", "title")
-        title:SetText(L["Help"])
+        local head = K.PageHead(area)
         local blocks = {}
 
         local function build()
@@ -79,9 +78,8 @@ UI:RegisterView({
         function v:Arrange()
             local w = min(760, (self.w or scroll:GetWidth() or 0) - 56)
             if w <= 0 then return end
-            title:ClearAllPoints()
-            title:SetPoint("TOPLEFT", area, "TOPLEFT", 28, -22)
-            local y = 22 + title:GetStringHeight() + 20
+            -- (the title in the middle of the whole page, the text in a column of reading width)
+            local y = head:Place(28, 22, (self.w or scroll:GetWidth() or 0) - 56, L["Help"])
             local kw = min(280, w * 0.42)
             for _, b in ipairs(blocks) do
                 b.head:SetWidth(w)
