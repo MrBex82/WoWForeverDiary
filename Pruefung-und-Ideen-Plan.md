@@ -123,6 +123,16 @@ Vorher Sicherung: Tag `backup-vor-bereinigung` und Kopie wie am 19.11.
   noch braucht (Deckblatt, Meldungen), und auf Tokens umstellen, wo es sicher geht.
 - Ungenutzte Sprachschlüssel (`tools/unused_keys.py`), tote Einstellungen in `WFDiaryDB`.
 - In kleinen Commits, nach jedem `check_all.sh`, am Ende Layoutcheck im Spiel.
+- **Ergebnis (26.11., 3829c64):** Sicherung als Tag `backup-vor-bereinigung` und Bundle
+  `D:\Git\WoW_Forever_Diary_Backup\stand-vor-bereinigung-20261126.bundle`. Gesucht mit einer Erreichbarkeitsanalyse
+  (was vom heutigen Code, `Bindings.xml` und `ui_sim` aus noch aufgerufen wird). Entfernt (etwa 300 Zeilen und 768 KB):
+  `UI.Page` samt Seitenzeichnung, `Pool:Check` und `UI.TextW`, `UI/PagesFront.lua` (Leaderzeile, Fortschrittsbalken,
+  Seitentrenner), `K.FullTip`, `UI:ShellBack`, `UI:GoToDay`, `Media/marble.tga` mit `tools/gen_marble.lua`, zwei
+  verwaiste Übersetzungen in allen Sprachen. `tools/unused_keys.py --remove` bewusst nicht benutzt: es hält die
+  Grammatiktabelle der deutschen Gebietsnamen (`deDE.lua:183`) für ungenutzt und würde sie beschädigen.
+- **Bewusst gelassen:** das alte Farbsystem `UI.c` wird noch in 6 Dateien genutzt (Deckblatt, Meldungen, Karten,
+  Bequemlichkeiten). Umstellen auf Tokens ändert sichtbar Farben in allen Stilen und braucht einen eigenen Rundgang
+  im Spiel; eigener Schritt, wenn gewünscht.
 
 ### Phase 6: Kleinigkeiten aus dem Rundgang
 - Randzeile weglassen, wenn eine Liste nur eine Zahl hat und der Einleitungssatz sie schon nennt (Galerie: „39 Galerie“).
