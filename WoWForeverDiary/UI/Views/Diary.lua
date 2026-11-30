@@ -151,6 +151,36 @@ local function chapterOf(chapters, day)
     end
 end
 
+-- a chapter of more than one day begins with what it held, as a travel journal sums up a trip: the days, the way,
+-- the fights and the quests, its best day and the regions it went through
+local function chapterSummary(rp, ch)
+    if #ch.days < 2 then return end
+    local C = WFD.C
+    local km, kills, quests, best = 0, 0, 0, nil
+    local seen, regions = {}, {}
+    for _, day in ipairs(ch.days) do
+        local d = C.days[day]
+        if d then
+            local k = d.killTotal or 0
+            kills = kills + k
+            quests = quests + #(d.qd or {})
+            km = km + (d.steps or 0) * 0.9144 / 1000
+            if k > 0 and (not best or k > best.k) then best = { day = day, k = k } end
+            for z in pairs(d.zones or {}) do
+                if not seen[z] then seen[z] = true regions[#regions + 1] = z end
+            end
+        end
+    end
+    table.sort(regions)
+    rp:Tiles({ { #ch.days, L["Days"] }, { WFD:Dec(km), L["Kilometres"] }, { kills, L["Kills"] }, { quests, L["Quests"] } })
+    if best then
+        rp:Line({ name = L["Best day"], sub = format(L["Day %d"], best.day) .. "  -  " .. WFD:Count("%d kills", best.k),
+            icon = UI.Icon("bestiary"), col = { 0.62, 0.10, 0.06 }, go = UI.DayGo(best.day) })
+    end
+    if #regions > 1 then rp:Text(L["Regions explored"] .. ": " .. table.concat(regions, ", "), "soft", "small", 10) end
+    rp:Gap(6)
+end
+
 -- the days with an entry, in order
 local function dayList()
     local list = {}
@@ -345,13 +375,21 @@ UI:RegisterView({
                 rp:Title(ch.title, "display")
                 rp:Text(ch.sub, "muted", "small", 10)
                 rp:Flourish()
+                chapterSummary(rp, ch)
             elseif ch then
                 rp:Kicker(L["Chapter"] .. " " .. ch.roman .. "  -  " .. ch.title)
             end
             rp:Title(WFD:LongDate(day), "title")
             local where = f.mainZone or ""
             local tl = timeLine(f.d)
-            rp:Text(format(L["Day %d"], day) .. (where ~= "" and ("  -  " .. where) or "") .. (tl and ("  -  " .. tl) or ""), "soft", "small", 10)
+            local route = {}
+            for _, z in ipairs(type(f.d and f.d.route) == "table" and f.d.route or {}) do
+                if type(z) == "string" then route[#route + 1] = z end
+            end
+            local way = (#route > 1) and format(L["My way: %s"], table.concat(route, "  ›  ")) or nil
+            rp:Text(format(L["Day %d"], day) .. (where ~= "" and ("  -  " .. where) or "") .. (tl and ("  -  " .. tl) or ""), "soft", "small", way and 2 or 10)
+            -- the way of the day, for days from this version on
+            if way then rp:Text(way, "soft", "small", 10) end
             rp:Chips(factChips(f))
 
             -- the newest day looks back

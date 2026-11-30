@@ -1420,3 +1420,4 @@ L["My other characters count once they have been logged in with this version."] 
 L["My own card"] = "我自己的卡片"
 L["At a glance"] = "一覽"
 L["The road ahead"] = "前方的路"
+L["My way: %s"] = "我的路線：%s"

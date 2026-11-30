@@ -1436,3 +1436,4 @@ L["My other characters count once they have been logged in with this version."] 
 L["My own card"] = "Mi propia carta"
 L["At a glance"] = "De un vistazo"
 L["The road ahead"] = "El camino por delante"
+L["My way: %s"] = "Mi camino: %s"

@@ -1424,3 +1424,4 @@ L["My other characters count once they have been logged in with this version."] 
 L["My own card"] = "Ma propre carte"
 L["At a glance"] = "En un coup d'œil"
 L["The road ahead"] = "La route devant moi"
+L["My way: %s"] = "Mon chemin : %s"

@@ -1417,3 +1417,4 @@ L["My other characters count once they have been logged in with this version."] 
 L["My own card"] = "내 카드"
 L["At a glance"] = "한눈에 보기"
 L["The road ahead"] = "앞으로의 길"
+L["My way: %s"] = "나의 길: %s"

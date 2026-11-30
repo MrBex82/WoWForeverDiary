@@ -246,6 +246,8 @@ local function looksLikeDiary(C)
         for _, k in ipairs({ "killTotal", "deaths", "xp", "online", "steps", "jumps", "flights" }) do
             if not isN(d[k]) then return false end
         end
+        -- (the way of the day came later: a day may have none)
+        if d.route ~= nil and not isT(d.route) then return false end
     end
     for _, list in ipairs({ C.mobs, C.npcs, C.quests, C.zones, C.events }) do
         for _, e in pairs(list or {}) do if type(e) ~= "table" then return false end end

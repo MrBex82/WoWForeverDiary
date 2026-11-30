@@ -110,6 +110,11 @@ local function refreshZone()
     if lastZone ~= zone then
         lastZone = zone
         z.visits = z.visits + 1
+        -- the way of the day: the lands in the order I came through them, each once in a row, at most twelve
+        -- (flights do not get here, see above; the land I land in does)
+        local d = WFD:Day()
+        d.route = d.route or {}
+        if d.route[#d.route] ~= zone and #d.route < 12 then d.route[#d.route + 1] = zone end
         WFD:Log("zone", format(L["Entered %s"], zone))
     end
     if sub and sub ~= "" and not z.sub[sub] then

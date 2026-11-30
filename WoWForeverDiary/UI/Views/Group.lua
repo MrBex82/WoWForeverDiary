@@ -8,6 +8,7 @@ local R = UI.Router
 local floor, max, min, abs, format = math.floor, math.max, math.min, math.abs, string.format
 
 local PAD, GAP = 18, 14
+local GROUP_EXTRA
 -- the picture of a part that has no page in the book any more, and its line
 local VIEW_ICON = { bestiary = "beast", fishbook = "fish", treasures = "loot", honour = "honour", tasks = "task",
     collection = "album", people = "people", quests = "quests", atlas = "atlas", runs = "runs", fates = "skull",
@@ -24,6 +25,60 @@ end
 
 -- the picture of a part (its empty page shows it too)
 function UI.PartIcon(key) return UI.Icon((partInfo(key))) end
+
+-- the right page of a group: what its parts that are no lists add (true when something was written)
+GROUP_EXTRA = {
+    -- the regions entered last, each a way to the world map
+    world = function(rp)
+        local list = {}
+        for name, z in pairs(WFD.C and WFD.C.zones or {}) do
+            if type(z) == "table" and z.first then list[#list + 1] = { name = name, z = z } end
+        end
+        if #list == 0 then return false end
+        table.sort(list, function(a, b) return a.z.first > b.z.first end)
+        rp:Head(L["Where I have been"])
+        for i = 1, min(3, #list) do
+            local x = list[i]
+            rp:Line({ name = x.name, sub = format(L["Day %d"], x.z.day or WFD:DayIndex(x.z.first) or 1),
+                col = { 0.90, 0.66, 0.16 }, mark = "check", markKey = "white",
+                go = function() R.Go({ view = "world" }) end })
+        end
+        return true
+    end,
+    -- the purse: what came in, what went out, what is left; a click opens the ledger
+    people = function(rp)
+        local t = WFD:Totals()
+        local inc, sp = t.income or 0, t.spend or 0
+        if inc == 0 and sp == 0 then return false end
+        local bal = inc - sp
+        local open = function() R.Go(UI.PartRoute("ledger")) end
+        rp:Head(UI.PartLabel("ledger"))
+        rp:Tiles({ { "+" .. UI.CoinIcons(inc, 12), L["Income"], open, "pos" },
+            { "-" .. UI.CoinIcons(sp, 12), L["Expenses"], open, "neg" },
+            { (bal < 0 and "-" or "") .. UI.CoinIcons(bal, 12), L["Balance"], open, bal < 0 and "neg" or "ink" } }, 3)
+        return true
+    end,
+    -- the family: my other characters, the one played last on top, each a way to the family book
+    keep = function(rp)
+        if not WFD.Family then return false end
+        local list = {}
+        for _, f in ipairs(WFD:Family()) do
+            if not f.me and f.e.last then list[#list + 1] = f end
+        end
+        if #list == 0 then return false end
+        table.sort(list, function(a, b) return a.e.last > b.e.last end)
+        rp:Head(UI.PartLabel("family"))
+        for i = 1, min(3, #list) do
+            local e = list[i].e
+            local path, coords = UI.ClassCrest(e.classFile)
+            local col = UI.ClassColor(e.classFile)
+            rp:Line({ name = e.name or "?", icon = path, coords = coords, col = { col[1], col[2], col[3] },
+                sub = format(L["Last seen %s"], date(WFD.loc.date, e.last)), right = format(L["Level %d"], e.level or 0),
+                go = function() R.Go(UI.PartRoute("family")) end })
+        end
+        return true
+    end,
+}
 
 local function newCard(parent)
     local c = K.Card(parent)
@@ -198,6 +253,13 @@ UI:RegisterView({
                             end })
                     end
                 end
+            end
+            -- what the parts that are no lists have to say (the purse, the regions, the family)
+            local extra = GROUP_EXTRA[self.group]
+            if extra then
+                local ok, said = pcall(extra, rp)
+                if ok and said then any = true end
+                if not ok then WFD:Error("group", said) end
             end
             if not any then rp:Text(L["Nothing new since I last read."], "soft", "body") end
             rp:End()

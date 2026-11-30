@@ -1431,3 +1431,4 @@ L["My other characters count once they have been logged in with this version."] 
 L["My own card"] = "Моя карточка"
 L["At a glance"] = "Коротко"
 L["The road ahead"] = "Дорога впереди"
+L["My way: %s"] = "Мой путь: %s"
