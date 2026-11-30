@@ -509,7 +509,7 @@ function cards.almost(parent)
             if n then
                 local metal = WFD:MetalOf(n.e.tier + 1, n.e.n)
                 r.name:SetText(L[n.e.def.name] .. "  |cff" .. UI.Hex(metal.col) .. L[metal.name] .. "|r")
-                r.value:SetText(n.e.value .. " / " .. n.e.next)
+                r.value:SetText(UI.HonourProgressText(n.e))          -- (kilometres rounded, as in the book of honour)
                 r.bar:SetValue(n.f)
                 r.bar:SetFill(nil, metal.col)
             end
