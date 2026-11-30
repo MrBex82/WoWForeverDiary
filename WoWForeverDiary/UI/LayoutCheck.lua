@@ -251,8 +251,11 @@ end
 -- /wfd layoutcheck all and /wfd tour all: the same in every style (and for the check every size of the writing),
 -- one after the other; the style and the size of the writing are set back afterwards
 local STYLES = { "codex", "parchment", "modern", "contrast" }
-local function every(combos, run)
+local function every(combos, run, small)
     local theme, scale = UI.THEME or "codex", UI.FONT_SCALE or 1
+    -- (both figures of the size: "a and f()" would keep only the first)
+    local w0, h0
+    if UI.holder then w0, h0 = UI.holder:GetSize() end
     local i = 0
     local function nextOne()
         i = i + 1
@@ -260,22 +263,31 @@ local function every(combos, run)
         if not c then
             UI.SetTheme(theme)
             UI.SetFontScale(scale)
+            if small and w0 and h0 and UI.holder then UI.holder:SetSize(w0, h0) end
             print("|cffffd100WoW Forever Diary:|r Alle Durchgänge fertig, Stil und Schrift zurückgestellt.")
             return
         end
         UI.SetTheme(c[1])
         UI.SetFontScale(c[2])
+        -- the smallest window for this size of the writing
+        if small and UI.holder and UI.MinShellSize then UI.holder:SetSize(UI.MinShellSize()) end
         C_Timer.After(1, function() run(nextOne) end)
     end
     nextOne()
 end
-function UI:LayoutCheckAll()
+function UI:LayoutCheckAll(small)
+    -- the book open first: opening it gives the window its kept size, which would undo the smallest one
+    if not self.inShell then
+        if self.OpenStart then self:OpenStart() end
+        C_Timer.After(0.6, function() if self.inShell then self:LayoutCheckAll(small) end end)
+        return
+    end
     local combos = {}
     for _, st in ipairs(STYLES) do
         for _, k in ipairs({ 1, 1.2, 1.5 }) do combos[#combos + 1] = { st, k } end
     end
     WFD.S.layoutCheck = {}
-    every(combos, function(done) UI:LayoutCheck(done) end)
+    every(combos, function(done) UI:LayoutCheck(done) end, small)
 end
 function UI:TourAll()
     local combos = {}

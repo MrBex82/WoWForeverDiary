@@ -665,6 +665,8 @@ local function layout()
     local font, size = UI.TypeFont("body")
     local full = L["Search the diary"] .. "  (" .. L["Ctrl + F"] .. ")"
     S.search.hint:SetText((UI.MeasureWidth(full, size, font) <= sw - 36) and full or L["Search the diary"])
+    -- (in the smallest window even the words may be cut: the tooltip of the field says them whole)
+    S.search.hint.mayCut = true
     UI:RefreshRail()
     local cur = R.cur and views[R.cur.view]
     if cur and cur.Layout then cur:Layout(contentSize()) end

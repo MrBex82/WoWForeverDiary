@@ -1478,6 +1478,7 @@ function UI.Painting(parent, w, h)
     f.plaqueText = UI.Text(f.plaque, 10, { 0.12, 0.07, 0.02, 1 }, "CENTER", UI.FONT)
     f.plaqueText:SetPoint("CENTER", 0, 0)
     f.plaqueText:SetWordWrap(false)
+    f.plaqueText.mayCut = true          -- (a short name of the moment: its title and tooltip say it whole)
 
     function f:Paint(ev)
         if self.ev == ev then return end

@@ -178,6 +178,26 @@ local function makeIcon(parent)
     return b
 end
 
+-- a word longer than the width w makes the writing of fs smaller, down to least times its size, rather than being
+-- cut: the writing may break between words, never inside one
+local function fitWords(t, text, w, least)
+    local font, size, flags = t:GetFont()
+    if not (font and size) then return end
+    local function widest()
+        local most = 0
+        for word in (text or ""):gmatch("%S+") do
+            t:SetText(word)
+            most = max(most, (t.GetUnboundedStringWidth and t:GetUnboundedStringWidth()) or t:GetStringWidth() or 0)
+        end
+        return most
+    end
+    local floorSize = floor(size * least)
+    while size > floorSize and widest() > w - 2 do
+        size = size - 1
+        t:SetFont(font, size, flags or "")
+    end
+end
+
 function K.Report(parent)
     local rp = CreateFrame("Frame", nil, parent)
     rp.scroll = K.Scroll(rp)
@@ -315,24 +335,8 @@ function K.Report(parent)
             t:SetJustifyH("LEFT")
         end
         t:SetWidth(self.w)
-        -- a word longer than the page (a long name in big writing) makes the title smaller, down to six tenths,
-        -- rather than being cut: the writing may break between words, never inside one
-        local font, size, flags = t:GetFont()
-        if font and size then
-            local function widest()
-                local w = 0
-                for word in (text or ""):gmatch("%S+") do
-                    t:SetText(word)
-                    w = max(w, (t.GetUnboundedStringWidth and t:GetUnboundedStringWidth()) or t:GetStringWidth() or 0)
-                end
-                return w
-            end
-            local least = floor(size * 0.6)
-            while size > least and widest() > self.w - 2 do
-                size = size - 1
-                t:SetFont(font, size, flags or "")
-            end
-        end
+        -- a word longer than the page (a long name in big writing) makes the title smaller, down to six tenths
+        fitWords(t, text, self.w, 0.6)
         t:SetText(text or "")
         place(t, t:GetStringHeight() + (page and 8 or 4))
         return t
@@ -348,6 +352,8 @@ function K.Report(parent)
         t.role = role or "small"
         K.Recolor(t, key or "soft", role or "small")
         t:SetWidth(self.w)
+        -- (and a word longer than the page, a file name, makes the line a little smaller)
+        fitWords(t, text, self.w, 0.75)
         t:SetText(text or "")
         place(t, t:GetStringHeight() + (gap or 8))
         return t
