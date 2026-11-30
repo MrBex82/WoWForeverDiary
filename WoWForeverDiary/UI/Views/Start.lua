@@ -181,8 +181,13 @@ function cards.today(parent)
             self.read:ClearAllPoints()
             self.read:SetPoint("TOPLEFT", self, "TOPLEFT", PAD - 6, -y)
             self.resume:ClearAllPoints()
-            self.resume:SetPoint("LEFT", self.read, "RIGHT", 6, 0)
-            return y + self.read:GetHeight() + PAD
+            -- side by side when both fit on the page, else the way back to the last day below (it ran over the fold)
+            if not self.resume:IsShown() or self.read:GetWidth() + 6 + self.resume:GetWidth() <= w - 2 * PAD + 12 then
+                self.resume:SetPoint("LEFT", self.read, "RIGHT", 6, 0)
+                return y + self.read:GetHeight() + PAD
+            end
+            self.resume:SetPoint("TOPLEFT", self.read, "BOTTOMLEFT", 0, -2)
+            return y + self.read:GetHeight() + 2 + self.resume:GetHeight() + PAD
         end
         local cols = (w >= 520 * UI.FK()) and 4 or 2          -- two to a row when the writing is big or the card narrow
         -- and two to a row when a figure would not fit its tile whole (the gold of the day with its coins was cut)
@@ -214,8 +219,12 @@ function cards.today(parent)
         self.read:ClearAllPoints()
         self.read:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
         self.resume:ClearAllPoints()
-        self.resume:SetPoint("LEFT", self.read, "RIGHT", 10, 0)
-        return y + self.read:GetHeight() + PAD
+        if not self.resume:IsShown() or self.read:GetWidth() + 10 + self.resume:GetWidth() <= w - 2 * PAD then
+            self.resume:SetPoint("LEFT", self.read, "RIGHT", 10, 0)
+            return y + self.read:GetHeight() + PAD
+        end
+        self.resume:SetPoint("TOPLEFT", self.read, "BOTTOMLEFT", 0, -8)
+        return y + self.read:GetHeight() + 8 + self.resume:GetHeight() + PAD
     end
     return c
 end
