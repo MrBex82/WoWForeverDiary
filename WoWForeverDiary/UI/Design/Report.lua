@@ -372,6 +372,18 @@ function K.Report(parent)
         per = per or ((self.w >= 420 * UI.FK()) and 4 or 2)          -- two to a row in a narrow column or with big writing
         per = min(per, #list)
         if per < 1 then return end
+        -- fewer to a row when a figure would break onto a second line ("12 h 21 min" in a narrow tile)
+        if not self.measure then
+            self.measure = K.Text(area, "value", "ink")
+            self.measure:Hide()
+        end
+        local widest = 0
+        for _, it in ipairs(list) do
+            self.measure:SetText(tostring(it[1]))
+            local m = self.measure
+            widest = max(widest, (m.GetUnboundedStringWidth and m:GetUnboundedStringWidth()) or m:GetStringWidth() or 0)
+        end
+        while per > 1 and (self.w - (per - 1) * 8) / per - 16 < widest do per = per - 1 end
         local tw = (self.w - (per - 1) * 8) / per
         local rowH, first = 0, st.tile.n + 1
         for i, it in ipairs(list) do

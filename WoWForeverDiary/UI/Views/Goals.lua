@@ -5,7 +5,7 @@ local UI = WFD.UI
 local L = WFD.L
 local K = UI.Kit
 local R = UI.Router
-local max, min, format = math.max, math.min, string.format
+local floor, max, min, format = math.floor, math.max, math.min, string.format
 
 local PAD, GAP = 16, 14
 local MAX_GOALS = 10
@@ -129,8 +129,30 @@ end
 
 -- lays cards out in one or two columns; rows = { { card, card }, { card } ... } (a single card spans the row)
 -- (head, title: the head of the page above the cards, see K.PageHead)
-local function arrange(scroll, rows, W, head, title)
+local function arrange(scroll, rows, W, head, title, book, pages)
     local area = scroll.content
+    -- the open book, wide enough: the cards of the left page and of the right page side by side
+    if book and pages and W >= 780 * UI.FK() then
+        local half = floor(W / 2)
+        book:Lay(half)
+        local cw = half - 40
+        local bottom = 0
+        for i, list in ipairs(pages) do
+            local x = (i == 1) and 20 or (half + 20)
+            local y = (i == 1 and head) and head:Place(x, 20, cw, title) or 20
+            for _, cd in ipairs(list) do
+                local h = cd:Measure(cw)
+                cd:ClearAllPoints()
+                cd:SetPoint("TOPLEFT", area, "TOPLEFT", x, -y)
+                cd:SetHeight(h)
+                y = y + h + GAP
+            end
+            bottom = max(bottom, y)
+        end
+        scroll:SetContentHeight(bottom + 6)
+        return
+    end
+    if book then book:Lay(nil) end
     local inner = W - 40
     local y = head and head:Place(20, 20, inner, title) or 20
     for _, row in ipairs(rows) do
@@ -168,8 +190,8 @@ UI.PART_LABEL.tasks = "Tasks"
 UI:RegisterView({
     key = "tasks",
     build = function(outer)
-        -- one page of the open book
-        local _, host = K.BookHost(outer)
+        -- the open book: the tasks on the left page, my own goals on the right
+        local book, host = K.BookHost(outer)
         local v = {}
         local scroll = K.Scroll(host)
         scroll:SetAllPoints(host)
@@ -377,7 +399,7 @@ UI:RegisterView({
         function v:Arrange()
             local W = self.w or scroll:GetWidth() or 0
             if W <= 0 then return end
-            arrange(scroll, { { day, long }, { own } }, W, pageHead, UI.PartLabel("tasks"))
+            arrange(scroll, { { day, long }, { own } }, W, pageHead, UI.PartLabel("tasks"), book, { { day, long }, { own } })
         end
         function v:Refresh()
             for _, cd in ipairs(cards) do
@@ -410,12 +432,43 @@ local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 UI:RegisterView({
     key = "collection",
     build = function(outer)
-        -- one page of the open book
-        local _, host = K.BookHost(outer)
+        -- the open book: the albums on the left page, what comes next on the right
+        local book, host = K.BookHost(outer)
         local v = { rows = {} }
         local scroll = K.Scroll(host)
         scroll:SetAllPoints(host)
         local area = scroll.content
+        v.side = K.Report(host)
+        v.side:Hide()
+        -- the right page: the next steps in the albums that have them (the honours closest to their next tier, the
+        -- creatures closest to their next card), each a way to it
+        function v:FillSide()
+            local rp = self.side
+            rp:Begin()
+            rp:Title(L["At a glance"], "display")
+            for _, x in ipairs({ { "honour", { sort = "next" }, 4 }, { "bestiary", { sort = "next" }, 3 } }) do
+                local def = UI.COLLECTION and UI.COLLECTION[x[1]]
+                if def then
+                    local head, list = UI.GlanceList(def, x[2], x[3])
+                    if head and list and #list > 0 then
+                        rp:Head(UI.PartLabel(x[1]) .. "  -  " .. head)
+                        for _, it in ipairs(list) do
+                            local o = it.o
+                            if o and o.name then
+                                local key = it.key
+                                rp:Line({ name = o.name, sub = o.sub, icon = o.icon, coords = o.coords, col = o.ring or o.col,
+                                    right = o.right, link = o.link, go = function()
+                                        local route = UI.PartRoute(x[1])
+                                        if def.keyOf and def.detail then route.key = key end
+                                        R.Go(route)
+                                    end })
+                            end
+                        end
+                    end
+                end
+            end
+            rp:End()
+        end
 
         local function makeRow()
             local r = K.Box(area, "card", "line", "Button")
@@ -482,11 +535,25 @@ UI:RegisterView({
             end
         end
         function v:Arrange()
-            local W = self.w or scroll:GetWidth() or 0
+            local W = host:GetWidth() or 0
+            if W <= 0 then W = self.w or 0 end
             if W <= 0 then return end
-            local w = min(W - 40, 820)
+            local spread = W >= 780 * UI.FK()
+            local half = floor(W / 2)
+            book:Lay(spread and half or nil)
+            scroll:ClearAllPoints()
+            scroll:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+            scroll:SetPoint("BOTTOMRIGHT", host, spread and "BOTTOMLEFT" or "BOTTOMRIGHT", spread and half or 0, 0)
+            local was = self.side:IsShown()
+            self.side:ClearAllPoints()
+            self.side:SetPoint("TOPLEFT", host, "TOPLEFT", half + 12, 0)
+            self.side:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -12, 0)
+            self.side:SetShown(spread)
+            if spread and not was then pcall(self.FillSide, self) end
+            local PW = spread and half or W
+            local w = min(PW - 40, 820)
             self.head = self.head or K.PageHead(area)
-            local y = self.head:Place(20, 20, W - 40, UI.PartLabel("collection"))
+            local y = self.head:Place(20, 20, PW - 40, UI.PartLabel("collection"))
             for i, r in ipairs(self.rows) do
                 r:ClearAllPoints()
                 r:SetPoint("TOPLEFT", area, "TOPLEFT", 20, -y)
@@ -504,6 +571,10 @@ UI:RegisterView({
             local ok, err = pcall(self.Fill, self)
             if not ok then WFD:Error("collection", err) end
             self:Arrange()
+            if self.side:IsShown() then
+                ok, err = pcall(self.FillSide, self)
+                if not ok then WFD:Error("collection", err) end
+            end
         end
         function v:Show() self:Refresh() end
         function v:Layout(w, h) self.w = w - K.BOOK_W self:Arrange() end
