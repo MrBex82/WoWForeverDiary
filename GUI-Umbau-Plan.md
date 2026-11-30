@@ -178,7 +178,8 @@ Nutzen: das Buch fühlt sich an wie eins, ohne Bedienung zu verlieren.
   Platz). Berichte mit Folge bekommen Eckpfeile (`def.step` in `UI.ReportView`), zuerst der Wochenrückblick (Woche
   davor/danach, rechts nur, wenn es eine Woche danach gibt). Im Spiel angesehen und geklickt, Layoutcheck 0 Funde.
   **Nicht gebaut:** Mausrad am Rand blättert. Grund: das Mausrad scrollt heute überall, ein Rand, der anders
-  reagiert, ist ohne sichtbares Zeichen schwer zu entdecken (NN/g Signifier); Entscheidung beim Nutzer.
+  reagiert, ist ohne sichtbares Zeichen schwer zu entdecken (NN/g Signifier). **Entschieden (30.11.):** das Mausrad
+  bleibt beim Scrollen.
 
 ### G7: Prüfen und Aufnehmen
 - `/wfd layoutcheck` in 4 Stilen x 100/120/150 %, schmal und breit; `tools/contrast.py`; `tools/ui_sim.lua`
