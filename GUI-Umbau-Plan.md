@@ -193,7 +193,13 @@ Nutzen: das Buch fühlt sich an wie eins, ohne Bedienung zu verlieren.
   („Bosse und Seltene“) auf einen Blick. Changelog 0.4.0 (Englisch, Deutsch) ergänzt, auch um „Alle Charaktere“.
   Offen: neue Aufnahmen für README und CurseForge (erst vor der Veröffentlichung).
 
-## Ideen aus dem Rundgang (30.11., noch nicht entschieden)
+## Ideen aus dem Rundgang (30.11.): 1, 2, 3, 4 und 6 umgesetzt
+Kacheln nehmen weniger Spalten statt umzubrechen (6); Aufgaben und Sammelalbum als Doppelseite (1); Gruppenseiten
+rechts mit Gebieten, Kassenbuch und Familie (2); Kapitel ab zwei Tagen beginnen mit ihrer Zusammenfassung (3); der
+Tag schreibt seinen Weg durch die Gebiete mit, „Mein Weg: A › B › C“ im Tageskopf, erst für Tage ab dieser Version
+(4). Im Spiel angesehen, `/wfd layoutcheck all` 0 Funde. Offen: 5 (Suche über alle Charaktere).
+
+Die ursprüngliche Liste:
 1. **Ziele und Ruhm als Doppelseite:** Aufgaben und Sammelalbum sind noch eine breite Seite (Aufgaben: Tag, Woche,
    Monat links, eigene Ziele rechts; Sammelalbum: Alben links, „fast geschafft“ rechts).
 2. **Gruppen-Übersicht mit Berichten:** Die Welt und Andenken zeigen rechts oft nur „nichts Neues“. Dazu passen

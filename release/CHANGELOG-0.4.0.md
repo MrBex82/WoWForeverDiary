@@ -49,6 +49,10 @@ changed since 0.3.5, in short.
 
 **Read your days**
 - The diary shows one day on one page, with the chapters beside it, "Go to day" and bookmarks.
+- A chapter of more than one day begins with what it held: days, kilometres, kills, quests, its best day and the
+  regions it went through.
+- Each day now notes the way you took through the lands ("My way: Dun Morogh › Ironforge › Loch Modan"), for days
+  from this version on. Flights do not count, only where you land.
 - The chronicle: milestones as a timeline, records, the level timeline, the year book, the week in review and the
   gallery.
 
@@ -124,6 +128,10 @@ changed since 0.3.5, in short.
 
 **Deine Tage lesen**
 - Das Tagebuch zeigt einen Tag auf einer Seite, mit den Kapiteln daneben, "Gehe zu Tag" und Lesezeichen.
+- Ein Kapitel aus mehr als einem Tag beginnt mit dem, was es enthielt: Tage, Kilometer, Kills, Quests, seinen
+  besten Tag und die Gebiete, durch die es führte.
+- Jeder Tag merkt sich jetzt deinen Weg durch die Gebiete („Mein Weg: Dun Morogh › Ironforge › Loch Modan“), für
+  Tage ab dieser Version. Flüge zählen nicht, nur wo du landest.
 - Die Chronik: Meilensteine als Zeitstrahl, Rekorde, Stufen-Zeitstrahl, Jahrbuch, Wochenrückblick und Galerie.
 
 **Deine Welt sehen**
