@@ -282,3 +282,14 @@ function UI:TourAll()
     for _, st in ipairs(STYLES) do combos[#combos + 1] = { st, UI.FONT_SCALE or 1 } end
     every(combos, function(done) UI:Tour(done) end)
 end
+
+-- for looking at one place of the round by hand: UI:ShowStop("long entry bestiary") opens the part, then the stop
+function UI:ShowStop(tag)
+    local part = tag:match("entry (.+)$")
+    for _, s in ipairs(stops()) do
+        if part and s[1] == "part " .. part then pcall(s[2]) end
+    end
+    C_Timer.After(0.3, function()
+        for _, s in ipairs(stops()) do if s[1] == tag then pcall(s[2]) end end
+    end)
+end
