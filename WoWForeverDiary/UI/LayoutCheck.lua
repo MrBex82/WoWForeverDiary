@@ -57,6 +57,16 @@ local function short(fs)
     return t:sub(1, 28)
 end
 
+-- the open book a font string lies in, when it is open on two pages (K.Spread with a fold: book.split)
+local function spreadOf(fs)
+    local f = fs:GetParent()
+    for _ = 1, 30 do
+        if not f then return end
+        if f.split and f.fold and f.left and f.right then return f end
+        f = f.GetParent and f:GetParent()
+    end
+end
+
 local stats
 local function checkView(tag, issues)
     local root = UI.holder
@@ -77,6 +87,17 @@ local function checkView(tag, issues)
             if not e.area.scroll then over = max(over, t - a.t, a.b - b) end
             if over > SLACK then
                 issues[#issues + 1] = format("%s: über den Rand (%d) '%s'", tag, floor(over), short(fs))
+            end
+            -- over the fold of the open book: writing that starts on one page and runs onto the other
+            local book = spreadOf(fs)
+            if book then
+                local bl = book:GetLeft()
+                if bl then
+                    local fold = (bl + book.split) * book:GetEffectiveScale()
+                    if l < fold - SLACK and r > fold + SLACK then
+                        issues[#issues + 1] = format("%s: über den Falz '%s'", tag, short(fs))
+                    end
+                end
             end
             -- shortened by the client: a text that wraps and still does not fit ("abgeschnitten"), or one line cut
             -- with "..." ("gekürzt"). Not counted: filler and writing whose tooltip shows it whole (fs.mayCut), and
