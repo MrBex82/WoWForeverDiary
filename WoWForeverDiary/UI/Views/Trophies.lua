@@ -157,7 +157,8 @@ UI.CollectionView({
     key = "treasures", label = "Treasures", group = "hunt",
     glance = { { sort = "best" }, { sort = "new" } },
     glanceLine = function(a)
-        return { name = WFD:ItemName(a.link), icon = WFD:ItemIcon(a.link), link = a.link,
+        local ink = UI.TreasureInk(min(5, a.q or 1)) or { 1, 1, 1 }
+        return { name = "|cff" .. UI.Hex(ink) .. WFD:ItemName(a.link) .. "|r", icon = WFD:ItemIcon(a.link), link = a.link,
             sub = format(L["Day %d"], a.day or 1) .. (a.src and ("  -  " .. a.src) or "") }
     end,
     chips = { { "all", "All" }, { "best", "Best per slot" }, { "worn", "Worn now" }, { "2", "Uncommon" }, { "3", "Rare" },

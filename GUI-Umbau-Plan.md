@@ -124,7 +124,9 @@ bildschirmbreit.
   Bestiarium (am häufigsten, zuletzt), Anglerbuch (am meisten, neueste), Meilensteine (älteste), Bibliothek (später
   lesen), Gefährten, Reittiere, Ruf, Personen, Questbuch, Dungeon-Berichte (schnellste, meiste Kills), Schicksal
   (Erzfeinde), Schätze (beste, neueste), Ehrenbuch (fast geschafft). Ohne: Premieren, Galerie, Sehenswürdigkeiten.
-  `ui_sim` schreibt jede Seite einmal. Im Spiel noch nicht angesehen.
+  `ui_sim` schreibt jede Seite einmal. Im Spiel angesehen (Bestiarium, Personen, Ehrenbuch, Schätze), Layoutcheck
+  0 Funde. Gleiche Liste zweimal hintereinander wird nur einmal gezeigt; Teile ohne Schlüssel (Ehrenbuch) zeigen
+  Zeilen ohne Klick.
 
 ### G3: Gruppen-Übersichten als Kapitelanfang
 Nutzen: die heute halb leere Seite wird der Einstieg in ein Kapitel des Buches: was ist neu, was ist das Beste.

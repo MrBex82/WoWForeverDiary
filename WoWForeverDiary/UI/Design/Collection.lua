@@ -358,6 +358,7 @@ function UI.CollectionView(def)
                 local rp = self.glanceRp
                 rp:Begin()
                 rp:Title(L["At a glance"], "display")
+                self.lastGlance = nil
                 local tiles = def.summary and def.summary() or {}
                 if #tiles > 0 then rp:Tiles(tiles, 2) end
                 for _, g in ipairs(def.glance or {}) do
@@ -397,7 +398,9 @@ function UI.CollectionView(def)
                 local list, seen = {}, {}
                 for _, sec in ipairs(secs) do
                     for _, e in ipairs(sec.items or {}) do
-                        local key = def.keyOf and def.keyOf(e)
+                        -- (a part without keys: the entry itself, a line that opens nothing)
+                        local key
+                        if def.keyOf then key = def.keyOf(e) elseif not e.hint then key = e end
                         if key ~= nil and not seen[key] and #list < (g.n or 3) then
                             seen[key] = true
                             list[#list + 1] = { e = e, key = key }
@@ -405,6 +408,12 @@ function UI.CollectionView(def)
                     end
                 end
                 if #list == 0 then return end
+                -- the same entries in the same order as the list before (a short history): said once is enough
+                local same = self.lastGlance and #self.lastGlance == #list
+                for i, x in ipairs(list) do if not same or self.lastGlance[i] ~= x.key then same = false end end
+                self.lastGlance = {}
+                for i, x in ipairs(list) do self.lastGlance[i] = x.key end
+                if same then return end
                 rp:Head(head)
                 for _, x in ipairs(list) do
                     local o = lineOf(x.e)
@@ -412,7 +421,7 @@ function UI.CollectionView(def)
                         local key = x.key
                         rp:Line({ name = o.name, nameKey = o.nameKey, sub = o.sub, icon = o.icon, coords = o.coords,
                             col = o.ring or o.col, right = o.right, link = o.link,
-                            go = def.detail and function() V:Select(key) end or nil })
+                            go = (def.detail and def.keyOf) and function() V:Select(key) end or nil })
                     end
                 end
             end
