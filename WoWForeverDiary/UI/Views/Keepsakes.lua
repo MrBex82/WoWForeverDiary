@@ -162,6 +162,7 @@ end
 
 UI.CollectionView({
     key = "library", label = "Library", group = "keep",
+    glance = { { chip = "later" } },
     chips = { { "all", "All" }, { "book", "Books" }, { "note", "Notes" }, { "plaque", "Plaques" }, { "later", "To read later" } },
     sorts = { { "new", "Newest first" }, { "name", "A to Z" }, { "zone", "By area" } },
     lead = function()

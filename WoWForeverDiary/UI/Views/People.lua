@@ -75,6 +75,7 @@ end
 
 UI.CollectionView({
     key = "companions", label = "Companions", group = "people",
+    glance = { { sort = "new" } },
     chips = { { "group", "Companions" }, { "traders", "Trading partners" } },
     sorts = { { "most", "Most together" }, { "name", "A to Z" }, { "new", "Met last" } },
     lead = function()
@@ -155,6 +156,7 @@ UI.PART_VIEW.stable = "stable"
 
 UI.CollectionView({
     key = "stable", part = "stable", label = "Mounts", group = "people",
+    glance = { { sort = "rides" } },
     sorts = { { "first", "First ridden" }, { "rides", "Most rides" }, { "name", "A to Z" } },
     lead = function()
         local n = #WFD:Mounts()
@@ -243,6 +245,7 @@ local ST_COL = {
 
 UI.CollectionView({
     key = "standing", part = "standing", label = "Reputation", group = "people",
+    glance = { { sort = "new" } },
     sorts = { { "st", "Highest standing" }, { "name", "A to Z" }, { "new", "Newest first" } },
     lead = function()
         local n = #WFD:Factions()

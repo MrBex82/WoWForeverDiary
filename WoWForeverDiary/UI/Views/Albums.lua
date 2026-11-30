@@ -235,6 +235,11 @@ end
 
 UI.CollectionView({
     key = "bestiary", label = "Bestiary", group = "hunt",
+    glance = { { sort = "kills" }, { sort = "last" } },
+    glanceLine = function(e)
+        local m = e.m or {}
+        return { name = m.name or "?", sub = m.zone, right = WFD:Count("%d kills", m.kills or 0) }
+    end,
     chips = { { "all", "All" }, { "rare", "Rare and bosses" }, { "master", "Connoisseurs" },
         { "sketch", "Sketches" }, { "nemesis", "Nemeses" }, { "find", "Still to find" }, { "account", "All characters" } },
     sorts = { { "zone", "By area" }, { "kind", "By kind" }, { "kills", "Most slain" },
@@ -407,6 +412,11 @@ end
 
 UI.CollectionView({
     key = "fishbook", label = "Angler's log", group = "hunt",
+    glance = { { sort = "most" }, { sort = "new" } },
+    glanceLine = function(a)
+        local e = a.e or {}
+        return { name = e.name or "?", right = UI.ShortCount(e.n or 0) }
+    end,
     chips = { { "all", "All" }, { "fish", "Fish" }, { "treasure", "Treasure" }, { "junk", "Junk" },
         { "other", "Odds and ends" }, { "find", "Still to find" }, { "account", "All characters" } },
     sorts = { { "zone", "By water" }, { "kind", "By kind" }, { "most", "Most caught" }, { "new", "Newest first" } },

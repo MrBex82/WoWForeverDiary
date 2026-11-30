@@ -155,6 +155,11 @@ end
 
 UI.CollectionView({
     key = "treasures", label = "Treasures", group = "hunt",
+    glance = { { sort = "best" }, { sort = "new" } },
+    glanceLine = function(a)
+        return { name = WFD:ItemName(a.link), icon = WFD:ItemIcon(a.link), link = a.link,
+            sub = format(L["Day %d"], a.day or 1) .. (a.src and ("  -  " .. a.src) or "") }
+    end,
     chips = { { "all", "All" }, { "best", "Best per slot" }, { "worn", "Worn now" }, { "2", "Uncommon" }, { "3", "Rare" },
         { "4", "Epic" }, { "5", "Legendary" } },
     sorts = { { "slot", "By slot" }, { "best", "Best first" }, { "new", "Newest first" } },
@@ -328,6 +333,11 @@ end
 
 UI.CollectionView({
     key = "honour", label = "Book of honour", group = "goals",
+    glance = { { sort = "next" } },
+    glanceLine = function(e)
+        if e.hidden or not e.next then return end
+        return { name = L[e.def.name], icon = UI.IconPath(e.def.icon), right = UI.HonourProgressText(e) }
+    end,
     chips = { { "all", "All" }, { "earned", "Earned" }, { "progress", "In progress" }, { "secret", "Secret" } },
     sorts = { { "cat", "By category" }, { "next", "Closest to the next tier" } },
     lead = function()

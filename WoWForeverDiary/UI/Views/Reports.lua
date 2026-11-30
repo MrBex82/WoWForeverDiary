@@ -162,6 +162,7 @@ end
 
 UI.CollectionView({
     key = "runs", label = "Dungeon reports", group = "world",
+    glance = { { sort = "fast" }, { sort = "kills" } },
     chips = { { "all", "All" }, { "clean", "Nobody fell" }, { "fallen", "With fallen" } },
     sorts = { { "new", "Newest first" }, { "name", "By dungeon" }, { "fast", "Fastest first" }, { "kills", "Most kills" } },
     lead = function()
@@ -341,6 +342,7 @@ end
 
 UI.CollectionView({
     key = "fates", label = "Fate", group = "hunt",
+    glance = { { chip = "nemesis" } },
     chips = { { "deaths", "Every death" }, { "nemesis", "Nemeses" } },
     sorts = { { "new", "Newest first" }, { "zone", "By area" }, { "foe", "By foe" }, { "level", "By level" } },
     lead = function()

@@ -205,6 +205,7 @@ end
 
 UI.CollectionView({
     key = "people", label = "People", group = "people",
+    glance = { { sort = "talks" }, { sort = "new" } },
     chips = { { "all", "All" }, { "trainer", "Trainers" }, { "merchant", "Merchants" }, { "flight", "Flight masters" },
         { "quest", "Quest givers" }, { "regular", "Regulars" } },
     sorts = { { "name", "A to Z" }, { "zone", "By area" }, { "talks", "Most spoken to" }, { "new", "Met last" } },
@@ -355,6 +356,7 @@ local STATE_LOOK = {
 
 UI.CollectionView({
     key = "quests", label = "Quest Book", group = "diary",
+    glance = { { sort = "new" } },
     chips = { { "all", "All" }, { "open", "Open" }, { "done", "Done" }, { "gaveup", "Given up" } },
     sorts = { { "zone", "By area" }, { "new", "Newest first" }, { "name", "A to Z" } },
     lead = function()

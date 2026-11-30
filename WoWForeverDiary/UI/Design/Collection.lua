@@ -157,7 +157,7 @@ function UI.CollectionView(def)
             -- everything of the view lies inside the book (host), with room for its shadow
             local book, host = K.BookHost(outer)
             local CHIP0, SORT0 = def.chips and def.chips[1][1], def.sorts and def.sorts[1][1]
-            local V = { state = { chip = CHIP0, sort = SORT0, q = "" }, book = book }
+            local V = { state = { chip = CHIP0, sort = SORT0, q = "" }, book = book, def = def }
             -- what is chosen here is written into the place in the history (nothing while a route is laid out)
             local function note(k, v, default)
                 local cur = UI.Router.cur
@@ -360,11 +360,61 @@ function UI.CollectionView(def)
                 rp:Title(L["At a glance"], "display")
                 local tiles = def.summary and def.summary() or {}
                 if #tiles > 0 then rp:Tiles(tiles, 2) end
+                for _, g in ipairs(def.glance or {}) do
+                    local ok, err = pcall(self.GlanceAt, self, rp, g)
+                    if not ok then WFD:Error("view " .. def.key, err) end
+                end
                 if def.overview then
                     local ok, err = pcall(def.overview, rp, self)
                     if not ok then WFD:Error("view " .. def.key, err) end
                 end
                 rp:End()
+            end
+            -- the name of a sort or a chip of this part (the heading of a short list at a glance)
+            local function labelOf(g)
+                for _, x in ipairs((g.sort and def.sorts) or (g.chip and def.chips) or {}) do
+                    if x[1] == (g.sort or g.chip) then return L[x[2]] end
+                end
+            end
+            -- what a line of the list says (def.glanceLine, else what the row of the list writes)
+            local catch = setmetatable({}, { __index = function(t) return t end, __call = function() end,
+                __newindex = function() end })
+            local function lineOf(e)
+                if def.glanceLine then return def.glanceLine(e) end
+                if not (def.row and def.row.fill) then return end
+                local said
+                local row = setmetatable({ Set = function(_, o) said = o end }, { __index = function() return catch end,
+                    __newindex = function() end })
+                pcall(def.row.fill, row, { entry = e })
+                return said
+            end
+            -- g = { sort = key } or { chip = key }: the first entries of the list in that order or choice, each a way
+            -- to its report
+            function V:GlanceAt(rp, g)
+                local head = labelOf(g)
+                if not head then return end
+                local secs = def.data({ chip = g.chip or CHIP0, sort = g.sort or SORT0, q = "" }) or {}
+                local list, seen = {}, {}
+                for _, sec in ipairs(secs) do
+                    for _, e in ipairs(sec.items or {}) do
+                        local key = def.keyOf and def.keyOf(e)
+                        if key ~= nil and not seen[key] and #list < (g.n or 3) then
+                            seen[key] = true
+                            list[#list + 1] = { e = e, key = key }
+                        end
+                    end
+                end
+                if #list == 0 then return end
+                rp:Head(head)
+                for _, x in ipairs(list) do
+                    local o = lineOf(x.e)
+                    if o and o.name then
+                        local key = x.key
+                        rp:Line({ name = o.name, nameKey = o.nameKey, sub = o.sub, icon = o.icon, coords = o.coords,
+                            col = o.ring or o.col, right = o.right, link = o.link,
+                            go = def.detail and function() V:Select(key) end or nil })
+                    end
+                end
             end
             function V:FillDetail()
                 if self.selected == nil or not self.report then return end

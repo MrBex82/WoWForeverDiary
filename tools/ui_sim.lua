@@ -465,6 +465,7 @@ fire("PLAYER_ENTERING_WORLD", true, false)
 ------------------------------------------------------------------------ go everywhere
 
 local reportsOpened = 0
+local glancesWritten = 0
 local function everywhere(label)
     local Rt = UI.Router
     step(label .. " start", function() UI:OpenStart() end)
@@ -498,6 +499,17 @@ local function everywhere(label)
             if v.report and v.selected ~= nil then reportsOpened = reportsOpened + 1 end
             if v.next and v.next:IsShown() then v.next:Click() v.prev:Click() end
             if v.detail and v.detail:IsShown() then v:CloseDetail() end
+            -- the right page at a glance (the window here is too narrow to show it by itself): every short list
+            -- is written once, errors are not caught here
+            if v.FillGlance then
+                v.glance = true
+                v:FillGlance()
+                v.glanceRp:Begin()
+                for _, g in ipairs(v.def and v.def.glance or {}) do v:GlanceAt(v.glanceRp, g) end
+                v.glanceRp:End()
+                glancesWritten = glancesWritten + 1
+                v.glance = false
+            end
         end)
     end
     -- the world map: a continent, the replay, a region with every layer on and off, the places on no continent
@@ -998,6 +1010,7 @@ print(string.format("Reached: %d parts in the register, demo %s, theme %s, windo
     parts, WFD.demo and "on" or "off", tostring(UI.THEME),
     UI.holder and UI.holder:GetWidth() or 0, UI.holder and UI.holder:GetHeight() or 0))
 print(string.format("Reports opened beside a list: %d", reportsOpened))
+print(string.format("Pages at a glance written: %d", glancesWritten))
 -- every part of the register has a name of its own, not its key
 for _, g in ipairs(UI.NAV) do
     for _, key in ipairs(UI.PartsOf(g)) do
