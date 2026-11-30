@@ -597,6 +597,12 @@ UI.CollectionView({
 ------------------------------------------------------------------------
 UI.ReportView({
     key = "recap", label = "The week in review", group = "chronicle", spread = true,
+    step = { "Week before", "Week after",
+        function(v, dir)
+            local week = max(0, (v.route and v.route.week or 1) - dir)
+            UI.Router.Go({ view = "recap", week = week }, { noHistory = true })
+        end,
+        function(v, dir) return dir < 0 or (v.route and v.route.week or 1) > 0 end },
     fill = function(rp, v)
         local R = UI.Router
         local week = v.route and v.route.week or 1

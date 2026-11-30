@@ -677,6 +677,8 @@ UI:RegisterView({
             C[key] = cards[key](area)
         end
         v.cards = C
+        -- the head of the right page of the open book (the left one is the head of today's card)
+        v.rhead = K.PageHead(area)
 
         function v:Refresh()
             UI.startState = UI.CollectionState and UI.CollectionState() or nil
@@ -703,8 +705,10 @@ UI:RegisterView({
             }
             local cw = half - 40
             local bottom = 0
+            pages[2].y = self.rhead:Place(half + 20, 20, cw, L["The road ahead"])
+            self.rhead:SetShown(true)
             for _, pg in ipairs(pages) do
-                local y = 20
+                local y = pg.y or 20
                 for i = 1, 4 do
                     local card = pg.list[i]
                     if card then
@@ -727,6 +731,7 @@ UI:RegisterView({
             local BW = self.w or scroll:GetWidth() or 0
             if BW >= 780 * UI.FK() then return self:ArrangeSpread(BW) end
             book:Lay(nil)
+            self.rhead:SetShown(false)
             local W = BW - 2 * 20
             if W <= 0 then return end
             local cols = (W >= 840 * UI.FK()) and 3 or 2

@@ -79,6 +79,7 @@ UI:RegisterView({
         --------------------------------------------------------------------
         local left = CreateFrame("Frame", nil, host)
         v.left = left
+        v.phead = K.PageHead(left)
         v.head = K.SectionHead(left, L["Pages"])
         v.head:SetPoint("TOPLEFT", PAD, -PAD)
         v.head:SetPoint("RIGHT", left, "RIGHT", -PAD, 0)
@@ -368,6 +369,11 @@ UI:RegisterView({
             left:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
             left:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 0, 0)
             left:SetWidth(lw)
+            -- the head of the left page, then the pages
+            local y = self.phead:Place(PAD, 14, lw - 2 * PAD, L["Notebook"])
+            self.head:ClearAllPoints()
+            self.head:SetPoint("TOPLEFT", left, "TOPLEFT", PAD, -y)
+            self.head:SetPoint("RIGHT", left, "RIGHT", -PAD, 0)
             right:ClearAllPoints()
             right:SetPoint("TOPLEFT", host, "TOPLEFT", lw, 0)
             right:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", 0, 0)

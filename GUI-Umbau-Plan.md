@@ -173,6 +173,13 @@ Nutzen: das Buch fühlt sich an wie eins, ohne Bedienung zu verlieren.
 - Eckpfeile auch in Berichten mit Folge (Woche davor/danach, Jahr davor/danach).
 - Mausrad über dem Rand blättert (bisher Phase 7), nur wenn der Test im Spiel zeigt, dass es verständlich ist.
 
+- **Erledigt (30.11.):** Seitenkopf „Der Weg vor mir“ auf der rechten Startseite (neuer Text in allen Sprachen),
+  „Notizbuch“ über den Seiten links; die Weltkarte bleibt ohne (ihre rechte Seite hat den Kopf, die Karte braucht den
+  Platz). Berichte mit Folge bekommen Eckpfeile (`def.step` in `UI.ReportView`), zuerst der Wochenrückblick (Woche
+  davor/danach, rechts nur, wenn es eine Woche danach gibt). Im Spiel angesehen und geklickt, Layoutcheck 0 Funde.
+  **Nicht gebaut:** Mausrad am Rand blättert. Grund: das Mausrad scrollt heute überall, ein Rand, der anders
+  reagiert, ist ohne sichtbares Zeichen schwer zu entdecken (NN/g Signifier); Entscheidung beim Nutzer.
+
 ### G7: Prüfen und Aufnehmen
 - `/wfd layoutcheck` in 4 Stilen x 100/120/150 %, schmal und breit; `tools/contrast.py`; `tools/ui_sim.lua`
   bekommt je Ansicht den Schritt „rechte Seite nicht leer“.

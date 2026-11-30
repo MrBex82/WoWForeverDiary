@@ -1430,3 +1430,4 @@ L["Caught by my characters"] = "Поймано моими персонажами
 L["My other characters count once they have been logged in with this version."] = "Другие мои персонажи учитываются, как только хоть раз войдут в игру с этой версией."
 L["My own card"] = "Моя карточка"
 L["At a glance"] = "Коротко"
+L["The road ahead"] = "Дорога впереди"

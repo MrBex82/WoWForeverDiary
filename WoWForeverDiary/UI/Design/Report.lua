@@ -702,6 +702,22 @@ function UI.ReportView(def)
                 if two then self.pages[2]:End() end
             end
             for _, p in ipairs(v.pages) do p.fill = function() v:Fill() end end
+            -- def.step = { before label, after label, function(view, dir), function(view, dir) -> possible }: in the
+            -- styles of the book an arrow at the foot of each page, as in the old book
+            if def.step then
+                v.cprev = K.CornerArrow(book, -1, L[def.step[1]], function() def.step[3](v, -1) end)
+                v.cnext = K.CornerArrow(book, 1, L[def.step[2]], function() def.step[3](v, 1) end)
+            end
+            function v:PlaceArrows()
+                if not self.cprev then return end
+                local on = K.IsBook()
+                self.cprev:ClearAllPoints()
+                self.cprev:SetPoint("BOTTOMLEFT", self.two and book.left or book, "BOTTOMLEFT", 8, 2)
+                self.cnext:ClearAllPoints()
+                self.cnext:SetPoint("BOTTOMRIGHT", self.two and book.right or book, "BOTTOMRIGHT", -8, 2)
+                self.cprev:SetShown(on and def.step[4](self, -1))
+                self.cnext:SetShown(on and def.step[4](self, 1))
+            end
             function v:Arrange()
                 local W = host:GetWidth() or 0
                 if W <= 0 then W = self.w or 0 end
@@ -728,6 +744,7 @@ function UI.ReportView(def)
                 end
                 -- one page or two: the report is written again for the other form
                 if turned and self.shown then self:Fill() end
+                self:PlaceArrows()
             end
             function v:Refresh() self:Arrange() self:Fill() end
             function v:Show(route)
