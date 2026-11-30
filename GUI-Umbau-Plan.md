@@ -197,7 +197,9 @@ Nutzen: das Buch fühlt sich an wie eins, ohne Bedienung zu verlieren.
 Kacheln nehmen weniger Spalten statt umzubrechen (6); Aufgaben und Sammelalbum als Doppelseite (1); Gruppenseiten
 rechts mit Gebieten, Kassenbuch und Familie (2); Kapitel ab zwei Tagen beginnen mit ihrer Zusammenfassung (3); der
 Tag schreibt seinen Weg durch die Gebiete mit, „Mein Weg: A › B › C“ im Tageskopf, erst für Tage ab dieser Version
-(4). Im Spiel angesehen, `/wfd layoutcheck all` 0 Funde. Offen: 5 (Suche über alle Charaktere).
+(4). Im Spiel angesehen, `/wfd layoutcheck all` 0 Funde. 5 (Suche über alle Charaktere): Kreaturen und Fänge,
+die nur andere Charaktere haben, stehen mit deren Namen im Suchindex und öffnen ihre Karte in „Alle Charaktere“;
+`ui_sim` prüft es, im Spiel noch nicht angesehen.
 
 Die ursprüngliche Liste:
 1. **Ziele und Ruhm als Doppelseite:** Aufgaben und Sammelalbum sind noch eine breite Seite (Aufgaben: Tag, Woche,

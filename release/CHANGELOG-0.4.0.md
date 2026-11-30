@@ -60,7 +60,8 @@ changed since 0.3.5, in short.
 - One world map with layers instead of the atlas, the maps, the gathering map and the hunting grounds.
 - Dungeon reports with the whole group, fate with your nemeses, a ledger with a chart of your purse.
 - Bestiary and angler's log can show all your characters together ("All characters"): who slew or caught what,
-  and how often. Other characters count once they have been logged in with this version.
+  and how often. Other characters count once they have been logged in with this version. The search finds their
+  creatures and catches too, with the name of who it was.
 
 **One look everywhere**
 - Four styles that switch at once: leather and gold, parchment, modern, strong contrast. Writing up to 150 percent, the window
@@ -138,7 +139,8 @@ changed since 0.3.5, in short.
 - Eine Weltkarte mit Ebenen statt Atlas, Karten, Fundorten und Jagdgründen.
 - Dungeon-Berichte mit der ganzen Gruppe, Schicksal mit deinen Erzfeinden, ein Kassenbuch mit Kurve des Geldbeutels.
 - Bestiarium und Anglerbuch zeigen auf Wunsch alle deine Charaktere zusammen („Alle Charaktere“): wer was erlegt
-  oder gefangen hat, und wie oft. Andere Charaktere zählen, sobald sie mit dieser Version eingeloggt waren.
+  oder gefangen hat, und wie oft. Andere Charaktere zählen, sobald sie mit dieser Version eingeloggt waren. Die
+  Suche findet ihre Kreaturen und Fänge auch, mit dem Namen, wer es war.
 
 **Überall ein Gesicht**
 - Vier Stile, die sofort wechseln: Leder und Gold, Pergament, Modern, Starker Kontrast. Schrift bis 150 Prozent, das Fenster

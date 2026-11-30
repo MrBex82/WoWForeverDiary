@@ -76,6 +76,31 @@ local function buildIndex()
     for id, e in pairs(C.catch or {}) do
         if e.name then add("catch", e.name, UI.FishIcon and UI.FishIcon(e, id) or UI.Icon("loot"), toCard("catch", id), nil, 3) end
     end
+    -- what my other characters slew or caught and this one never did: found too, with who it was, and opened in
+    -- the album of all characters
+    local S = WFD.S or {}
+    local function whoOf(by)
+        local names = {}
+        for key in pairs(type(by) == "table" and by or {}) do
+            local n = S.charNames and S.charNames[key] or (type(key) == "string" and key:match("([^%-]+)$"))
+            if n and n ~= C.name then names[#names + 1] = n end
+        end
+        table.sort(names)
+        return names
+    end
+    local function others(kind, list, own, view)
+        for id, e in pairs(list or {}) do
+            if type(e) == "table" and type(e.n) == "string" and not (own and own[id]) then
+                local who = whoOf(e.by)
+                if #who > 0 then
+                    add(kind, e.n .. "  (" .. table.concat(who, ", ") .. ")", UI.Icon(kind == "catch" and "fish" or "bestiary"),
+                        function() UI:OpenShell({ view = view, chip = "account", key = id }) end, e.n, 4)
+                end
+            end
+        end
+    end
+    others("creature", S.creatures, C.mobs, "bestiary")
+    others("catch", S.catches, C.catch, "fishbook")
     -- a quest leads to the day it was done (or taken)
     for _, q in pairs(C.quests or {}) do
         if q.title then

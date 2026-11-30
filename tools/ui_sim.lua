@@ -1000,6 +1000,21 @@ step("collection at a glance", function()
     local v = UI.ViewInstance("collection")
     if v and v.FillSide then v:FillSide() glancesWritten = glancesWritten + 1 end
 end)
+step("search across characters", function()
+    -- a creature only another character slew: found with the name of who it was, and it opens in all characters
+    local S = WFD.S
+    S.creatures, S.charNames = S.creatures or {}, S.charNames or {}
+    S.creatures[987654] = { n = "Simbiest", z = "Simland", by = { ["Sim-Other"] = 3 } }
+    S.charNames["Sim-Other"] = "Andersim"
+    UI.Search.Forget()
+    local hits = UI.Search.Find("Simbiest")
+    local hit = hits[1] and (hits[1].e or hits[1])
+    assert(hit and hit.text:find("Andersim"), "search across characters: no hit")
+    hit.go()
+    assert(UI.Router.cur and UI.Router.cur.view == "bestiary" and UI.Router.cur.chip == "account", "search across characters: wrong place")
+    S.creatures[987654], S.charNames["Sim-Other"] = nil, nil
+    UI.Search.Forget()
+end)
 step("side windows", function()
     UI:ShowTranscript("text")
     UI:ShowTranscript("json")
