@@ -150,6 +150,7 @@ local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 
 UI.CollectionView({
     key = "firsts", label = "First times", group = "chronicle",
+    glance = { { chip = "open" } },
     chips = { { "all", "All" }, { "done", "Experienced" }, { "open", "Still to come" } },
     lead = function()
         local got = 0
@@ -534,6 +535,12 @@ end
 
 UI.CollectionView({
     key = "gallery", label = "Gallery", group = "chronicle",
+    glance = { { chip = "fight" } },
+    glanceLine = function(ev)
+        local path, col = UI.MomentIcon(ev)
+        return { name = (ev.k ~= "level" and ev.s and ev.s:match(":%s*(.+)$")) or ev.s or "?", icon = path, col = col,
+            sub = format(L["Day %d"], ev.day or 1) .. (ev.t and ("  -  " .. date(WFD.loc.date, ev.t)) or "") }
+    end,
     chips = { { "all", "All" }, { "level", "Levels" }, { "fight", "Bosses and rares" }, { "place", "Places" } },
     sorts = { { "new", "Newest first" }, { "old", "Oldest first" } },
     lead = function()

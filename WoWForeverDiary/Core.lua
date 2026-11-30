@@ -781,6 +781,10 @@ SlashCmdList["WOWFOREVERDIARY"] = function(msg)
         WFD.UI:ShowMovingImport()
     elseif msg == "killdebug" and WFD.KillDebug then
         WFD:KillDebug()
+    elseif msg == "layoutcheck all" and WFD.UI.LayoutCheckAll then
+        WFD.UI:LayoutCheckAll()
+    elseif msg == "tour all" and WFD.UI.TourAll then
+        WFD.UI:TourAll()
     elseif msg == "layoutcheck" and WFD.UI.LayoutCheck then
         WFD.UI:LayoutCheck()
     elseif msg == "tour" and WFD.UI.Tour then

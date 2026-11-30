@@ -127,10 +127,10 @@ local function stops()
     return list
 end
 
-function UI:LayoutCheck()
+function UI:LayoutCheck(done)
     if not self.inShell then
         if self.OpenStart then self:OpenStart() end
-        C_Timer.After(0.5, function() if self.inShell then self:LayoutCheck() end end)
+        C_Timer.After(0.5, function() if self.inShell then self:LayoutCheck(done) end end)
         return
     end
     local issues, list = {}, stops()
@@ -155,6 +155,7 @@ function UI:LayoutCheck()
                 t = time(), views = #list, issues = issues, stats = stats }
             self:OpenStart()
             print(p .. format("%d Funde, gespeichert in WFDiaryDB.layoutCheck (nach /reload lesbar).", #issues))
+            if done then C_Timer.After(0.5, done) end
             for k = 1, min(8, #issues) do print("  " .. issues[k]) end
             for _, e in ipairs(stats.errors) do print("  Fehler: " .. e) end
             return
@@ -167,14 +168,14 @@ end
 -- /wfd tour: opens the same places one after the other and takes a picture of the screen at each, for looking
 -- at all of the book at once. The names of the places go into WFDiaryDB.tour in the order of the pictures.
 -- A tool for working on the look, not for players.
-function UI:Tour()
+function UI:Tour(done)
     if not self.inShell then
         if self.OpenStart then self:OpenStart() end
-        C_Timer.After(0.5, function() if self.inShell then self:Tour() end end)
+        C_Timer.After(0.5, function() if self.inShell then self:Tour(done) end end)
         return
     end
     local list, i, step = stops(), 0, 0
-    local done = {}
+    local shots = {}
     local p = "|cffffd100WoW Forever Diary:|r "
     print(p .. format("Rundgang: %d Bilder ...", #list))
     local ticker
@@ -185,15 +186,52 @@ function UI:Tour()
             i = i + 1
             if i > #list then
                 ticker:Cancel()
-                WFD.S.tour = { t = time(), style = UI.THEME or "codex", font = floor((UI.FONT_SCALE or 1) * 100 + 0.5), stops = done }
+                if type(WFD.S.tour) ~= "table" or WFD.S.tour.stops then WFD.S.tour = {} end
+                WFD.S.tour[format("%s %d", UI.THEME or "codex", floor((UI.FONT_SCALE or 1) * 100 + 0.5))] = { t = time(), stops = shots }
                 self:OpenStart()
                 print(p .. "Rundgang fertig, Liste in WFDiaryDB.tour.")
+                if done then C_Timer.After(0.5, done) end
                 return
             end
             pcall(list[i][2])
         elseif step == 2 then
-            done[#done + 1] = { list[i][1], date("%H%M%S") }
+            shots[#shots + 1] = { list[i][1], date("%H%M%S") }
             Screenshot()
         end
     end)
+end
+
+-- /wfd layoutcheck all and /wfd tour all: the same in every style (and for the check every size of the writing),
+-- one after the other; the style and the size of the writing are set back afterwards
+local STYLES = { "codex", "parchment", "modern", "contrast" }
+local function every(combos, run)
+    local theme, scale = UI.THEME or "codex", UI.FONT_SCALE or 1
+    local i = 0
+    local function nextOne()
+        i = i + 1
+        local c = combos[i]
+        if not c then
+            UI.SetTheme(theme)
+            UI.SetFontScale(scale)
+            print("|cffffd100WoW Forever Diary:|r Alle Durchgänge fertig, Stil und Schrift zurückgestellt.")
+            return
+        end
+        UI.SetTheme(c[1])
+        UI.SetFontScale(c[2])
+        C_Timer.After(1, function() run(nextOne) end)
+    end
+    nextOne()
+end
+function UI:LayoutCheckAll()
+    local combos = {}
+    for _, st in ipairs(STYLES) do
+        for _, k in ipairs({ 1, 1.2, 1.5 }) do combos[#combos + 1] = { st, k } end
+    end
+    WFD.S.layoutCheck = {}
+    every(combos, function(done) UI:LayoutCheck(done) end)
+end
+function UI:TourAll()
+    local combos = {}
+    for _, st in ipairs(STYLES) do combos[#combos + 1] = { st, UI.FONT_SCALE or 1 } end
+    every(combos, function(done) UI:Tour(done) end)
 end

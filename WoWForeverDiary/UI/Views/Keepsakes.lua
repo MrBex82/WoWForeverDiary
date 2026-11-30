@@ -232,6 +232,13 @@ local function raceLabel(r)
     return r.first
 end
 
+-- only the parts of a line that say something (a realm the game left empty is no part)
+local function filled(bits)
+    local out = {}
+    for _, b in ipairs(bits) do if b and b:find("%S") then out[#out + 1] = b end end
+    return out
+end
+
 UI.ReportView({
     key = "family", label = "Family book", group = "keep", spread = true,
     fill = function(rp)
@@ -251,7 +258,7 @@ UI.ReportView({
             elseif not f.me and e.last then bits[#bits + 1] = format(L["Last seen %s"], date(WFD.loc.date, e.last)) end
             rp:Line({ name = (e.name or "?") .. (f.me and ("  (" .. L["me"] .. ")") or ""), nameKey = e.dead and "muted" or "ink",
                 icon = path, coords = coords, col = e.dead and { 0.46, 0.39, 0.30 } or { col[1], col[2], col[3] },
-                sub = table.concat(bits, "  -  "), wrap = true, right = format(L["Level %d"], e.level or 0),
+                sub = table.concat(filled(bits), "  -  "), wrap = true, right = format(L["Level %d"], e.level or 0),
                 tip = { e.name or "?",
                     WFD:Count("%d days of life, %d creatures slain, %d quests completed", e.days or 0, e.kills or 0, e.quests or 0),
                     L["Deaths"] .. ": " .. (e.deaths or 0) .. "   " .. L["On foot"] .. ": " .. WFD:Dec(e.km or 0) .. " km",

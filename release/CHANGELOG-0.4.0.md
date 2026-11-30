@@ -9,12 +9,20 @@ changed since 0.3.5, in short.
 - The window is the book: the head, the register and the open pages lie on the leather of the binding, with a
   seam around it. Two pages with a fold between them and the leaves below. The diary has its chapters on the left
   page and the day on the right, every list its entries on the left and the open one on the right.
+- Nothing lies on half a page any more: the reports (records, level timeline, year book, week in review, family
+  book, time capsule, waters and tackle) and the overviews of the groups are written over both pages.
+- While nothing is chosen in a list, its right page shows it at a glance: its figures and short lists from its own
+  orders ("Most slain", "Last slain", "Still to come", "Closest to the next tier"). A click opens the entry. The
+  overview of a group shows what is new and the most important entry of each of its lists.
 - Every page has its title large in the middle with the flourish of the old book below it, and its number at the
   foot ("~ 12 of 46 ~"). In Leather and gold and in Parchment the arrows in the corners turn to the entry or the
   day before and after.
 - The leaves turn when another page opens (it can be switched off under Appearance).
 - Parchment carries the stains of a hard life again (blood, sweat and tears near the edges), and the paintings of
-  great moments are pasted in with strips of tape.
+  great moments are pasted in with strips of tape. Each painting now shows the land where it happened (a piece of
+  the map around the spot) in the light of its kind: golden for levels, red for bosses and rares. Moments with a
+  foe or in another land always get their own painting.
+- A part that is still empty says so the same way everywhere: its picture, "Nothing here yet." and how it fills.
 - A notebook of your own in the register: as many pages as you like, each with a title, written like in an
   editor with the numbers of the lines at the margin. The notes you kept on the groups moved into it.
 
@@ -27,7 +35,8 @@ changed since 0.3.5, in short.
   an index with dots to the number, switches are rings to tick, quiet buttons are links in ink, the register is a
   table of contents, the notebook is ruled and a note on the screen is a slip of the book's paper. Modern and
   Strong contrast keep their plain buttons and boxes.
-- Start is today's double page: the day on the left, what comes next on the right.
+- Start is today's double page: the day on the left, "The road ahead" on the right. The week in review turns to
+  the week before and after with the arrows in the corners.
 
 **Find everything quickly**
 - A book you can make as large as you like. On the left of its leather a register with every part, on top back
@@ -46,6 +55,8 @@ changed since 0.3.5, in short.
 **See your world**
 - One world map with layers instead of the atlas, the maps, the gathering map and the hunting grounds.
 - Dungeon reports with the whole group, fate with your nemeses, a ledger with a chart of your purse.
+- Bestiary and angler's log can show all your characters together ("All characters"): who slew or caught what,
+  and how often. Other characters count once they have been logged in with this version.
 
 **One look everywhere**
 - Four styles that switch at once: leather and gold, parchment, modern, strong contrast. Writing up to 150 percent, the window
@@ -72,12 +83,21 @@ changed since 0.3.5, in short.
 - Das Fenster ist das Buch: Kopf, Register und die aufgeschlagenen Seiten liegen auf dem Leder des Einbands, mit
   einer Naht ringsum. Zwei Seiten mit dem Falz dazwischen und den Blättern darunter. Im Tagebuch stehen links die
   Kapitel und rechts der Tag, in jeder Liste links die Einträge und rechts der geöffnete.
+- Nichts liegt mehr auf einer halben Seite: die Berichte (Rekorde, Stufen-Zeitstrahl, Jahrbuch, Wochenrückblick,
+  Familienbuch, Zeitkapsel, Gewässer und Angelzeug) und die Übersichten der Gruppen stehen auf beiden Seiten.
+- Solange in einer Liste nichts gewählt ist, zeigt ihre rechte Seite sie auf einen Blick: ihre Zahlen und kurze
+  Listen aus ihren eigenen Sortierungen („Am häufigsten erlegt“, „Zuletzt erlegt“, „Noch offen“, „Nächste Stufe
+  zuerst“). Ein Klick öffnet den Eintrag. Die Übersicht einer Gruppe zeigt, was neu ist, und den wichtigsten
+  Eintrag jeder ihrer Listen.
 - Jede Seite trägt ihren Titel groß in der Mitte, darunter den Zierstrich des alten Buchs, und unten ihre Zahl
   („~ 12 von 46 ~“). In Leder und Gold und in Pergament blättern die Pfeile in den Ecken zum Eintrag oder Tag davor
   und danach.
 - Beim Wechsel der Seite wird umgeblättert (lässt sich unter Aussehen abschalten).
 - Das Pergament trägt wieder die Flecken eines harten Lebens (Blut, Schweiß und Tränen nahe den Rändern), und die
-  Bilder großer Momente sind mit Klebestreifen eingeklebt.
+  Bilder großer Momente sind mit Klebestreifen eingeklebt. Jedes Bild zeigt jetzt die Gegend, in der es geschah
+  (ein Stück der Karte um die Stelle), im Licht seiner Art: golden für Stufen, rot für Bosse und Seltene. Momente
+  mit einem Gegner oder in einer anderen Gegend bekommen immer ein eigenes Bild.
+- Ein Teil, der noch leer ist, sagt das überall gleich: sein Bild, „Hier ist noch nichts.“ und wie er sich füllt.
 - Ein eigenes Notizbuch im Register: so viele Seiten du willst, jede mit Titel, geschrieben wie in einem Editor
   mit Zeilennummern am Rand. Die Notizen, die du bei den Gruppen hattest, sind dorthin umgezogen.
 
@@ -90,7 +110,8 @@ changed since 0.3.5, in short.
   Listen lesen sich wie ein Verzeichnis mit Punkten bis zur Zahl, Schalter sind Ankreuzringe, ruhige Knöpfe
   Tintenlinks, das Register ist ein Inhaltsverzeichnis, das Notizbuch ist liniert und eine Meldung ist ein Zettel
   aus dem Papier des Buchs. Modern und Starker Kontrast behalten ihre schlichten Knöpfe und Kästen.
-- Start ist die Doppelseite des heutigen Tages: links der Tag, rechts, was als Nächstes kommt.
+- Start ist die Doppelseite des heutigen Tages: links der Tag, rechts „Der Weg vor mir“. Der Wochenrückblick
+  blättert mit den Pfeilen in den Ecken zur Woche davor und danach.
 
 **Alles schnell finden**
 - Ein Buch, so groß du willst. Links auf dem Leder ein Register mit allen Teilen, oben Zurück und Vor und eine
@@ -108,6 +129,8 @@ changed since 0.3.5, in short.
 **Deine Welt sehen**
 - Eine Weltkarte mit Ebenen statt Atlas, Karten, Fundorten und Jagdgründen.
 - Dungeon-Berichte mit der ganzen Gruppe, Schicksal mit deinen Erzfeinden, ein Kassenbuch mit Kurve des Geldbeutels.
+- Bestiarium und Anglerbuch zeigen auf Wunsch alle deine Charaktere zusammen („Alle Charaktere“): wer was erlegt
+  oder gefangen hat, und wie oft. Andere Charaktere zählen, sobald sie mit dieser Version eingeloggt waren.
 
 **Überall ein Gesicht**
 - Vier Stile, die sofort wechseln: Leder und Gold, Pergament, Modern, Starker Kontrast. Schrift bis 150 Prozent, das Fenster

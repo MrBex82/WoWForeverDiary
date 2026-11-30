@@ -187,6 +187,23 @@ Nutzen: das Buch fühlt sich an wie eins, ohne Bedienung zu verlieren.
 - `/wfd tour` in allen vier Stilen, vorher/nachher nebeneinander; daraus die Bilder für README und CurseForge.
 - Changelog 0.4.0 in allen Sprachen.
 
+- **Erledigt (30.11.):** `/wfd layoutcheck all` (4 Stile x 100/120/150 %) und `/wfd tour all` (4 Stile) gebaut und
+  gelaufen: 12 x 45 Ansichten, 0 Funde, 0 Fehler; `contrast.py` 0 Paare unter dem Ziel; 180 Aufnahmen angesehen.
+  Behoben: Familienbuch zeigte bei leerem Realm ein „-“ am Ende. Ergänzt: Premieren („Noch offen“) und Galerie
+  („Bosse und Seltene“) auf einen Blick. Changelog 0.4.0 (Englisch, Deutsch) ergänzt, auch um „Alle Charaktere“.
+  Offen: neue Aufnahmen für README und CurseForge (erst vor der Veröffentlichung).
+
+## Ideen aus dem Rundgang (30.11., noch nicht entschieden)
+1. **Ziele und Ruhm als Doppelseite:** Aufgaben und Sammelalbum sind noch eine breite Seite (Aufgaben: Tag, Woche,
+   Monat links, eigene Ziele rechts; Sammelalbum: Alben links, „fast geschafft“ rechts).
+2. **Gruppen-Übersicht mit Berichten:** Die Welt und Andenken zeigen rechts oft nur „nichts Neues“. Dazu passen
+   die kleine Weltkarte, der Geldverlauf (Leute und Geld), das Familienbuch (wer zuletzt gespielt hat).
+3. **Kapitel-Zusammenfassung im Tagebuch** (wie Polarsteps: Reise vorn zusammengefasst): ein Klick auf ein Kapitel
+   zeigt rechts Tage, Kilometer, Gebiete, besten Tag und die Route klein.
+4. **„Unterwegs von ... nach ...“** im Tageskopf (Prüfungsplan Phase 8, braucht neue Daten).
+5. **Suche über alle Charaktere** (Prüfungsplan Phase 9).
+6. Kleinigkeit: Stufen-Zeitstrahl, Kachel „12 Std. 21 Min.“ bricht bei 120 % um.
+
 ## Was nicht geändert wird
 Register links, Suche, Zurück/Vor, Lesezeichen, Stile, Schriftgröße, Fenstergröße, Start und Tagebuch (schon
 Doppelseite), Weltkarte, Einstellungen. Keine neuen Daten außer dort, wo eine Phase es ausdrücklich nennt.
