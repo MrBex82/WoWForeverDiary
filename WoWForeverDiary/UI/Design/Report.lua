@@ -377,11 +377,19 @@ function K.Report(parent)
             self.measure = K.Text(area, "value", "ink")
             self.measure:Hide()
         end
+        -- (and when a word of a label is longer than the tile: a label may wrap between its words, not inside one)
+        if not self.measureWord then
+            self.measureWord = K.Text(area, "small", "muted")
+            self.measureWord:Hide()
+        end
+        local function width(fs, text)
+            fs:SetText(text)
+            return (fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth() or 0
+        end
         local widest = 0
         for _, it in ipairs(list) do
-            self.measure:SetText(tostring(it[1]))
-            local m = self.measure
-            widest = max(widest, (m.GetUnboundedStringWidth and m:GetUnboundedStringWidth()) or m:GetStringWidth() or 0)
+            widest = max(widest, width(self.measure, tostring(it[1])))
+            for word in tostring(it[2] or ""):gmatch("%S+") do widest = max(widest, width(self.measureWord, word)) end
         end
         while per > 1 and (self.w - (per - 1) * 8) / per - 16 < widest do per = per - 1 end
         local tw = (self.w - (per - 1) * 8) / per

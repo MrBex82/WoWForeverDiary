@@ -139,6 +139,14 @@ local function stops()
         list[#list + 1] = { "group " .. g.key, function() UI.Router.Go(UI.GroupRoute(g)) end }
         for _, key in ipairs(UI.PartsOf(g)) do
             list[#list + 1] = { "part " .. key, function() UI.Router.Go(UI.PartRoute(key)) end }
+            -- a list also with its first entry open on the right page (the report of the entry)
+            local view = UI.PART_VIEW and UI.PART_VIEW[key]
+            if type(view) == "string" and UI.COLLECTION and UI.COLLECTION[key] and UI.COLLECTION[key].detail then
+                list[#list + 1] = { "entry " .. key, function()
+                    local v = UI.ViewInstance and UI.ViewInstance(view)
+                    if v and v.order and v.order[1] ~= nil and v.Select then v:Select(v.order[1]) end
+                end }
+            end
         end
     end
     for i = 1, #UI.SettingsSchema() do
