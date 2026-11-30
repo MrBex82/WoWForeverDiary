@@ -146,6 +146,24 @@ local function stops()
                     local v = UI.ViewInstance and UI.ViewInstance(view)
                     if v and v.order and v.order[1] ~= nil and v.Select then v:Select(v.order[1]) end
                 end }
+                -- and with the entry whose name is the longest (the heads and figures of its report must fit too)
+                list[#list + 1] = { "long entry " .. key, function()
+                    local v = UI.ViewInstance and UI.ViewInstance(view)
+                    local def = UI.COLLECTION[key]
+                    if not (v and v.Select and def.keyOf and UI.EntryName) then return end
+                    local best, bestLen
+                    for _, sec in ipairs(v.sections or {}) do
+                        for _, e in ipairs(sec.items or {}) do
+                            local k = def.keyOf(e)
+                            local name = k ~= nil and UI.EntryName(def, e)
+                            if type(name) == "string" then
+                                local len = #(name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+                                if not bestLen or len > bestLen then best, bestLen = k, len end
+                            end
+                        end
+                    end
+                    if best ~= nil then v:Select(best) end
+                end }
             end
         end
     end

@@ -162,6 +162,12 @@ local function glanceLine(def, e)
     return said
 end
 
+-- the name an entry of a part shows (for the layout check: the entry with the longest name)
+function UI.EntryName(def, e)
+    local o = glanceLine(def, e)
+    return o and o.name
+end
+
 -- the heading and the first n entries ({ e, key, o = what its line says }) of the list in the order or choice g
 function UI.GlanceList(def, g, n)
     local head = glanceLabel(def, g)
