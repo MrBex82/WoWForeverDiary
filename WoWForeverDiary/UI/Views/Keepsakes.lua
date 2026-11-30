@@ -388,7 +388,8 @@ UI.ReportView({
             return a.i < b.i
         end)
         rp:Head(L["Letters to my future self"], tostring(#letters))
-        if #letters == 0 then rp:Text(L["No letters yet."], "soft", "body") end
+        -- (the way to the first letter is the button on the left page)
+        if #letters == 0 then rp:Empty(UI.Icon("capsule"), L["No letters yet."]) end
         for _, e in ipairs(letters) do
             local l = e.l
             local open = l.opened ~= nil

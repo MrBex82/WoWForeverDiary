@@ -22,6 +22,9 @@ local function partInfo(key)
     return VIEW_ICON[key] or "journal", VIEW_SUB[key] or (lay and lay[3])
 end
 
+-- the picture of a part (its empty page shows it too)
+function UI.PartIcon(key) return UI.Icon((partInfo(key))) end
+
 local function newCard(parent)
     local c = K.Card(parent)
     c:EnableMouse(true)

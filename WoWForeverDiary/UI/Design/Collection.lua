@@ -527,7 +527,8 @@ function UI.CollectionView(def)
                 end
                 local tiles = def.summary and def.summary() or {}
                 -- (at a glance the figures stand on the right page)
-                if self.glance then tiles = {} end
+                -- (and a part with nothing in it has no figures worth a line yet)
+                if self.glance or self.anyEntries == false then tiles = {} end
                 local bookFig = K.IsBook() and #tiles > 0
                 self.figline:SetShown(bookFig)
                 if bookFig then
@@ -638,7 +639,11 @@ function UI.CollectionView(def)
                 local dw = 0
                 -- nothing chosen and room for two pages: the part at a glance on the right page
                 local was = self.glance
-                self.glance = (not self.detail:IsShown()) and W >= 780 * UI.FK()
+                -- (a part with nothing in it yet has nothing to sum up: its empty page stands alone)
+                local any = self:Filtered()
+                for _, sec in ipairs(self.sections or {}) do if #(sec.items or {}) > 0 then any = true end end
+                self.anyEntries = any
+                self.glance = any and (not self.detail:IsShown()) and W >= 780 * UI.FK()
                     and (def.overview ~= nil or (def.summary ~= nil and #def.summary() > 0)) or false
                 self.side:SetShown(self.glance)
                 if self.detail:IsShown() or self.glance then
@@ -715,6 +720,12 @@ function UI.CollectionView(def)
                 -- nothing at all: an empty place that tells how it fills (def.empty gives a table); nothing because
                 -- of a filter: the words, and the way back to everything as a button below them
                 local said = n == 0 and (def.empty and def.empty(self.state) or L["Nothing here yet."]) or nil
+                -- a part that is still empty says so the same way everywhere: its picture, "Nothing here yet.", and
+                -- its own sentence on how it fills
+                if type(said) == "string" and said ~= L["Nothing matches this choice."] and not self:Filtered() then
+                    said = { icon = UI.PartIcon and UI.PartIcon(def.part or def.key), title = L["Nothing here yet."],
+                        hint = said ~= L["Nothing here yet."] and said or nil }
+                end
                 local place = type(said) == "table" and not self:Filtered()
                 self.empty:SetShown(n == 0 and not place)
                 self.emptyPlace:SetShown(place)

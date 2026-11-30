@@ -147,6 +147,12 @@ Nutzen: Neue Spieler verstehen, was entsteht und wie; weniger „ist das kaputt?
 - Einsetzen in Reittiere, Ruf, Zeitkapsel, leere Filter („Keine Treffer für …“ mit „Filter zurücksetzen“), Karten
   der Gruppen-Übersicht mit 0.
 
+- **Erledigt (30.11.):** ohne neuen Baustein: Listen, deren `def.empty` nur einen Satz sagt, zeigen ihn jetzt wie die
+  übrigen als leere Seite mit Bild des Teils (`UI.PartIcon`), „Hier ist noch nichts.“ und dem Satz; ein ganz leerer
+  Teil hat keine Zahlenzeile und keine rechte Seite; Zeitkapsel rechts mit Bild und „Noch keine Briefe“ (der Knopf
+  bleibt links). Filter ohne Treffer bleiben Satz plus „Filter zurücksetzen“. Im Spiel angesehen (Reittiere,
+  Zeitkapsel), Layoutcheck 0 Funde.
+
 ### G5: Erinnerungswert der Bilder
 Nutzen: Galerie und Andenken werden das, was Reisetagebücher ausmacht: eingeklebte Momente, die sich unterscheiden.
 - Heute zeigt `UI.Painting` (`UI/Components.lua`) fast immer den eigenen Helden. Vorher nachsehen (nicht raten),
