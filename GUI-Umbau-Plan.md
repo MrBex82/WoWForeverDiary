@@ -134,6 +134,11 @@ Nutzen: die heute halb leere Seite wird der Einstieg in ein Kapitel des Buches: 
 - Rechts: „Neu in diesem Kapitel“ (aus den `newAt` der Teile), ein Höhepunkt je Teil (aus G2), bei Leute und Geld
   der Geldverlauf klein, bei Die Welt die Karte klein mit Klick auf die Weltkarte.
 - `UI/Views/Group.lua`.
+- **Erledigt (30.11.):** breites Buch: links Wappen, Titel und Karten (eine Spalte, scrollt), rechts „Auf einen
+  Blick“: „Neu seit dem letzten Lesen“ je Teil, dann je Liste der erste Eintrag ihrer ersten kurzen Liste (Klick
+  öffnet ihn). Die Bausteine dazu (`UI.GlanceList`, `UI.COLLECTION`) liegen in `Collection.lua`. Im Spiel angesehen
+  (Jagd und Beute, Leute und Geld), Layoutcheck 0 Funde. **Offen:** Kassenbuch-Verlauf und Weltkarte klein auf der
+  rechten Seite (Teile, die keine Listen sind).
 
 ### G4: Leere Seiten einheitlich
 Nutzen: Neue Spieler verstehen, was entsteht und wie; weniger „ist das kaputt?“.

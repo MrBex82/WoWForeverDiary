@@ -118,6 +118,9 @@ UI:RegisterView({
         local scroll = K.Scroll(host)
         scroll:SetAllPoints(host)
         local area = scroll.content
+        -- the right page of the open book: what is new in the group, and the first entry of every list in it
+        v.side = K.Report(host)
+        v.side:Hide()
 
         -- the head: the crest of the group, its name, how many parts and what is new
         v.ring = UI.Circle(area, 64, { 1, 1, 1, 1 }, "ARTWORK", 0)
@@ -153,14 +156,67 @@ UI:RegisterView({
             for i = #parts + 1, #self.cards do self.cards[i]:Hide() end
             self.n = #parts
             self.sub:SetText(format(L["%d parts"], #parts) .. (new > 0 and ("  -  " .. format(L["%d new since I last read"], new)) or ""))
+            self.parts, self.counts, self.col = parts, counts, col
+        end
+
+        -- the right page: what came in since I last read, part by part, then the first entry of every list (the
+        -- first of its short lists at a glance), each a way to it
+        function v:FillSide()
+            local rp = self.side
+            rp:Begin()
+            rp:Title(L["At a glance"], "display")
+            local parts, counts, col = self.parts or {}, self.counts or {}, self.col or { 0.4, 0.3, 0.2 }
+            local said = false
+            for _, key in ipairs(parts) do
+                local n = counts[key] or 0
+                if n > 0 then
+                    if not said then rp:Head(L["New since I last read"]) said = true end
+                    rp:Line({ name = UI.PartLabel(key), icon = UI.Icon((partInfo(key))), col = col,
+                        right = format(L["%d new"], n), go = function() R.Go(UI.PartRoute(key)) end })
+                end
+            end
+            local any = said
+            for _, key in ipairs(parts) do
+                local def = UI.COLLECTION and UI.COLLECTION[key]
+                local g = def and def.glance and def.glance[1]
+                if g and not (UI.IsEmptyPart and UI.IsEmptyPart(key)) then
+                    local head, list = UI.GlanceList(def, g, 1)
+                    local x = list and list[1]
+                    if x and x.o and x.o.name then
+                        any = true
+                        rp:Head(UI.PartLabel(key))
+                        local o, entry = x.o, x.key
+                        rp:Line({ name = o.name, nameKey = o.nameKey, icon = o.icon, coords = o.coords, col = o.ring or o.col,
+                            sub = head, right = o.right, link = o.link,
+                            go = function()
+                                local route = UI.PartRoute(key)
+                                if def.keyOf and def.detail then route.key = entry end
+                                R.Go(route)
+                            end })
+                    end
+                end
+            end
+            if not any then rp:Text(L["Nothing new since I last read."], "soft", "body") end
+            rp:End()
         end
 
         function v:Arrange()
-            local BW = self.w or scroll:GetWidth() or 0
-            -- one page of the book: the crest, then the parts (the notes of the groups live in the notebook now)
-            local spread = false
+            local BW = host:GetWidth() or 0
+            if BW <= 0 then BW = self.w or 0 end
+            -- the open book when it is wide enough: the crest and the parts on the left page, the group at a glance
+            -- on the right one; else one page with the crest and the parts
+            local spread = BW >= 780 * UI.FK()
             local half = floor(BW / 2)
             book:Lay(spread and half or nil)
+            scroll:ClearAllPoints()
+            scroll:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+            scroll:SetPoint("BOTTOMRIGHT", host, spread and "BOTTOMLEFT" or "BOTTOMRIGHT", spread and half or 0, 0)
+            local was = self.side:IsShown()
+            self.side:ClearAllPoints()
+            self.side:SetPoint("TOPLEFT", host, "TOPLEFT", half + 12, 0)
+            self.side:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -12, 0)
+            self.side:SetShown(spread)
+            if spread and not was then pcall(self.FillSide, self) end
             local W = (spread and half or BW) - 2 * 24
             if W <= 0 then return end
             local x0, y = 24, 22
@@ -191,8 +247,6 @@ UI:RegisterView({
             self.pdiv:ClearAllPoints()
             self.pdiv:SetPoint("TOP", area, "TOPLEFT", cx, -y)
             y = y + 9 + 18
-            local leftY = y
-            if spread then x0, y = half + 24, 22 end
             local cols = (W >= 900) and 3 or ((W >= 560) and 2 or 1)
             local cw = (W - (cols - 1) * GAP) / cols
             for i = 1, self.n or 0, cols do
@@ -214,6 +268,10 @@ UI:RegisterView({
             local ok, err = pcall(self.Fill, self)
             if not ok then WFD:Error("group", err) end
             self:Arrange()
+            if self.side:IsShown() then
+                ok, err = pcall(self.FillSide, self)
+                if not ok then WFD:Error("group", err) end
+            end
         end
         function v:Show(route)
             if route.group ~= self.group then scroll:ScrollTo(0) end
@@ -221,7 +279,7 @@ UI:RegisterView({
             self:Refresh()
         end
         function v:Layout(w, h) self.w = w - K.BOOK_W self:Arrange() end
-        scroll.onResize = function(sf) v.w = sf:GetWidth() v:Arrange() end
+        scroll.onResize = function() v:Arrange() end
         UI.OnRestyle(function() if host:IsVisible() then v:Refresh() end end)
         function v:Head()
             local g = UI.NAV_GROUP[self.group]

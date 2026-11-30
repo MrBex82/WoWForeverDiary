@@ -452,6 +452,7 @@ local function fire(event, ...)
 end
 
 local UI = WFD.UI
+local glancesWritten = 0
 local function step(name, fn)
     local ok, err = pcall(fn)
     if not ok then report(name, err) end
@@ -465,12 +466,16 @@ fire("PLAYER_ENTERING_WORLD", true, false)
 ------------------------------------------------------------------------ go everywhere
 
 local reportsOpened = 0
-local glancesWritten = 0
 local function everywhere(label)
     local Rt = UI.Router
     step(label .. " start", function() UI:OpenStart() end)
     for _, g in ipairs(UI.NAV) do
-        step(label .. " group " .. g.key, function() Rt.Go(UI.GroupRoute(g)) end)
+        step(label .. " group " .. g.key, function()
+            Rt.Go(UI.GroupRoute(g))
+            -- the right page of the overview (the window here is too narrow to show it by itself)
+            local v = UI.ViewInstance("group")
+            if v and v.FillSide then v:FillSide() glancesWritten = glancesWritten + 1 end
+        end)
         for _, key in ipairs(UI.PartsOf(g)) do
             step(label .. " part " .. key, function() Rt.Go(UI.PartRoute(key)) end)
         end

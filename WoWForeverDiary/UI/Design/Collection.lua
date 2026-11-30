@@ -138,6 +138,51 @@ end
 UI.PART_VIEW, UI.PART_LABEL, UI.VIEW_PLACE = UI.PART_VIEW or {}, UI.PART_LABEL or {}, UI.VIEW_PLACE or {}
 
 -- a click on a line of a list: its report opens in the column beside it
+-- At a glance: short lists out of a part's own orders and choices (def.glance), used on the right page of the part
+-- and on the overview of its group. UI.COLLECTION holds the definitions of the parts that are lists.
+UI.COLLECTION = UI.COLLECTION or {}
+
+-- the name of a sort or a chip of a part (the heading of a short list)
+local function glanceLabel(def, g)
+    for _, x in ipairs((g.sort and def.sorts) or (g.chip and def.chips) or {}) do
+        if x[1] == (g.sort or g.chip) then return L[x[2]] end
+    end
+end
+
+-- what a line of the list says (def.glanceLine, else what the row of the list writes)
+local swallow = setmetatable({}, { __index = function(t) return t end, __call = function() end,
+    __newindex = function() end })
+local function glanceLine(def, e)
+    if def.glanceLine then return def.glanceLine(e) end
+    if not (def.row and def.row.fill) then return end
+    local said
+    local row = setmetatable({ Set = function(_, o) said = o end }, { __index = function() return swallow end,
+        __newindex = function() end })
+    pcall(def.row.fill, row, { entry = e })
+    return said
+end
+
+-- the heading and the first n entries ({ e, key, o = what its line says }) of the list in the order or choice g
+function UI.GlanceList(def, g, n)
+    local head = glanceLabel(def, g)
+    if not head then return end
+    local CHIP0, SORT0 = def.chips and def.chips[1][1], def.sorts and def.sorts[1][1]
+    local secs = def.data({ chip = g.chip or CHIP0, sort = g.sort or SORT0, q = "" }) or {}
+    local list, seen = {}, {}
+    for _, sec in ipairs(secs) do
+        for _, e in ipairs(sec.items or {}) do
+            -- (a part without keys: the entry itself, a line that opens nothing)
+            local key
+            if def.keyOf then key = def.keyOf(e) elseif not e.hint then key = e end
+            if key ~= nil and not seen[key] and #list < (n or g.n or 3) then
+                seen[key] = true
+                list[#list + 1] = { e = e, key = key, o = glanceLine(def, e) }
+            end
+        end
+    end
+    return head, list
+end
+
 function UI.SelectIn(view, key)
     local v = UI.ViewInstance(view)
     if v and v.Select then v:Select(key) end
@@ -150,6 +195,7 @@ function UI.CollectionView(def)
     UI.VIEW_PLACE[def.key] = { def.group, def.part or def.key }
     UI.PART_LABEL[def.part or def.key] = def.label        -- the name in the register (an English key)
     UI.PART_VIEW[def.part or def.key] = UI.PART_VIEW[def.part or def.key] or def.key
+    UI.COLLECTION[def.part or def.key] = def
     UI:RegisterView({
         key = def.key,
         build = function(outer)
@@ -371,42 +417,11 @@ function UI.CollectionView(def)
                 end
                 rp:End()
             end
-            -- the name of a sort or a chip of this part (the heading of a short list at a glance)
-            local function labelOf(g)
-                for _, x in ipairs((g.sort and def.sorts) or (g.chip and def.chips) or {}) do
-                    if x[1] == (g.sort or g.chip) then return L[x[2]] end
-                end
-            end
-            -- what a line of the list says (def.glanceLine, else what the row of the list writes)
-            local catch = setmetatable({}, { __index = function(t) return t end, __call = function() end,
-                __newindex = function() end })
-            local function lineOf(e)
-                if def.glanceLine then return def.glanceLine(e) end
-                if not (def.row and def.row.fill) then return end
-                local said
-                local row = setmetatable({ Set = function(_, o) said = o end }, { __index = function() return catch end,
-                    __newindex = function() end })
-                pcall(def.row.fill, row, { entry = e })
-                return said
-            end
             -- g = { sort = key } or { chip = key }: the first entries of the list in that order or choice, each a way
             -- to its report
             function V:GlanceAt(rp, g)
-                local head = labelOf(g)
+                local head, list = UI.GlanceList(def, g)
                 if not head then return end
-                local secs = def.data({ chip = g.chip or CHIP0, sort = g.sort or SORT0, q = "" }) or {}
-                local list, seen = {}, {}
-                for _, sec in ipairs(secs) do
-                    for _, e in ipairs(sec.items or {}) do
-                        -- (a part without keys: the entry itself, a line that opens nothing)
-                        local key
-                        if def.keyOf then key = def.keyOf(e) elseif not e.hint then key = e end
-                        if key ~= nil and not seen[key] and #list < (g.n or 3) then
-                            seen[key] = true
-                            list[#list + 1] = { e = e, key = key }
-                        end
-                    end
-                end
                 if #list == 0 then return end
                 -- the same entries in the same order as the list before (a short history): said once is enough
                 local same = self.lastGlance and #self.lastGlance == #list
@@ -416,7 +431,7 @@ function UI.CollectionView(def)
                 if same then return end
                 rp:Head(head)
                 for _, x in ipairs(list) do
-                    local o = lineOf(x.e)
+                    local o = x.o
                     if o and o.name then
                         local key = x.key
                         rp:Line({ name = o.name, nameKey = o.nameKey, sub = o.sub, icon = o.icon, coords = o.coords,
