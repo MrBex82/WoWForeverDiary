@@ -1345,8 +1345,24 @@ UI.SEAL_LABEL = {
 
 ------------------------------------------------------------------------
 -- Memory painting: the character in the gear worn at that moment,
--- facing the creature of the moment, in a gilded frame.
+-- facing the creature of the moment, in a gilded frame. Behind them the land where it happened (a piece of the
+-- map of the zone around the spot, when the moment knows it), in the light of its kind.
 ------------------------------------------------------------------------
+-- the light of a kind of moment: sky (horizon, top) when no land is known, and the tint of the land
+local PAINT_LIGHT = {
+    level = { { 0.62, 0.48, 0.24 }, { 0.26, 0.24, 0.30 }, { 1.00, 0.76, 0.40 } },
+    boss = { { 0.52, 0.20, 0.12 }, { 0.14, 0.08, 0.10 }, { 0.92, 0.50, 0.40 } },
+    rare = { { 0.52, 0.20, 0.12 }, { 0.14, 0.08, 0.10 }, { 0.92, 0.50, 0.40 } },
+    dungeon = { { 0.24, 0.21, 0.19 }, { 0.07, 0.06, 0.07 }, { 0.80, 0.76, 0.72 } },
+    landmark = { { 0.58, 0.50, 0.32 }, { 0.24, 0.28, 0.34 }, { 0.92, 0.86, 0.66 } },
+    weekly = { { 0.50, 0.58, 0.62 }, { 0.20, 0.26, 0.38 }, { 0.70, 0.82, 1.00 } },
+    challenge = { { 0.50, 0.58, 0.62 }, { 0.20, 0.26, 0.38 }, { 0.70, 0.82, 1.00 } },
+    first = { { 0.50, 0.58, 0.62 }, { 0.20, 0.26, 0.38 }, { 0.70, 0.82, 1.00 } },
+    epic = { { 0.44, 0.26, 0.50 }, { 0.14, 0.10, 0.22 }, { 0.90, 0.78, 1.00 } },
+}
+local PAINT_DEFAULT = { { 0.55, 0.45, 0.30 }, { 0.22, 0.24, 0.32 }, { 1.00, 0.88, 0.66 } }
+local LAND_ZOOM = 2.4          -- the map is this many times as wide as the picture: a piece of land, not the zone
+
 function UI.Painting(parent, w, h)
     local f = UI.Frame(parent, w, h)
     UI.Backdrop(f, "gold", 16, 4, { 0, 0, 0, 1 }, { 1, 0.92, 0.75, 1 })
@@ -1362,6 +1378,67 @@ function UI.Painting(parent, w, h)
     sun:SetPoint("CENTER", f, "CENTER", 0, h * 0.06)
     local sunCore = UI.Circle(f, h * 0.44, { 1, 0.90, 0.65, 0.16 }, "BACKGROUND", 4)
     sunCore:SetPoint("CENTER", sun, "CENTER")
+
+    f.sky, f.sun, f.sunCore = sky, sun, sunCore
+    -- the land: tiles of the zone's map art in a frame that cuts them at the edge of the picture
+    f.land = CreateFrame("Frame", nil, f)
+    f.land:SetPoint("TOPLEFT", 4, -4)
+    f.land:SetPoint("BOTTOMRIGHT", -4, 4)
+    f.land:SetFrameLevel(f:GetFrameLevel() + 1)
+    f.canLand = f.land.SetClipsChildren ~= nil
+    if f.canLand then f.land:SetClipsChildren(true) end
+    f.landTiles = {}
+    -- (a little evening haze over the land, so the figures stand out)
+    f.haze = UI.GradRect(f.land, "VERTICAL", { 0.10, 0.06, 0.02, 0.6 }, { 0.10, 0.06, 0.02, 0 }, "ARTWORK", 1)
+    f.haze:SetPoint("BOTTOMLEFT")
+    f.haze:SetPoint("BOTTOMRIGHT")
+    f.haze:SetHeight(h * 0.5)
+    f.haze:Hide()
+
+    -- the land around (x, y) of the map; false when the map or its art is not known
+    function f:Land(map, x, y, tint)
+        for _, t in ipairs(self.landTiles) do t:Hide() end
+        if not (self.canLand and map and x and y) then return false end
+        local layers = C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayers(map)
+        local info = layers and layers[1]
+        local texs = C_Map and C_Map.GetMapArtLayerTextures and C_Map.GetMapArtLayerTextures(map, 1)
+        if not (info and texs and #texs > 0 and (info.layerWidth or 0) > 0 and (info.tileWidth or 0) > 0) then return false end
+        local CW, CH = w - 8, h - 8
+        local lw, lh, tw, th = info.layerWidth, info.layerHeight, info.tileWidth, info.tileHeight
+        local scale = CW * LAND_ZOOM / lw
+        if lh * scale < CH then scale = CH / lh end
+        local mw, mh = lw * scale, lh * scale
+        -- the spot in the middle, but never past the edge of the map
+        local ox = math.max(0, math.min(mw - CW, x * mw - CW / 2))
+        local oy = math.max(0, math.min(mh - CH, y * mh - CH / 2))
+        local cols, rows = math.ceil(lw / tw), math.ceil(lh / th)
+        local idx = 0
+        for r = 0, rows - 1 do
+            for c = 0, cols - 1 do
+                idx = idx + 1
+                local px, py = c * tw * scale - ox, r * th * scale - oy
+                local pw = (c < cols - 1) and tw or (lw - tw * (cols - 1))
+                local ph = (r < rows - 1) and th or (lh - th * (rows - 1))
+                -- only the tiles that reach into the picture
+                if texs[idx] and px < CW and py < CH and px + pw * scale > 0 and py + ph * scale > 0 then
+                    local t = self.landTiles[idx]
+                    if not t then
+                        t = self.land:CreateTexture(nil, "BACKGROUND")
+                        self.landTiles[idx] = t
+                    end
+                    t:ClearAllPoints()
+                    t:SetPoint("TOPLEFT", self.land, "TOPLEFT", px, -py)
+                    t:SetSize(pw * scale, ph * scale)
+                    t:SetTexture(texs[idx])
+                    t:SetTexCoord(0, pw / tw, 0, ph / th)
+                    t:SetDesaturated(true)
+                    t:SetVertexColor(tint[1], tint[2], tint[3], 1)
+                    t:Show()
+                end
+            end
+        end
+        return true
+    end
 
     f.hero = CreateFrame("DressUpModel", nil, f)
     f.foe = CreateFrame("PlayerModel", nil, f)
@@ -1405,6 +1482,14 @@ function UI.Painting(parent, w, h)
     function f:Paint(ev)
         if self.ev == ev then return end
         self.ev = ev
+        -- the light of the kind, and the land where it happened
+        local light = PAINT_LIGHT[ev.k] or PAINT_DEFAULT
+        UI.Gradient(self.sky, "VERTICAL", { light[1][1], light[1][2], light[1][3], 1 }, { light[2][1], light[2][2], light[2][3], 1 })
+        local ok, land = pcall(self.Land, self, ev.map, ev.x, ev.y, light[3])
+        land = ok and land
+        self.haze:SetShown(land and true or false)
+        self.sun:SetShown(not land)
+        self.sunCore:SetShown(not land)
         local alone = not ev.npc
         self.hero:ClearAllPoints()
         self.foe:ClearAllPoints()

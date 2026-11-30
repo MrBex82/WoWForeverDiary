@@ -160,6 +160,12 @@ Nutzen: Galerie und Andenken werden das, was Reisetagebücher ausmacht: eingekle
   Gebietsbild (Karte des Gebiets, wie auf der Weltkarte) bei Orten und neuen Gebieten, Stufenzahl als Stempel bei
   Stufen. Erst eine Probe mit drei Ereignisarten im Spiel, dann entscheiden.
 - Bisher Phase 8 „Gemalte Andenken abwechslungsreicher“ im Prüfungsplan.
+- **Erledigt (30.11.):** nachgesehen in den SavedVariables (Cylinsis, Spotzi): Stufen, Orte, Wochenaufgaben und
+  Seltene haben `map`, `x`, `y`; Bosse und Seltene oft `npc`; Dungeons und Premieren keinen Ort. `UI.Painting`
+  zeigt jetzt den Ausschnitt der Gebietskarte um die Stelle (2,4-fach, Kartenkunst wie die Weltkarte, abgeschnitten
+  am Rahmen) im Licht der Art (Stufe golden, Boss/Selten rötlich, Ort hell, Aufgaben bläulich, Dungeon Stein),
+  ohne Ort nur Himmel in diesen Farben. Galerie: ein Moment mit Gegner oder an einem anderen Ort bekommt immer ein
+  Bild (vorher fiel der Seltene weg, weil die Ausrüstung gleich war). Im Spiel angesehen, Layoutcheck 0 Funde.
 
 ### G6: Blättern und Ränder wie im Buch
 Nutzen: das Buch fühlt sich an wie eins, ohne Bedienung zu verlieren.

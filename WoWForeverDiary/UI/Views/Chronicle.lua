@@ -513,8 +513,9 @@ local function galleryList()
         if GALLERY_KINDS[ev.k] and ev.gear and next(ev.gear) then all[#all + 1] = ev end
     end
     table.sort(all, function(a, b) return a.t < b.t end)
-    -- a picture in the same gear as the one before shows the same figure again: the small moments of a day only
-    -- get one when the gear has changed; levels, bosses and dungeons always do
+    -- a picture in the same gear and the same land as the one before shows the same scene again: the small moments
+    -- of a day only get one when the gear or the land has changed; levels, bosses, dungeons and every moment with a
+    -- foe in the picture always do
     local function sameGear(a, b)
         for slot, id in pairs(a) do if b[slot] ~= id then return false end end
         for slot in pairs(b) do if a[slot] == nil then return false end end
@@ -522,8 +523,8 @@ local function galleryList()
     end
     local evs, last = {}, nil
     for _, ev in ipairs(all) do
-        local great = ev.k == "level" or ev.k == "boss" or ev.k == "dungeon"
-        if great or not last or not sameGear(ev.gear, last.gear) then
+        local great = ev.k == "level" or ev.k == "boss" or ev.k == "dungeon" or ev.npc ~= nil
+        if great or not last or ev.map ~= last.map or not sameGear(ev.gear, last.gear) then
             evs[#evs + 1] = ev
             last = ev
         end
