@@ -10,27 +10,11 @@ local max, format = math.max, string.format
 -- L["Trainers"] L["Merchants"] L["Flight masters"] L["Quest givers"] L["Regulars"] L["A to Z"] L["By area"]
 -- L["Most spoken to"] L["Met last"] L["Open"] L["Done"] L["Given up"] L["Newest first"] L["All"])
 
-local function matches(q, ...)
-    if not q or q == "" then return true end
-    for i = 1, select("#", ...) do
-        local s = select(i, ...)
-        if s and tostring(s):lower():find(q, 1, true) then return true end
-    end
-    return false
-end
+local matches = UI.Matches
 
+-- (the groups of a register show how many entries they hold)
 local function groupBy(list, keyFn)
-    local out, by = {}, {}
-    for _, e in ipairs(list) do
-        local k = keyFn(e) or "?"
-        local g = by[k]
-        if not g then
-            g = { title = k, items = {} }
-            by[k] = g
-            out[#out + 1] = g
-        end
-        g.items[#g.items + 1] = e
-    end
+    local out = UI.GroupBy(list, keyFn)
     for _, g in ipairs(out) do g.right = tostring(#g.items) end
     return out
 end

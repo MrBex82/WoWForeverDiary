@@ -583,6 +583,41 @@ end
 ------------------------------------------------------------------------
 -- Buttons
 ------------------------------------------------------------------------
+-- Helpers shared by the lists
+-- does any of the texts contain the search q (already lower case)? An empty search finds everything.
+function UI.Matches(q, ...)
+    if not q or q == "" then return true end
+    for i = 1, select("#", ...) do
+        local s = select(i, ...)
+        if s and tostring(s):lower():find(q, 1, true) then return true end
+    end
+    return false
+end
+
+-- entries grouped by a key, the groups in the order their first entry came: { { title, items }, ... }
+function UI.GroupBy(list, keyFn)
+    local out, by = {}, {}
+    for _, e in ipairs(list) do
+        local k = keyFn(e) or "?"
+        local g = by[k]
+        if not g then
+            g = { title = k, items = {} }
+            by[k] = g
+            out[#out + 1] = g
+        end
+        g.items[#g.items + 1] = e
+    end
+    return out
+end
+
+-- a creature of the bestiary by its name: id, entry
+function UI.MobByName(name)
+    if not name then return nil end
+    for id, m in pairs(WFD.C.mobs or {}) do
+        if m.name == name then return id, m end
+    end
+end
+
 -- Spell-book page turn arrows
 function UI.PageArrow(parent, kind, onClick)
     local b = CreateFrame("Button", nil, parent)

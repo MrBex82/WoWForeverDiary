@@ -11,14 +11,7 @@ local max, min, format = math.max, math.min, string.format
 -- L["Uncommon"] L["Rare"] L["Epic"] L["Legendary"] L["Best per slot"] L["Worn now"] L["By slot"] L["Best first"]
 -- L["Newest first"] L["Earned"] L["In progress"] L["Secret"] L["By category"] L["Closest to the next tier"] L["All"])
 
-local function matches(q, ...)
-    if not q or q == "" then return true end
-    for i = 1, select("#", ...) do
-        local s = select(i, ...)
-        if s and tostring(s):lower():find(q, 1, true) then return true end
-    end
-    return false
-end
+local matches = UI.Matches
 
 local function openDay(day) UI:OpenDay(day) end
 

@@ -12,12 +12,7 @@ local floor, max, format = math.floor, math.max, string.format
 -- L["Every death"] L["Nemeses"] L["By area"] L["By foe"] L["By level"])
 
 local function view(key) return UI.ViewInstance(key) end
-local function mobByName(name)
-    if not name then return nil end
-    for id, m in pairs(WFD.C.mobs or {}) do
-        if m.name == name then return id, m end
-    end
-end
+local mobByName = UI.MobByName
 local function select(key, id) local v = view(key) if v then v:Select(id) end end
 -- the key of a companion by the name in a group (with or without the realm)
 local function companionKey(name)

@@ -12,30 +12,10 @@ local format = string.format
 -- L["Most slain"] L["Closest to the next card"] L["Last slain"] L["Hunting grounds"] L["Fish"] L["Treasure"] L["Junk"]
 -- L["Odds and ends"] L["By water"] L["Most caught"] L["Newest first"] L["Waters and tackle"] L["All"] L["All characters"])
 
-local function matches(q, ...)
-    if not q or q == "" then return true end
-    for i = 1, select("#", ...) do
-        local s = select(i, ...)
-        if s and tostring(s):lower():find(q, 1, true) then return true end
-    end
-    return false
-end
+local matches = UI.Matches
 
 -- entries grouped by a key, the groups in the order their first entry came
-local function groupBy(list, keyFn)
-    local out, by = {}, {}
-    for _, e in ipairs(list) do
-        local k = keyFn(e) or "?"
-        local g = by[k]
-        if not g then
-            g = { title = k, items = {} }
-            by[k] = g
-            out[#out + 1] = g
-        end
-        g.items[#g.items + 1] = e
-    end
-    return out, by
-end
+local groupBy = UI.GroupBy
 
 local function sortedSection(title, list, cmp)
     table.sort(list, cmp)

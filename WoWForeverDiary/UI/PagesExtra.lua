@@ -126,12 +126,6 @@ local function wornNow()
 end
 
 -- a creature named as the source of a find, for its wanted poster
-local function mobByName(name)
-    if not name then return nil end
-    for id, m in pairs(WFD.C.mobs or {}) do
-        if m.name == name then return id end
-    end
-end
 
 -- (the treasures are a view of the travel desk now: UI/Views/Trophies.lua)
 
@@ -183,5 +177,5 @@ function UI.TreasureList()
     return list
 end
 UI.TreasureInk, UI.TreasureFrame, UI.QualityName = qink, QFRAME, qualityName
-UI.WornNow, UI.MobByName = wornNow, mobByName
+UI.WornNow = wornNow
 UI.HonourTip, UI.HonourProgressText = honourTip, progressText

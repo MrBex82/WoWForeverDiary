@@ -17,12 +17,7 @@ local RARITY = {
     elite  = { label = "Elite" },
     normal = { label = "Normal" },
 }
-local function rarityOf(m)
-    if m.boss then return RARITY.boss end
-    if m.rare or m.cls == "rare" or m.cls == "rareelite" then return RARITY.rare end
-    if m.cls == "elite" then return RARITY.elite end
-    return RARITY.normal
-end
+local function rarityOf(m) return RARITY[UI.RarityOf(m)] end
 -- marks for one kind of creature: always one more to reach
 local MARKS = { 5, 25, 100, 250, 500, 1000 }
 
