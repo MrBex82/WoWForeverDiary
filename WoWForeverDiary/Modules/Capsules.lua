@@ -37,9 +37,9 @@ end
 WFD:OnInit(function()
     if C_Timer and C_Timer.NewTicker then
         C_Timer.After(5, function() pcall(check) end)
-        C_Timer.NewTicker(20, function()
+        C_Timer.NewTicker(20, WFD.Prof("capsules", function()
             local ok, err = pcall(check)
             if not ok then WFD:Error("capsules", err) end
-        end)
+        end))
     end
 end)

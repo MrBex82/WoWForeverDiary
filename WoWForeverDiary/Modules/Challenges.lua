@@ -369,9 +369,9 @@ end
 
 WFD:OnInit(function()
     if C_Timer and C_Timer.NewTicker then
-        C_Timer.NewTicker(8, function()
+        C_Timer.NewTicker(8, WFD.Prof("challenges", function()
             local ok, err = pcall(check)
             if not ok then WFD:Error("challenges", err) end
-        end)
+        end))
     end
 end)

@@ -90,7 +90,7 @@ end
 -- the run in progress (for its duration until now), nil outside
 function WFD:CurrentRun() return run end
 
-C_Timer.NewTicker(60, touch)
+C_Timer.NewTicker(60, WFD.Prof("runs", touch))
 
 local function endRun()
     if run then

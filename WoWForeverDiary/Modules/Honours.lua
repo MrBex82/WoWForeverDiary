@@ -597,10 +597,10 @@ WFD:OnInit(function()
     end
     checkHonours(C.honourTiers == nil or WFD.quietHonours)
     if C_Timer and C_Timer.NewTicker then
-        C_Timer.NewTicker(12, function()
+        C_Timer.NewTicker(12, WFD.Prof("honours", function()
             local ok, err = pcall(checkHonours)
             if not ok then WFD:Error("honours", err) end
-        end)
+        end))
     end
 end)
 

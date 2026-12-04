@@ -192,9 +192,9 @@ WFD:OnInit(function()
         C.firstsItems = true
     end
     if C_Timer and C_Timer.NewTicker then
-        C_Timer.NewTicker(5, function()
+        C_Timer.NewTicker(5, WFD.Prof("firsts", function()
             local ok, err = pcall(poll)
             if not ok then WFD:Error("firsts", err) end
-        end)
+        end))
     end
 end)

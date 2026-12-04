@@ -65,6 +65,62 @@ function WFD:GetGameLanguage() return self.gameLocale end
 ------------------------------------------------------------------------
 -- Event bus
 ------------------------------------------------------------------------
+-- /wfd perf: time and calls per event, signal and ticker. Off by default: the hot paths pay one "if".
+local perf
+local profNow = debugprofilestop
+local function profNote(kind, name, t0)
+    local key = kind .. " " .. name
+    local e = perf[key]
+    if not e then e = { n = 0, ms = 0, max = 0 }; perf[key] = e end
+    local dt = profNow() - t0
+    e.n = e.n + 1
+    e.ms = e.ms + dt
+    if dt > e.max then e.max = dt end
+end
+
+-- wraps a ticker or timer function so that /wfd perf can time it
+function WFD.Prof(name, fn)
+    return function(...)
+        if not perf then return fn(...) end
+        local t0 = profNow()
+        local a, b = fn(...)
+        profNote("ticker", name, t0)
+        return a, b
+    end
+end
+
+function WFD:PerfStart() perf = {} ; self.perfSince = GetTime() end
+function WFD:PerfStop() perf = nil end
+function WFD:PerfReport()
+    local p = "|cffffd100WoW Forever Diary:|r "
+    if not perf then print(p .. "perf is off: /wfd perf on") return end
+    local rows = {}
+    for k, e in pairs(perf) do rows[#rows + 1] = { k = k, e = e } end
+    table.sort(rows, function(a, b) return a.e.ms > b.e.ms end)
+    print(format("%sperf, %.0f s", p, GetTime() - (self.perfSince or GetTime())))
+    for i = 1, math.min(#rows, 12) do
+        local e = rows[i].e
+        print(format("  %-34s %6d x  %8.2f ms  max %6.2f", rows[i].k, e.n, e.ms, e.max))
+    end
+    if UpdateAddOnMemoryUsage then
+        UpdateAddOnMemoryUsage()
+        print(format("  memory %.0f KB", GetAddOnMemoryUsage("WoWForeverDiary")))
+    end
+    local c = self.C
+    if c then
+        local parts = {}
+        for k, v in pairs(c) do
+            if type(v) == "table" then
+                local n = 0
+                for _ in pairs(v) do n = n + 1 end
+                parts[#parts + 1] = k .. "=" .. n
+            end
+        end
+        table.sort(parts)
+        print("  saved: " .. table.concat(parts, " "))
+    end
+end
+
 local handlers = {}
 local initFns = {}
 local evf = CreateFrame("Frame")
@@ -108,10 +164,12 @@ end
 function WFD:Signal(name, ...)
     local s = signals[name]
     if not s then return end
+    local t0 = perf and profNow()
     for i = 1, #s do
         local ok, err = pcall(s[i], ...)
         if not ok then self:Error("signal " .. name, err) end
     end
+    if t0 and perf then profNote("signal", name, t0) end
 end
 
 -- Registers fn() to run once the character data is ready (PLAYER_LOGIN).
@@ -120,10 +178,12 @@ function WFD:OnInit(fn) initFns[#initFns + 1] = fn end
 evf:SetScript("OnEvent", function(_, event, ...)
     local h = handlers[event]
     if not h then return end
+    local t0 = perf and profNow()
     for i = 1, #h do
         local ok, err = pcall(h[i], event, ...)
         if not ok then WFD:Error(event, err) end
     end
+    if t0 and perf then profNote("event", event, t0) end
 end)
 
 -- If the game refuses a call, note which one (/wfd geblockt lists them); a refused screenshot turns screenshots off.
@@ -769,6 +829,13 @@ SlashCmdList["WOWFOREVERDIARY"] = function(msg)
         for _, b in ipairs(list) do
             print("|cffffd100WoW Forever Diary:|r " .. date("%d.%m. %H:%M:%S", b.t) .. "  " .. tostring(b.event) .. "  " .. tostring(b.addon) .. "  " .. b.fn)
         end
+    elseif msg == "perf on" then
+        WFD:PerfStart()
+        print("|cffffd100WoW Forever Diary:|r perf on, read it with /wfd perf")
+    elseif msg == "perf off" then
+        WFD:PerfStop()
+    elseif msg == "perf" then
+        WFD:PerfReport()
     elseif msg == "recap" or msg == "woche" then
         WFD.UI:ShowRecap(true)
     elseif msg == "memory" or msg == "erinnerung" then

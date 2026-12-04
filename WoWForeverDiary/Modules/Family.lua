@@ -55,7 +55,7 @@ WFD.UpdateFamily = function() pcall(update) end
 WFD:OnInit(function()
     if C_Timer and C_Timer.After then
         C_Timer.After(15, function() pcall(update) end)
-        C_Timer.NewTicker(300, function() pcall(update) end)
+        C_Timer.NewTicker(300, WFD.Prof("family", function() pcall(update) end))
     end
 end)
 WFD:On("PLAYER_LOGOUT", function() pcall(update) end)
