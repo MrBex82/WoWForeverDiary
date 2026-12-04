@@ -62,7 +62,6 @@ local T = {
     ["Quests completed"] = "Missões concluídas",
     ["People spoken to"] = "Pessoas com quem falou",
     ["Distance travelled"] = "Distância percorrida",
-    ["flown"] = "voando",
     ["Time online"] = "Tempo on-line",
     ["Deaths"] = "Mortes",
     ["Income"] = "Receitas",

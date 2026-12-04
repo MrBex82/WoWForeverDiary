@@ -63,7 +63,6 @@ local T = {
     ["Quests completed"] = "Выполнено заданий",
     ["People spoken to"] = "Собеседники",
     ["Distance travelled"] = "Пройденный путь",
-    ["flown"] = "в полете",
     ["Time online"] = "Время в игре",
     ["Deaths"] = "Смерти",
     ["Income"] = "Доходы",

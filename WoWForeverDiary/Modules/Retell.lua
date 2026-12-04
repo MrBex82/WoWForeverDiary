@@ -5,7 +5,7 @@
 local ADDON, WFD = ...
 local L = WFD.L
 local format = string.format
-local unpack = unpack or table.unpack
+local unpack = unpack or table.unpack -- luacheck: ignore 143
 
 -- every sentence the diary stores with a moment or in its day log
 local TEMPLATES = {

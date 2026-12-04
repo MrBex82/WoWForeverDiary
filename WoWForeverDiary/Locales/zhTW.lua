@@ -62,7 +62,6 @@ local T = {
     ["Quests completed"] = "完成的任務",
     ["People spoken to"] = "交談過的人",
     ["Distance travelled"] = "移動距離",
-    ["flown"] = "飛行",
     ["Time online"] = "線上時間",
     ["Deaths"] = "死亡",
     ["Income"] = "收入",

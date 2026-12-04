@@ -5,7 +5,7 @@ local UI = WFD.UI
 local L = WFD.L
 local K = UI.Kit
 local R = UI.Router
-local floor, max, min, abs, format = math.floor, math.max, math.min, math.abs, string.format
+local floor, max, min, format = math.floor, math.max, math.min, string.format
 
 local PAD, GAP = 18, 14
 local GROUP_EXTRA

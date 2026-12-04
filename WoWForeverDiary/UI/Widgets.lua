@@ -4,7 +4,7 @@ local ADDON, WFD = ...
 local UI = {}
 WFD.UI = UI
 
-local floor, max, min, pi = math.floor, math.max, math.min, math.pi
+local floor, max, pi = math.floor, math.max, math.pi
 local BT = BackdropTemplateMixin and "BackdropTemplate" or nil
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 

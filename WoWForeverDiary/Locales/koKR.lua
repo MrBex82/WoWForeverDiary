@@ -62,7 +62,6 @@ local T = {
     ["Quests completed"] = "완료한 퀘스트",
     ["People spoken to"] = "대화한 인물",
     ["Distance travelled"] = "이동 거리",
-    ["flown"] = "비행",
     ["Time online"] = "접속 시간",
     ["Deaths"] = "사망",
     ["Income"] = "수입",
