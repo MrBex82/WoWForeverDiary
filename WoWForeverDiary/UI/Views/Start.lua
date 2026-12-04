@@ -714,9 +714,12 @@ UI:RegisterView({
             book:Lay(half)
             C.progress:Hide()          -- (the collections stand in their album, not on the open book)
             local mem = (not C.memory.off) and C.memory or nil
+            -- nothing new: the right page begins with where to go (no line that only says there is nothing)
+            local new = (C.new.count or 0) > 0 and C.new or nil
+            if not new then C.new:Hide() end
             local pages = {
                 { x = 20, list = { (not C.first.off) and C.first or nil, C.today, C.tasks, mem } },
-                { x = half + 20, list = { C.new, C.destination, C.almost } },
+                { x = half + 20, list = { new, C.destination, C.almost } },
             }
             local cw = half - 40
             local bottom = 0

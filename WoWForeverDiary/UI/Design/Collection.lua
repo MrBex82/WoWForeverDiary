@@ -169,7 +169,8 @@ function UI.EntryName(def, e)
 end
 
 -- the heading and the first n entries ({ e, key, o = what its line says }) of the list in the order or choice g
-function UI.GlanceList(def, g, n)
+-- (skip: keys already shown above, left out so that two lists do not name the same entries)
+function UI.GlanceList(def, g, n, skip)
     local head = glanceLabel(def, g)
     if not head then return end
     local CHIP0, SORT0 = def.chips and def.chips[1][1], def.sorts and def.sorts[1][1]
@@ -180,7 +181,7 @@ function UI.GlanceList(def, g, n)
             -- (a part without keys: the entry itself, a line that opens nothing)
             local key
             if def.keyOf then key = def.keyOf(e) elseif not e.hint then key = e end
-            if key ~= nil and not seen[key] and #list < (n or g.n or 3) then
+            if key ~= nil and not seen[key] and not (skip and skip[key]) and #list < (n or g.n or 3) then
                 seen[key] = true
                 list[#list + 1] = { e = e, key = key, o = glanceLine(def, e) }
             end
@@ -437,7 +438,7 @@ function UI.CollectionView(def)
                 local rp = self.glanceRp
                 rp:Begin()
                 rp:Title(L["At a glance"], "display")
-                self.lastGlance = nil
+                self.glanceShown = {}
                 local tiles = def.summary and def.summary() or {}
                 if #tiles > 0 then rp:Tiles(tiles, 2) end
                 for _, g in ipairs(def.glance or {}) do
@@ -453,15 +454,12 @@ function UI.CollectionView(def)
             -- g = { sort = key } or { chip = key }: the first entries of the list in that order or choice, each a way
             -- to its report
             function V:GlanceAt(rp, g)
-                local head, list = UI.GlanceList(def, g)
+                -- an entry named in a list above is not named again (a short history: the second list stays away)
+                local shown = self.glanceShown or {}
+                local head, list = UI.GlanceList(def, g, nil, shown)
                 if not head then return end
                 if #list == 0 then return end
-                -- the same entries in the same order as the list before (a short history): said once is enough
-                local same = self.lastGlance and #self.lastGlance == #list
-                for i, x in ipairs(list) do if not same or self.lastGlance[i] ~= x.key then same = false end end
-                self.lastGlance = {}
-                for i, x in ipairs(list) do self.lastGlance[i] = x.key end
-                if same then return end
+                for _, x in ipairs(list) do shown[x.key] = true end
                 rp:Head(head)
                 for _, x in ipairs(list) do
                     local o = x.o

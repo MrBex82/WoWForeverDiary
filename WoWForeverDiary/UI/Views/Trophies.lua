@@ -249,12 +249,21 @@ local function makeHonourRow(parent)
     r.bar = K.Bar(r, 5)
     r.bar:SetPoint("TOPLEFT", r.desc, "BOTTOMLEFT", 0, -5)
     r.bar:SetPoint("RIGHT", r.value, "LEFT", -12, 0)
+    -- the two choices show while the mouse is on the line; a chosen one stays (so the book is not full of them)
+    function r:ShowChoices()
+        local on = self:IsMouseOver()
+        self.title:SetShown(self.earned and (on or self.isTitle) or false)
+        self.show:SetShown(self.earned and (on or self.inCase) or false)
+    end
     r:SetScript("OnEnter", function(self)
         self:SetSurface("hover")
+        self:ShowChoices()
         local lines = self.tipLines
         if lines then K.ShowTip(self, lines[1], { select(2, unpack(lines)) }, "ANCHOR_RIGHT") end
     end)
-    r:SetScript("OnLeave", function(self) self:SetSurface(nil) GameTooltip:Hide() end)
+    r:SetScript("OnLeave", function(self) self:SetSurface(nil) self:ShowChoices() GameTooltip:Hide() end)
+    r.title:HookScript("OnLeave", function() r:ShowChoices() end)
+    r.show:HookScript("OnLeave", function() r:ShowChoices() end)
     return r
 end
 
@@ -369,10 +378,11 @@ UI.CollectionView({
             r.show.style = book and (inCase and "tabOn" or "tab") or (inCase and "primary" or "secondary")
             K.Repaint(r.title)
             K.Repaint(r.show)
-            r.title:SetShown(earned)
-            r.show:SetShown(earned)
+            r.earned, r.isTitle, r.inCase = earned, isTitle, inCase
+            r:ShowChoices()
             local metal = earned and ("  |cff" .. UI.Hex(UI.MetalInk(WFD:MetalOf(e.tier, e.n).col)) .. L[WFD:MetalOf(e.tier, e.n).name] .. "|r") or ""
-            local room = r:GetWidth() - 66 - (earned and (r.title:GetWidth() + r.show:GetWidth() + 26) or 12)
+            local choices = r.title:GetWidth() + r.show:GetWidth() + 26
+            local room = r:GetWidth() - 66 - choices
             r.name:SetWidth(max(40, room))
             r.name:SetText((e.hidden and "???" or L[h.name]) .. metal)
             K.Recolor(r.name, earned and "ink" or "soft")
@@ -380,7 +390,7 @@ UI.CollectionView({
             r.desc:SetText(e.hidden and L[h.secret] or WFD:HonourText(h, e.next or h.tiers[e.n]))
             r.value:SetText(e.hidden and "" or (e.next and UI.HonourProgressText(e) or L["Complete!"]))
             r.value:ClearAllPoints()
-            r.value:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", earned and -(r.title:GetWidth() + r.show:GetWidth() + 28) or -12, 9)
+            r.value:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -(choices + 2), 9)
             K.Recolor(r.value, e.next and "soft" or "pos")
             r.bar:SetShown(not e.hidden)
             if not e.hidden then

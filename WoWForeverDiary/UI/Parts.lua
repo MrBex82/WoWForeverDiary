@@ -387,7 +387,8 @@ local function newCard(parent)
     f.rim:SetPoint("BOTTOMRIGHT", 2, -2)
     UI.Backdrop(f.rim, "tooltip", 8, 2, { 0, 0, 0, 0 }, { 1, 0.82, 0.30, 1 })
     f.master = UI.Text(f.over, 8, { 1, 0.86, 0.36, 1 }, "LEFT", UI.HEAD, true)
-    f.master:SetPoint("TOP", 0, -4)         -- not at the foot: the count badge needs that corner
+    -- (in the lower left corner: at the top it lay over the face; the count badge has the lower right one)
+    f.master:SetPoint("BOTTOMLEFT", 4, 4)
     -- this one has killed you
     f.skull = f.over:CreateTexture(nil, "OVERLAY")
     f.skull:SetTexture(SKULL)

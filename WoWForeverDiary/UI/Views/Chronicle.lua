@@ -563,7 +563,7 @@ UI.CollectionView({
         return { { items = list } }
     end,
     cell = {
-        w = PIC_W, h = PIC_H + 44, gap = 14,
+        w = PIC_W, h = PIC_H + 64, gap = 14,      -- (room for a title of two lines and the day below it)
         make = function(parent)
             local f = CreateFrame("Button", nil, parent)
             f.pic = UI.Painting(f, PIC_W, PIC_H)
@@ -572,7 +572,8 @@ UI.CollectionView({
             f.title = K.Text(f, "strong", "ink", "CENTER")
             f.title:SetPoint("TOP", f.pic, "BOTTOM", 0, -5)
             f.title:SetWidth(PIC_W)
-            f.title:SetWordWrap(false)
+            f.title:SetWordWrap(true)
+            if f.title.SetMaxLines then f.title:SetMaxLines(2) end
             f.title.mayCut = true          -- (the tooltip of the picture shows the whole moment; see UI/LayoutCheck.lua)
             f.sub = K.Text(f, "small", "muted", "CENTER")
             f.sub:SetPoint("TOP", f.title, "BOTTOM", 0, -2)
