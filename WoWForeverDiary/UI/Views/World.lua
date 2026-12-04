@@ -10,7 +10,6 @@ local R = UI.Router
 local floor, max, min, format = math.floor, math.max, math.min, string.format
 
 local PAD = 16
-local SIDE_MIN, SIDE_MAX = 290, 400
 local OTHER = "other"          -- the "continent" of the places that lie on none (dungeons, cities of their own)
 
 -- the parts of the old book that are layers of this map now
@@ -532,9 +531,8 @@ UI:RegisterView({
         function v:Arrange()
             local W, H = self.w or host:GetWidth() or 0, self.h or host:GetHeight() or 0
             if W <= 0 or H <= 0 then return end
-            local sw = max(SIDE_MIN, min(SIDE_MAX, floor(W * 0.34)))
-            local narrow = W - sw < 360
-            if narrow then sw = max(240, floor(W * 0.42)) end
+            -- the map on the left page of the folio, the report on the right one
+            local sw = W - K.Fold(W) - 18
             self.side:ClearAllPoints()
             self.side:SetPoint("TOPRIGHT", host, "TOPRIGHT", -12, -12)
             self.side:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -12, 12)

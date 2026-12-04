@@ -760,14 +760,14 @@ function UI.ReportView(def)
                 local W = host:GetWidth() or 0
                 if W <= 0 then W = self.w or 0 end
                 if W <= 0 then return end
-                local two = (def.spread and W >= 780 * UI.FK()) and true or false
+                local two = K.TwoPages()
                 local turned = two ~= self.two
                 self.two = two
                 local P1, P2 = self.pages[1], self.pages[2]
                 P1:ClearAllPoints()
                 P2:ClearAllPoints()
                 if two then
-                    local half = floor(W / 2)
+                    local half = K.Fold(W)
                     book:Lay(half)
                     P1:SetPoint("TOPLEFT", host, "TOPLEFT", 12, 0)
                     P1:SetPoint("BOTTOMRIGHT", host, "BOTTOMLEFT", half - 12, 0)

@@ -132,8 +132,8 @@ end
 local function arrange(scroll, rows, W, head, title, book, pages)
     local area = scroll.content
     -- the open book, wide enough: the cards of the left page and of the right page side by side
-    if book and pages and W >= 780 * UI.FK() then
-        local half = floor(W / 2)
+    if book and pages and K.TwoPages() then
+        local half = K.Fold(W)
         book:Lay(half)
         local cw = half - 40
         local bottom = 0
@@ -538,8 +538,8 @@ UI:RegisterView({
             local W = host:GetWidth() or 0
             if W <= 0 then W = self.w or 0 end
             if W <= 0 then return end
-            local spread = W >= 780 * UI.FK()
-            local half = floor(W / 2)
+            local spread = K.TwoPages()
+            local half = K.Fold(W)
             book:Lay(spread and half or nil)
             scroll:ClearAllPoints()
             scroll:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)

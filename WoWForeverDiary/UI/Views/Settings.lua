@@ -157,7 +157,7 @@ function UI.SettingsSchema()
                 get = function() return S().scale or 0.9 end,
                 set = function(v) UI:SetScale(floor(v * 100 + 0.5) / 100) if UI.LayoutShell then UI.LayoutShell() end end,
                 fmt = function(v) return floor(v * 100 + 0.5) .. "%" end,
-                hint = L["Also with Ctrl + mouse wheel. Drag the corner at the bottom right for a wider or taller window."] },
+                hint = L["The whole book grows or shrinks: with Ctrl + mouse wheel, or drag its corner at the bottom right."] },
             { type = "toggle", label = L["Lock the window"], flag = "locked",
                 hint = L["It can no longer be moved or resized by mistake."] },
             { type = "buttons", label = L["Place and size"], buttons = {
@@ -498,7 +498,8 @@ UI:RegisterView({
 
         -- the tabs grow with the writing: wider, and each as tall as its two lines need
         function v:PlaceTabs()
-            local tw = floor(200 * UI.FK() + 0.5)
+            -- (the sections on the left page of the folio, the chosen one on the right page)
+            local tw = K.Fold(self.w or 2 * UI.FOLIO.pw)
             tabs:SetWidth(tw)
             book:Lay(tw)
             local y = 16
@@ -507,8 +508,8 @@ UI:RegisterView({
                 local h = max(58, 9 + b.title:GetStringHeight() + 3 + b.sub:GetStringHeight() + 10)
                 b:SetHeight(h)
                 b:ClearAllPoints()
-                b:SetPoint("TOPLEFT", tabs, "TOPLEFT", 10, -y)
-                b:SetPoint("RIGHT", tabs, "RIGHT", -10, 0)
+                b:SetPoint("TOPLEFT", tabs, "TOPLEFT", 20, -y)
+                b:SetPoint("RIGHT", tabs, "RIGHT", -24, 0)
                 y = y + h + 4
             end
             return tw

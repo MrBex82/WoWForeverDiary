@@ -715,7 +715,7 @@ UI:RegisterView({
         -- the open book, wide enough: today on the left page (the first steps, today, the tasks, the memory),
         -- what comes next on the right page (new, where to go, almost done, the collections)
         function v:ArrangeSpread(BW)
-            local half = floor(BW / 2)
+            local half = K.Fold(BW)
             book:Lay(half)
             C.progress:Hide()          -- (the collections stand in their album, not on the open book)
             local mem = (not C.memory.off) and C.memory or nil
@@ -752,7 +752,7 @@ UI:RegisterView({
         -- rows of cards: { card, span } or a stack of cards in one column
         function v:Arrange()
             local BW = self.w or scroll:GetWidth() or 0
-            if BW >= 780 * UI.FK() then return self:ArrangeSpread(BW) end
+            if K.TwoPages() then return self:ArrangeSpread(BW) end
             book:Lay(nil)
             self.rhead:SetShown(false)
             local W = BW - 2 * 20

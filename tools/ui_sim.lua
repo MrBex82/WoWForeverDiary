@@ -545,15 +545,12 @@ local function everywhere(label)
         for _, m in ipairs(UI.MarkList()) do m.go() end
         Rt.Go({ view = "diary" })
         v:ToggleMark()
-        v:Layout(700, 500)
-        -- narrow: the index folds away and opens from the foot
-        if v.index:IsShown() then error("the index stays in a narrow window") end
-        v.indexBtn:Click()
-        if not v.index:IsShown() then error("the index does not open from the foot") end
-        v.jumpBtn:Click()
-        UI.Kit.CloseDialog()
-        v.indexBtn:Click()
-        v:Layout(1300, 860)
+        -- the folio: the index on the left page, the day on the right one; the dog-ears turn the days
+        if not v.index:IsShown() then error("the index is not on the left page") end
+        UI.shell.dogR:Click("LeftButton")
+        UI.shell.dogL:Click("LeftButton")
+        UI.shell.today:Click()
+        if Rt.cur.view ~= "diary" or Rt.cur.day ~= WFD:NumDays() then error("the gold ribbon did not open today") end
         if v.day and v.day > 1 then Rt.Go({ view = "diary", day = 1 }) end
     end)
     step(label .. " back", function() for _ = 1, 6 do Rt.Back() end end)
@@ -885,11 +882,18 @@ end)
 step("settings in one step", function()
     local Rt = UI.Router
     UI:OpenShell({ view = "start" })
-    UI.shell.gear:Click()
+    UI.shell.gear:Click("LeftButton")
     local v = UI.ViewInstance("settings")
     for _, b in ipairs(v.tabs) do b:Click() end
-    UI.shell.gear:Click()
-    if Rt.cur.view ~= "start" then error("the gear did not leave the settings in one step: " .. tostring(Rt.cur.view)) end
+    -- the tab of the open settings: a menu with the settings and the help behind them
+    UI.shell.gear:Click("LeftButton")
+    local menu = env.WoWForeverDiaryMenu
+    if not (menu and menu:IsShown()) then error("the tab of the settings opened no menu") end
+    menu.rows[2]:Click()
+    if Rt.cur.view ~= "help" then error("the help is not behind the settings: " .. tostring(Rt.cur.view)) end
+    Rt.Back()
+    Rt.Back()
+    if Rt.cur.view ~= "start" then error("the settings did not go in one step: " .. tostring(Rt.cur.view)) end
     for _, sec in ipairs(UI.SettingsSchema()) do
         for _, it in ipairs(sec.items) do
             if it.type == "buttons" and sec.key == "data" then
@@ -931,39 +935,57 @@ step("tasks and goals", function()
     found.box:Click()
     WFD.C.myGoals = nil
 end)
--- the narrow register: a group opens a menu of its parts, a sign the bookmarks
-step("narrow register", function()
+-- the thumb tabs: each Liber opens, a second click (or a right-click) shows its parts; the register opens the search
+step("thumb tabs", function()
     UI:OpenShell({ view = "start" })
-    WFD.S.navCollapsed = true
-    UI.LayoutShell()
-    local hunt
-    for _, b in ipairs(UI.shell.items) do if b.col == UI.GROUP_COLOURS.hunt then hunt = b end end
-    hunt:Click()
     local menu = env.WoWForeverDiaryMenu
-    if not (menu and menu:IsShown()) then error("the group opened no menu of its parts") end
-    menu.rows[2]:Click()
-    if UI.Router.cur.view == "start" then error("a part picked in the menu did not open") end
-    WFD.C.marks = { { day = 1 } }
-    UI:OnMarksChanged()
-    if not UI.shell.markMenu:IsShown() then error("no sign for the bookmarks in the narrow register") end
-    UI.shell.markMenu:Click()
+    for i, b in ipairs(UI.shell.tabs) do
+        if b.liber then
+            b:Click("LeftButton")
+            if not b.active then error("the tab of Liber " .. b.liber.roman .. " is not lit") end
+            UI.Kit.CloseMenu()
+            b:Click("RightButton")
+            if not (menu and menu:IsShown()) then error("Liber " .. b.liber.roman .. " opened no menu of its parts") end
+            menu.rows[#menu.items > 1 and 2 or 1]:Click()
+        end
+    end
+    -- Liber V: its parts, one of them chosen
+    local hunt = UI.shell.tabs[5]
     UI.Kit.CloseMenu()
-    WFD.C.marks = {}
-    WFD.S.navCollapsed = nil
-    UI.LayoutShell()
+    UI:OpenStart()
+    hunt:Click("LeftButton")
+    hunt:Click("LeftButton")
+    menu.rows[2]:Click()
+    if UI.Router.cur.view == "group" then error("a part picked in the menu did not open") end
+    UI.shell.search:ClearFocus()
+    UI:CloseSearch()
+    UI.shell.register:Click()
+    if not UI.shell.search:IsShown() then error("the register did not open the search") end
+    UI.shell.search:ClearFocus()
+    UI:CloseSearch()
+    if UI.shell.search:IsShown() then error("the empty search line stayed") end
+    -- the book is scaled as a whole and keeps its size
+    UI:StepScale(1)
+    UI:StepScale(-1)
+    local w, h = UI.holder:GetSize()
+    if w ~= UI.FOLIO.w or h ~= UI.FOLIO.h then error("the book changed its shape: " .. w .. "x" .. h) end
 end)
--- every place can be bookmarked from the head bar, with what was chosen in it; undo takes it away again
+-- every place can be bookmarked from the red ribbon, with what was chosen in it; undo takes it away again
 step("bookmark any view", function()
     local Rt = UI.Router
+    local menu = env.WoWForeverDiaryMenu
     WFD.C.marks = {}
     UI:OpenShell({ view = "fates", chip = "nemesis" })
     UI.shell.mark:Click()
+    menu.rows[1]:Click()
     if #WFD.C.marks ~= 1 or not WFD.C.marks[1].route or WFD.C.marks[1].route.chip ~= "nemesis" then error("the place was not bookmarked") end
-    if not UI.shell.mark.active then error("the button does not show the bookmark") end
+    if not UI.shell.mark.active then error("the ribbon does not show the bookmark") end
     UI:OpenShell({ view = "start" })
-    UI.MarkList()[1].go()
+    UI.shell.mark:Click()
+    menu.rows[2]:Click()
     if Rt.cur.view ~= "fates" or Rt.cur.chip ~= "nemesis" then error("the bookmark did not lead back with its chip") end
     UI.shell.mark:Click()
+    menu.rows[1]:Click()
     if #WFD.C.marks ~= 0 then error("the second click did not take the bookmark away") end
     UI.shell.notice.act:Click()
     if #WFD.C.marks ~= 1 then error("undo did not bring the bookmark back") end

@@ -223,7 +223,6 @@ function UI.SelectIn(view, key)
 end
 
 local PAD = 20
-local DETAIL_MIN, DETAIL_MAX = 300, 420
 
 function UI.CollectionView(def)
     UI.VIEW_PLACE[def.key] = { def.group, def.part or def.key }
@@ -676,18 +675,16 @@ function UI.CollectionView(def)
                 local any = self:Filtered()
                 for _, sec in ipairs(self.sections or {}) do if #(sec.items or {}) > 0 then any = true end end
                 self.anyEntries = any
-                self.glance = any and (not self.detail:IsShown()) and W >= 780 * UI.FK()
+                self.glance = any and (not self.detail:IsShown()) and K.TwoPages()
                     and (def.overview ~= nil or (def.summary ~= nil and #def.summary() > 0)) or false
                 self.side:SetShown(self.glance)
-                if self.detail:IsShown() or self.glance then
-                    dw = max(DETAIL_MIN, min(DETAIL_MAX, floor(W * 0.38)))
-                    self.detail:SetWidth(dw)
-                    self.side:SetWidth(dw)
-                end
+                -- the list on the left page, the entry or the part at a glance on the right one
+                dw = W - K.Fold(W)
+                self.detail:SetWidth(dw)
+                self.side:SetWidth(dw)
                 if self.glance and not was then self:FillGlance() end
                 local lw = W - dw
-                -- a report beside the list: they are the two pages of the open book
-                V.book:Lay(dw > 0 and lw or nil)
+                V.book:Lay(lw)
                 -- the head of the page (title, telling, figures, filters) is the top of the scrolling page: it
                 -- scrolls away with the list, as the head of a printed page does, and leaves the room to the entries
                 local sf = self.list.sf

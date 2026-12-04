@@ -363,8 +363,7 @@ UI:RegisterView({
         function v:Arrange()
             local W, H = self.w or host:GetWidth() or 0, self.h or host:GetHeight() or 0
             if W <= 0 or H <= 0 then return end
-            local lw = floor(max(200, min(300, W * 0.3)) * UI.FK() + 0.5)
-            if W - lw < 320 then lw = max(160, W - 320) end
+            local lw = K.Fold(W)          -- the pages on the left page of the folio, the open page on the right one
             book:Lay(lw)
             left:ClearAllPoints()
             left:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)

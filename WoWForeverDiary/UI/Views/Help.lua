@@ -54,7 +54,7 @@ UI:RegisterView({
     key = "help",
     still = true,       -- (nothing on it changes while playing: not redrawn when the diary changes)
     build = function(outer)
-        local _, host = K.BookHost(outer)
+        local book, host = K.BookHost(outer)
         local v = {}
         local scroll = K.Scroll(host)
         scroll:SetAllPoints(host)
@@ -76,29 +76,48 @@ UI:RegisterView({
             end
         end
 
+        -- the sections in two columns, one on each page of the folio (the left one fills first)
         function v:Arrange()
-            local w = min(760, (self.w or scroll:GetWidth() or 0) - 56)
+            local W = self.w or scroll:GetWidth() or 0
+            local hw = host:GetWidth() or 0
+            local half = K.Fold(hw > 0 and hw or W)
+            book:Lay(half)
+            local w = half - 56
             if w <= 0 then return end
-            -- (the title in the middle of the whole page, the text in a column of reading width)
-            local y = head:Place(28, 22, (self.w or scroll:GetWidth() or 0) - 56, L["Help"])
-            local kw = min(280, w * 0.42)
-            for _, b in ipairs(blocks) do
-                b.head:SetWidth(w)
-                b.head:ClearAllPoints()
-                b.head:SetPoint("TOPLEFT", area, "TOPLEFT", 28, -y)
-                y = y + 28
+            local y = head:Place(28, 22, w, L["Help"])
+            local kw = min(200, w * 0.40)
+            -- the height of each block, to share them out between the two pages
+            local hs, total = {}, 0
+            for i, b in ipairs(blocks) do
+                local h = 28 + 16
                 for _, r in ipairs(b.rows) do
                     r[1]:SetWidth(kw - 12)
                     r[2]:SetWidth(w - kw)
+                    h = h + max(r[1]:GetStringHeight(), r[2]:GetStringHeight()) + 10
+                end
+                hs[i], total = h, total + h
+            end
+            local x, top, yl = 28, 22, y
+            local acc = y
+            for i, b in ipairs(blocks) do
+                if x == 28 and acc > y and acc + hs[i] / 2 > (total + y) / 2 then
+                    yl, x, y = y, half + 28, top
+                end
+                b.head:SetWidth(w)
+                b.head:ClearAllPoints()
+                b.head:SetPoint("TOPLEFT", area, "TOPLEFT", x, -y)
+                y = y + 28
+                for _, r in ipairs(b.rows) do
                     r[1]:ClearAllPoints()
-                    r[1]:SetPoint("TOPLEFT", area, "TOPLEFT", 28, -y)
+                    r[1]:SetPoint("TOPLEFT", area, "TOPLEFT", x, -y)
                     r[2]:ClearAllPoints()
-                    r[2]:SetPoint("TOPLEFT", area, "TOPLEFT", 28 + kw, -y)
+                    r[2]:SetPoint("TOPLEFT", area, "TOPLEFT", x + kw, -y)
                     y = y + max(r[1]:GetStringHeight(), r[2]:GetStringHeight()) + 10
                 end
                 y = y + 16
+                acc = acc + hs[i]
             end
-            scroll:SetContentHeight(y)
+            scroll:SetContentHeight(max(y, yl))
         end
 
         function v:Show()

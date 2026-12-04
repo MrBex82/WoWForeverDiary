@@ -1585,35 +1585,18 @@ function K.Gutter(parent)
     return g
 end
 
--- The open book: one sheet of paper (the surface of a card, so fades and writing match), the leaves under it at the
--- foot and the outer edges, a shadow on the desk, and the fold where the two pages meet. b.left and b.right are the
--- two pages; b:Lay(split) puts the fold split points from the left (nil: one page, b.right is the whole sheet).
+-- The open book of a view: the two pages of the folio (UI/Shell) lie under it, so it draws no paper of its own, only
+-- what is written on the pages: the running heads, the folio at the foot, the stains of the parchment. b.left and
+-- b.right are the two pages; b:Lay(split) puts the fold split points from the left (nil: one page, b.right is the
+-- whole sheet). In the folio the fold is always in the middle (K.TwoPages, K.Fold).
 function K.Spread(parent)
-    local b = K.Box(parent, nil, "line")
-    K.Material(b, "card")
-    K.Corners(b, 5, 6)
-    -- (a frame of its own: one frame keeps one drawing per style, and b already has the one of its surface)
-    local under = CreateFrame("Frame", nil, parent)
-    under:SetAllPoints(b)
-    under:SetFrameLevel(max(0, b:GetFrameLevel() - 1))
-    b.under = under
-    UI.Themed(under, function(fr)
-        local classic = CLASSIC[UI.THEME or "codex"]
-        local c = tokenAt("card")
-        -- the leaves below the top one: a little darker each, peeping out at the foot and at both sides
-        for i = 3, 1, -1 do
-            local k = 1 - i * (classic and 0.10 or 0.06)
-            local leafTex = UI.Fill(fr, { c[1] * k, c[2] * k, c[3] * k }, "BACKGROUND", -8 + (3 - i), 1)
-            leafTex:SetPoint("TOPLEFT", fr, "TOPLEFT", -i, -i * 2)
-            leafTex:SetPoint("BOTTOMRIGHT", fr, "BOTTOMRIGHT", i, -i * 2)
-        end
-        local sh = UI.Fill(fr, { 0, 0, 0 }, "BACKGROUND", -8, classic and 0.35 or 0.22)
-        sh:SetPoint("TOPLEFT", fr, "TOPLEFT", 2, -8)
-        sh:SetPoint("BOTTOMRIGHT", fr, "BOTTOMRIGHT", 6, -10)
-    end)
+    local b = CreateFrame("Frame", nil, parent)
     b.left = CreateFrame("Frame", nil, b)
     b.right = CreateFrame("Frame", nil, b)
-    b.fold = K.Gutter(b)
+    -- (the shadow of the fold is on the pages of the folio; this one only marks the place, for the layout check)
+    b.fold = CreateFrame("Frame", nil, b)
+    b.fold.Place = function() end
+    b.fold:Hide()
     -- the running heads at the top of the pages (the group on the left, the part on the right; one page: both)
     b.heads = {}
     for i = 1, 2 do
@@ -1638,15 +1621,15 @@ function K.Spread(parent)
         h1:ClearAllPoints()
         h2:ClearAllPoints()
         if self.split then
-            h1:SetPoint("TOP", self.left, "TOP", 0, -7)
+            h1:SetPoint("TOP", self.left, "TOP", 0, -11)
             h1:SetWidth(max(40, self.split - 40))
-            h2:SetPoint("TOP", self.right, "TOP", 0, -7)
+            h2:SetPoint("TOP", self.right, "TOP", 0, -11)
             h2:SetWidth(max(40, (self:GetWidth() or 400) - self.split - 40))
             h1:SetText(l and UI.Upper(l) or "")
             h2:SetText(r and UI.Upper(r) or "")
             h2:Show()
         else
-            h1:SetPoint("TOP", self, "TOP", 0, -7)
+            h1:SetPoint("TOP", self, "TOP", 0, -11)
             h1:SetWidth(max(40, (self:GetWidth() or 400) - 60))
             local both = (l and r and l ~= r) and (l .. "  -  " .. r) or (r or l)
             h1:SetText(both and UI.Upper(both) or "")
@@ -1662,7 +1645,7 @@ function K.Spread(parent)
     for i, side in ipairs({ b.left, b.right }) do
         local o = CreateFrame("Frame", nil, b)
         o:SetSize(40, 7)
-        o:SetPoint("BOTTOM", side, "BOTTOM", 0, 3)
+        o:SetPoint("BOTTOM", side, "BOTTOM", 0, 9)
         o:SetFrameLevel(b:GetFrameLevel() + 1)
         o.dia = UI.Diamond(o, 5, { 1, 1, 1, 1 }, "ARTWORK", 1)
         o.dia:SetPoint("CENTER")
@@ -1798,8 +1781,6 @@ function K.Spread(parent)
             self.left:Show()
             self.orn[1].want = true
             self:PaintOrn()
-            self.fold:Place(split)
-            self.fold:SetFrameLevel(self:GetFrameLevel() + 30)
             self:PlaceHeads()
         else
             self.right:SetAllPoints(self)
@@ -1815,15 +1796,18 @@ function K.Spread(parent)
     return b
 end
 
--- A view inside the open book: the book lies on the desk (outer) with room for its shadow, and everything of the
--- view goes into host, the size of the book. K.BOOK_W and K.BOOK_H are what the book is smaller than the desk.
--- K.PAGE_HEAD and K.PAGE_FOOT are the room at the top and the foot of a page for its running head and folio.
-K.PAGE_HEAD, K.PAGE_FOOT = 24, 18
-K.BOOK_W, K.BOOK_H = 26, 22 + K.PAGE_HEAD + K.PAGE_FOOT
+-- A view inside the open book: the book covers the two pages of the folio (outer), and everything of the view goes
+-- into host, the book without the room of the running heads and the folio. K.BOOK_W and K.BOOK_H are what host is
+-- smaller than outer; K.PAGE_HEAD and K.PAGE_FOOT the room at the top and the foot of a page.
+K.PAGE_HEAD, K.PAGE_FOOT = 30, 26
+K.BOOK_W, K.BOOK_H = 0, K.PAGE_HEAD + K.PAGE_FOOT
+-- the folio always lies open on two pages of the same size: a view with a list and a report, or two columns, puts
+-- the fold in the middle of the room it has (W wide)
+function K.TwoPages() return true end
+function K.Fold(W) return floor(W / 2) end
 function K.BookHost(outer)
     local book = K.Spread(outer)
-    book:SetPoint("TOPLEFT", outer, "TOPLEFT", 10, -8)
-    book:SetPoint("BOTTOMRIGHT", outer, "BOTTOMRIGHT", -16, 14)
+    book:SetAllPoints(outer)
     local host = CreateFrame("Frame", nil, book)
     host:SetPoint("TOPLEFT", book, "TOPLEFT", 0, -K.PAGE_HEAD)
     host:SetPoint("BOTTOMRIGHT", book, "BOTTOMRIGHT", 0, K.PAGE_FOOT)

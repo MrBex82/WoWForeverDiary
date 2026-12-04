@@ -481,20 +481,20 @@ UI:RegisterView({
             if W <= 0 or H <= 0 then return end
             local k = max(1, UI.FONT_SCALE or 1)
             local iw = floor(max(INDEX_MIN, min(INDEX_MAX, W * 0.26)) * k + 0.5)          -- wider with bigger writing
-            local narrow = W < 760
+            -- (the folio always lies open on two pages: the index on the left one, the day on the right one)
+            local narrow = not K.TwoPages()
             self.narrow = narrow
             -- narrow: the index lies over the page while it is open, the foot has the buttons for it
             self.index:SetShown(not narrow or self.indexOpen)
             self.indexBtn:SetShown(narrow)
             self.jumpBtn:SetShown(narrow)
             self.indexBtn:SetActive(narrow and self.indexOpen)
-            -- the book lies on the desk with a margin (room for its shadow on the right and below)
+            -- the book covers the two pages of the folio
             local book = self.book
             book:ClearAllPoints()
-            book:SetPoint("TOPLEFT", host, "TOPLEFT", 14, -12)
-            book:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -20, 18)
-            local BW, BH = W - 34, H - 30
-            local split = (not narrow) and (iw + 16) or nil
+            book:SetAllPoints(host)
+            local BW, BH = W, H
+            local split = (not narrow) and K.Fold(W) or nil
             book:Lay(split)
             self.indexCard:SetShown(narrow and self.indexOpen or false)
             self.index:ClearAllPoints()
@@ -508,8 +508,8 @@ UI:RegisterView({
                 self.indexCard:SetFrameLevel(host:GetFrameLevel() + 29)
             else
                 self.index:SetParent(book.left)
-                self.index:SetPoint("TOPLEFT", book.left, "TOPLEFT", 0, -K.PAGE_HEAD)
-                self.index:SetPoint("BOTTOMRIGHT", book.left, "BOTTOMRIGHT", -6, K.PAGE_FOOT)
+                self.index:SetPoint("TOPLEFT", book.left, "TOPLEFT", 20, -K.PAGE_HEAD)
+                self.index:SetPoint("BOTTOMRIGHT", book.left, "BOTTOMRIGHT", -24, K.PAGE_FOOT)
             end
             self.index:SetFrameLevel((narrow and host:GetFrameLevel() + 30) or (book:GetFrameLevel() + 2))
             -- the right page: the day in a column of a good length to read, the foot at the bottom of the page

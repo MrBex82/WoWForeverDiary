@@ -270,8 +270,8 @@ UI:RegisterView({
             if BW <= 0 then BW = self.w or 0 end
             -- the open book when it is wide enough: the crest and the parts on the left page, the group at a glance
             -- on the right one; else one page with the crest and the parts
-            local spread = BW >= 780 * UI.FK()
-            local half = floor(BW / 2)
+            local spread = K.TwoPages()
+            local half = K.Fold(BW)
             book:Lay(spread and half or nil)
             scroll:ClearAllPoints()
             scroll:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)

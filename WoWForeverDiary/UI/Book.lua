@@ -625,7 +625,7 @@ function UI:DataSwitched()
 end
 
 function UI:SetScale(s)
-    s = max(0.6, min(1.4, s or 0.9))
+    s = max(0.6, min(UI.MaxBookScale and UI.MaxBookScale() or 1.4, s or 0.9))
     WFD.S.scale = s
     if self.holder then self.holder:SetScale(s) end
     UI.ClearCaches()

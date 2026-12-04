@@ -240,9 +240,18 @@ local sizeLabel, relayout
 function UI:StepScale(delta)
     local S = WFD.S
     local s = floor(((S.scale or 0.9) + (delta > 0 and 0.05 or -0.05)) * 100 + 0.5) / 100
-    s = max(0.6, min(1.4, s))
+    s = max(0.6, min(UI.MaxBookScale and UI.MaxBookScale() or 1.4, s))
     S.scale = s
-    self.holder:SetScale(s)
+    -- the book grows around its middle (it may have been anchored at a corner when its corner was dragged)
+    local h = self.holder
+    local old = h:GetScale() or 1
+    local cx, cy = h:GetCenter()
+    h:SetScale(s)
+    if cx and cy and self.inShell then
+        h:ClearAllPoints()
+        h:SetPoint("CENTER", UIParent, "BOTTOMLEFT", cx * old / s, cy * old / s)
+        self:SavePosition()
+    end
     -- bigger: the window may no longer fit the screen; its size is bounded again and the desk laid out anew
     if self.inShell and self.SetHolderMode then
         self:SetHolderMode("shell")

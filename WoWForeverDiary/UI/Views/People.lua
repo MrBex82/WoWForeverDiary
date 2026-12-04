@@ -554,8 +554,8 @@ end
 UI:RegisterView({
     key = "ledger",
     build = function(outer)
-        -- one page of the open book
-        local _, host = K.BookHost(outer)
+        -- the open book: the purse on the left page, the money that came and went on the right one
+        local book, host = K.BookHost(outer)
         local v = { all = false }
         local scroll = K.Scroll(host)
         scroll:SetAllPoints(host)
@@ -873,37 +873,30 @@ UI:RegisterView({
             return y + PAD
         end
 
+        -- the left page of the folio: the purse, the chart and the day; the right page: what came in and went out
         function v:Arrange()
             local W = self.w or scroll:GetWidth() or 0
             if W <= 0 then return end
-            local inner = W - 40
+            local hw = host:GetWidth() or 0
+            local half = K.Fold(hw > 0 and hw or W)
+            book:Lay(half)
+            local cw = half - 40
             self.head = self.head or K.PageHead(area)
-            local y = self.head:Place(20, 20, inner, UI.PartLabel("ledger"))
-            local function full(cd)
-                local h = cd:Measure(min(inner, 980))
+            local y = self.head:Place(20, 20, cw, UI.PartLabel("ledger"))
+            local function put(cd, x, at)
+                local h = cd:Measure(cw)
                 cd:ClearAllPoints()
-                cd:SetPoint("TOPLEFT", area, "TOPLEFT", 20, -y)
+                cd:SetPoint("TOPLEFT", area, "TOPLEFT", x, -at)
+                cd:SetWidth(cw)
                 cd:SetHeight(h)
-                y = y + h + GAP
+                return at + h + GAP
             end
-            full(purse)
-            full(chart)
-            if inner >= 700 then
-                local cw = (min(inner, 980) - GAP) / 2
-                local h = max(came:Measure(cw), went:Measure(cw))
-                came:ClearAllPoints()
-                came:SetPoint("TOPLEFT", area, "TOPLEFT", 20, -y)
-                came:SetHeight(h)
-                went:ClearAllPoints()
-                went:SetPoint("TOPLEFT", area, "TOPLEFT", 20 + cw + GAP, -y)
-                went:SetHeight(h)
-                y = y + h + GAP
-            else
-                full(came)
-                full(went)
-            end
-            full(dayCard)
-            scroll:SetContentHeight(y + 6)
+            local yl = put(purse, 20, y)
+            yl = put(chart, 20, yl)
+            yl = put(dayCard, 20, yl)
+            local yr = put(came, half + 20, 20)
+            yr = put(went, half + 20, yr)
+            scroll:SetContentHeight(max(yl, yr) + 6)
         end
         function v:Refresh()
             local ok, err = pcall(function()

@@ -1,6 +1,9 @@
--- The window around everything is the binding of the book. On its leather: the head (back, forward, where you are,
--- the search, help, settings, close), the register on the left (the groups and their parts, the own bookmarks)
--- and, in the middle, the view that lies open: Start, the diary, a list, the settings. The window can be resized at its corner.
+-- The book: a folio of an old library, bound in leather. Two pages of the same size (5 : 7) lie open with the fold
+-- between them, and the view that is open writes on them (the left half on the left page, the right half on the right
+-- page). On the fore-edge the thumb tabs (Liber I to VII, the register, the settings), at the foot the ribbons (red:
+-- the bookmarks, gold: today), at the lower outer corners the dog-ears that turn a leaf, on the binding the arrows back
+-- and forward and the clasp that closes the book. The book is scaled as a whole (its corner, Ctrl + mouse wheel): it
+-- never changes its shape.
 local ADDON, WFD = ...
 local UI = WFD.UI
 local L = WFD.L
@@ -8,49 +11,37 @@ local K = UI.Kit
 local R = UI.Router
 local floor, max, min, format = math.floor, math.max, math.min, string.format
 
-local MIN_W, MIN_H = 760, 520
-local DEF_W, DEF_H = 1080, 700
-local TOP_H, RAIL_W, RAIL_NARROW = 48, 212, 54
-local NARROW_AT = 900          -- below this width the register shows its signs only
+-- a page is 460 x 644 (5 : 7), the binding 22 wide around the open pages
+local PW, PH, BRD = 460, 644, 22
+local BW, BH = 2 * PW + 2 * BRD, PH + 2 * BRD
+UI.FOLIO = { pw = PW, ph = PH, border = BRD, w = BW, h = BH }
+local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\"
+local TAB_W, TAB_H, TAB_STEP = 46, 38, 42
 
-local S          -- the shell's frames
-
--- the width of the register: wider with bigger writing, so the names of the groups stay whole
-function UI.RailWidth() return floor(RAIL_W * math.max(1, UI.FONT_SCALE or 1) + 0.5) end
+local S          -- the frames of the book
 local views = {}
 
 ------------------------------------------------------------------------
--- Size of the window
+-- Size
 ------------------------------------------------------------------------
-local function maxSize()
-    local sc = UI.holder and UI.holder:GetScale() or 1
-    return floor((UIParent:GetWidth() or 1600) / sc), floor((UIParent:GetHeight() or 900) / sc)
+-- the biggest scale at which the whole book, with its tabs and ribbons, fits on the screen
+function UI.MaxBookScale()
+    local w, h = UIParent:GetWidth() or 1600, UIParent:GetHeight() or 900
+    return max(0.6, min(1.4, w / (BW + 70), h / (BH + 80)))
 end
 
--- the smallest window: bigger with bigger writing (940x676 at 150 %), never bigger than the screen
-function UI.MinShellSize()
-    local g = 1 + (UI.FK() - 1) * 0.6
-    local mw, mh = maxSize()
-    return min(mw, floor(MIN_W * g + 0.5)), min(mh, floor(MIN_H * g + 0.5))
-end
+-- the book has one size (kept for the layout check, which set the smallest window before)
+function UI.MinShellSize() return BW, BH end
 
-local function shellSize()
-    local sz = WFD.S.shellSize
-    local mw, mh = maxSize()
-    local w = sz and sz[1] or DEF_W
-    local h = sz and sz[2] or DEF_H
-    local nw, nh = UI.MinShellSize()
-    return max(nw, min(mw, w)), max(nh, min(mh, h))
-end
-
--- the holder is the size of the cover while the cover shows, the size of the desk otherwise
+-- the holder is the size of the cover while the cover shows, the size of the open book otherwise
 function UI:SetHolderMode(mode)
     local h = self.holder
     if mode == "shell" then
         self.inShell = true
-        h:SetSize(shellSize())
+        h:SetSize(BW, BH)
+        local top = UI.MaxBookScale()
+        if h:GetScale() > top + 0.001 then h:SetScale(top) end
         if S then S.frame:Show() end
-        if h.SetResizable then h:SetResizable(true) end
     else
         self.inShell = false
         h:SetSize(self.CoverSize and self.CoverSize() or 450, UI.PH + 36)
@@ -59,132 +50,131 @@ function UI:SetHolderMode(mode)
 end
 
 ------------------------------------------------------------------------
--- The register
+-- The binding and the paper
 ------------------------------------------------------------------------
-local function newItem(parent)
-    local b = K.Box(parent, nil, nil, "Button")
-    b:SetHeight(36)
-    b.ring = UI.Circle(b, 28, { 1, 1, 1, 1 }, "ARTWORK", 0)
-    b.ring:SetPoint("LEFT", 8, 0)
-    b.icon = b:CreateTexture(nil, "ARTWORK", nil, 2)
-    b.icon:SetSize(22, 22)
-    b.icon:SetPoint("CENTER", b.ring, "CENTER")
-    b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    UI.Round(b.icon, b)
-    b.text = K.Text(b, "strong", "rail")
-    b.text:SetPoint("LEFT", b.ring, "RIGHT", 10, 0)
-    b.text:SetWordWrap(false)
-    b.glow = b:CreateTexture(nil, "BACKGROUND", nil, 2)
-    b.glow:SetTexture(UI.WHITE)
-    b.glow:SetAllPoints()
-    b.accent = K.Fill(b, "railGold", "ARTWORK", 3)
-    b.accent:SetWidth(3)
-    b.accent:SetPoint("TOPLEFT", -6, -4)
-    b.accent:SetPoint("BOTTOMLEFT", -6, 4)
-    b.badge = K.Box(b, "gold", nil)
-    b.badge:SetSize(20, 18)
-    b.badge:SetPoint("RIGHT", -8, 0)
-    b.badge.text = K.Text(b.badge, "small", "onGold", "CENTER")
-    b.badge.text:SetPoint("CENTER", 0, 0)
-    b:SetScript("OnEnter", function(self)
-        self.hover = true
-        self:Paint()
-        -- narrow: the name; wide: the name when it is cut short or there is news to tell
-        if S.narrow or self.tip or self.text:IsTruncated() then K.ShowTip(self, self.label, self.tip, "ANCHOR_RIGHT") end
-    end)
-    b:SetScript("OnLeave", function(self) self.hover = nil self:Paint() GameTooltip:Hide() end)
-    function b:Paint()
-        local r, g, bb = UI.Tok("railGold")
-        local a = self.active and 0.30 or (self.hover and 0.14 or 0)
-        UI.Gradient(self.glow, "HORIZONTAL", { r, g, bb, a }, { r, g, bb, 0 })
-        self.accent:SetShown(self.active and true or false)
-        -- the mark of the open entry in the colour of its group
-        local gc = self.col
-        if gc then self.accent:SetVertexColor(min(1, gc[1] * 1.3), min(1, gc[2] * 1.3), min(1, gc[3] * 1.3), 1) end
-        local book = K.IsBook()
-        K.Recolor(self.text, self.active and "railTitle" or "rail", book and "heading" or "strong")
-        if book then
-            self.badge:SetSurface(nil, nil)
-            K.Recolor(self.badge.text, "railGold")
-        else
-            self.badge:SetSurface("gold", nil)
-            K.Recolor(self.badge.text, "onGold")
-        end
-        local col = self.col or { 0.4, 0.3, 0.2 }
-        local k = (self.active or self.hover) and 1.25 or 1
-        self.ring:SetVertexColor(min(1, col[1] * k), min(1, col[2] * k), min(1, col[3] * k), 1)
+-- the leather: leather and gold, or the leather of the character's faction (WFD.S.binding = "faction")
+local METAL = { leder = { 0.86, 0.66, 0.30 }, allianz = { 0.80, 0.82, 0.86 }, horde = { 0.58, 0.60, 0.63 } }
+function UI.BindingKind()
+    if WFD.S.binding == "faction" then
+        local f = UnitFactionGroup and UnitFactionGroup("player")
+        if f == "Alliance" then return "allianz" elseif f == "Horde" then return "horde" end
     end
-    return b
+    return "leder"
+end
+-- light pages in the style Parchment, dark pages in the others
+local function lightPages() return UI.THEME == "parchment" end
+local PAGE_COL = { dark = { 0.205, 0.150, 0.105 }, light = { 0.925, 0.875, 0.755 } }
+local EDGE_COL = { dark = { 0.075, 0.050, 0.032 }, light = { 0.50, 0.37, 0.20 } }
+
+local function tex(parent, layer, sub)
+    local t = parent:CreateTexture(nil, layer or "ARTWORK", nil, sub or 0)
+    t:SetTexture(UI.WHITE)
+    return t
 end
 
-local function newSub(parent)
-    local b = K.Box(parent, nil, nil, "Button")
-    b:SetHeight(28)
-    b.dot = UI.Diamond(b, 5, { 1, 1, 1, 1 }, "ARTWORK", 1)
-    b.dot:SetPoint("LEFT", 4, 0)
-    b.text = K.Text(b, "body", "railSoft")
-    b.text:SetPoint("LEFT", 14, 0)
-    b.text:SetSpacing(1)
-    b.count = K.Text(b, "small", "railGold", "RIGHT")
-    b.count:SetPoint("RIGHT", -8, 0)
-    b.dots = K.Text(b, "small", "railMuted")
-    b.dots:SetWordWrap(false)
-    b.dots:SetText(string.rep(" .", 60))
-    b.dots.mayCut = true          -- (filler, cut where the figure begins; see UI/LayoutCheck.lua)
-    b:SetScript("OnEnter", function(self) self.hover = true self:Paint() end)
-    b:SetScript("OnLeave", function(self) self.hover = nil self:Paint() end)
-    function b:Paint()
-        if not self.glow then
-            self.glow = self:CreateTexture(nil, "BACKGROUND", nil, 2)
-            self.glow:SetTexture(UI.WHITE)
-            self.glow:SetAllPoints()
-        end
-        local r, g, bb = UI.Tok("railGold")
-        UI.Gradient(self.glow, "HORIZONTAL", { r, g, bb, self.active and 0.22 or (self.hover and 0.10 or 0) }, { r, g, bb, 0 })
-        K.Recolor(self.text, self.active and "railTitle" or (self.empty and "railMuted" or "railSoft"))
-        self.dot:SetVertexColor(UI.Tok(self.active and "railGold" or "railMuted", self.active and 1 or 0.7))
-        -- in the styles of the book: dots lead from the name to its count (one line names only)
-        local oneLine = (self.text:GetStringHeight() or 0) < (select(2, self.text:GetFont()) or 13) * 1.6
-        local book = K.IsBook()
-        self.dots:SetShown(book and oneLine)
-        if book and oneLine then
-            local hasCount = (self.count:GetText() or "") ~= ""
-            self.dots:ClearAllPoints()
-            self.dots:SetPoint("LEFT", self, "LEFT", 14 + (self.text:GetStringWidth() or 0) + 4, -1)
-            if hasCount then
-                self.dots:SetPoint("RIGHT", self.count, "LEFT", -4, -1)
-            else
-                self.dots:SetPoint("RIGHT", self, "RIGHT", -8, -1)
-            end
-        end
+-- the shading of a page: darker towards its edges, deep at the fold
+local function shadePage(p, side)
+    local light = lightPages()
+    local e = EDGE_COL[light and "light" or "dark"]
+    local a = light and 0.55 or 1
+    local function col(alpha) return { e[1], e[2], e[3], alpha * a } end
+    local inner, outer = (side == "left") and p.right or p.left, (side == "left") and p.left or p.right
+    if side == "left" then
+        UI.Gradient(p.left, "HORIZONTAL", col(0.40), col(0))
+        UI.Gradient(p.right, "HORIZONTAL", col(0), col(0.75))
+    else
+        UI.Gradient(p.left, "HORIZONTAL", col(0.70), col(0))
+        UI.Gradient(p.right, "HORIZONTAL", col(0), col(0.40))
     end
-    return b
+    UI.Gradient(p.top, "VERTICAL", col(0), col(0.30))
+    UI.Gradient(p.bottom, "VERTICAL", col(0.34), col(0))
+    p.crease:SetVertexColor(0, 0, 0, light and 0.35 or 0.6)
+    p.crease:SetShown(side == "left")
+    inner:SetWidth(48)
+    outer:SetWidth(28)
 end
 
-local function newMark(parent)
-    local b = CreateFrame("Button", nil, parent)
-    b:SetHeight(24)
-    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    b.flag = b:CreateTexture(nil, "ARTWORK")
-    b.flag:SetTexture(UI.WHITE)
-    b.flag:SetSize(6, 14)
-    b.flag:SetPoint("LEFT", 12, 0)
-    b.text = K.Text(b, "body", "railSoft")
-    b.text:SetPoint("LEFT", b.flag, "RIGHT", 8, 0)
-    b.text:SetPoint("RIGHT", b, "RIGHT", -6, 0)
-    b.text:SetWordWrap(false)
-    b:SetScript("OnEnter", function(self)
-        K.Recolor(self.text, "railTitle")
-        K.ShowTip(self, self.mark.title, { { L["Click to open, right-click to remove."], 0.5, 0.8, 1 } }, "ANCHOR_RIGHT")
-    end)
-    b:SetScript("OnLeave", function(self) K.Recolor(self.text, "railSoft") GameTooltip:Hide() end)
-    b:SetScript("OnClick", function(self, button)
-        if button == "RightButton" then UI.RemoveMark(self.mark.i) else self.mark.go() end
-    end)
-    return b
+local function newPage(parent, side)
+    local p = CreateFrame("Frame", nil, parent)
+    p:SetSize(PW, PH)
+    p.paper = p:CreateTexture(nil, "BACKGROUND", nil, 0)
+    p.paper:SetAllPoints()
+    p.left, p.right, p.top, p.bottom = tex(p, "BORDER", 1), tex(p, "BORDER", 1), tex(p, "BORDER", 0), tex(p, "BORDER", 0)
+    p.left:SetPoint("TOPLEFT")
+    p.left:SetPoint("BOTTOMLEFT")
+    p.right:SetPoint("TOPRIGHT")
+    p.right:SetPoint("BOTTOMRIGHT")
+    p.top:SetPoint("TOPLEFT")
+    p.top:SetPoint("TOPRIGHT")
+    p.top:SetHeight(22)
+    p.bottom:SetPoint("BOTTOMLEFT")
+    p.bottom:SetPoint("BOTTOMRIGHT")
+    p.bottom:SetHeight(24)
+    p.crease = tex(p, "BORDER", 2)
+    p.crease:SetWidth(1)
+    p.crease:SetPoint("TOPRIGHT")
+    p.crease:SetPoint("BOTTOMRIGHT")
+    p.side = side
+    return p
 end
 
--- the group and the part that are open (from the route, or from the page of the book)
+local function paintBook()
+    if not S then return end
+    local kind = UI.BindingKind()
+    S.leather:SetTexture(MEDIA .. "binding_" .. kind, "REPEAT", "REPEAT")
+    S.leather:SetTexCoord(0, BW / 256, 0, BH / 256)
+    local light = lightPages()
+    local art = MEDIA .. (light and "page_light" or "page_dark")
+    for i, p in ipairs({ S.pageL, S.pageR }) do
+        p.paper:SetTexture(art, "REPEAT", "REPEAT")
+        -- (the right page further on in the pattern, so the two pages are not alike)
+        local u, v = (i - 1) * 0.37, (i - 1) * 0.21
+        p.paper:SetTexCoord(u, u + PW / 512, v, v + PH / 512)
+        shadePage(p, p.side)
+    end
+    local pc = PAGE_COL[light and "light" or "dark"]
+    for _, d in ipairs({ S.dogL, S.dogR }) do
+        local k = d.hover and 1.45 or 1.25
+        d.art:SetVertexColor(min(1, pc[1] * k), min(1, pc[2] * k), min(1, pc[3] * k), 1)
+    end
+    local m = METAL[kind]
+    UI.Gradient(S.close.metal, "VERTICAL", { m[1] * 0.45, m[2] * 0.45, m[3] * 0.45, 1 },
+        { min(1, m[1] * 1.15), min(1, m[2] * 1.15), min(1, m[3] * 1.15), 1 })
+    S.close.rivet:SetVertexColor(m[1] * 0.35, m[2] * 0.35, m[3] * 0.35, 1)
+    if UI.RefreshTabs then UI:RefreshTabs() end
+end
+UI.PaintBook = paintBook
+
+------------------------------------------------------------------------
+-- The thumb tabs: Liber I to VII (the groups of the register), the register (search) and the settings
+------------------------------------------------------------------------
+-- the seven books of the book, each one or more groups of the register (UI.NAV)
+local LIBRI = {
+    { roman = "I", groups = { "start", "diary", "notebook" }, col = "diary" },
+    { roman = "II", groups = { "goals" } },
+    { roman = "III", groups = { "chronicle" } },
+    { roman = "IV", groups = { "world" } },
+    { roman = "V", groups = { "hunt" } },
+    { roman = "VI", groups = { "people" } },
+    { roman = "VII", groups = { "keep" } },
+}
+UI.LIBRI = LIBRI
+local LIBER_OF = {}
+for i, lb in ipairs(LIBRI) do
+    lb.index = i
+    for _, g in ipairs(lb.groups) do LIBER_OF[g] = i end
+end
+UI.LIBER_OF = LIBER_OF
+
+-- "Liber V" and the names of its groups ("Hunt and loot")
+function UI.LiberName(lb) return "Liber " .. lb.roman end
+function UI.LiberLabel(lb)
+    local names = {}
+    for _, g in ipairs(lb.groups) do names[#names + 1] = L[UI.NAV_GROUP[g].label] end
+    return table.concat(names, ", ")
+end
+
+-- the group and the part that are open (from the route)
 local function openPlace()
     local cur = R.cur
     if not cur then return "start" end
@@ -195,136 +185,323 @@ local function openPlace()
     return nil
 end
 
-function UI:RefreshRail()
-    if not S then return end
-    local rail = S.rail
-    local narrow = S.narrow
-    local group, part = openPlace()
+-- where a Liber opens: Start for the first, the overview of its group for the others
+local function liberRoute(lb)
+    local g = UI.NAV_GROUP[lb.groups[1]]
+    return UI.GroupRoute(g)
+end
+
+-- the parts of a Liber for its menu: { key, label } and the routes
+local function liberItems(lb)
     local counts = UI.NewCounts and UI.NewCounts() or {}
-    local y = -10
-    local ni, si = 0, 0
-    for _, g in ipairs(UI.NAV) do
-        ni = ni + 1
-        local b = S.items[ni] or newItem(rail)
-        S.items[ni] = b
-        b.col = UI.GROUP_COLOURS[g.key]
-        b.icon:SetTexture(UI.Icon(g.icon))
-        b.label = L[g.label]
-        b.text:SetText(b.label)
-        b.text:SetShown(not narrow)
-        b.active = (g.key == group)
+    local items, go = {}, {}
+    local function add(key, label, route, n)
+        items[#items + 1] = { key, label .. ((n or 0) > 0 and ("  +" .. n) or "") }
+        go[key] = route
+    end
+    for _, gk in ipairs(lb.groups) do
+        local g = UI.NAV_GROUP[gk]
         local parts = UI.PartsOf(g)
-        local new = 0
-        for _, p in ipairs(parts) do new = new + (counts[p] or 0) end
-        b.badge:SetShown(new > 0 and not (b.active and not narrow))
-        b.badge.text:SetText(new > 99 and "99" or tostring(new))
-        -- narrow: a small round count at the upper right of the sign, beside it rather than over it
-        b.badge:SetHeight(narrow and 15 or 18)
-        b.badge:SetWidth(max(narrow and 15 or 20, b.badge.text:GetStringWidth() + (narrow and 6 or 10)))
-        b.text:SetWidth(max(40, UI.RailWidth() - 12 - 8 - 28 - 10 - (b.badge:IsShown() and (b.badge:GetWidth() + 12) or 8)))
-        if narrow then
-            b.badge:ClearAllPoints()
-            b.badge:SetPoint("CENTER", b.ring, "TOPRIGHT", 0, -3)
+        -- a group of its own view (Start, the notebook) is one line; a group of parts has its overview first (the
+        -- diary has none: its first part, the days, is where it opens)
+        if g.route or #parts == 0 then
+            add("@" .. gk, L[g.label], UI.GroupRoute(g))
         else
-            b.badge:ClearAllPoints()
-            b.badge:SetPoint("RIGHT", -8, 0)
+            if gk ~= "diary" then add("@" .. gk, L[g.label], UI.GroupRoute(g)) end
+            for _, key in ipairs(parts) do add(key, UI.PartLabel(key), UI.PartRoute(key), counts[key]) end
         end
-        b.tip = new > 0 and { { format(L["%d new since I last read"], new), 1, 0.6, 0.45 } } or nil
-        -- narrow: a group of several parts opens a menu of them beside the sign (its overview first)
-        b:SetScript("OnClick", function(self)
-            if S.narrow and #parts > 1 then
-                local items = { { "@group", L[g.label] } }
-                for _, key in ipairs(parts) do
-                    local n = counts[key] or 0
-                    items[#items + 1] = { key, UI.PartLabel(key) .. (n > 0 and ("  +" .. n) or "") }
-                end
-                K.Menu(self, items, part, function(key)
-                    if key == "@group" then R.Go(UI.GroupRoute(g)) else R.Go(UI.PartRoute(key)) end
-                end, "right")
+    end
+    return items, go
+end
+
+local function openMenu(owner, items, go, cur)
+    if #items == 0 then return end
+    K.Menu(owner, items, cur, function(key)
+        local to = go[key]
+        if type(to) == "function" then to() elseif to then R.Go(to) end
+    end, "right")
+end
+
+local function newTab(i)
+    local b = CreateFrame("Button", nil, S.frame)
+    b:SetSize(TAB_W, TAB_H)
+    b:SetFrameLevel(S.frame:GetFrameLevel() + 3)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b.shadow = b:CreateTexture(nil, "BACKGROUND")
+    b.shadow:SetTexture(MEDIA .. "tab")
+    b.shadow:SetTexCoord(0, 48 / 64, 0, 40 / 64)
+    b.shadow:SetPoint("TOPLEFT", 2, -2)
+    b.shadow:SetPoint("BOTTOMRIGHT", 2, -2)
+    b.shadow:SetVertexColor(0, 0, 0, 0.55)
+    b.art = b:CreateTexture(nil, "ARTWORK")
+    b.art:SetTexture(MEDIA .. "tab")
+    b.art:SetTexCoord(0, 48 / 64, 0, 40 / 64)
+    b.art:SetAllPoints()
+    b.text = b:CreateFontString(nil, "OVERLAY")
+    b.text:SetPoint("CENTER", 5, 0)
+    b:SetScript("OnEnter", function(self)
+        self.hover = true
+        self:Paint()
+        if self.tip then K.ShowTip(self, self.tip(), self.tipLines and self.tipLines(), "ANCHOR_RIGHT") end
+    end)
+    b:SetScript("OnLeave", function(self) self.hover = nil self:Paint() GameTooltip:Hide() end)
+    function b:Paint()
+        local c = self.col or { 0.30, 0.21, 0.14 }
+        local k = self.active and 1.9 or (self.hover and 1.7 or 1.45)
+        self.art:SetVertexColor(min(1, c[1] * k), min(1, c[2] * k), min(1, c[3] * k), 1)
+        self:SetWidth(TAB_W + (self.active and 7 or 0))
+        local f = 0.82 + ((self.active or self.hover) and 0.18 or 0)
+        self.text:SetTextColor(f, f * 0.92, f * 0.74, 1)
+        if self.icon then self.icon:SetVertexColor(f, f * 0.92, f * 0.74, 1) end
+    end
+    S.tabs[i] = b
+    return b
+end
+
+local function placeTab(b, y)
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", S.frame, "TOPLEFT", BW - BRD + 1, -y)
+end
+
+local function buildTabs()
+    S.tabs = {}
+    local y = BRD + 30
+    for i, lb in ipairs(LIBRI) do
+        local b = newTab(i)
+        b.liber = lb
+        b.col = UI.GROUP_COLOURS[lb.col or lb.groups[1]]
+        b.text:SetFont(UI.HEAD, 15, "")
+        b.text:SetText(lb.roman)
+        placeTab(b, y)
+        y = y + TAB_STEP
+        b.tip = function() return UI.LiberName(lb) end
+        b.tipLines = function()
+            local lines = { { UI.LiberLabel(lb), 0.95, 0.82, 0.5 } }
+            local counts = UI.NewCounts and UI.NewCounts() or {}
+            local new = 0
+            for _, g in ipairs(lb.groups) do
+                for _, p in ipairs(UI.PartsOf(UI.NAV_GROUP[g])) do new = new + (counts[p] or 0) end
+            end
+            if new > 0 then lines[#lines + 1] = { format(L["%d new since I last read"], new), 1, 0.6, 0.45 } end
+            lines[#lines + 1] = { L["Click to open. Right-click: its parts."], 0.6, 0.6, 0.6 }
+            return lines
+        end
+        b:SetScript("OnClick", function(self, button)
+            -- the book that lies open: its parts to choose from
+            if button == "RightButton" or self.active then
+                local _, part = openPlace()
+                local items, go = liberItems(lb)
+                openMenu(self, items, go, part or ("@" .. (openPlace() or "")))
                 return
             end
-            R.Go(UI.GroupRoute(g))
+            R.Go(liberRoute(lb))
         end)
-        b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", rail, "TOPLEFT", 6, y)
-        b:SetPoint("RIGHT", rail, "RIGHT", -6, 0)
-        b:Paint()
-        b:Show()
-        y = y - 38
-        -- the parts of the open group, below it
-        if b.active and not narrow and #parts > 1 then
-            for _, key in ipairs(parts) do
-                si = si + 1
-                local sb = S.subs[si] or newSub(rail)
-                S.subs[si] = sb
-                local tw = UI.RailWidth() - 44 - 6 - 14 - 30
-                sb.text:SetWidth(tw)
-                K.Recolor(sb.text, nil, "body")
-                sb.text:SetText(UI.PartLabel(key))
-                -- one long word ("Sehenswürdigkeiten") cannot wrap: a size smaller instead of cut short
-                if sb.text:IsTruncated() then K.Recolor(sb.text, nil, "small") end
-                sb.empty = UI.IsEmptyPart and UI.IsEmptyPart(key)
-                sb.active = (key == part)
-                local n = counts[key] or 0
-                sb.count:SetText(n > 0 and ("+" .. n) or "")
-                sb:SetScript("OnClick", function() R.Go(UI.PartRoute(key)) end)
-                sb:ClearAllPoints()
-                sb:SetPoint("TOPLEFT", rail, "TOPLEFT", 44, y)
-                sb:SetPoint("RIGHT", rail, "RIGHT", -6, 0)
-                sb:Paint()
-                sb:Show()
-                local sh = max(26, sb.text:GetStringHeight() + 10)
-                sb:SetHeight(sh)
-                y = y - sh
-            end
-            y = y - 6
-        end
     end
-    UI.HideRest(S.items, ni)
-    UI.HideRest(S.subs, si)
-
-    -- the own bookmarks at the foot of the register
-    local marks = (not narrow and UI.MarkList) and UI.MarkList() or {}
-    -- the rows that fit between the groups and the button at the foot (40) below a heading (26)
-    local railH = (UI.holder:GetHeight() or DEF_H) - 14 - TOP_H
-    local room = floor((railH + y - 76) / 24)
-    S.markHead:SetShown(#marks > 0 and room > 0)
-    local shown = 0
-    for i, m in ipairs(marks) do
-        local b = S.marks[i] or newMark(rail)
-        S.marks[i] = b
-        if i <= room then
-            shown = i
-            b.mark = m
-            b.flag:SetVertexColor(m.col[1], m.col[2], m.col[3], 1)
-            b.text:SetText(m.title)
-            b:ClearAllPoints()
-            b:SetPoint("BOTTOMLEFT", rail, "BOTTOMLEFT", 4, 40 + (math.min(#marks, room) - i) * 24)
-            b:SetPoint("RIGHT", rail, "RIGHT", -4, 0)
-            b:Show()
+    y = y + 18
+    -- the register: the search of the whole diary (Ctrl + F)
+    local reg = newTab(#LIBRI + 1)
+    reg.icon = reg:CreateTexture(nil, "OVERLAY")
+    reg.icon:SetSize(16, 16)
+    reg.icon:SetPoint("CENTER", 5, 0)
+    reg.icon:SetTexture(UI.Icon("search"))
+    reg.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    placeTab(reg, y)
+    y = y + TAB_STEP
+    reg.tip = function() return L["Search the diary"] end
+    reg.tipLines = function() return { L["Ctrl + F"] } end
+    reg:SetScript("OnClick", function()
+        if S.search:IsShown() and S.search:HasFocus() then
+            S.search:ClearFocus()
+            UI:CloseSearch()
         else
-            b:Hide()
+            UI:FocusSearch()
         end
-    end
-    UI.HideRest(S.marks, #marks)
-    S.markHead:ClearAllPoints()
-    S.markHead:SetPoint("BOTTOMLEFT", rail, "BOTTOMLEFT", 16, 40 + shown * 24 + 4)
-    S.markHead:SetPoint("RIGHT", rail, "RIGHT", -10, 0)
-
-    S.fold.glyph:SetShape(narrow and "right" or "left")
-    -- narrow: the bookmarks behind a sign above the fold
-    S.markMenu:SetShown(narrow and #(UI.MarkList and UI.MarkList() or {}) > 0)
+    end)
+    S.register = reg
+    -- the settings, and the help behind them
+    local gear = newTab(#LIBRI + 2)
+    gear.icon = gear:CreateTexture(nil, "OVERLAY")
+    gear.icon:SetSize(16, 16)
+    gear.icon:SetPoint("CENTER", 5, 0)
+    gear.icon:SetTexture(UI.Icon("settings"))
+    gear.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    placeTab(gear, y)
+    gear.tip = function() return L["Settings"] .. ", " .. L["Help"] end
+    gear.tipLines = function() return { L["Keys, mouse and commands"], { L["Click to open. Right-click: its parts."], 0.6, 0.6, 0.6 } } end
+    gear:SetScript("OnClick", function(self, button)
+        if button == "RightButton" or self.active then
+            local cur = R.cur and R.cur.view
+            openMenu(self, { { "settings", L["Settings"] }, { "help", L["Help"] } },
+                { settings = { view = "settings" }, help = { view = "help" } }, cur)
+            return
+        end
+        R.Go({ view = "settings" })
+    end)
+    S.gear = gear
 end
--- a bookmark set or taken away: the register, the button in the head bar and the foot of the diary follow
+
+-- the tabs show which book lies open
+function UI:RefreshTabs()
+    if not S or not S.tabs then return end
+    local group = openPlace()
+    local open = group and LIBER_OF[group]
+    local view = R.cur and R.cur.view
+    for i, b in ipairs(S.tabs) do
+        if b.liber then
+            b.active = (i == open)
+        elseif b == S.gear then
+            b.active = (view == "settings" or view == "help")
+        elseif b == S.register then
+            b.active = S.search and S.search:IsShown() or false
+        end
+        b:Paint()
+    end
+end
+UI.RefreshRail = UI.RefreshTabs
+
+------------------------------------------------------------------------
+-- The ribbons: red for the bookmarks, gold for today
+------------------------------------------------------------------------
+local function markable(cur)
+    return cur and cur.view ~= "settings" and cur.view ~= "help" and (cur.view ~= "diary" or cur.day ~= nil) and true or false
+end
+
+local function newRibbon(x, len, col)
+    local b = CreateFrame("Button", nil, S.frame)
+    b:SetSize(15, len)
+    b:SetPoint("TOP", S.frame, "BOTTOMLEFT", x, 2)
+    b:SetFrameLevel(S.frame:GetFrameLevel() + 1)
+    b.art = b:CreateTexture(nil, "ARTWORK")
+    b.art:SetTexture(MEDIA .. "ribbon")
+    b.art:SetTexCoord(0, 16 / 32, 0, 100 / 128)
+    b.art:SetAllPoints()
+    b.col, b.len = col, len
+    b:SetScript("OnEnter", function(self)
+        self.hover = true
+        self:Paint()
+        if self.tip then K.ShowTip(self, self.tip(), self.tipLines and self.tipLines(), "ANCHOR_BOTTOM") end
+    end)
+    b:SetScript("OnLeave", function(self) self.hover = nil self:Paint() GameTooltip:Hide() end)
+    function b:Paint()
+        local k = self.hover and 1.25 or 1
+        local c = self.col
+        self.art:SetVertexColor(min(1, c[1] * k), min(1, c[2] * k), min(1, c[3] * k), 1)
+        self:SetHeight(self.len + (self.active and 12 or 0) + (self.hover and 4 or 0))
+    end
+    b:Paint()
+    return b
+end
+
+local function buildRibbons()
+    -- the red one: the bookmarks to go to, and the one of this place to set or take away
+    S.mark = newRibbon(BRD + PW + 20, 56, { 0.66, 0.15, 0.10 })
+    S.mark.tip = function() return L["Bookmarks"] end
+    S.mark.tipLines = function()
+        local n = #(UI.MarkList and UI.MarkList() or {})
+        local lines = {}
+        if markable(R.cur) then
+            lines[1] = UI.MarkOf(R.cur) and L["Remove the bookmark"] or L["Set a bookmark"]
+        end
+        if n > 0 then lines[#lines + 1] = format("%d", n) .. " " .. L["Bookmarks"] end
+        return lines
+    end
+    S.mark:SetScript("OnClick", function(self)
+        local items, go = {}, {}
+        local cur = R.cur
+        if markable(cur) then
+            local has = UI.MarkOf(cur) ~= nil
+            items[1] = { "@here", has and L["Remove the bookmark"] or L["Set a bookmark"] }
+            go["@here"] = function() UI.ToggleMarkAt(R.cur) end
+        end
+        for _, m in ipairs(UI.MarkList and UI.MarkList() or {}) do
+            items[#items + 1] = { m.i, m.title }
+            go[m.i] = m.go
+        end
+        openMenu(self, items, go, nil)
+    end)
+    -- the gold one: today
+    S.today = newRibbon(BRD + PW + 40, 46, { 0.80, 0.60, 0.20 })
+    S.today.tip = function() return L["Today"] end
+    S.today:SetScript("OnClick", function() R.Go({ view = "diary", day = WFD:NumDays() }) end)
+end
+
+-- a bookmark set or taken away: the ribbon and the foot of the diary follow
 function UI:OnMarksChanged()
-    self:RefreshRail()
     self:RefreshHead()
     local d = views.diary
     if d and d.host:IsShown() and d.PaintFoot then d:PaintFoot() end
 end
 
 ------------------------------------------------------------------------
--- The head bar: back, forward, where you are
+-- Turning: the dog-ears at the lower outer corners, the arrows back and forward on the binding
+------------------------------------------------------------------------
+-- a leaf of the open view: the next day of the diary, the next entry beside a list, else what is in sight scrolls on
+local function turnPage(dir)
+    local v = R.cur and views[R.cur.view]
+    if not (v and v.host:IsShown()) then return end
+    if v.Turn then v:Turn(dir) return end
+    if v.Step and v.selected ~= nil and v.detail and v.detail:IsShown() then v:Step(dir) return end
+    local sf = K.MainScroll(v.host)
+    if sf then sf:ScrollTo(sf:GetVerticalScroll() + dir * max(48, (sf:GetHeight() or 0) - 40)) end
+end
+UI.TurnPage = turnPage
+
+local function newDogear(page, dir)
+    local b = CreateFrame("Button", nil, S.frame)
+    b:SetSize(34, 34)
+    b:SetFrameLevel(S.content:GetFrameLevel() + 40)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b.art = b:CreateTexture(nil, "ARTWORK")
+    b.art:SetTexture(MEDIA .. "dogear")
+    b.art:SetAllPoints()
+    if dir > 0 then
+        b:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
+        b.art:SetTexCoord(24 / 64, 1, 24 / 64, 1)
+    else
+        b:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
+        b.art:SetTexCoord(1, 24 / 64, 24 / 64, 1)
+    end
+    b:SetScript("OnClick", function(_, button)
+        if button == "RightButton" then
+            if dir > 0 then R.Forward() else R.Back() end
+        else
+            turnPage(dir)
+        end
+    end)
+    b:SetScript("OnEnter", function(self)
+        self.hover = true
+        paintBook()
+        K.ShowTip(self, dir > 0 and L["Next"] or L["Previous"],
+            { dir > 0 and L["Right-click: forward"] or L["Right-click: back"] }, "ANCHOR_BOTTOM")
+    end)
+    b:SetScript("OnLeave", function(self) self.hover = nil paintBook() GameTooltip:Hide() end)
+    return b
+end
+
+-- a small arrow on the leather (back, forward)
+local function leatherArrow(shape, tip, fn)
+    local b = CreateFrame("Button", nil, S.frame)
+    b:SetSize(22, 18)
+    b:SetFrameLevel(S.frame:GetFrameLevel() + 3)
+    b.glyph = K.Glyph(b, shape, 12, "railGold")
+    b.glyph:SetPoint("CENTER")
+    local function paint(self)
+        local on = self:IsEnabled()
+        self.glyph:SetColorKey(not on and "railMuted" or (self.hover and "railTitle" or "railGold"))
+        self:SetAlpha(on and 1 or 0.5)
+    end
+    b:SetScript("OnEnter", function(self) self.hover = true paint(self) end)
+    b:SetScript("OnLeave", function(self) self.hover = nil paint(self) end)
+    b:SetScript("OnEnable", paint)
+    b:SetScript("OnDisable", paint)
+    b:SetScript("OnClick", fn)
+    K.Tip(b, tip[1], { unpack(tip, 2) })
+    UI.Skin.Add(b, paint)
+    return b
+end
+
+------------------------------------------------------------------------
+-- The running heads and the state of the binding
 ------------------------------------------------------------------------
 function UI:RefreshHead()
     if not S then return end
@@ -334,35 +511,25 @@ function UI:RefreshHead()
     local v = cur and views[cur.view]
     local title, path, pathRoute
     if v and v.Head then title, path, pathRoute = v:Head(cur) end
-    S.title:SetText(title or "")
-    S.path:SetText(path or "")
-    -- the running heads of the open book: the group on the left page, the part on the right
+    -- the running heads of the open book: the book and its group on the left page, the part on the right
     local book = v and v.host and v.host.book
     if book and book.SetHeads then
         local clean = function(t) return t and (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) or nil end
-        book:SetHeads(clean(path), clean(title), pathRoute)
+        local group = openPlace()
+        local lb = group and LIBER_OF[group] and LIBRI[LIBER_OF[group]]
+        local left = clean(path)
+        if lb then left = UI.LiberName(lb) .. "  -  " .. (left or UI.LiberLabel(lb)) end
+        book:SetHeads(left, clean(title), pathRoute)
     end
-    -- in the book the page says where it is: the head bar keeps back, forward, the search and the buttons
-    local inBook = book ~= nil
-    S.pathBtn.route = pathRoute
-    local has = path ~= nil and path ~= ""
-    S.pathBtn:SetShown(has and not inBook)
-    S.pathBtn:SetWidth(max(1, S.path:GetStringWidth() + 4))
-    S.sep:SetShown(has and not inBook)
-    S.title:SetShown(not inBook)
-    S.title:ClearAllPoints()
-    if has then S.title:SetPoint("LEFT", S.sep, "RIGHT", 6, 0) else S.title:SetPoint("LEFT", S.fwd, "RIGHT", 14, 0) end
-    S.title:SetPoint("RIGHT", S.search, "LEFT", -12, 0)
-    S.gear:SetActive(cur and cur.view == "settings")
-    S.help:SetActive(cur and cur.view == "help")
-    -- the bookmark of this place: lit when there is one; not for the settings and the help
-    local markable = cur and cur.view ~= "settings" and cur.view ~= "help" and (cur.view ~= "diary" or cur.day ~= nil)
-    S.mark:SetShown(markable and true or false)
-    S.mark:SetActive(markable and UI.MarkOf and UI.MarkOf(cur) ~= nil)
+    -- the red ribbon hangs further out when this place has a bookmark
+    S.mark.active = markable(cur) and UI.MarkOf and UI.MarkOf(cur) ~= nil or false
+    S.mark:Paint()
+    S.today.active = cur and cur.view == "diary" and cur.day == WFD:NumDays() or false
+    S.today:Paint()
 end
 
 ------------------------------------------------------------------------
--- The search in the head bar
+-- The search: a line to write in at the head of the right page, opened by the register (Ctrl + F)
 ------------------------------------------------------------------------
 local CHIPS = { { nil, "All" }, { "part", "Parts" }, { "day", "Diary" }, { "person", "Acquaintance" }, { "creature", "Bestiary" },
     { "place", "Maps" }, { "quest", "Quest" }, { "treasure", "Treasures" }, { "catch", "Angler's log" }, { "honour", "Honour" } }
@@ -513,7 +680,7 @@ end
 
 local function buildSearch(top)
     local box = K.Box(top, "inset", "line", "EditBox")
-    box:SetSize(250, 30)
+    box:SetSize(PW - 64, 30)
     box:SetAutoFocus(false)
     box:SetTextInsets(28, 8, 0, 0)
     box:SetFontObject(ChatFontNormal)
@@ -543,13 +710,18 @@ local function buildSearch(top)
     box:SetScript("OnEditFocusLost", function(s)
         s.hint:SetShown((s:GetText() or "") == "")
         s:SetSurface("inset", "line")
+        -- nothing written and no results: the line goes away
+        if (s:GetText() or "") == "" and not S.results:IsShown() then UI:CloseSearch() end
     end)
     box:SetScript("OnTextChanged", function(s)
         s.hint:SetShown((s:GetText() or "") == "" and not s:HasFocus())
         showResults()
     end)
     box:SetScript("OnEscapePressed", function(s)
-        if not closeResults() then s:ClearFocus() end
+        if not closeResults() then
+            s:ClearFocus()
+            UI:CloseSearch()
+        end
     end)
     box:SetScript("OnEnterPressed", function()
         local res = S.results
@@ -633,41 +805,37 @@ local function buildSearch(top)
     return box
 end
 
+
 function UI:FocusSearch()
     if not S or not self.inShell then return end
+    S.search:Show()
     S.search:SetFocus()
     S.search:HighlightText()
     showResults()
+    self:RefreshTabs()
+end
+
+-- the line goes away again when nothing is written in it
+function UI:CloseSearch()
+    if not S then return end
+    closeResults()
+    if (S.search:GetText() or "") == "" or not S.search:HasFocus() then
+        S.search:ClearFocus()
+        S.search:SetText("")
+        S.search:Hide()
+    end
+    self:RefreshTabs()
 end
 
 ------------------------------------------------------------------------
--- Building the desk
+-- Building the book
 ------------------------------------------------------------------------
--- the size of the desk, worked out from the size of the window (anchored frames may not know theirs yet in the
--- moment the window opens)
-local function contentSize()
-    local w, h = UI.holder:GetSize()
-    local rw = S.narrow and RAIL_NARROW or UI.RailWidth()
-    return max(1, (w or DEF_W) - 14 - rw), max(1, (h or DEF_H) - 14 - TOP_H)
-end
+-- the room of the views: both pages, from the outer edge of the left one to the outer edge of the right one
+local function contentSize() return 2 * PW, PH end
 
 local function layout()
     if not S then return end
-    local w = UI.holder:GetWidth() or DEF_W
-    -- the register grows with the writing, so it folds to its signs already in a wider window
-    S.narrow = (w < NARROW_AT + 2 * (UI.RailWidth() - RAIL_W)) or WFD.S.navCollapsed and true or false
-    local rw = S.narrow and RAIL_NARROW or UI.RailWidth()
-    S.rail:SetWidth(rw)
-    -- the search grows with the writing as far as the head has room; when its hint still does not fit whole, it
-    -- keeps only its words and the keys stay in the tooltip
-    local sw = max(160, min(floor(300 * UI.FK() + 0.5), w - rw - 556))
-    S.search:SetWidth(sw)
-    local font, size = UI.TypeFont("body")
-    local full = L["Search the diary"] .. "  (" .. L["Ctrl + F"] .. ")"
-    S.search.hint:SetText((UI.MeasureWidth(full, size, font) <= sw - 36) and full or L["Search the diary"])
-    -- (in the smallest window even the words may be cut: the tooltip of the field says them whole)
-    S.search.hint.mayCut = true
-    UI:RefreshRail()
+    UI:RefreshTabs()
     local cur = R.cur and views[R.cur.view]
     if cur and cur.Layout then cur:Layout(contentSize()) end
 end
@@ -676,161 +844,180 @@ UI.LayoutShell = layout
 function UI:BuildShell()
     if S then return end
     local h = self.holder
-    S = { items = {}, subs = {}, marks = {} }
+    S = {}
     UI.shell = S
-    -- the window is the book: its binding reaches to every edge, and the head, the register and the open pages
-    -- all lie on the leather (no desk and no dark bars of their own), with the seam of the old book around it
-    local f = K.Box(h, nil, "edge")
-    K.Material(f, "cover")
-    K.Seam(f, 4)
+    local f = CreateFrame("Frame", nil, h)
     f:SetAllPoints(h)
     f:SetFrameLevel(h:GetFrameLevel())
     f:EnableMouse(true)
     S.frame = f
-    local inner = CreateFrame("Frame", nil, f)
-    inner:SetPoint("TOPLEFT", 7, -7)
-    inner:SetPoint("BOTTOMRIGHT", -7, 7)
-    inner:SetFrameLevel(f:GetFrameLevel() + 1)      -- above the leather, or the leather covers the pages
-    S.inner = inner
 
-    -- moving the window by its head bar
-    local top = CreateFrame("Frame", nil, inner)
-    top:SetPoint("TOPLEFT", 1, -1)
-    top:SetPoint("TOPRIGHT", -1, -1)
-    top:SetHeight(TOP_H)
-    top:EnableMouse(true)
-    top:RegisterForDrag("LeftButton")
-    top:SetScript("OnDragStart", function() if not WFD.S.locked then h:StartMoving() end end)
-    top:SetScript("OnDragStop", function()
-        h:StopMovingOrSizing()
-        if UI.SavePosition then UI:SavePosition() end
-    end)
-    local rule = K.GoldRule(top)
-    rule:SetPoint("BOTTOMLEFT", 0, -4)
-    rule:SetPoint("BOTTOMRIGHT", 0, -4)
-    rule:SetFrameLevel(top:GetFrameLevel() + 5)
-    S.top = top
-
-    S.back = K.IconButton(top, "left", { L["Back"], L["To the page you came from (Backspace)."] }, function() R.Back() end)
-    S.back:SetPoint("LEFT", 9, 0)
-    S.fwd = K.IconButton(top, "right", { L["Forward"] }, function() R.Forward() end)
-    S.fwd:SetPoint("LEFT", S.back, "RIGHT", 4, 0)
-
-    -- where you are: the group as a link, then the name of what is open
-    S.pathBtn = CreateFrame("Button", nil, top)
-    S.path = K.Text(S.pathBtn, "body", "railSoft")
-    S.path:SetPoint("LEFT", 0, 0)
-    S.pathBtn:SetPoint("LEFT", S.fwd, "RIGHT", 14, 0)
-    S.pathBtn:SetHeight(24)
-    S.path.onPaint = function(fs) S.pathBtn:SetWidth(max(1, fs:GetStringWidth() + 4)) end
-    S.pathBtn:SetScript("OnEnter", function() K.Recolor(S.path, "railTitle") end)
-    S.pathBtn:SetScript("OnLeave", function() K.Recolor(S.path, "railSoft") end)
-    S.pathBtn:SetScript("OnClick", function(self) if self.route then R.Go(self.route) end end)
-    S.sep = K.Glyph(top, "right", 10, "railMuted")
-    S.sep:SetPoint("LEFT", S.pathBtn, "RIGHT", 2, 0)
-    S.title = K.Text(top, "heading", "railTitle")
-    S.title:SetPoint("LEFT", S.sep, "RIGHT", 6, 0)
-    S.title:SetWordWrap(false)
-
-    S.close = K.IconButton(top, "close", { CLOSE or "Close" }, function() UI:Hide() end)
-    S.close:SetPoint("RIGHT", -9, 0)
-    S.close:SetFlat(true)
-    S.gear = K.IconButton(top, "icon:" .. UI.Icon("settings"), { L["Settings"] }, function()
-        if R.cur and R.cur.view == "settings" then R.Back() else R.Go({ view = "settings" }) end
-    end)
-    S.gear:SetPoint("RIGHT", S.close, "LEFT", -6, 0)
-    S.help = K.IconButton(top, "text:?", { L["Help"], L["Keys, mouse and commands"] }, function()
-        if R.cur and R.cur.view == "help" then R.Back() else R.Go({ view = "help" }) end
-    end)
-    S.help:SetPoint("RIGHT", S.gear, "LEFT", -6, 0)
-    S.mark = K.IconButton(top, "mark", nil, function() UI.ToggleMarkAt(R.cur) end)
-    K.Tip(S.mark, function() return UI.MarkOf(R.cur) and L["Remove the bookmark"] or L["Set a bookmark"] end,
-        function() return { L["Bookmarks stand at the foot of the register."] } end)
-    S.mark:SetPoint("RIGHT", S.help, "LEFT", -6, 0)
-    S.search = buildSearch(top)
-    S.search:SetPoint("RIGHT", S.mark, "LEFT", -10, 0)
-    S.title:SetPoint("RIGHT", S.search, "LEFT", -12, 0)
-
-    -- the register
-    local rail = CreateFrame("Frame", nil, inner)
-    rail:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, 0)
-    rail:SetPoint("BOTTOMLEFT", 1, 1)
-    rail:SetWidth(RAIL_W)
-    S.rail = rail
-    S.markHead = K.Text(rail, "section", "railGold")
-    S.markHead:SetText(UI.Upper(L["Bookmarks"]))
-    S.fold = K.IconButton(rail, "left", { L["Narrow register"], L["Shows the register as signs only."] }, function()
-        WFD.S.navCollapsed = not WFD.S.navCollapsed or nil
-        layout()
-    end, 26)
-    S.fold:SetFlat(true)
-    S.fold:SetPoint("BOTTOMLEFT", 12, 8)
-    S.markMenu = K.IconButton(rail, "mark", { L["Bookmarks"] }, function(self)
-        local items, go = {}, {}
-        for _, m in ipairs(UI.MarkList()) do
-            items[#items + 1] = { m.i, m.title }
-            go[m.i] = m.go
+    -- the binding: its shadow on the desk, the leather, a dark rim
+    local shadow = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+    shadow:SetTexture(UI.WHITE)
+    shadow:SetVertexColor(0, 0, 0, 0.45)
+    shadow:SetPoint("TOPLEFT", 5, -9)
+    shadow:SetPoint("BOTTOMRIGHT", 9, -13)
+    S.leather = f:CreateTexture(nil, "BACKGROUND", nil, -6)
+    S.leather:SetAllPoints()
+    for i, w in ipairs({ 2, 6 }) do
+        local a = (i == 1) and 0.55 or 0.22
+        for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+            local t = tex(f, "BACKGROUND", -5 + i)
+            t:SetVertexColor(0, 0, 0, a)
+            local inset = (i == 1) and 0 or 2
+            if side == "TOP" or side == "BOTTOM" then
+                t:SetHeight(w - inset)
+                t:SetPoint(side .. "LEFT", inset, side == "TOP" and -inset or inset)
+                t:SetPoint(side .. "RIGHT", -inset, side == "TOP" and -inset or inset)
+            else
+                t:SetWidth(w - inset)
+                t:SetPoint("TOP" .. side, side == "LEFT" and inset or -inset, -inset)
+                t:SetPoint("BOTTOM" .. side, side == "LEFT" and inset or -inset, inset)
+            end
         end
-        K.Menu(self, items, nil, function(i) if go[i] then go[i]() end end, "right")
-    end, 26)
-    S.markMenu:SetFlat(true)
-    S.markMenu:SetPoint("BOTTOM", S.fold, "TOP", 0, 6)
-    S.markMenu:Hide()
+    end
+    -- the edges of the leaves at both outer sides of the pages, and the shadow of the page block on the leather
+    for _, side in ipairs({ "LEFT", "RIGHT" }) do
+        local e = f:CreateTexture(nil, "BORDER", nil, 1)
+        e:SetTexture(MEDIA .. "edge", "REPEAT", "REPEAT")
+        e:SetTexCoord(0, 1, 0, (PH - 4) / 256)
+        e:SetWidth(6)
+        if side == "LEFT" then
+            e:SetPoint("TOPRIGHT", f, "TOPLEFT", BRD, -BRD - 3)
+            e:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", BRD, BRD - 1)
+        else
+            e:SetPoint("TOPLEFT", f, "TOPRIGHT", -BRD, -BRD - 3)
+            e:SetPoint("BOTTOMLEFT", f, "BOTTOMRIGHT", -BRD, BRD - 1)
+        end
+    end
+    local block = tex(f, "BORDER", 0)
+    block:SetVertexColor(0, 0, 0, 0.5)
+    block:SetPoint("TOPLEFT", f, "TOPLEFT", BRD - 7, -BRD + 2)
+    block:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -BRD + 7, BRD - 4)
 
-    -- the desk
-    local content = CreateFrame("Frame", nil, inner)
-    content:SetPoint("TOPLEFT", rail, "TOPRIGHT", 0, 0)
-    content:SetPoint("BOTTOMRIGHT", -1, 1)
+    -- the two pages (they take the mouse, so a click on the paper does not move the book)
+    local paper = CreateFrame("Frame", nil, f)
+    paper:SetPoint("TOPLEFT", BRD, -BRD)
+    paper:SetSize(2 * PW, PH)
+    paper:SetFrameLevel(f:GetFrameLevel() + 2)
+    paper:EnableMouse(true)
+    S.paper = paper
+    S.pageL = newPage(paper, "left")
+    S.pageL:SetPoint("TOPLEFT")
+    S.pageR = newPage(paper, "right")
+    S.pageR:SetPoint("TOPRIGHT")
+
+    -- the room of the views, over both pages
+    local content = CreateFrame("Frame", nil, f)
+    content:SetPoint("TOPLEFT", BRD, -BRD)
+    content:SetSize(2 * PW, PH)
+    content:SetFrameLevel(f:GetFrameLevel() + 4)
     if content.SetClipsChildren then content:SetClipsChildren(true) end
     S.content = content
 
-    -- the grip in the corner
+    buildTabs()
+    buildRibbons()
+    S.dogL = newDogear(S.pageL, -1)
+    S.dogR = newDogear(S.pageR, 1)
+
+    -- back and forward, small on the leather at the foot of the left page
+    S.back = leatherArrow("left", { L["Back"], L["To the page you came from (Backspace)."] }, function() R.Back() end)
+    S.back:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", BRD - 2, 2)
+    S.fwd = leatherArrow("right", { L["Forward"] }, function() R.Forward() end)
+    S.fwd:SetPoint("LEFT", S.back, "RIGHT", 2, 0)
+
+    -- the clasp at the upper corner closes the book
+    local close = CreateFrame("Button", nil, f)
+    close:SetSize(30, 16)
+    close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -8, -3)
+    close:SetFrameLevel(f:GetFrameLevel() + 6)
+    close.rim = tex(close, "BACKGROUND")
+    close.rim:SetVertexColor(0, 0, 0, 0.7)
+    close.rim:SetPoint("TOPLEFT", -1, 1)
+    close.rim:SetPoint("BOTTOMRIGHT", 1, -2)
+    close.metal = tex(close, "ARTWORK")
+    close.metal:SetAllPoints()
+    close.rivet = UI.Circle(close, 5, { 1, 1, 1 }, "OVERLAY", 1)
+    close.rivet:SetPoint("CENTER")
+    close.glow = tex(close, "OVERLAY", 2)
+    close.glow:SetAllPoints()
+    close.glow:SetVertexColor(1, 0.95, 0.8, 0.18)
+    close.glow:Hide()
+    close:SetScript("OnClick", function() UI:Hide() end)
+    close:SetScript("OnEnter", function(self)
+        self.glow:Show()
+        K.ShowTip(self, CLOSE or L["Close"], nil, "ANCHOR_TOP")
+    end)
+    close:SetScript("OnLeave", function(self) self.glow:Hide() GameTooltip:Hide() end)
+    S.close = close
+
+    -- the search, over the head of the right page while it is open
+    S.search = buildSearch(f)
+    S.search:SetFrameLevel(content:GetFrameLevel() + 50)
+    S.search:SetPoint("TOPRIGHT", S.pageR, "TOPRIGHT", -24, -6)
+    S.search:Hide()
+
+    -- moving the book by its binding
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function() if not WFD.S.locked then h:StartMoving() end end)
+    f:SetScript("OnDragStop", function()
+        h:StopMovingOrSizing()
+        if UI.SavePosition then UI:SavePosition() end
+    end)
+
+    -- the corner of the binding: dragged, the whole book grows or shrinks (it keeps its shape)
     local grip = CreateFrame("Button", nil, f)
     grip:SetSize(18, 18)
     grip:SetPoint("BOTTOMRIGHT", -2, 2)
-    grip:SetFrameLevel(inner:GetFrameLevel() + 30)
+    grip:SetFrameLevel(f:GetFrameLevel() + 6)
     for i, len in ipairs({ 12, 7 }) do
-        local t = K.Fill(grip, "gold", "OVERLAY", 0)
+        local t = K.Fill(grip, "railGold", "OVERLAY", 0)
         t:SetSize(len, 2)
         t:SetPoint("CENTER", grip, "CENTER", 2 + i * 1.5, -2 + i * 1.5)
         if t.SetRotation then t:SetRotation(math.pi / 4) end
     end
-    grip:SetScript("OnMouseDown", function()
+    grip:SetScript("OnMouseDown", function(self)
         if WFD.S.locked then return end
-        local mw, mh = maxSize()
-        local nw, nh = UI.MinShellSize()
-        if h.SetResizeBounds then h:SetResizeBounds(nw, nh, mw, mh)
-        elseif h.SetMinResize then h:SetMinResize(nw, nh) h:SetMaxResize(mw, mh) end
-        h:StartSizing("BOTTOMRIGHT")
+        -- the upper left corner stays where it is while the book grows
+        local s = h:GetScale()
+        local l, t = (h:GetLeft() or 0) * s, (h:GetTop() or 0) * s
+        h:ClearAllPoints()
+        h:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l / s, t / s)
         S.sizing = true
+        self:SetScript("OnUpdate", function()
+            local us = UIParent:GetEffectiveScale()
+            local cx, cy = GetCursorPosition()
+            cx, cy = cx / us, cy / us
+            local k = ((cx - l) / BW + (t - cy) / BH) / 2
+            k = max(0.6, min(UI.MaxBookScale(), floor(k * 100 + 0.5) / 100))
+            if math.abs(k - h:GetScale()) > 0.001 then
+                h:SetScale(k)
+                h:ClearAllPoints()
+                h:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l / k, t / k)
+            end
+        end)
     end)
-    grip:SetScript("OnMouseUp", function()
+    grip:SetScript("OnMouseUp", function(self)
+        self:SetScript("OnUpdate", nil)
         if not S.sizing then return end
         S.sizing = nil
-        h:StopMovingOrSizing()
-        local w, hh = h:GetSize()
-        WFD.S.shellSize = { floor(w + 0.5), floor(hh + 0.5) }
+        WFD.S.scale = floor(h:GetScale() * 100 + 0.5) / 100
         if UI.SavePosition then UI:SavePosition() end
+        UI.ClearCaches()
         layout()
         local cur = R.cur and views[R.cur.view]
         if cur and cur.Settled then cur:Settled() end
     end)
     K.Tip(grip, L["Drag to change the size of the window."], { L["Ctrl + mouse wheel changes the size of everything."] })
-    -- while the corner is dragged the desk is laid out at most every 0.1 s; at the end once more (OnMouseUp)
-    local pending
-    h:HookScript("OnSizeChanged", function()
-        if not UI.inShell then return end
-        if not S.sizing then layout() return end
-        if pending then return end
-        pending = true
-        C_Timer.After(0.1, function() pending = nil if UI.inShell then layout() end end)
-    end)
 
-    -- Ctrl + mouse wheel anywhere on the desk scales the window
+    -- Ctrl + mouse wheel anywhere on the book scales it
     f:EnableMouseWheel(true)
     f:SetScript("OnMouseWheel", function(_, delta) if IsControlKeyDown() and UI.StepScale then UI:StepScale(delta) end end)
+    paper:EnableMouseWheel(true)
+    paper:SetScript("OnMouseWheel", function(_, delta) if IsControlKeyDown() and UI.StepScale then UI:StepScale(delta) end end)
 
-    -- keep the desk up to date while playing: when the diary changed and the mouse is not on the window
+    -- keep the book up to date while playing: when the diary changed and the mouse is not on it
     local acc = 0
     f:SetScript("OnUpdate", function(_, dt)
         acc = acc + dt
@@ -841,21 +1028,17 @@ function UI:BuildShell()
         if UI.storyCache then UI.storyCache[WFD:NumDays()] = nil end
         local v = R.cur and views[R.cur.view]
         if v and v.Refresh and not v.still then v:Refresh(true) end      -- true: keep the place the reader scrolled to
-        UI:RefreshRail()
+        UI:RefreshTabs()
     end)
 
     f:Hide()
+    paintBook()
     UI.OnRestyle(function()
-        -- bigger writing: a window below the new smallest size grows to it
-        if UI.inShell and UI.holder then
-            local w, hh = UI.holder:GetSize()
-            local nw, nh = UI.MinShellSize()
-            if (w or 0) < nw or (hh or 0) < nh then UI.holder:SetSize(max(w or 0, nw), max(hh or 0, nh)) end
-        end
+        paintBook()
         layout()
         UI:RefreshHead()
     end)
-    -- what was open when the window closed is where it opens again
+    -- what was open when the book closed is where it opens again
     h:HookScript("OnHide", function()
         UI:KeepPlace()
         closeResults()
@@ -863,7 +1046,6 @@ function UI:BuildShell()
         K.CloseDialog()
     end)
 end
-
 ------------------------------------------------------------------------
 -- Showing a route
 ------------------------------------------------------------------------
@@ -968,6 +1150,7 @@ function UI:ShowRoute(route)
         end
     end
     closeResults()
+    if S.search:IsShown() and not S.search:HasFocus() then UI:CloseSearch() end
     GameTooltip:Hide()
     v.host:Show()
     -- the size first, the arranging once: every view arranges itself when it is shown (Show -> Refresh -> Arrange),
@@ -986,12 +1169,12 @@ function UI:ShowRoute(route)
     if UI.EnterPart then UI.EnterPart(place and place[2]) end
     v:Show(route)
     if place and UI.PartSeen then UI.PartSeen(place[2]) end
-    self:RefreshRail()
+    self:RefreshTabs()
     self:RefreshHead()
 end
 
 ------------------------------------------------------------------------
--- A short note at the foot of the desk (4 seconds, longer while the mouse is on it), with a button to undo
+-- A short note at the foot of the pages (4 seconds, longer while the mouse is on it), with a button to undo
 -- (fn, label: what the button does and says; without fn no button). Outside the window: in the chat.
 ------------------------------------------------------------------------
 function UI:Notice(text, fn, label)
@@ -1151,6 +1334,6 @@ function UI:OnDataSwitched()
     self.storyCache = {}
     local v = R.cur and views[R.cur.view]
     if v and v.Refresh then v:Refresh() end
-    self:RefreshRail()
+    self:RefreshTabs()
     self:RefreshHead()
 end
