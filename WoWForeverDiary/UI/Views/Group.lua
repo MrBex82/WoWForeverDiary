@@ -248,7 +248,7 @@ UI:RegisterView({
                             sub = head, right = o.right, link = o.link,
                             go = function()
                                 local route = UI.PartRoute(key)
-                                if def.keyOf and def.detail then route.key = entry end
+                                if def.keyOf then route.key = entry end
                                 R.Go(route)
                             end })
                     end

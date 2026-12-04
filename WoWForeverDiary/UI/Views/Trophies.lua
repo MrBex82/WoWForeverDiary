@@ -394,5 +394,6 @@ UI.CollectionView({
     },
     -- an honour is new when a step of it was reached after the part was last read (the moment of its note)
     newAt = function(e) return lastHonourAt(e.def.key) end,
+    keyOf = function(e) return e.def.key end,
     empty = function() return L["Nothing matches this choice."] end,
 })

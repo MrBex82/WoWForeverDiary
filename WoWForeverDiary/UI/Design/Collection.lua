@@ -189,6 +189,33 @@ function UI.GlanceList(def, g, n)
     return head, list
 end
 
+-- a frame lights up in the accent for a moment (the entry a note or a link led to)
+local lit = CreateFrame("Frame")
+lit:Hide()
+function UI.LightUp(f)
+    if not f.lightUp then
+        f.lightUp = K.Fill(f, "gold", "OVERLAY", 7)
+        f.lightUp:SetAllPoints()
+    end
+    local glow = f.lightUp
+    if lit.glow and lit.glow ~= glow then lit.glow:Hide() end
+    lit.glow, lit.t = glow, 0
+    glow:Show()
+    glow:SetAlpha(0)
+    lit:SetScript("OnUpdate", function(self, dt)
+        self.t = self.t + dt
+        -- two soft pulses, then gone
+        local a = self.t < 1.6 and 0.28 * math.abs(math.sin(self.t * math.pi / 0.8)) or 0
+        glow:SetAlpha(a)
+        if self.t >= 1.6 or not glow:GetParent():IsVisible() then
+            glow:Hide()
+            self:SetScript("OnUpdate", nil)
+            self:Hide()
+        end
+    end)
+    lit:Show()
+end
+
 function UI.SelectIn(view, key)
     local v = UI.ViewInstance(view)
     if v and v.Select then v:Select(key) end
@@ -442,7 +469,9 @@ function UI.CollectionView(def)
                         local key = x.key
                         rp:Line({ name = o.name, nameKey = o.nameKey, sub = o.sub, icon = o.icon, coords = o.coords,
                             col = o.ring or o.col, right = o.right, link = o.link,
-                            go = (def.detail and def.keyOf) and function() V:Select(key) end or nil })
+                            go = def.keyOf and function()
+                                if def.detail then V:Select(key) else V:Spotlight(key) end
+                            end or nil })
                     end
                 end
             end
@@ -801,8 +830,17 @@ function UI.CollectionView(def)
                 self.selected = nil
                 self.detail:Hide()
                 self:Refresh()
-                if route.key ~= nil and def.detail then self:Select(route.key) end
+                if route.key ~= nil then
+                    if def.detail then self:Select(route.key) elseif def.keyOf then self:Spotlight(route.key) end
+                end
                 self.restoring = nil
+            end
+
+            -- a list without a card: the entry is scrolled into view and lights up for a moment
+            function V:Spotlight(key)
+                local item = self.list:Reveal(function(it) return it.entry and def.keyOf(it.entry) == key end)
+                local f = item and self.list.active[item]
+                if f then UI.LightUp(f) end
             end
             function V:Hide()
                 self.selected = nil

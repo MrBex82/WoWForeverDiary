@@ -459,7 +459,7 @@ UI:RegisterView({
                                 rp:Line({ name = o.name, sub = o.sub, icon = o.icon, coords = o.coords, col = o.ring or o.col,
                                     right = o.right, link = o.link, go = function()
                                         local route = UI.PartRoute(x[1])
-                                        if def.keyOf and def.detail then route.key = key end
+                                        if def.keyOf then route.key = key end
                                         R.Go(route)
                                     end })
                             end

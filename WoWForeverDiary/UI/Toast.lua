@@ -457,6 +457,16 @@ function UI.DescribeMoment(ev)
     else
         d.hint = L["Click to read this day."]
     end
+    -- (an honour, a landmark, a first time or a catch: straight to its entry)
+    local entry = (ev.k == "honour" and ev.honour) or (ev.k == "landmark" and ev.landmark) or (ev.k == "first" and ev.first)
+        or (ev.k == "catch" and ev.item) or nil
+    if not d.go and entry ~= nil and UI.PartRoute then
+        d.go = function()
+            local route = UI.PartRoute(TARGET[ev.k])
+            route.key = entry
+            UI:OpenShell(route)
+        end
+    end
     d.go = d.go or function() UI:OpenAt(TARGET[ev.k] or ev.day) end
     return d
 end

@@ -496,7 +496,12 @@ function cards.almost(parent)
         r.bar:SetPoint("TOPLEFT", 0, -22)
         r.bar:SetPoint("RIGHT", r, "RIGHT", 0, 0)
         r:SetHeight(30)
-        r:SetScript("OnClick", function() R.Go(UI.PartRoute("honour")) end)
+        -- (a click opens the book of honour at this honour)
+        r:SetScript("OnClick", function(self)
+            local route = UI.PartRoute("honour")
+            route.key = self.key
+            R.Go(route)
+        end)
         c.rows[i] = r
     end
     c.none = K.Text(c, "body", "soft")
@@ -521,6 +526,7 @@ function cards.almost(parent)
                 r.value:SetText(UI.HonourProgressText(n.e))          -- (kilometres rounded, as in the book of honour)
                 r.bar:SetValue(n.f)
                 r.bar:SetFill(nil, metal.col)
+                r.key = n.e.def.key
             end
         end
         self.none:SetShown(self.count == 0)
