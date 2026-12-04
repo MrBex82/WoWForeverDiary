@@ -252,12 +252,7 @@ local function makeHonourRow(parent)
     r:SetScript("OnEnter", function(self)
         self:SetSurface("hover")
         local lines = self.tipLines
-        if lines then
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(lines[1], 1, 0.86, 0.5)
-            for i = 2, #lines do GameTooltip:AddLine(lines[i], 0.9, 0.9, 0.9, true) end
-            GameTooltip:Show()
-        end
+        if lines then K.ShowTip(self, lines[1], { select(2, unpack(lines)) }, "ANCHOR_RIGHT") end
     end)
     r:SetScript("OnLeave", function(self) self:SetSurface(nil) GameTooltip:Hide() end)
     return r
