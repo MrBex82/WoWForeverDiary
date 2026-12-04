@@ -461,7 +461,7 @@ function UI.CollectionView(def)
                 self:ShowingCard(key)
             end
 
-            -- the card of Cards.lua opens in the column while this view is on the desk
+            -- the card of Parts.lua (Cards) opens in the column while this view is on the desk
             function V:OpenDetail()
                 if not self.detail:IsShown() then
                     self.detail:Show()

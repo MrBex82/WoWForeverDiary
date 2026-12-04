@@ -73,14 +73,7 @@ UI\Design\Collection.lua
 UI\Design\Report.lua
 UI\Components.lua
 UI\Book.lua
-UI\PagesToday.lua
-UI\PagesDiary.lua
-UI\PagesAppendix.lua
-UI\PagesFishing.lua
-UI\PagesExtra.lua
-UI\PagesExplore.lua
-UI\PagesChronicle.lua
-UI\Cards.lua
+UI\Parts.lua
 UI\Toast.lua
 UI\Export.lua
 UI\Search.lua

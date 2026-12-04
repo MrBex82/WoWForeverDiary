@@ -209,7 +209,7 @@ UI.CollectionView({
                 go = function() UI.SelectIn("library", e.id) end })
         end,
     },
-    detail = function(rp, id) UI.BookReport(rp, id) end,          -- (Cards.lua)
+    detail = function(rp, id) UI.BookReport(rp, id) end,          -- (Parts.lua, Cards)
     keyOf = function(e) return e.id end,
     empty = function()
         if #WFD:Library() == 0 then return L["The shelf is empty. Every book, note and plaque I read will stand here."] end

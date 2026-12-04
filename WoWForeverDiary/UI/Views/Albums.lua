@@ -1,5 +1,5 @@
 -- The two albums on the travel desk: the bestiary and the angler's log. The trading cards are the ones of the book
--- (PagesAppendix.lua, PagesFishing.lua); what is new is how they are found: one scrolling collection in groups,
+-- (Parts.lua, sections PagesAppendix and PagesFishing); what is new is how they are found: one scrolling collection in groups,
 -- chips to narrow it down, a field for a name, an order, and the card of a creature or a catch beside the list.
 local ADDON, WFD = ...
 local UI = WFD.UI
@@ -258,7 +258,7 @@ UI.CollectionView({
         end,
     },
     detail = function(rp, id)
-        if accountMode("bestiary") then creatureAccountReport(rp, id) else UI.CreatureReport(rp, id) end   -- (Cards.lua)
+        if accountMode("bestiary") then creatureAccountReport(rp, id) else UI.CreatureReport(rp, id) end   -- (Parts.lua, Cards)
     end,
     keyOf = function(e) if not e.hint then return e.id end end,
     newAt = function(e) return e.m and e.m.first end,
@@ -426,7 +426,7 @@ UI.CollectionView({
         end,
     },
     detail = function(rp, id)
-        if accountMode("fishbook") then catchAccountReport(rp, id) else UI.CatchReport(rp, id) end   -- (Cards.lua)
+        if accountMode("fishbook") then catchAccountReport(rp, id) else UI.CatchReport(rp, id) end   -- (Parts.lua, Cards)
     end,
     keyOf = function(a) if not a.hint then return a.id end end,
     newAt = function(a) return a.e and a.e.first end,
