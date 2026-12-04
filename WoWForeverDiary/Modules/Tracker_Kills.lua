@@ -63,7 +63,12 @@ local function cacheUnit(unit)
     local level, class, ctype, family = UnitLevel(unit), UnitClassification(unit), UnitCreatureType(unit),
         UnitCreatureFamily and UnitCreatureFamily(unit) or nil
     if isSecret and (isSecret(name) or isSecret(level) or isSecret(class) or isSecret(ctype) or isSecret(family)) then return end
-    mobCache[id] = { level, class, ctype, name, family }
+    local m = mobCache[id]
+    if m then
+        m[1], m[2], m[3], m[4], m[5] = level, class, ctype, name, family
+    else
+        mobCache[id] = { level, class, ctype, name, family }
+    end
     if name then
         nameToId[name] = id
         adoptName(name, id)

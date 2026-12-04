@@ -183,10 +183,12 @@ local function setupKeys(holder)
     end)
     -- the side buttons of the mouse (4: back, 5: forward) anywhere on the window, out of a fight
     local sideDown = {}
+    local sideButtons = { { "Button4", back }, { "Button5", forward } }
     local mouse = CreateFrame("Frame", nil, holder)
     mouse:SetScript("OnUpdate", function()
         if not (IsMouseButtonDown and UI.inShell) then return end
-        for btn, fn in pairs({ Button4 = back, Button5 = forward }) do
+        for i = 1, #sideButtons do
+            local btn, fn = sideButtons[i][1], sideButtons[i][2]
             local down = IsMouseButtonDown(btn) and true or false
             if down and not sideDown[btn] and holder:IsMouseOver() and not (InCombatLockdown and InCombatLockdown()) then fn() end
             sideDown[btn] = down

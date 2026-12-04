@@ -473,16 +473,16 @@ function K.Report(parent)
         if #list > 0 then self.y = self.y + (floor((#list - 1) / per) + 1) * (size + gap) + 4 end
     end
 
-    -- a painting of a moment (UI.Painting is built for one size: one per size)
+    -- a painting of a moment (UI.Painting is built for one height: one per height, the width follows the page)
     function rp:Picture(ev, h)
         local w = floor(self.w)
         h = h or 120
-        local key = w .. "x" .. h
-        local p = pictures[key]
+        local p = pictures[h]
         if not p then
             p = UI.Painting(area, w, h)
-            pictures[key] = p
+            pictures[h] = p
         end
+        if p:GetWidth() ~= w then p:SetPaintWidth(w) end
         p:SetFrameLevel(area:GetFrameLevel() + 2)
         p:Show()
         p:Paint(ev)

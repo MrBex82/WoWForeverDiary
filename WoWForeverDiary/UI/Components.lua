@@ -405,16 +405,20 @@ function UI.ModelBox(parent, w, h)
         UI.LoadCreature(self.model, npcId, nil, self.none)
     end
     model:EnableMouse(true)
-    model:SetScript("OnMouseDown", function(self) self.dragX = GetCursorPosition() end)
-    model:SetScript("OnMouseUp", function(self) self.dragX = nil end)
-    model:SetScript("OnHide", function(self) self.dragX = nil end)     -- the page turned while dragging
-    model:SetScript("OnUpdate", function(self)
+    -- (the per-frame script runs only while the model is being dragged)
+    local function spin(self)
         if not self.dragX then return end
         local x = GetCursorPosition()
         self.rot = (self.rot or 0.35) + (x - self.dragX) / 80
         self.dragX = x
         self:SetRotation(self.rot)
+    end
+    model:SetScript("OnMouseDown", function(self)
+        self.dragX = GetCursorPosition()
+        self:SetScript("OnUpdate", spin)
     end)
+    model:SetScript("OnMouseUp", function(self) self.dragX = nil; self:SetScript("OnUpdate", nil) end)
+    model:SetScript("OnHide", function(self) self.dragX = nil; self:SetScript("OnUpdate", nil) end)     -- the page turned while dragging
     return box
 end
 
@@ -574,10 +578,9 @@ function UI.MapSketch(parent, w, h)
             return
         end
         self.dragX, self.dragY = GetCursorPosition()
+        self:SetScript("OnUpdate", self.panStep)
     end)
-    canvas:SetScript("OnMouseUp", function(self) self.dragX = nil end)
-    canvas:SetScript("OnHide", function(self) self.dragX = nil end)
-    canvas:SetScript("OnUpdate", function(self)
+    local function pan(self)
         if not self.dragX then return end
         local x, y = GetCursorPosition()
         local s = self:GetEffectiveScale()
@@ -585,7 +588,10 @@ function UI.MapSketch(parent, w, h)
         box.panY = box.panY + (y - self.dragY) / s
         self.dragX, self.dragY = x, y
         box:ApplyZoom()
-    end)
+    end
+    canvas.panStep = pan
+    canvas:SetScript("OnMouseUp", function(self) self.dragX = nil; self:SetScript("OnUpdate", nil) end)
+    canvas:SetScript("OnHide", function(self) self.dragX = nil; self:SetScript("OnUpdate", nil) end)
 
     box.noArt = UI.Text(canvas, 14, { 0.85, 0.75, 0.55, 1 }, "CENTER", UI.HEAD, true)
     box.noArt:SetPoint("CENTER")
@@ -1380,6 +1386,11 @@ function UI.Painting(parent, w, h)
     sunCore:SetPoint("CENTER", sun, "CENTER")
 
     f.sky, f.sun, f.sunCore = sky, sun, sunCore
+    -- a painting keeps its height; its width follows the page (everything that depends on it is worked out in Paint)
+    function f:SetPaintWidth(nw)
+        w = nw
+        self:SetWidth(nw)
+    end
     -- the land: tiles of the zone's map art in a frame that cuts them at the edge of the picture
     f.land = CreateFrame("Frame", nil, f)
     f.land:SetPoint("TOPLEFT", 4, -4)
