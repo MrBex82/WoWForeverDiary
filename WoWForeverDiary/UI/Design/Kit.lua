@@ -657,6 +657,15 @@ local function openMenu(owner, items, cur, onPick, side)
     menu.owner, menu.items, menu.cur, menu.onPick = owner, items, cur, onPick
     menu:SetScale(owner:GetEffectiveScale() / UIParent:GetEffectiveScale())
     local w = max(owner:GetWidth(), side == "right" and floor(210 * max(1, UI.FONT_SCALE or 1)) or 160)
+    -- wide enough for the longest choice (a small owner, as the minimap button, gave a list too narrow to read)
+    if not menu.measure then
+        menu.measure = K.Text(menu, "body", "ink")
+        menu.measure:Hide()
+    end
+    for _, it in ipairs(items) do
+        menu.measure:SetText(it[2] or "")
+        w = max(w, min(floor(360 * max(1, UI.FONT_SCALE or 1)), math.ceil(menu.measure:GetStringWidth()) + 30))
+    end
     -- a row is as high as the writing needs; the list as high as it may be, then it scrolls
     local _, size = UI.TypeFont("body")
     local rowH = max(26, floor(size + 13))

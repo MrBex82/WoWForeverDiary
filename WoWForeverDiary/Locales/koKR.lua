@@ -1417,3 +1417,11 @@ L["My own card"] = "내 카드"
 L["At a glance"] = "한눈에 보기"
 L["The road ahead"] = "앞으로의 길"
 L["My way: %s"] = "나의 길: %s"
+
+-- 0.4.1: errors noted quietly, the creature tooltip, the menu of the minimap button
+L["Something went wrong and was noted. /wfd errors shows it."] = "문제가 발생하여 기록했습니다. /wfd errors 로 볼 수 있습니다."
+L["The list of errors is empty again."] = "오류 목록을 비웠습니다."
+L["No errors noted."] = "기록된 오류가 없습니다."
+L["Show in a creature's tooltip how often it fell"] = "생물 툴팁에 처치한 횟수 표시"
+L["A note for today"] = "오늘의 메모"
+L["Right-click for a menu."] = "오른쪽 클릭: 메뉴"

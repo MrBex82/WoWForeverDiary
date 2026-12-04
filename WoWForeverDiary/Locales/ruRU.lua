@@ -1431,3 +1431,11 @@ L["My own card"] = "Моя карточка"
 L["At a glance"] = "Коротко"
 L["The road ahead"] = "Дорога впереди"
 L["My way: %s"] = "Мой путь: %s"
+
+-- 0.4.1: errors noted quietly, the creature tooltip, the menu of the minimap button
+L["Something went wrong and was noted. /wfd errors shows it."] = "Что-то пошло не так, это записано. /wfd errors покажет."
+L["The list of errors is empty again."] = "Список ошибок снова пуст."
+L["No errors noted."] = "Ошибок не записано."
+L["Show in a creature's tooltip how often it fell"] = "Показывать в подсказке существа, сколько раз оно пало"
+L["A note for today"] = "Заметка на сегодня"
+L["Right-click for a menu."] = "Правый клик: меню."

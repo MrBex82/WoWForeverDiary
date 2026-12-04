@@ -1,4 +1,4 @@
--- A line in the item tooltip: when the diary first saw you find this item, and from whom.
+-- Lines in the tooltips of the game: when the diary first saw you find an item, and how often a creature fell.
 -- It only reads what the loot tracker has kept on the days; nothing is recorded here.
 local ADDON, WFD = ...
 local L = WFD.L
@@ -55,5 +55,39 @@ WFD:OnInit(function()
                 tip:HookScript("OnTooltipSetItem", function(self) pcall(function() addLine(self, itemIdOf(self)) end) end)
             end
         end
+    end
+end)
+
+------------------------------------------------------------------------
+-- A line in the tooltip of a creature: how often it fell to me, and whether I am a connoisseur of it.
+-- (Inside instances the game may keep the creature a secret: then there is no line.)
+------------------------------------------------------------------------
+local function addUnitLine(tip, guid)
+    local C, S = WFD.C, WFD.S
+    if not (C and S) or WFD.paused or WFD.demo or S.unitTip == false then return end
+    local kind, id = WFD:ParseGUID(guid)
+    if kind ~= "Creature" or not id then return end
+    local m = C.mobs and C.mobs[id]
+    if not (m and (m.kills or 0) > 0) then return end
+    local text = WFD:Count("Slain %d times", m.kills)
+    if WFD:MobStage(m) == 3 then text = text .. "  -  " .. L["Connoisseur"] end
+    tip:AddLine(L["Diary"] .. ": " .. text, 0.78, 0.66, 0.36)
+    tip:Show()
+end
+
+WFD:OnInit(function()
+    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType
+        and Enum.TooltipDataType.Unit then
+        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tip, data)
+            if tip ~= GameTooltip then return end
+            pcall(addUnitLine, tip, data and data.guid)
+        end)
+    elseif type(GameTooltip) == "table" and GameTooltip.HookScript then
+        GameTooltip:HookScript("OnTooltipSetUnit", function(self)
+            pcall(function()
+                local _, unit = self:GetUnit()
+                if unit then addUnitLine(self, UnitGUID(unit)) end
+            end)
+        end)
     end
 end)

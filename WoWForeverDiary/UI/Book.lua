@@ -678,8 +678,31 @@ WFD:OnInit(function()
     border:SetSize(53, 53)
     border:SetPoint("TOPLEFT", 0, 0)
     mm:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
-    mm:SetScript("OnClick", function(_, button)
-        if button == "RightButton" and UI.OpenSettings then UI:OpenSettings() else UI:Toggle() end
+    -- right-click: a small menu of the ways in that are used most
+    local function menu(self)
+        local items = {
+            { "start", L["Start"] },
+            { "note", L["A note for today"] },
+            { "search", L["Search the diary"] },
+            { "settings", L["Settings"] },
+        }
+        -- (inShell stays set while the window is closed: whether it is open is asked of the window itself)
+        local function open()
+            if not (UI.inShell and UI.holder and UI.holder:IsShown()) then UI:OpenStart() end
+        end
+        UI.Kit.Menu(self, items, nil, function(v)
+            if v == "start" then UI:OpenStart()
+            elseif v == "note" then
+                open()
+                UI:EditDayNote(WFD:DayIndex())
+            elseif v == "search" then
+                open()
+                C_Timer.After(0.1, function() if UI.FocusSearch then UI:FocusSearch() end end)
+            elseif v == "settings" and UI.OpenSettings then UI:OpenSettings() end
+        end)
+    end
+    mm:SetScript("OnClick", function(self, button)
+        if button == "RightButton" and UI.Kit and UI.Kit.Menu then menu(self) else UI:Toggle() end
     end)
     mm:SetScript("OnDragStart", function(self)
         if WFD.S.minimapLocked then return end            -- the button stays where it is
@@ -704,7 +727,7 @@ WFD:OnInit(function()
             end
         end
         GameTooltip:AddLine(L["Click to open the diary."], 0.5, 0.8, 1)
-        GameTooltip:AddLine(L["Right-click for the settings."], 0.5, 0.8, 1)
+        GameTooltip:AddLine(L["Right-click for a menu."], 0.5, 0.8, 1)
         if not WFD.S.minimapLocked then GameTooltip:AddLine(L["Drag to move this button."], 0.5, 0.8, 1) end
         GameTooltip:Show()
     end)

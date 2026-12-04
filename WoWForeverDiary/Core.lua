@@ -129,14 +129,43 @@ local initFns = {}
 local evf = CreateFrame("Frame")
 WFD.evf = evf
 
-local seenErrors = {}
+-- Errors are noted quietly (the last 20, kept across sessions in WFDiaryDB.errors); the chat says once per
+-- session that something was noted, /wfd errors shows the list to copy for a report.
+local seenErrors, toldError = {}, false
 function WFD:Error(where, err)
     local key = tostring(err)
     -- a "secret value" refusal (inside instances) is expected and harmless: that event is simply skipped, quietly
     if key:find("secret", 1, true) then return end
     if seenErrors[key] then return end
     seenErrors[key] = true
-    print("|cffff5555WoW Forever Diary|r error in " .. tostring(where) .. ": " .. key)
+    local list = WFDiaryDB
+    if list then
+        list.errors = list.errors or {}
+        local e = list.errors
+        e[#e + 1] = { t = time(), where = tostring(where), text = key, v = WFD.version }
+        while #e > 20 do table.remove(e, 1) end
+    end
+    if not toldError then
+        toldError = true
+        local line = L["Something went wrong and was noted. /wfd errors shows it."]
+        line = line:gsub("/wfd errors", function(t) return "|cffffd100" .. WFD:ChatLink("errors", t) .. "|r" end, 1)
+        print("|cffff5555WoW Forever Diary:|r " .. line)
+    end
+end
+
+-- /wfd errors: the noted errors, newest last; /wfd errors clear forgets them
+function WFD:ShowErrors(clear)
+    local p = "|cffffd100WoW Forever Diary:|r "
+    local e = WFDiaryDB and WFDiaryDB.errors or {}
+    if clear then
+        if WFDiaryDB then WFDiaryDB.errors = nil end
+        print(p .. L["The list of errors is empty again."])
+        return
+    end
+    if #e == 0 then print(p .. L["No errors noted."]) return end
+    for _, x in ipairs(e) do
+        print(p .. date("%d.%m. %H:%M", x.t or 0) .. "  " .. tostring(x.v) .. "  " .. tostring(x.where) .. ": " .. tostring(x.text))
+    end
 end
 
 -- Registers fn(event, ...) for a game event. Unknown events are ignored silently.
@@ -261,6 +290,7 @@ WFD:On("ADDON_LOADED", function(_, name)
     if S.memoryPage == nil then S.memoryPage = true end
     if S.memoryToast == nil then S.memoryToast = true end
     if S.itemTip == nil then S.itemTip = true end
+    if S.unitTip == nil then S.unitTip = true end
     S.angle = S.angle or 215
     S.scale = S.scale or 0.9
     WFD.S = S
@@ -352,7 +382,30 @@ WFD:On("PLAYER_LOGIN", function()
     end
     local idx = WFD:DayIndex()
     local msg = L["Travel diary active. Today is |cffffd100day %d|r. |cffffd100/wfd|r opens the diary."]
-    print("|cffffd100WoW Forever Diary:|r " .. format(msg, idx))
+    -- the day in the line is a link: a click opens the diary at Start
+    msg = format(msg, idx):gsub("|cffffd100(.-)|r", function(t) return "|cffffd100" .. WFD:ChatLink("today", t) .. "|r" end, 1)
+    print("|cffffd100WoW Forever Diary:|r " .. msg)
+end)
+
+------------------------------------------------------------------------
+-- Links in the chat: |Haddon:WoWForeverDiary:<what>|h ... |h. The game hands a click on them to EventRegistry
+-- ("SetItemRef"); a client without it gets the plain words.
+------------------------------------------------------------------------
+local LINK_TO = {
+    today = function() if WFD.UI and WFD.UI.OpenStart then WFD.UI:OpenStart() end end,
+    errors = function() WFD:ShowErrors() end,
+}
+function WFD:ChatLink(what, text)
+    if not (type(EventRegistry) == "table" and EventRegistry.RegisterCallback) then return text end
+    return "|Haddon:WoWForeverDiary:" .. what .. "|h" .. text .. "|h"
+end
+WFD:OnInit(function()
+    if not (type(EventRegistry) == "table" and EventRegistry.RegisterCallback) then return end
+    EventRegistry:RegisterCallback("SetItemRef", function(_, link)
+        local what = type(link) == "string" and link:match("^addon:WoWForeverDiary:(%w+)")
+        local go = what and LINK_TO[what]
+        if go and not (InCombatLockdown and InCombatLockdown() and what == "today") then pcall(go) end
+    end, WFD)
 end)
 
 ------------------------------------------------------------------------
@@ -858,6 +911,10 @@ SlashCmdList["WOWFOREVERDIARY"] = function(msg)
         for _, b in ipairs(list) do
             print("|cffffd100WoW Forever Diary:|r " .. date("%d.%m. %H:%M:%S", b.t) .. "  " .. tostring(b.event) .. "  " .. tostring(b.addon) .. "  " .. b.fn)
         end
+    elseif msg == "errors" or msg == "fehler" then
+        WFD:ShowErrors()
+    elseif msg == "errors clear" or msg == "fehler leeren" then
+        WFD:ShowErrors(true)
     elseif msg == "perf on" then
         WFD:PerfStart()
         print("|cffffd100WoW Forever Diary:|r perf on, read it with /wfd perf")

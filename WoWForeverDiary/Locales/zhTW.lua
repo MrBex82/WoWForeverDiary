@@ -1420,3 +1420,11 @@ L["My own card"] = "我自己的卡片"
 L["At a glance"] = "一覽"
 L["The road ahead"] = "前方的路"
 L["My way: %s"] = "我的路線：%s"
+
+-- 0.4.1: errors noted quietly, the creature tooltip, the menu of the minimap button
+L["Something went wrong and was noted. /wfd errors shows it."] = "發生了問題，已記錄下來。/wfd errors 可查看。"
+L["The list of errors is empty again."] = "錯誤清單已清空。"
+L["No errors noted."] = "沒有記錄到錯誤。"
+L["Show in a creature's tooltip how often it fell"] = "在生物的滑鼠提示中顯示牠倒下的次數"
+L["A note for today"] = "今天的筆記"
+L["Right-click for a menu."] = "右鍵點擊開啟選單。"

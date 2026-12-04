@@ -1508,3 +1508,11 @@ L["My own card"] = "Meine eigene Karte"
 L["At a glance"] = "Auf einen Blick"
 L["The road ahead"] = "Der Weg vor mir"
 L["My way: %s"] = "Mein Weg: %s"
+
+-- 0.4.1: errors noted quietly, the creature tooltip, the menu of the minimap button
+L["Something went wrong and was noted. /wfd errors shows it."] = "Etwas ist schiefgegangen und wurde notiert. /wfd errors zeigt es."
+L["The list of errors is empty again."] = "Die Fehlerliste ist wieder leer."
+L["No errors noted."] = "Keine Fehler notiert."
+L["Show in a creature's tooltip how often it fell"] = "Im Tooltip einer Kreatur zeigen, wie oft sie fiel"
+L["A note for today"] = "Eine Notiz für heute"
+L["Right-click for a menu."] = "Rechtsklick für ein Menü."
