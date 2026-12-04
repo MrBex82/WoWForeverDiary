@@ -206,7 +206,7 @@ WFD:On("PLAYER_ENTERING_WORLD", function()
                 WFD.C.instances = WFD.C.instances or {}
                 if not WFD.C.instances[name] then
                     WFD.C.instances[name] = time()
-                    WFD:Milestone("dungeon", format(L["First visit to the dungeon %s"], name), true)
+                    WFD:Milestone("dungeon", format(L["First visit to the dungeon %s"], name), true, { dungeon = name })
                 else
                     WFD:Log("dungeon", format(L["Entered the dungeon %s"], name))
                 end

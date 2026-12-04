@@ -121,8 +121,20 @@ local function flip(dir)
     return function()
         local cur = UI.Router and UI.Router.cur
         local v = cur and UI.ViewInstance and UI.ViewInstance(cur.view)
-        if v and v.Turn and v.host and v.host:IsShown() then v:Turn(dir) end
+        if not (v and v.host and v.host:IsShown()) then return end
+        if v.Turn then v:Turn(dir)
+        elseif v.Step and v.selected ~= nil and v.detail and v.detail:IsShown() then v:Step(dir) end
     end
+end
+-- the card open beside a list
+local function closeCard()
+    local cur = UI.Router and UI.Router.cur
+    local v = cur and UI.ViewInstance and UI.ViewInstance(cur.view)
+    if v and v.CloseDetail and v.selected ~= nil and v.detail and v.detail:IsShown() and v.host and v.host:IsShown() then
+        v:CloseDetail()
+        return true
+    end
+    return false
 end
 -- the open view scrolls: by a few lines, or by what is in sight (page)
 local function scroll(dir, page)
@@ -157,6 +169,7 @@ local function closeLayer()
     if UI.Kit and (UI.Kit.CloseDialog() or UI.Kit.CloseMenu()) then return true end
     if UI.ShellCloseLayer and UI:ShellCloseLayer() then return true end
     if UI.replayBox and UI.replayBox:IsReplaying() then UI.replayBox:StopReplay() return true end
+    if closeCard() then return true end
 
     return false
 end

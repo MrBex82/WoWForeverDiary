@@ -467,6 +467,19 @@ function UI.DescribeMoment(ev)
             UI:OpenShell(route)
         end
     end
+    if not d.go and ev.k == "dungeon" and UI.PartRoute then
+        d.hint = L["Click: the report."]
+        d.go = function()
+            local runs, at = WFD.C and WFD.C.runs or {}, nil
+            for i = #runs, 1, -1 do
+                local n = runs[i].name
+                if n and (n == ev.dungeon or (not ev.dungeon and ev.s and ev.s:find(n, 1, true))) then at = i break end
+            end
+            local route = UI.PartRoute("runs")
+            route.key = at
+            UI:OpenShell(route)
+        end
+    end
     d.go = d.go or function() UI:OpenAt(TARGET[ev.k] or ev.day) end
     return d
 end
