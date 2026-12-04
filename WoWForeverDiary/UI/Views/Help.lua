@@ -52,6 +52,7 @@ end
 
 UI:RegisterView({
     key = "help",
+    still = true,       -- (nothing on it changes while playing: not redrawn when the diary changes)
     build = function(outer)
         local _, host = K.BookHost(outer)
         local v = {}

@@ -434,6 +434,7 @@ end
 ------------------------------------------------------------------------
 UI:RegisterView({
     key = "settings",
+    still = true,       -- (not redrawn when the diary changes)
     build = function(outer)
         local book, host = K.BookHost(outer)
         local v = { section = 1, panes = {}, book = book }

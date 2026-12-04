@@ -840,7 +840,7 @@ function UI:BuildShell()
         WFD.dirty = false
         if UI.storyCache then UI.storyCache[WFD:NumDays()] = nil end
         local v = R.cur and views[R.cur.view]
-        if v and v.Refresh then v:Refresh(true) end      -- true: keep the place the reader scrolled to
+        if v and v.Refresh and not v.still then v:Refresh(true) end      -- true: keep the place the reader scrolled to
         UI:RefreshRail()
     end)
 
@@ -876,6 +876,7 @@ local function viewFor(key)
     host:SetAllPoints(S.content)
     v = def.build(host)
     v.host = host
+    v.still = def.still
     views[key] = v
     return v
 end
@@ -969,7 +970,15 @@ function UI:ShowRoute(route)
     closeResults()
     GameTooltip:Hide()
     v.host:Show()
-    if v.Layout then v:Layout(contentSize()) end
+    -- the size first, the arranging once: every view arranges itself when it is shown (Show -> Refresh -> Arrange),
+    -- so the Arrange inside Layout is left out here
+    if v.Layout then
+        local own = rawget(v, "Arrange")
+        v.Arrange = function() end
+        local ok, err = pcall(v.Layout, v, contentSize())
+        v.Arrange = own
+        if not ok then WFD:Error("layout " .. tostring(route.view), err) end
+    end
     if turn then turnLeaf(R.dir, v) end
     -- the part on the desk: what is new since it was last looked at is marked while it is shown (EnterPart, before
     -- the view fills), and its count of news goes

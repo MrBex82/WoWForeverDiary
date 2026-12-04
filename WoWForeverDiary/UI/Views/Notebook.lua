@@ -70,6 +70,7 @@ UI.VIEW_PLACE.notebook = { "notebook" }
 
 UI:RegisterView({
     key = "notebook",
+    still = true,       -- (your own pages: not redrawn when the diary changes)
     build = function(outer)
         local book, host = K.BookHost(outer)
         local v = { book = book, rows = {}, nums = {} }
