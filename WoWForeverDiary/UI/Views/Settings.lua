@@ -201,10 +201,15 @@ function UI.SettingsSchema()
                 { L["Read a moving code"], function() UI:ShowMovingImport() end },
             }, hint = L["Or simply take the WTF folder of the game with you: it holds the diaries of all characters."] },
             { type = "buttons", label = L["Backups and tidying up"], buttons = {
-                { L["Bring back the diary put aside"], restorePrevious },
-                { L["Bring back the copy from before the update"], restoreBackup },
+                -- (the two ways back are offered only while there is something to bring back)
+                { L["Bring back the diary put aside"], restorePrevious, function()
+                    local old = WFDiaryChar and WFDiaryChar.previous
+                    return type(old) == "table" and old.born ~= nil end },
+                { L["Bring back the copy from before the update"], restoreBackup, function()
+                    local b = WFDiaryChar and WFDiaryChar.backup
+                    return type(b) == "table" and type(b.data) == "table" and b.data.born ~= nil end },
                 { L["Remove strangers from battlegrounds"], cleanCompanions },
-            }, hint = L["A diary is put aside when another character's diary was found here; the copy is made before every update of the addon."] },
+            }, hint = L["A diary is put aside when another character's diary was found here; a copy is kept for 30 days when an update changes how the diary is stored."] },
             { type = "buttons", label = L["Demo"], buttons = {
                 { function() return WFD.demo and L["Leave demo mode"] or L["Start demo mode"] end, function() WFD:ToggleDemo() end },
             } },
@@ -312,18 +317,23 @@ local function buttonRow(parent, list)
             if type(b[1]) == "function" then self:SetLabel(b[1]()) end
         end)
         btn.labelFn = type(b[1]) == "function" and b[1] or nil
+        btn.shownFn = b[3]          -- (optional: the button is there only while this says so)
         f.buttons[i] = btn
     end
     function f:Measure(w)
         local x, y, h = 0, 0, 0
         for _, btn in ipairs(self.buttons) do
-            if btn.labelFn then btn:SetLabel(btn.labelFn()) end
-            local bw = btn:GetWidth()
-            if x > 0 and x + bw > w then x, y = 0, y + h + 8 end
-            btn:ClearAllPoints()
-            btn:SetPoint("TOPLEFT", self, "TOPLEFT", x, -y)
-            x = x + bw + 8
-            h = btn:GetHeight()
+            local shown = not btn.shownFn or btn.shownFn()
+            btn:SetShown(shown)
+            if shown then
+                if btn.labelFn then btn:SetLabel(btn.labelFn()) end
+                local bw = btn:GetWidth()
+                if x > 0 and x + bw > w then x, y = 0, y + h + 8 end
+                btn:ClearAllPoints()
+                btn:SetPoint("TOPLEFT", self, "TOPLEFT", x, -y)
+                x = x + bw + 8
+                h = btn:GetHeight()
+            end
         end
         self:SetSize(w, y + h)
         return y + h
