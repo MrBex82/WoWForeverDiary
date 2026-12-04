@@ -6,8 +6,9 @@ Flüge, Fußspuren, Strecke und Spielzeit. Aus jedem Tag wird ein kurzer Eintrag
 
 ## Installation
 
-Den Ordner `WoWForeverDiary` nach `World of Warcraft\_classic_era_\Interface\AddOns\` kopieren und das Spiel starten
-(oder im Spiel `/reload`, falls es schon läuft).
+Den Ordner `WoWForeverDiary` nach `World of Warcraft\_forever_\Interface\AddOns\` kopieren (bei WoW Classic Era
+nach `World of Warcraft\_classic_era_\Interface\AddOns\`) und das Spiel starten (oder im Spiel `/reload`, falls es
+schon läuft).
 
 ## Bedienung
 
