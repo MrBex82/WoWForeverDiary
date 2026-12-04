@@ -6,6 +6,9 @@ local floor, min, format = math.floor, math.min, string.format
 local time, date = time, date
 
 WFD.version = "0.4.0"
+-- The number of the way the diary is stored. Raise it only when an update converts old data (and must be able to
+-- put the old state back): then, and only then, the first start keeps one copy for 30 days.
+WFD.SCHEMA = 1
 WFD.gameLocale = GetLocale()
 WFD.locale = WFD.gameLocale
 
@@ -288,10 +291,16 @@ WFD:On("PLAYER_LOGIN", function()
         WFD.startedOver = true
     end
     C.guid = C.guid or guid
-    -- An update may change how the diary is stored: before it does, one copy of what the last version left.
-    -- It is dropped again after BACKUP_DAYS, so the saved file does not stay twice as large for good.
+    -- Only a change in how the diary is stored (WFD.SCHEMA goes up) gets a copy of what the last version left;
+    -- an ordinary update does not. The copy is dropped again after BACKUP_DAYS, so the saved file does not stay
+    -- twice as large for good. Diaries from 0.4.0 on are already in the format of schema 1.
     if C.backup and (time() - (C.backup.t or 0)) > BACKUP_DAYS * 86400 then C.backup = nil end
-    if C.born and C.lastVersion ~= WFD.version then WFD:SnapshotDiary(C) end
+    if C.born and not C.schema then
+        local maj, mi = tostring(C.lastVersion or ""):match("^(%d+)%.(%d+)")
+        if maj and (tonumber(maj) > 0 or tonumber(mi) >= 4) then C.schema = 1 end
+    end
+    if C.born and C.schema ~= WFD.SCHEMA then WFD:SnapshotDiary(C) end
+    C.schema = WFD.SCHEMA
     C.lastVersion = WFD.version
     if not C.born then
         C.born = time()
