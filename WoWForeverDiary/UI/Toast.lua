@@ -58,7 +58,7 @@ function UI:OpenPart(word)
 end
 
 -- where a milestone is best read
-local TARGET = { honour = "honour", landmark = "landmarks", dungeon = "runs", challenge = "collection", weekly = "collection",
+local TARGET = { honour = "honour", landmark = "landmarks", dungeon = "runs", challenge = "tasks", weekly = "tasks",
     first = "firsts", capsule = "capsule", catch = "fishbook", summary = "today" }
 
 ------------------------------------------------------------------------
@@ -404,7 +404,7 @@ function UI.DescribeMoment(ev)
     elseif ev.k == "challenge" then
         local ch = WFD.TodayChallenges and WFD:TodayChallenges()
         if ev.all or not ch then
-            d.hint = ev.all and L["All tasks of the day done!"] or L["Click to read this day."]
+            d.hint = ev.all and L["All tasks of the day done!"] or L["Click for the next goals."]
         else
             local n = 0
             for _ in pairs(ch.done or {}) do n = n + 1 end
@@ -412,7 +412,7 @@ function UI.DescribeMoment(ev)
             d.metal = L["Tasks of the day"] .. ": " .. n .. "/" .. #ch.list
             d.metalCol, d.pipCol = c.gold, c.gold
             d.pips, d.n = n, min(#ch.list, 5)
-            d.hint = L["Click to read this day."]
+            d.hint = L["Click for the next goals."]
         end
     elseif ev.k == "first" then
         d.kicker = L["First time"]
