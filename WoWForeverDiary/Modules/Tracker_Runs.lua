@@ -84,7 +84,7 @@ local function startRun(name)
     end
     touch()
     addMembers()
-    WFD.dirty = true
+    WFD:Touch()
 end
 
 -- the run in progress (for its duration until now), nil outside
@@ -96,7 +96,7 @@ local function endRun()
     if run then
         run.t1 = time()
         run = nil
-        WFD.dirty = true
+        WFD:Touch()
     end
 end
 
@@ -161,7 +161,7 @@ WFD:On("ENCOUNTER_END", function(_, encounterID, name, _, _, success)
         WFD:Milestone("boss", format(L["First victory over the boss %s!"], name), true,
             { npc = lastKillId and time() - lastKillId.t < 15 and lastKillId.id or nil })
     end
-    WFD.dirty = true
+    WFD:Touch()
 end)
 
 -- fallen group members (the player's own deaths come through the "death" signal).
@@ -179,7 +179,7 @@ WFD:On("UNIT_HEALTH", function(_, unit)
     if dead and not down[name] then
         down[name] = true
         run.deaths[#run.deaths + 1] = { who = name }
-        WFD.dirty = true
+        WFD:Touch()
     elseif not dead then
         down[name] = nil
     end

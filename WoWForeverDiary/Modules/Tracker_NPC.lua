@@ -40,7 +40,7 @@ local function interact(role)
             WFD:Log("npc", format(L["Met %s (%s)"], name, n.zone or "?"))
             C.npcCount = (C.npcCount or 0) + 1
         end
-        WFD.dirty = true
+        WFD:Touch()
     end
 end
 
@@ -73,7 +73,7 @@ WFD:On("TAXIMAP_OPENED", function()
             if name and name ~= "" then C.taxiNodes[name] = true end
         end
     end
-    WFD.dirty = true
+    WFD:Touch()
 end)
 
 -- Remember where the hearthstone is bound.

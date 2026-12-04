@@ -97,7 +97,7 @@ WFD:On("CHAT_MSG_LOOT", function(_, msg)
             end
         end
     end
-    WFD.dirty = true
+    WFD:Touch()
 end)
 
 ------------------------------------------------------------------------
@@ -142,5 +142,5 @@ WFD:OnInit(function()
         table.sort(C.events, function(a, b) return (a.t or 0) < (b.t or 0) end)
         WFD.quietHonours = true     -- honours reached by these finds are taken over without a toast
     end
-    WFD.dirty = true
+    WFD:Touch()
 end)

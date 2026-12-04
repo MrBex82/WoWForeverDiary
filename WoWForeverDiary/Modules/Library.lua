@@ -142,7 +142,7 @@ local function save()
         C.booksRead = C.booksRead or {}
         C.booksRead[id] = true
     end
-    WFD.dirty = true
+    WFD:Touch()
 end
 
 WFD:On("ITEM_TEXT_BEGIN", function()

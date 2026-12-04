@@ -62,7 +62,7 @@ WFD:On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
     last = { x = floor(x * 1000) / 1000, y = floor(y * 1000) / 1000, k = kind, t = time(), day = WFD:DayIndex() }
     list[#list + 1] = last
     while #list > MAX_PER_MAP do table.remove(list, 1) end
-    WFD.dirty = true
+    WFD:Touch()
 end)
 
 WFD:OnSignal("loot", function(link)

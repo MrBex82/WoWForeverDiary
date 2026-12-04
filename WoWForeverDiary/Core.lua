@@ -175,6 +175,26 @@ function WFD:Signal(name, ...)
     if t0 and perf then profNote("signal", name, t0) end
 end
 
+-- Something in the diary changed: the open page is redrawn (WFD.dirty) and WFD.rev counts up, so that a check
+-- that runs on a timer can skip its work while nothing changed.
+WFD.rev = 0
+function WFD:Touch()
+    self.dirty = true
+    self.rev = self.rev + 1
+end
+
+-- A timer function that does its work only after a change (WFD:Touch), or at the latest every `every` seconds
+-- (for what grows without a change being noted, such as the steps walked).
+function WFD.OnChange(every, fn)
+    local seen, last = -1, 0
+    return function(...)
+        local now = GetTime()
+        if WFD.rev == seen and now - last < every then return end
+        seen, last = WFD.rev, now
+        return fn(...)
+    end
+end
+
 -- Registers fn() to run once the character data is ready (PLAYER_LOGIN).
 function WFD:OnInit(fn) initFns[#initFns + 1] = fn end
 
@@ -400,7 +420,7 @@ end
 -- a third of the saved file); what matters is stored by the trackers in their own records.
 function WFD:Log(kind, text)
     if self.paused or not self.C then return end
-    self.dirty = true
+    self:Touch()
 end
 
 ------------------------------------------------------------------------
@@ -509,7 +529,7 @@ function WFD:Milestone(kind, text, shot, extra)
             Screenshot()
         end)
     end
-    self.dirty = true
+    self:Touch()
     return ev
 end
 

@@ -126,7 +126,7 @@ local function refreshZone()
         -- spot that carries the land's own name
         if not freshLand and sub ~= zone then WFD:Signal("place", sub, zone) end
     end
-    WFD.dirty = true
+    WFD:Touch()
 end
 
 WFD.RefreshZone = refreshZone
@@ -244,7 +244,7 @@ WFD:On("PLAYER_XP_UPDATE", function()
         local d = WFD:Day()
         d.xp = d.xp + delta
         WFD.C.xpTotal = (WFD.C.xpTotal or 0) + delta
-        WFD.dirty = true
+        WFD:Touch()
     end
 end)
 

@@ -126,7 +126,7 @@ WFD:On("PLAYER_MONEY", function()
             WFD:Milestone("wealth", format(L["Wealth reached: %s"], WFD:CoinWords(step)), false)
         end
     end
-    WFD.dirty = true
+    WFD:Touch()
 end)
 
 -- first money snapshot of each day

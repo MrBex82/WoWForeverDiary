@@ -12,7 +12,7 @@ function WFD:SealLetter(text, kind, value)
     C.capsules[#C.capsules + 1] = letter
     C.capsuleDraft = nil
     self:Log("capsule", L["A letter for later was sealed."])
-    self.dirty = true
+    self:Touch()
     return letter
 end
 

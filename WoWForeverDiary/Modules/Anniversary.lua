@@ -178,5 +178,5 @@ function WFD:JubileeShown(j)
         local k = "hours:" .. HOURS[i]
         C.anniversaryShown[k] = C.anniversaryShown[k] or time()
     end
-    self.dirty = true
+    self:Touch()
 end

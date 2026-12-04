@@ -234,7 +234,7 @@ local function finish(C)
         C.renameTries = nil
     end
     if next(renames) then
-        WFD.dirty = true
+        WFD:Touch()
         if WFD.UI and WFD.UI.ClearCaches then WFD.UI.ClearCaches() end
         if WFD.UI and WFD.UI.inShell and WFD.UI.Reflow then WFD.UI:Reflow() end
     end
@@ -357,7 +357,7 @@ function WFD:FixZoneName(old, new)
     if C.announced[old] or C.announced[new] then C.announced[old], C.announced[new] = true, true end
     local ok, err = pcall(applyAll, C)
     if not ok then self:Error("rename", err) end
-    self.dirty = true
+    self:Touch()
     if self.UI and self.UI.ClearCaches then self.UI.ClearCaches() end
 end
 
@@ -409,7 +409,7 @@ function WFD:RepairZoneNames()
     if not found then return end
     local ok, err = pcall(applyAll, C)
     if not ok then self:Error("rename", err) end
-    self.dirty = true
+    self:Touch()
     if self.UI and self.UI.ClearCaches then self.UI.ClearCaches() end
 end
 

@@ -36,7 +36,7 @@ local function note(key, detail, t, quiet)
     if C.firsts[key] then return end
     t = t or time()
     C.firsts[key] = { t = t, day = WFD:DayIndex(t), zone = (not quiet) and WFD.zoneName or nil, s = detail }
-    WFD.dirty = true
+    WFD:Touch()
     local def = DEF[key]
     if def and def.toast and not quiet then
         local text = L[def.label] .. ((detail and detail ~= "") and (": " .. detail) or "")

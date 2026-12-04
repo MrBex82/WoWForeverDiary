@@ -35,7 +35,7 @@ local function noteMount(spellID)
     end
     e.rides = (e.rides or 0) + 1
     e.last = now
-    WFD.dirty = true
+    WFD:Touch()
 end
 
 local function mounted() return IsMounted and IsMounted() or false end

@@ -142,7 +142,7 @@ local function noteCast()
         ge.n = ge.n + 1
         ge.last = time()
     end
-    WFD.dirty = true
+    WFD:Touch()
 end
 
 WFD:On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
@@ -151,7 +151,7 @@ WFD:On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
     if lureId then
         lastLure = lureId
         tackleEntry(WFD.C, lureId, "lure")
-        WFD.dirty = true
+        WFD:Touch()
         return
     end
     if isFishing(spellID) then noteCast() end
@@ -204,7 +204,7 @@ local function landed(id, link, quality, count)
         C.catchFirstNoted = true
         WFD:Milestone("catch", format(L["New catch: %s"], e.name or "?"), false, { item = id })
     end
-    WFD.dirty = true
+    WFD:Touch()
 end
 
 -- The loot window of a catch: LOOT_READY with IsFishingLoot() (it can fire twice for one catch,

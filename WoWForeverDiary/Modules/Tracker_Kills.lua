@@ -46,7 +46,7 @@ local function adoptName(name, id)
     end
     if C.sighted then C.sighted[id] = nil end
     if WFD.NoteCreature then WFD:NoteCreature(id, m) end
-    WFD.dirty = true
+    WFD:Touch()
 end
 
 local function cacheUnit(unit)
@@ -233,7 +233,7 @@ local function countKill(id, destName)
     if KILL_STEPS[total] then
         WFD:Milestone("kills", format(L["%d creatures slain in total"], total), false)
     end
-    WFD.dirty = true
+    WFD:Touch()
 end
 
 if useCombatLog then

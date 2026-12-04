@@ -58,7 +58,7 @@ local function roster()
         end
     end
     current = seen
-    WFD.dirty = true
+    WFD:Touch()
 end
 
 -- Companions gathered in battlegrounds before they were left out: they are found by the place they were last met
@@ -101,7 +101,7 @@ function WFD:CleanCompanions(doIt)
     if doIt then
         for _, key in ipairs(drop) do C.companions[key] = nil end
         if #drop > 0 then
-            self.dirty = true
+            self:Touch()
             if self.UI and self.UI.ClearCaches then self.UI.ClearCaches() end
         end
     end
@@ -190,5 +190,5 @@ function WFD:WriteObituary(by)
         t = time(), day = self:DayIndex(), level = UnitLevel("player"), zone = self.zoneName,
         sub = GetSubZoneText(), by = by, map = map, x = x, y = y, gear = self:CaptureGear(),
     }
-    self.dirty = true
+    self:Touch()
 end

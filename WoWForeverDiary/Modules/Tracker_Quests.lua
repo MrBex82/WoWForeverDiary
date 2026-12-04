@@ -187,5 +187,5 @@ WFD:On("QUEST_TURNED_IN", function(_, id, xp, money)
             WFD:Milestone("quest", format(L["%d quests completed"], C.questTotal), false)
         end
     end
-    WFD.dirty = true
+    WFD:Touch()
 end)

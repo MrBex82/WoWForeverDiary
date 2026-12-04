@@ -45,7 +45,7 @@ end
 
 local function refreshAll()
     local UI = WFD.UI
-    WFD.dirty = true
+    WFD:Touch()
     if UI then
         if UI.RefreshCover then UI:RefreshCover() end
         if UI.inShell and UI.Reflow then UI:Reflow() end
@@ -597,10 +597,11 @@ WFD:OnInit(function()
     end
     checkHonours(C.honourTiers == nil or WFD.quietHonours)
     if C_Timer and C_Timer.NewTicker then
-        C_Timer.NewTicker(12, WFD.Prof("honours", function()
+        -- (only after a change, or once a minute for what grows without one, such as the steps walked)
+        C_Timer.NewTicker(12, WFD.Prof("honours", WFD.OnChange(60, function()
             local ok, err = pcall(checkHonours)
             if not ok then WFD:Error("honours", err) end
-        end))
+        end)))
     end
 end)
 

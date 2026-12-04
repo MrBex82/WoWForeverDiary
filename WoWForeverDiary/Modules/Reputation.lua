@@ -17,12 +17,12 @@ local function scan()
             local e = C.rep[name]
             if not e then
                 C.rep[name] = { first = now, day = WFD:DayIndex(now), st0 = standing, st = standing, reached = {} }
-                WFD.dirty = true
+                WFD:Touch()
             else
                 e.reached = e.reached or {}
                 if standing > (e.st or 0) then
                     e.reached[standing] = e.reached[standing] or now
-                    WFD.dirty = true
+                    WFD:Touch()
                 end
                 e.st = standing
             end

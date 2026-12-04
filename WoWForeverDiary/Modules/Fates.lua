@@ -58,7 +58,7 @@ function WFD:NoteFate(by, map, x, y)
         table.remove(list, 1)
         C.fatesDropped = (C.fatesDropped or 0) + 1
     end
-    self.dirty = true
+    self:Touch()
 end
 
 -- take the older deaths over at login, before a new one can be noted
