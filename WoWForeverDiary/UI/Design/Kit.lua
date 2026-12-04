@@ -513,6 +513,10 @@ function K.Segmented(parent, items, get, set)
     end
     for i, it in ipairs(items) do
         local b = K.Button(f, it[2], "secondary", function()
+            -- (a choice may lay the page out anew, as the size of the writing: a second click of the same
+            -- double-click would land on another choice that moved under the mouse)
+            if f.calmUntil and GetTime() < f.calmUntil then return end
+            f.calmUntil = GetTime() + 0.4
             set(it[1])
             f:Refresh()
         end)
@@ -1800,17 +1804,18 @@ end
 -- into host, the book without the room of the running heads and the folio. K.BOOK_W and K.BOOK_H are what host is
 -- smaller than outer; K.PAGE_HEAD and K.PAGE_FOOT the room at the top and the foot of a page.
 K.PAGE_HEAD, K.PAGE_FOOT = 30, 26
-K.BOOK_W, K.BOOK_H = 0, K.PAGE_HEAD + K.PAGE_FOOT
+-- (host keeps away from the fore-edge of the right page, so a scroll bar there stays on the page, clear of the tabs)
+K.BOOK_W, K.BOOK_H = 16, K.PAGE_HEAD + K.PAGE_FOOT
 -- the folio always lies open on two pages of the same size: a view with a list and a report, or two columns, puts
 -- the fold in the middle of the room it has (W wide)
 function K.TwoPages() return true end
-function K.Fold(W) return floor(W / 2) end
+function K.Fold(W) return UI.FOLIO and UI.FOLIO.pw or floor(W / 2) end
 function K.BookHost(outer)
     local book = K.Spread(outer)
     book:SetAllPoints(outer)
     local host = CreateFrame("Frame", nil, book)
     host:SetPoint("TOPLEFT", book, "TOPLEFT", 0, -K.PAGE_HEAD)
-    host:SetPoint("BOTTOMRIGHT", book, "BOTTOMRIGHT", 0, K.PAGE_FOOT)
+    host:SetPoint("BOTTOMRIGHT", book, "BOTTOMRIGHT", -K.BOOK_W, K.PAGE_FOOT)
     outer.book = book          -- (the shell writes the running heads on it)
     return book, host
 end

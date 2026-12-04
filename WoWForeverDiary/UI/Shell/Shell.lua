@@ -17,6 +17,7 @@ local BW, BH = 2 * PW + 2 * BRD, PH + 2 * BRD
 UI.FOLIO = { pw = PW, ph = PH, border = BRD, w = BW, h = BH }
 local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\"
 local TAB_W, TAB_H, TAB_STEP = 46, 38, 42
+local TAB_LEATHER = { 0.36, 0.25, 0.16 }
 
 local S          -- the frames of the book
 local views = {}
@@ -246,13 +247,17 @@ local function newTab(i)
     end)
     b:SetScript("OnLeave", function(self) self.hover = nil self:Paint() GameTooltip:Hide() end)
     function b:Paint()
+        -- aged leather: the colour of the group greyed and mixed with the brown of the binding
         local c = self.col or { 0.30, 0.21, 0.14 }
-        local k = self.active and 1.9 or (self.hover and 1.7 or 1.45)
-        self.art:SetVertexColor(min(1, c[1] * k), min(1, c[2] * k), min(1, c[3] * k), 1)
+        local grey = (c[1] + c[2] + c[3]) / 3
+        local k = self.active and 1.6 or (self.hover and 1.4 or 1.2)
+        local m = {}
+        for i = 1, 3 do m[i] = min(1, ((c[i] * 0.55 + grey * 0.45) * 0.6 + TAB_LEATHER[i] * 0.4) * k) end
+        self.art:SetVertexColor(m[1], m[2], m[3], 1)
         self:SetWidth(TAB_W + (self.active and 7 or 0))
-        local f = 0.82 + ((self.active or self.hover) and 0.18 or 0)
-        self.text:SetTextColor(f, f * 0.92, f * 0.74, 1)
-        if self.icon then self.icon:SetVertexColor(f, f * 0.92, f * 0.74, 1) end
+        local f = (self.active or self.hover) and 0.97 or 0.80
+        self.text:SetTextColor(f, f * 0.90, f * 0.70, 1)
+        if self.icon then self.icon:SetVertexColor(f, f * 0.90, f * 0.70, 1) end
     end
     S.tabs[i] = b
     return b
@@ -520,6 +525,8 @@ function UI:RefreshHead()
         local left = clean(path)
         if lb then left = UI.LiberName(lb) .. "  -  " .. (left or UI.LiberLabel(lb)) end
         book:SetHeads(left, clean(title), pathRoute)
+        -- while the line of the search lies at the head of the right page, its running head gives way
+        if book.heads and book.heads[2] then book.heads[2]:SetAlpha(S.search:IsShown() and 0 or 1) end
     end
     -- the red ribbon hangs further out when this place has a bookmark
     S.mark.active = markable(cur) and UI.MarkOf and UI.MarkOf(cur) ~= nil or false
@@ -718,10 +725,11 @@ local function buildSearch(top)
         showResults()
     end)
     box:SetScript("OnEscapePressed", function(s)
-        if not closeResults() then
-            s:ClearFocus()
-            UI:CloseSearch()
-        end
+        -- one Esc empties and closes the search; the book stays open
+        closeResults()
+        s:SetText("")
+        s:ClearFocus()
+        UI:CloseSearch()
     end)
     box:SetScript("OnEnterPressed", function()
         local res = S.results
@@ -813,6 +821,7 @@ function UI:FocusSearch()
     S.search:HighlightText()
     showResults()
     self:RefreshTabs()
+    self:RefreshHead()
 end
 
 -- the line goes away again when nothing is written in it
@@ -825,6 +834,7 @@ function UI:CloseSearch()
         S.search:Hide()
     end
     self:RefreshTabs()
+    self:RefreshHead()
 end
 
 ------------------------------------------------------------------------
@@ -1150,6 +1160,7 @@ function UI:ShowRoute(route)
         end
     end
     closeResults()
+    K.CloseMenu()
     if S.search:IsShown() and not S.search:HasFocus() then UI:CloseSearch() end
     GameTooltip:Hide()
     v.host:Show()

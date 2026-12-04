@@ -880,7 +880,7 @@ UI:RegisterView({
             local hw = host:GetWidth() or 0
             local half = K.Fold(hw > 0 and hw or W)
             book:Lay(half)
-            local cw = half - 40
+            local cw = min(half, W - half) - 40
             self.head = self.head or K.PageHead(area)
             local y = self.head:Place(20, 20, cw, UI.PartLabel("ledger"))
             local function put(cd, x, at)

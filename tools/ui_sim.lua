@@ -961,6 +961,15 @@ step("thumb tabs", function()
     UI:CloseSearch()
     UI.shell.register:Click()
     if not UI.shell.search:IsShown() then error("the register did not open the search") end
+    -- one Esc empties and closes the search, the book stays open
+    UI.shell.search:SetText("wolf")
+    UI.shell.search._scripts.OnEscapePressed(UI.shell.search)
+    if UI.shell.search:IsShown() or UI.shell.search:GetText() ~= "" or UI.shell.results:IsShown() then error("Esc did not close the search") end
+    if not UI.holder:IsShown() then error("Esc closed the book") end
+    -- a menu open on one page closes when another page opens
+    UI.shell.tabs[5]:Click("RightButton")
+    UI.Router.Go({ view = "settings" })
+    if menu:IsShown() then error("a menu stayed open on another page") end
     UI.shell.search:ClearFocus()
     UI:CloseSearch()
     if UI.shell.search:IsShown() then error("the empty search line stayed") end

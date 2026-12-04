@@ -127,6 +127,7 @@ function cards.today(parent)
         }
         local line = {}
         for _, v in ipairs(vals) do line[#line + 1] = v[1] .. " " .. v[2] end
+        self.marginItems = line
         self.margin:SetText(table.concat(line, "   |   "))
         -- the way to the day: a link in ink in the book, a gilded button elsewhere
         local book = K.IsBook()
@@ -171,6 +172,20 @@ function cards.today(parent)
         for _, t in ipairs(self.tiles) do t:SetShown(not book) end
         if book then
             self.margin:SetWidth(w - 2 * PAD)
+            -- the figures break only between them, never inside one ("-1 98 Gold today" stays whole)
+            local font, size = UI.TypeFont("small")
+            local rows, cur = {}, nil
+            for _, it in ipairs(self.marginItems or {}) do
+                local try = cur and (cur .. "   |   " .. it) or it
+                if cur and UI.MeasureWidth(try, size, font) > w - 2 * PAD - 4 then
+                    rows[#rows + 1] = cur
+                    cur = it
+                else
+                    cur = try
+                end
+            end
+            if cur then rows[#rows + 1] = cur end
+            if #rows > 0 then self.margin:SetText(table.concat(rows, "\n")) end
             self.margin:ClearAllPoints()
             self.margin:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y + 4)
             y = y + self.margin:GetStringHeight() + 10
@@ -726,7 +741,7 @@ UI:RegisterView({
                 { x = 20, list = { (not C.first.off) and C.first or nil, C.today, C.tasks, mem } },
                 { x = half + 20, list = { new, C.destination, C.almost } },
             }
-            local cw = half - 40
+            local cw = min(half, BW - half) - 40
             local bottom = 0
             pages[2].y = self.rhead:Place(half + 20, 20, cw, L["The road ahead"])
             self.rhead:SetShown(true)

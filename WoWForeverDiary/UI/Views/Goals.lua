@@ -135,7 +135,7 @@ local function arrange(scroll, rows, W, head, title, book, pages)
     if book and pages and K.TwoPages() then
         local half = K.Fold(W)
         book:Lay(half)
-        local cw = half - 40
+        local cw = min(half, W - half) - 40
         local bottom = 0
         for i, list in ipairs(pages) do
             local x = (i == 1) and 20 or (half + 20)

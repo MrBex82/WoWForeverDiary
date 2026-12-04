@@ -82,7 +82,7 @@ UI:RegisterView({
             local hw = host:GetWidth() or 0
             local half = K.Fold(hw > 0 and hw or W)
             book:Lay(half)
-            local w = half - 56
+            local w = min(half, W - half) - 48
             if w <= 0 then return end
             local y = head:Place(28, 22, w, L["Help"])
             local kw = min(200, w * 0.40)
