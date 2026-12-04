@@ -27,7 +27,7 @@ local function honourTip(e)
     for i, g in ipairs(h.tiers) do
         local m = WFD:MetalOf(i, e.n)
         local mark = (i <= e.tier) and ("|cff40c040" .. L["earned"] .. "|r") or ("|cffb0a080" .. progressText({ value = e.value, def = h, n = e.n, next = g }) .. "|r")
-        lines[#lines + 1] = "|cff" .. UI.Hex(m.col) .. L[m.name] .. "|r  " .. WFD:HonourText(h, g) .. "  " .. mark
+        lines[#lines + 1] = "|cff" .. UI.Hex(UI.MetalInk(m.col)) .. L[m.name] .. "|r  " .. WFD:HonourText(h, g) .. "  " .. mark
     end
     if e.tier > 0 then
         lines[#lines + 1] = (WFD.C and WFD.C.title == h.key) and L["Click to give up this title."] or L["Click to make this my title."]

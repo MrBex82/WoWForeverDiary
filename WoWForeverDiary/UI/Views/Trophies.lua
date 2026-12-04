@@ -352,7 +352,7 @@ UI.CollectionView({
         local out = { { s.points .. " / " .. s.maxPoints, L["Honour points"] }, { s.tiers .. " / " .. s.totalTiers, L["Tiers"] } }
         for i = 1, 5 do
             local m = WFD.METALS[i]
-            out[#out + 1] = { "|cff" .. UI.Hex(m.col) .. (s.metals[i] or 0) .. "|r", L[m.name] }
+            out[#out + 1] = { "|cff" .. UI.Hex(UI.MetalInk(m.col)) .. (s.metals[i] or 0) .. "|r", L[m.name] }
         end
         return out
     end,
@@ -383,7 +383,7 @@ UI.CollectionView({
             K.Repaint(r.show)
             r.title:SetShown(earned)
             r.show:SetShown(earned)
-            local metal = earned and ("  |cff" .. UI.Hex(WFD:MetalOf(e.tier, e.n).col) .. L[WFD:MetalOf(e.tier, e.n).name] .. "|r") or ""
+            local metal = earned and ("  |cff" .. UI.Hex(UI.MetalInk(WFD:MetalOf(e.tier, e.n).col)) .. L[WFD:MetalOf(e.tier, e.n).name] .. "|r") or ""
             local room = r:GetWidth() - 66 - (earned and (r.title:GetWidth() + r.show:GetWidth() + 26) or 12)
             r.name:SetWidth(max(40, room))
             r.name:SetText((e.hidden and "???" or L[h.name]) .. metal)

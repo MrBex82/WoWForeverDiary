@@ -4,7 +4,7 @@ local ADDON, WFD = ...
 local UI = {}
 WFD.UI = UI
 
-local floor, max, pi = math.floor, math.max, math.pi
+local floor, max, min, pi = math.floor, math.max, math.min, math.pi
 local BT = BackdropTemplateMixin and "BackdropTemplate" or nil
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
@@ -636,4 +636,25 @@ end
 
 function UI.Hex(col)
     return string.format("%02x%02x%02x", floor(col[1] * 255), floor(col[2] * 255), floor(col[3] * 255))
+end
+
+-- the colour of a tier (bronze, silver ...) as writing: the metal itself is made darker on a light page and lighter
+-- on a dark one until it can be read (silver on parchment was a pale grey on cream)
+local function luminance(col)
+    local function ch(v) return v <= 0.03928 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4 end
+    return 0.2126 * ch(col[1]) + 0.7152 * ch(col[2]) + 0.0722 * ch(col[3])
+end
+function UI.MetalInk(col)
+    local tok = UI.TOKENS and UI.TOKENS[UI.THEME or "codex"]
+    local bg = tok and tok.card
+    if not bg then return col end
+    local lb = luminance(bg)
+    local toward = lb > 0.5 and 0 or 1                     -- darker on a light page, lighter on a dark one
+    local out = { col[1], col[2], col[3], col[4] or 1 }
+    for _ = 1, 12 do
+        local lf = luminance(out)
+        if (max(lf, lb) + 0.05) / (min(lf, lb) + 0.05) >= 4.5 then break end
+        for i = 1, 3 do out[i] = out[i] + (toward - out[i]) * 0.12 end
+    end
+    return out
 end
