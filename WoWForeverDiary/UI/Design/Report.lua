@@ -15,16 +15,10 @@ local function stock(make)
     local s = { list = {}, n = 0 }
     function s:Take(parent)
         self.n = self.n + 1
-        local f = self.list[self.n]
-        if not f then
-            f = make(parent)
-            self.list[self.n] = f
-        end
-        f:Show()
-        return f
+        return UI.Take(self.list, self.n, function() return make(parent) end)
     end
     function s:Done()
-        for i = self.n + 1, #self.list do self.list[i]:Hide() end
+        UI.HideRest(self.list, self.n)
     end
     return s
 end

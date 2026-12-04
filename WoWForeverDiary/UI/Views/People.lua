@@ -366,12 +366,7 @@ local function makeChart(parent)
     f.bg = K.Fill(f, "inset", "BACKGROUND", 1)
     f.bg:SetAllPoints()
     f.tex, f.lines, f.hots, f.texts = {}, {}, {}, {}
-    local function take(list, make, i)
-        local t = list[i]
-        if not t then t = make() list[i] = t end
-        t:Show()
-        return t
-    end
+    local function take(list, make, i) return UI.Take(list, i, make) end
     local function tex(i) return take(f.tex, function() local t = f:CreateTexture(nil, "ARTWORK", nil, 1) t:SetTexture(UI.WHITE) return t end, i) end
     local function line(i)
         if not f.CreateLine then return nil end
@@ -506,10 +501,10 @@ local function makeChart(parent)
                 end
             end
         end
-        for i = nt + 1, #self.tex do self.tex[i]:Hide() end
-        for i = nl + 1, #self.lines do self.lines[i]:Hide() end
-        for i = nh + 1, #self.hots do self.hots[i]:Hide() end
-        for i = nx + 1, #self.texts do self.texts[i]:Hide() end
+        UI.HideRest(self.tex, nt)
+        UI.HideRest(self.lines, nl)
+        UI.HideRest(self.hots, nh)
+        UI.HideRest(self.texts, nx)
     end
     return f
 end
@@ -717,7 +712,7 @@ UI:RegisterView({
                     r.bar:SetFill(key)
                     r:Show()
                 end
-                for i = #list + 1, #self.rows do self.rows[i]:Hide() end
+                UI.HideRest(self.rows, #list)
                 self.n = #list
                 self.head:Set(title, total > 0 and UI.CoinIcons(total, 11) or nil)
             end
@@ -821,7 +816,7 @@ UI:RegisterView({
                 r.lines, r.dayIndex = lines, d.day
                 r:Show()
             end
-            for i = shown + 1, #self.rows do self.rows[i]:Hide() end
+            UI.HideRest(self.rows, shown)
             self.n = shown
             self.total = #days
             self.more:SetShown(#days > DAYS_SHOWN)

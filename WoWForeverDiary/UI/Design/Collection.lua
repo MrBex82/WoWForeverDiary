@@ -579,7 +579,7 @@ function UI.CollectionView(def)
                     x = x + tw + 8
                     rowH = max(rowH, th)
                 end
-                for i = #tiles + 1, #self.tiles do self.tiles[i]:Hide() end
+                UI.HideRest(self.tiles, #tiles)
                 if #tiles > 0 then y = y - rowH - 12 end
                 -- chips, then search, order and the extra buttons; a line breaks where the room ends
                 x, rowH = PAD, 0

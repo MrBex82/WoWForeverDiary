@@ -280,8 +280,8 @@ function UI:RefreshRail()
             y = y - 6
         end
     end
-    for i = ni + 1, #S.items do S.items[i]:Hide() end
-    for i = si + 1, #S.subs do S.subs[i]:Hide() end
+    UI.HideRest(S.items, ni)
+    UI.HideRest(S.subs, si)
 
     -- the own bookmarks at the foot of the register
     local marks = (not narrow and UI.MarkList) and UI.MarkList() or {}
@@ -306,7 +306,7 @@ function UI:RefreshRail()
             b:Hide()
         end
     end
-    for i = #marks + 1, #S.marks do S.marks[i]:Hide() end
+    UI.HideRest(S.marks, #marks)
     S.markHead:ClearAllPoints()
     S.markHead:SetPoint("BOTTOMLEFT", rail, "BOTTOMLEFT", 16, 40 + shown * 24 + 4)
     S.markHead:SetPoint("RIGHT", rail, "RIGHT", -10, 0)
@@ -448,7 +448,7 @@ local function showResults()
             row:Hide()
         end
     end
-    for i = hi + 1, #res.heads do res.heads[i]:Hide() end
+    UI.HideRest(res.heads, hi)
     -- nothing found: what to try instead, and when other kinds have it, a button that searches them all
     res.none:SetShown(#hits == 0)
     res.widen:Hide()

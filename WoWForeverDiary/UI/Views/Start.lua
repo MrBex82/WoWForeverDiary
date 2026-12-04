@@ -257,7 +257,7 @@ function cards.tasks(parent)
             r:SetTask(not done and task or nil)
             r:Show()
         end
-        for i = #list + 1, #self.rows do self.rows[i]:Hide() end
+        UI.HideRest(self.rows, #list)
         self.count = #list
         self.head:Set(L["Tasks of the day"], #list > 0 and (doneN .. " / " .. #list) or nil)
         self.none:SetShown(#list == 0)

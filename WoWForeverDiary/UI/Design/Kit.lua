@@ -1274,7 +1274,7 @@ function K.Seam(f, inset)
                 stitch(w - ins - 1, y, 1, 7)
             end
         end
-        for i = n + 1, #self.st do self.st[i]:Hide() end
+        UI.HideRest(self.st, n)
     end
     f:HookScript("OnSizeChanged", function() s:Draw() end)
     UI.Skin.Add(f, function() s:Draw() end)
@@ -1742,7 +1742,7 @@ function K.Spread(parent)
                 end
             end
         end
-        for i = n + 1, #self.stains do self.stains[i]:Hide() end
+        UI.HideRest(self.stains, n)
     end
     b:HookScript("OnSizeChanged", function(s) s:PaintWear() end)
     UI.Skin.Add(b.stains, function() b:PaintWear() end)

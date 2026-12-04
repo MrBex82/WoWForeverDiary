@@ -211,7 +211,7 @@ UI:RegisterView({
                 c:Show()
                 new = new + (counts[key] or 0)
             end
-            for i = #parts + 1, #self.cards do self.cards[i]:Hide() end
+            UI.HideRest(self.cards, #parts)
             self.n = #parts
             self.sub:SetText(format(L["%d parts"], #parts) .. (new > 0 and ("  -  " .. format(L["%d new since I last read"], new)) or ""))
             self.parts, self.counts, self.col = parts, counts, col

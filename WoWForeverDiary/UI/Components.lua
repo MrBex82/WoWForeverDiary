@@ -13,6 +13,22 @@ local format = string.format
 local Pool = {}
 Pool.__index = Pool
 
+-- The two halves of every list of parts that grows and is used again: Take gives part i of list (made by make()
+-- the first time) and shows it; HideRest hides what lies beyond the first n.
+function UI.Take(list, i, make)
+    local t = list[i]
+    if not t then
+        t = make()
+        list[i] = t
+    end
+    t:Show()
+    return t
+end
+
+function UI.HideRest(list, n)
+    for i = (n or 0) + 1, #list do list[i]:Hide() end
+end
+
 function UI.NewPool(parent)
     return setmetatable({ parent = parent, lists = {}, used = {} }, Pool)
 end

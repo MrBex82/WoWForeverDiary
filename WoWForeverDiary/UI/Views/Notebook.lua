@@ -136,7 +136,7 @@ UI:RegisterView({
                 r:Show()
                 y = y + h + 2
             end
-            for i = #nb.pages + 1, #self.rows do self.rows[i]:Hide() end
+            UI.HideRest(self.rows, #nb.pages)
             list.content:SetWidth(w)
             list:SetContentHeight(y + 4)
             self.add:SetEnabled(#nb.pages < MAX_PAGES)
@@ -291,7 +291,7 @@ UI:RegisterView({
                 measure:SetText(line ~= "" and line or " ")
                 y = y + max(1, measure:GetStringHeight() or 0)
             end
-            for i = n + 1, #self.nums do self.nums[i]:Hide() end
+            UI.HideRest(self.nums, n)
             -- a wider margin when the numbers get longer
             local digits = #tostring(n)
             if digits ~= self.digits then
@@ -323,7 +323,7 @@ UI:RegisterView({
                 t:SetVertexColor(r, g, b, 0.16)
                 t:Show()
             end
-            for i = count + 1, #self.rules do self.rules[i]:Hide() end
+            UI.HideRest(self.rules, count)
         end
 
         function v:Page()

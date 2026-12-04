@@ -285,7 +285,7 @@ function UI:UpdateCompanion(relayout)
         row(near.m.name or "?", (near.m.kills or 0) .. "/" .. near.goal, (near.m.kills or 0) / near.goal, false,
             { near.m.name or "?", what }, { view = "bestiary", sort = "next" })
     end
-    for i = used + 1, #comp.rows do comp.rows[i]:Hide() end
+    UI.HideRest(comp.rows, used)
     comp.body:SetHeight(-y)
     comp:SetHeight(38 + (-y) + 6)
 end

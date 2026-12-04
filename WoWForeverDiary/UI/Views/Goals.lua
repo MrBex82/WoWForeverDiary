@@ -361,7 +361,7 @@ UI:RegisterView({
                 K.Recolor(r.text, g.done and "soft" or "ink")
                 r:Show()
             end
-            for i = #list + 1, #self.rows do self.rows[i]:Hide() end
+            UI.HideRest(self.rows, #list)
             self.n = #list
             self.head:Set(L["My own goals"], #list > 0 and (doneN .. " / " .. #list) or nil)
             self.add:SetEnabled(#list < MAX_GOALS)
