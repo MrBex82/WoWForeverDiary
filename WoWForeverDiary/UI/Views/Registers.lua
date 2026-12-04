@@ -115,7 +115,7 @@ end
 
 local function letterOf(name)
     local l = (name or "?"):match("^[%z\1-\127\194-\244][\128-\191]*") or "?"
-    return l:upper()
+    return UI.Raise(l)
 end
 
 local function peopleData(state)

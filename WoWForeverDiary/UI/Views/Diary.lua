@@ -247,7 +247,7 @@ UI:RegisterView({
         v.prev:AddArrow("left")
         v.nextB = K.Button(v.foot, L["Day after"], "secondary", function() v:Turn(1) end)
         v.nextB:AddArrow("right")
-        v.mark = K.Button(v.foot, L["Bookmark"], "ghost", function() v:ToggleMark() end)
+        v.mark = K.Button(v.foot, L["Bookmark"], "secondary", function() v:ToggleMark() end)     -- (a deed: a button)
         v.where = K.Text(v.foot, "small", "muted", "CENTER")
         v.where:SetWordWrap(false)
         -- in a narrow window the index folds away: these two open it and ask for a day

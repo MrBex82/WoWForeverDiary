@@ -325,12 +325,26 @@ function UI.FitText(fs, maxW, size, minSize, font)
     return s
 end
 
--- capitals read well for a short heading only: a sentence keeps its own letters
-function UI.Upper(text)
+-- capitals read well for a short heading only: a sentence keeps its own letters (most: how many words may be
+-- capitals; a heading of a section allows more, so that all heads of a page look alike)
+-- (upper() knows only the plain letters: umlauts, accents and Cyrillic are raised by hand, in UTF-8)
+local function raise(text)
+    text = text:upper()
+    text = text:gsub("\195([\160-\190])", function(b)
+        local n = b:byte()
+        return n == 183 and ("\195" .. b) or ("\195" .. string.char(n - 32))     -- (183: the division sign)
+    end)
+    text = text:gsub("\208([\176-\191])", function(b) return "\208" .. string.char(b:byte() - 32) end)
+    text = text:gsub("\209([\128-\143])", function(b) return "\208" .. string.char(b:byte() + 32) end)
+    text = text:gsub("\209\145", "\208\129")
+    return text
+end
+UI.Raise = raise
+function UI.Upper(text, most)
     text = text or ""
     local words = 0
     for _ in text:gmatch("%S+") do words = words + 1 end
-    return words <= 3 and text:upper() or text
+    return words <= (most or 3) and raise(text) or text
 end
 
 -- small caps-ish label: upper case, small, spaced

@@ -449,6 +449,9 @@ function cards.destination(parent)
             self.name:SetText(dest.name)
             self.kind:SetText(dest.group .. "  -  " .. L["I have not seen this place yet."])
             self.go:SetLabel(dest.go and L["Set a waypoint"] or L["All landmarks"])
+            -- something done here is a button, a way to another page a link
+            self.go.style = dest.go and "secondary" or "ghost"
+            K.Repaint(self.go)
             self.go.onClick = function()
                 if not (dest.go and dest.go()) then R.Go(UI.PartRoute("landmarks")) end
             end
@@ -457,6 +460,8 @@ function cards.destination(parent)
             self.name:SetText(L["Every landmark seen"])
             self.kind:SetText(L["I have seen every landmark. Remarkable!"])
             self.go:SetLabel(L["All landmarks"])
+            self.go.style = "ghost"
+            K.Repaint(self.go)
             self.go.onClick = function() R.Go(UI.PartRoute("landmarks")) end
         end
     end
@@ -474,7 +479,7 @@ function cards.destination(parent)
         self.kind:SetPoint("TOPLEFT", self.name, "BOTTOMLEFT", 0, -3)
         y = y + max(36, self.name:GetStringHeight() + 3 + self.kind:GetStringHeight()) + 8
         self.go:ClearAllPoints()
-        self.go:SetPoint("TOPLEFT", self, "TOPLEFT", PAD - 10, -y)
+        self.go:SetPoint("TOPLEFT", self, "TOPLEFT", self.go.style == "ghost" and PAD - 10 or PAD, -y)
         return y + self.go:GetHeight() + PAD - 6
     end
     return c

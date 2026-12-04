@@ -789,7 +789,7 @@ function K.SectionHead(parent, text, right)
         UI.Gradient(s.rule, "HORIZONTAL", { r, g, b, 0.55 }, { r, g, b, 0 })
     end
     function f:Set(t, r)
-        self.text:SetText(UI.Upper(t or ""))
+        self.text:SetText(UI.Upper(t or "", 6))
         self.right:SetText(r or "")
         self.rule:ClearAllPoints()
         self.rule:SetPoint("LEFT", self.text, "RIGHT", 8, 0)
