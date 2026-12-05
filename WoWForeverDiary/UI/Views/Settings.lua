@@ -415,7 +415,7 @@ local function control(parent, it)
         cap:SetWidth(w)
         cap:ClearAllPoints()
         cap:SetPoint("TOPLEFT", parent, "TOPLEFT", self.x, -y)
-        y = y + 24
+        y = y + 20
         if hint and it.type == "copy" then
             hint:SetWidth(w)
             hint:ClearAllPoints()
@@ -538,7 +538,7 @@ UI:RegisterView({
             for _, c in ipairs(p.controls) do
                 c.x = 28
                 breaks[#breaks + 1] = y - 4
-                y = y + c:Measure(w, y) + 14          -- (close enough that a page of switches holds them all)
+                y = y + c:Measure(w, y) + 10          -- (close enough that a page of switches holds them all)
             end
             scroll.breaks = breaks
             scroll:SetContentHeight(y + 10)
