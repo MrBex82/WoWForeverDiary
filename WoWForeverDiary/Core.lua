@@ -940,6 +940,8 @@ SlashCmdList["WOWFOREVERDIARY"] = function(msg)
         WFD.UI:LayoutCheckAll()
     elseif msg == "tour all" and WFD.UI.TourAll then
         WFD.UI:TourAll()
+    elseif msg == "paint" and WFD.UI.PaintReport then
+        WFD.UI:PaintReport()
     elseif msg == "pages" and WFD.UI.PagesReport then
         WFD.UI:PagesReport()
     elseif msg == "layoutcheck" and WFD.UI.LayoutCheck then

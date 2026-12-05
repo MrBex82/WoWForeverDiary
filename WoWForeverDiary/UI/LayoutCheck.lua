@@ -317,6 +317,45 @@ end
 
 -- /wfd pages: the leaves of the open place as the game measures them (height of the page, of the content, where the
 -- leaves begin, what lies near the foot of the first leaf), to compare with the load test
+-- /wfd paint: for every painted memory in sight, where its land comes from (play test 5.12., "SEN" at the edge):
+-- the map of the moment, what the game says of it, its art and the tiles that were laid, and why none were
+function UI:PaintReport()
+    local p = "|cffffd100WoW Forever Diary:|r "
+    local n = 0
+    local function mapLine(id)
+        local mi = id and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(id)
+        if not mi then return tostring(id) .. " (unbekannt)" end
+        return string.format("%s %q Typ %s, Eltern %s", tostring(id), tostring(mi.name), tostring(mi.mapType), tostring(mi.parentMapID))
+    end
+    for f in pairs(UI.PAINTINGS or {}) do
+        if f:IsVisible() then
+            n = n + 1
+            local ev, li = f.ev or {}, f.landInfo or {}
+            print(p .. string.format("Bild %d: %s (Art %s)", n, tostring(ev.s), tostring(ev.k)))
+            print("  Karte des Moments: " .. mapLine(ev.map) .. string.format(", Stelle %.3f / %.3f", ev.x or -1, ev.y or -1))
+            if li.parent or (ev.map and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(ev.map)) then
+                local mi = C_Map.GetMapInfo(ev.map)
+                if mi and mi.parentMapID then print("  Elternkarte: " .. mapLine(mi.parentMapID)) end
+            end
+            local layers = ev.map and C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayers(ev.map)
+            for i, l in ipairs(layers or {}) do
+                print(string.format("  Ebene %d: %d x %d, Kacheln %d x %d, Zoom %s bis %s", i, l.layerWidth or 0, l.layerHeight or 0,
+                    l.tileWidth or 0, l.tileHeight or 0, tostring(l.minScale), tostring(l.maxScale)))
+            end
+            if li.map ~= ev.map then print("  |cffff6060Land gezeichnet fuer Karte " .. tostring(li.map) .. ", nicht fuer diese|r") end
+            if li.used then
+                print(string.format("  Land: ja, Massstab %.3f, Versatz %.0f / %.0f, Bild %.0f x %.0f", li.scale or 0, li.ox or 0, li.oy or 0, li.cw or 0, li.ch or 0))
+                print("  Kacheln (Nr=Datei): " .. table.concat(li.tiles or {}, ", "))
+            else
+                print("  Land: nein (" .. tostring(li.why) .. ")")
+            end
+        end
+    end
+    local here = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    print(p .. "Hier: " .. mapLine(here))
+    if n == 0 then print(p .. "Kein gemaltes Andenken zu sehen: den Tag mit dem Bild aufschlagen.") end
+end
+
 function UI:PagesReport()
     local K, R = UI.Kit, UI.Router
     local p = "|cffffd100WoW Forever Diary:|r "

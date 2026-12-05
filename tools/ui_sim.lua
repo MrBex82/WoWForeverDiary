@@ -1273,6 +1273,19 @@ step("painting land only from a zone", function()
     p:Hide()
     if not zone then error("a painted memory no longer shows the land of a zone") end
     if dungeon then error("a painted memory shows the written plan of a dungeon as land") end
+    -- /wfd paint tells it: what map, what the game says of it, and why there is no land
+    if not (p.landInfo and p.landInfo.why == "not a zone" and p.landInfo.mapType == 4) then error("the painting does not record why it has no land") end
+    p:Show()
+    p.ev = { s = "Test", k = "boss", map = 999, x = 0.5, y = 0.5 }
+    local said = {}
+    local print0 = env.print
+    env.print = function(...) said[#said + 1] = table.concat({ ... }, " ") end
+    local ok, err = pcall(UI.PaintReport, UI)
+    env.print = print0
+    p:Hide()
+    if not ok then error("/wfd paint: " .. tostring(err)) end
+    local all = table.concat(said, " | ")
+    if not (all:find("Typ") and all:find("not a zone", 1, true)) then error("/wfd paint does not name the map type and why: " .. all) end
 end)
 -- Book controls S3: back to the list or the place before by the reading ribbon at the head of the book (its tip
 -- names the way); the running head of the part leads to the list too; no cross on the card in the book

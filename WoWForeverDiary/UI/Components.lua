@@ -1410,16 +1410,22 @@ function UI.Painting(parent, w, h)
     -- the land around (x, y) of the map; false when the map or its art is not known
     function f:Land(map, x, y, tint)
         for _, t in ipairs(self.landTiles) do t:Hide() end
-        if not (self.canLand and map and x and y) then return false end
+        -- what was found and used, for /wfd paint (measured, not guessed)
+        local li = { map = map, x = x, y = y, used = false, tiles = {} }
+        self.landInfo = li
+        if not (self.canLand and map and x and y) then li.why = self.canLand and "no place" or "no clipping" return false end
         -- (only the map of a zone is land: the plan of a dungeon or a cave has its rooms written on it, and a
         -- piece of it cut by the frame showed half a name, "SEN"; play test 5.12.)
         local mi = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(map)
         local ZONE = (Enum and Enum.UIMapType and Enum.UIMapType.Zone) or 3
-        if not (mi and mi.mapType == ZONE) then return false end
+        li.mapType, li.parent, li.name = mi and mi.mapType, mi and mi.parentMapID, mi and mi.name
+        if not (mi and mi.mapType == ZONE) then li.why = "not a zone" return false end
         local layers = C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayers(map)
         local info = layers and layers[1]
         local texs = C_Map and C_Map.GetMapArtLayerTextures and C_Map.GetMapArtLayerTextures(map, 1)
-        if not (info and texs and #texs > 0 and (info.layerWidth or 0) > 0 and (info.tileWidth or 0) > 0) then return false end
+        li.layers, li.texs = layers and #layers or 0, texs and #texs or 0
+        if info then li.lw, li.lh, li.tw, li.th = info.layerWidth, info.layerHeight, info.tileWidth, info.tileHeight end
+        if not (info and texs and #texs > 0 and (info.layerWidth or 0) > 0 and (info.tileWidth or 0) > 0) then li.why = "no map art" return false end
         local CW, CH = w - 8, h - 8
         local lw, lh, tw, th = info.layerWidth, info.layerHeight, info.tileWidth, info.tileHeight
         local scale = CW * LAND_ZOOM / lw
@@ -1428,6 +1434,7 @@ function UI.Painting(parent, w, h)
         -- the spot in the middle, but never past the edge of the map
         local ox = math.max(0, math.min(mw - CW, x * mw - CW / 2))
         local oy = math.max(0, math.min(mh - CH, y * mh - CH / 2))
+        li.scale, li.ox, li.oy, li.cw, li.ch = scale, ox, oy, CW, CH
         local cols, rows = math.ceil(lw / tw), math.ceil(lh / th)
         local idx = 0
         for r = 0, rows - 1 do
@@ -1451,11 +1458,15 @@ function UI.Painting(parent, w, h)
                     t:SetDesaturated(true)
                     t:SetVertexColor(tint[1], tint[2], tint[3], 1)
                     t:Show()
+                    li.tiles[#li.tiles + 1] = idx .. "=" .. tostring(texs[idx])
                 end
             end
         end
+        li.used = true
         return true
     end
+    UI.PAINTINGS = UI.PAINTINGS or setmetatable({}, { __mode = "k" })
+    UI.PAINTINGS[f] = true
 
     f.hero = CreateFrame("DressUpModel", nil, f)
     f.foe = CreateFrame("PlayerModel", nil, f)
