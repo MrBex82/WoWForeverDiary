@@ -9,7 +9,7 @@ local max, min = math.max, math.min
 local function sections()
     return {
         { L["Keys while the mouse is over the window"], {
-            { L["Left / right arrow"], L["turn the days of the diary"] },
+            { L["Left / right arrow"], L["turn the leaf"] },
             { L["Up / down arrow, Page up / down"], L["scroll the open page"] },
             { L["Backspace"], L["back"] },
             { L["Alt + left / right arrow"], L["back and forward"] },
@@ -19,10 +19,17 @@ local function sections()
             { L["Escape"], L["closes what lies on top, then the window"] },
         } },
         { L["Mouse"], {
+            { L["Dog's ears at the lower corners"], L["turn the leaf (right-click: back)"] },
+            { L["Mouse wheel on the pages"], L["turn the leaf"] },
+            { L["Links at the foot of a page"], L["to the entry before or after"] },
+            { L["Reading ribbon at the head of the book"], L["back to the list or the place before"] },
+            { L["Running head of a part"], L["back to its list"] },
+            { L["Running head of a book"], L["the overview of the book"] },
+            { L["Clasp"], L["closes the book"] },
             { L["Mouse buttons 4 and 5"], L["back and forward"] },
             { L["Ctrl + mouse wheel"], L["size of the window"] },
             { L["Corner at the bottom right"], L["drag to change the size of the window"] },
-            { L["Head bar"], L["drag to move the window"] },
+            { L["Leather of the binding"], L["drag to move the window"] },
             { L["Button below a day"], L["bookmark"] },
             { L["Right-click a bookmark in the register"], L["removes it (the note at the foot can undo it)"] },
             { L["Mouse wheel on the companion"], L["size of the companion"] },
