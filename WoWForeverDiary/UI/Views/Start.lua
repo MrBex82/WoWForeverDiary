@@ -789,7 +789,9 @@ UI:RegisterView({
                     end
                 end
             end
-            bottom = max(yL, yR)
+            -- (the gap after the last card is no content: counted, it made an empty fol. 2 where the cards end just
+            -- above the foot of fol. 1, play test 5.12.)
+            bottom = max(yL, yR) - GAP
             scroll:SetContentHeight(bottom + 6)
         end
 
@@ -861,7 +863,7 @@ UI:RegisterView({
                 end
                 if #row > 0 then y = y + rowH + GAP end
             end
-            scroll:SetContentHeight(y + 6)
+            scroll:SetContentHeight(max(20, y - GAP) + 6)
         end
 
         function v:Layout(w, h) self.w = w - K.BOOK_W self:Arrange() end

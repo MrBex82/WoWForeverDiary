@@ -1508,6 +1508,13 @@ step("page flow", function()
     sf3.pageList = nil
     if #K.PageAudit(sf3) == 0 then error("a last leaf holding 110 of 600 px in a view that fits its leaves was not reported") end
     sf3.noShortTail = nil
+    -- play test 5.12.: a last leaf of no more than a margin is an empty leaf, in every view
+    sf3.breaks = { 0, 600 }
+    sf3:SetContentHeight(615)
+    sf3.pageList = nil
+    local empty = false
+    for _, m in ipairs(K.PageAudit(sf3)) do if m:find("empty") then empty = true end end
+    if not empty then error("an empty last leaf was not reported") end
     -- F5 reading: wider lines make the text longer, plain headings use the text font, an initial stands in its frame
     local function height(gap)
         UI.SetReading("lineGap", gap)
@@ -1727,6 +1734,24 @@ step("start first leaf", function()
         v:Arrange()
     else
         error("the memory of the demo is not shown on Start: the case is not checked")
+    end
+    -- play test 5.12. (Spotzi, day 9): cards that end just above the foot of fol. 1 make no empty fol. 2, and the
+    -- dog's ear leads on to the days
+    do
+        UI.Router.Go({ view = "start" })
+        local low = 0
+        for _, c in pairs(v.cards) do
+            local _, _, _, _, cy = c:GetPoint(1)
+            if c:IsShown() and cy then low = math.max(low, -cy + c:GetHeight()) end
+        end
+        v.scroll.slot:SetHeight(low + 8)
+        v:Arrange()
+        v.scroll.pageList = nil
+        if v.scroll:NumPages() ~= 1 then error("cards ending just above the foot make an empty fol. 2 of Start") end
+        local to = UI.TurnTarget(1)
+        if to ~= UI.PartLabel("diary") .. ", fol. 1" then error("the ear of the only leaf of Start offers " .. tostring(to)) end
+        v.scroll.slot:SetHeight(644)
+        v:Arrange()
     end
     -- the cut itself: two columns that leave no common place to end a page do not make an empty first page
     print("Start on more than one leaf: " .. multi .. " of 3")

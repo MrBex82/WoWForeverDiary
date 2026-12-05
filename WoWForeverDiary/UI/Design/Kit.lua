@@ -961,7 +961,25 @@ function K.PageAudit(sf)
     if sf.onePage and #pages > 1 then
         out[#out + 1] = string.format("runs over onto fol. %d (%d px on %d px leaves)", #pages, floor(pages[#pages][2]), floor(H))
     end
+    -- (a leaf with nothing on it at all: by what lies on it where the game tells places, else a last leaf of no more
+    -- than a margin; play test 5.12., fol. 2 of Start empty on both pages)
+    local spans = (sf.content and #pages > 1) and spansOf(sf.content) or {}
+    -- (places are trusted only where something lies on the first leaf, as always in the game; the load test has none)
+    local trusted = false
+    for _, sp in ipairs(spans) do
+        if sp[1] < pages[1][2] - 1 and sp[2] > pages[1][1] + 1 and sp[1] >= -1 then trusted = true break end
+    end
+    if not trusted then spans = {} end
     for p, pg in ipairs(pages) do
+        if #pages > 1 then
+            local any = false
+            for _, sp in ipairs(spans) do
+                if sp[1] < pg[2] - 1 and sp[2] > pg[1] + 1 then any = true break end
+            end
+            if (#spans > 0 and not any) or (#spans == 0 and p == #pages and pg[2] - pg[1] < 24) then
+                out[#out + 1] = string.format("fol. %d is empty", p)
+            end
+        end
         -- (a leaf before the last one that holds less than 60 % of its height: what follows was kept off it; half a
         -- page left empty under a picture was missed at 50 %, 5.12.2026)
         if p < #pages and pg[2] - pg[1] < H * 0.6 then
