@@ -1108,7 +1108,8 @@ function UI:BuildShell()
     close.glow:SetAllPoints()
     close.glow:SetVertexColor(1, 0.95, 0.8, 0.18)
     close.glow:Hide()
-    close:SetScript("OnClick", function() UI:CloseToCover() end)
+    close:SetScript("OnClick", function() UI:CloseBook() end)
+    S.clasp = close
     close:SetScript("OnEnter", function(self)
         self.glow:Show()
         K.ShowTip(self, CLOSE or L["Close"], nil, "ANCHOR_TOP")
@@ -1499,14 +1500,14 @@ function UI:WantsCover()
     return false
 end
 
--- the clasp closes the book onto its cover (Escape puts it away altogether); opening it again leads to the
--- endpaper, Start and the place it was closed at stay behind Back
-function UI:CloseToCover()
-    if not (self.holder and self.holder:IsShown() and self.inShell) then return self:Hide() end
-    self:KeepPlace()
+-- the clasp closes the book: the window goes away (the user's choice, 5.12.2026: closing is not a way to the
+-- cover). The cover shows only when the book is opened, as Settings > The cover says; the endpaper and the title
+-- page are reached by the thumb tabs and the ribbon.
+function UI:CloseBook()
+    if self.holder and self.holder:IsShown() and self.inShell then self:KeepPlace() end
     GameTooltip:Hide()
     K.CloseMenu()
-    self:Show()
+    self:Hide()
 end
 
 -- a fight closes the book (Settings: on unless switched off); afterwards it opens again where it was
