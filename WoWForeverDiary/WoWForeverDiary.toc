@@ -82,6 +82,7 @@ UI\Moving.lua
 UI\Companion.lua
 UI\Shell\Router.lua
 UI\Shell\Shell.lua
+UI\Views\Vorsatz.lua
 UI\Views\Start.lua
 UI\Views\Diary.lua
 UI\Views\Settings.lua

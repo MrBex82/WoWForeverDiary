@@ -115,7 +115,18 @@ end
 ------------------------------------------------------------------------
 -- The closed cover (start screen)
 ------------------------------------------------------------------------
-local CVW, CVH = 450, BH
+-- the painted binding (Media/foliant/cover_*.tga, 506 x 644 of 512 x 1024) is drawn as high as the open book (688);
+-- AY(y) turns a height on the painting into one on the cover
+local ART_W, ART_H = 506, 644
+local KA = 688 / ART_H
+local CVW, CVH = floor(ART_W * KA + 0.5), 688
+local function AY(y) return -floor(y * KA + 0.5) end
+local function AX(x) return floor(x * KA + 0.5) end
+function UI.CoverSize() return CVW, CVH end
+-- the binding of the kind chosen in the settings (leather, or the colours of the faction)
+local function coverArt(kind)
+    return "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\cover_" .. (kind or "leder")
+end
 local BRASS = { 0.76, 0.58, 0.26, 1 }
 
 -- the faction emblem, gold-stamped: path, texture coordinates, whether it is a square icon
@@ -139,6 +150,7 @@ local function factionCrest()
     end
     return UI.Icon("journal"), { 0.08, 0.92, 0.08, 0.92 }, true
 end
+UI.FactionCrest = factionCrest
 
 -- how worn the book is: nothing on the first day, fully worn after about four months
 function UI.Wear()
@@ -232,6 +244,8 @@ function UI:RefreshCover()
     if not cv or not WFD.C then return end
     local C = WFD.C
     self:RefreshCoverGrowth()
+    -- the binding follows the setting (leather or faction)
+    if cv.hasArt then cv.art:SetTexture(coverArt(UI.BindingKind())) end
     cv.name:SetText(C.name or UnitName("player"))
     local title = WFD.Title and WFD:Title()
     cv.who:SetText(UI.Raise((C.race or "") .. "  -  " .. (C.class or "")))
@@ -317,16 +331,16 @@ local function strap(cv, y)
     hole:SetPoint("LEFT", s, "LEFT", 52, 0)
 end
 
-local COVER_ART = "Interface\\AddOns\\" .. ADDON .. "\\Media\\cover"
-
 local function buildCover(holder)
     local cv = UI.Frame(holder, CVW, CVH, "Button")
     cv:SetPoint("CENTER")
-    -- the painted leather binding (Media folder, cover.tga); the drawn decoration below only stands in without it
+    -- the painted binding (title field, ring for the crest, name field, clasps and corners are on the painting);
+    -- the drawn decoration below only stands in without it
     local art = cv:CreateTexture(nil, "BACKGROUND", nil, -8)
     art:SetAllPoints()
-    local hasArt = art:SetTexture(COVER_ART) ~= false
-    art:SetTexCoord(0, CVW / 512, 0, CVH / 1024)
+    local hasArt = art:SetTexture(coverArt(UI.BindingKind and UI.BindingKind())) ~= false
+    art:SetTexCoord(0, ART_W / 512, 0, ART_H / 1024)
+    cv.art, cv.hasArt = art, hasArt
     if not hasArt then
         art:Hide()
         UI.Backdrop(cv, "tooltip", 16, 4, c.leather, { 0.55, 0.40, 0.18, 1 })
@@ -340,7 +354,7 @@ local function buildCover(holder)
         cv.dragEnd = GetTime()
     end)
     UI.cover = cv
-    local cx = 20   -- visual centre shifted right of the spine
+    local cx = AX(275.5) - CVW / 2   -- the middle of the board, right of the spine
 
     if not hasArt then
         -- worn leather: lighter scuffs near the edges, darker in the middle
@@ -407,13 +421,13 @@ local function buildCover(holder)
     end
 
     -- the title in a recessed cartouche
-    local cart = UI.Frame(cv, 300, 58)
-    cart:SetPoint("TOP", cv, "TOP", cx, -62)
+    local cart = UI.Frame(cv, AX(272), AX(58))
+    cart:SetPoint("TOP", cv, "TOP", cx, AY(52))
     if not hasArt then UI.Backdrop(cart, "tooltip", 12, 3, { 0.06, 0.03, 0.015, 0.75 }, { 0.85, 0.66, 0.30, 0.9 }) end
     cv.title = UI.Text(cart, 30, c.gold, "CENTER", UI.HEAD, true)
-    cv.title:SetPoint("CENTER", 0, -1)
+    cv.title:SetPoint("CENTER", 0, hasArt and 7 or -1)
     cv.title:SetText(L["Travel Diary"])
-    UI.FitText(cv.title, 232, 30, 16)          -- the title field is 248 px wide; long titles shrink
+    UI.FitText(cv.title, AX(250), 30, 16)      -- the title field is 272 px wide; long titles shrink
     if not hasArt then
         for s = -1, 1, 2 do
             local d = UI.Diamond(cv, 9, c.gold, "ARTWORK", 3)
@@ -422,7 +436,7 @@ local function buildCover(holder)
     end
 
     -- a gold lozenge around the crest, as on old bindings
-    local CY = -250
+    local CY = AY(322)
     if not hasArt and cv.CreateLine then
         for k, half in ipairs({ 122, 112 }) do
             local pts = { { 0, half }, { half * 0.86, 0 }, { 0, -half }, { -half * 0.86, 0 } }
@@ -463,25 +477,26 @@ local function buildCover(holder)
     UI.Round(cv.crest, medal)
 
     -- name plate
-    local plate = UI.Frame(cv, 250, 92)
-    plate:SetPoint("TOP", cv, "TOP", cx, -386)
+    local plate = UI.Frame(cv, AX(272), AX(74))
+    plate:SetPoint("TOP", cv, "TOP", cx, AY(534))
     if not hasArt then UI.Backdrop(plate, "tooltip", 12, 3, { 0.06, 0.03, 0.015, 0.55 }, { 0.85, 0.66, 0.30, 0.7 }) end
-    cv.of = UI.Text(plate, 14, c.goldDk, "CENTER", UI.HEAD, true)
-    cv.of:SetPoint("TOP", 0, -10)
+    cv.of = UI.Text(plate, 12, c.goldDk, "CENTER", UI.HEAD, true)
+    cv.of:SetPoint("TOP", 0, -7)
     cv.of:SetText(L["of"])
-    cv.name = UI.Text(plate, 30, c.gold, "CENTER", UI.HEAD, true)
-    cv.name:SetPoint("TOP", 0, -28)
+    cv.name = UI.Text(plate, 26, c.gold, "CENTER", UI.HEAD, true)
+    cv.name:SetPoint("TOP", 0, -22)
     cv.who = UI.Caps(plate, "", 10, { 0.85, 0.68, 0.36, 1 })
     cv.who:SetJustifyH("CENTER")
-    cv.who:SetPoint("TOP", 0, -66)
+    cv.who:SetPoint("TOP", 0, -58)
 
-    cv.since = UI.Text(cv, 14, { 0.85, 0.70, 0.42, 1 }, "CENTER", UI.HEAD, true)
-    cv.since:SetPoint("TOP", cv, "TOP", cx, -490)
-    cv.hint = UI.Text(cv, 13, { 0.80, 0.64, 0.36, 1 }, "CENTER", UI.HEAD, true)
-    cv.hint:SetPoint("BOTTOM", cv, "BOTTOM", cx, 60)
+    -- the day it was begun, under the title in the title field
+    cv.since = UI.Text(cv, 12, { 0.85, 0.70, 0.42, 1 }, "CENTER", UI.HEAD, true)
+    cv.since:SetPoint("TOP", cart, "BOTTOM", 0, AX(22))
+    cv.hint = UI.Text(cv, 12, { 0.80, 0.64, 0.36, 1 }, "CENTER", UI.HEAD, true)
+    cv.hint:SetPoint("TOP", cv, "TOP", cx, AY(614))
     cv.hint:SetText(L["Click to open"])
     cv.demo = UI.Text(cv, 12, { 1, 0.45, 0.35, 1 }, "CENTER", UI.HEAD, true)
-    cv.demo:SetPoint("BOTTOM", cv.hint, "TOP", 0, 6)
+    cv.demo:SetPoint("TOP", cv, "TOP", cx, AY(510))
     cv.demo:SetText(L["DEMO MODE: invented data"])
 
     -- what the binding gains over a life (see UI:RefreshCoverGrowth): metal studs in the corners,
@@ -491,7 +506,8 @@ local function buildCover(holder)
     deco:SetFrameLevel(cv:GetFrameLevel() + 5)
     cv.deco = deco
     cv.studs = {}
-    for i, p in ipairs({ { 100, 60 }, { 390, 60 }, { 100, CVH - 60 }, { 390, CVH - 60 } }) do
+    -- (the studs flank the title and the name field)
+    for i, p in ipairs({ { AX(124), AX(81) }, { AX(428), AX(81) }, { AX(124), AX(571) }, { AX(428), AX(571) } }) do
         local s = {}
         s.shadow = UI.Circle(deco, 20, { 0, 0, 0, 0.55 }, "ARTWORK", 0)
         s.shadow:SetPoint("CENTER", cv, "TOPLEFT", p[1] + 1, -p[2] - 2)
@@ -502,7 +518,7 @@ local function buildCover(holder)
         cv.studs[i] = s
     end
     cv.gems = {}
-    for i, p in ipairs({ { 0, 124 }, { 106, 0 }, { 0, -124 }, { -106, 0 }, { 53, 62 }, { 53, -62 }, { -53, -62 }, { -53, 62 } }) do
+    for i, p in ipairs({ { 0, 124 }, { 124, 0 }, { 0, -124 }, { -124, 0 }, { 88, 88 }, { 88, -88 }, { -88, -88 }, { -88, 88 } }) do
         local g = {}
         g.setting = UI.Circle(deco, 15, { 0.55, 0.40, 0.14, 1 }, "ARTWORK", 3)
         g.setting:SetPoint("CENTER", cv, "TOP", cx + p[1], CY + p[2])
@@ -515,7 +531,7 @@ local function buildCover(holder)
     cv.spine = {}
     for i = 1, 6 do
         local d = UI.Diamond(deco, 10, c.gold, "ARTWORK", 3)
-        d:SetPoint("CENTER", cv, "TOPLEFT", 21, -110 - (i - 1) * 76)
+        d:SetPoint("CENTER", cv, "TOPLEFT", AX(23), AY(155 + (i - 1) * 60))
         cv.spine[i] = d
     end
     -- wear: rubbed, lighter edges and corners, a few scratches
@@ -547,8 +563,10 @@ local function buildCover(holder)
         brassCorner(cv, "BOTTOMLEFT", -1, -1)
         brassCorner(cv, "BOTTOMRIGHT", 1, -1)
     end
-    strap(cv, 150)
-    strap(cv, -150)
+    if not hasArt then
+        strap(cv, 150)
+        strap(cv, -150)
+    end
 
     -- hover: the leather catches a little light
     local sheen = UI.Fill(cv, { 1, 0.85, 0.6 }, "OVERLAY", 7, 0.05)
@@ -567,7 +585,7 @@ local function buildCover(holder)
     end)
     cv:SetScript("OnClick", function()
         if cv.dragEnd and GetTime() - cv.dragEnd < 0.3 then return end
-        UI:OpenStart()
+        UI:OpenShell({ view = "vorsatz" })      -- behind the cover lies the endpaper, turning on leads to Start
     end)
 end
 

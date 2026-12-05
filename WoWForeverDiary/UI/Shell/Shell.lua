@@ -45,7 +45,7 @@ function UI:SetHolderMode(mode)
         if S then S.frame:Show() end
     else
         self.inShell = false
-        h:SetSize(self.CoverSize and self.CoverSize() or 450, UI.PH + 36)
+        h:SetSize(UI.CoverSize())
         if S then S.frame:Hide() end
     end
 end

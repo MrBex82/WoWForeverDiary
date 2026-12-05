@@ -583,6 +583,33 @@ end
 
 step("toggle (cover)", function() UI:Toggle() end)
 step("cover click", function() UI.cover:GetScript("OnClick")(UI.cover) end)
+-- F4: the cover is the painted binding of the chosen kind, behind it lies the endpaper, turning on leads to Start
+step("cover and endpaper", function()
+    local Rt = UI.Router
+    if Rt.cur.view ~= "vorsatz" then error("the cover did not open at the endpaper: " .. tostring(Rt.cur.view)) end
+    local w, h = UI.CoverSize()
+    if h ~= 688 or w < 530 or w > 550 then error("cover size " .. w .. " x " .. h) end
+    local art = UI.cover.art:GetTexture() or ""
+    if not art:find("foliant\\cover_leder", 1, true) then error("cover art " .. art) end
+    WFD.S.binding = "faction"
+    UI:RefreshCover()
+    art = UI.cover.art:GetTexture() or ""
+    WFD.S.binding = nil
+    UI:RefreshCover()
+    if not art:find("cover_allianz", 1, true) and not art:find("cover_horde", 1, true) then error("faction cover " .. art) end
+    local v = UI.ViewInstance("vorsatz")
+    if (v.owner:GetText() or "") == "" or (v.saying:GetText() or "") == "" or (v.toc:GetText() or "") == "" then
+        error("endpaper texts missing")
+    end
+    if not (v.marble:GetTexture() or ""):find("foliant\\marble", 1, true) then error("no marble") end
+    -- the title page stays inside its frame: the link to the contents above the line at the foot
+    local room = UI.FOLIO.ph - 80 - 40
+    if not v.used or v.used > room then error("title page runs into its foot: " .. tostring(v.used) .. " / " .. room) end
+    UI.TurnPage(1)
+    if Rt.cur.view ~= "start" then error("turning on from the endpaper did not lead to Start") end
+    Rt.Back()
+    if Rt.cur.view ~= "vorsatz" then error("back did not lead to the endpaper") end
+end)
 everywhere("empty")
 step("close", function() UI:Hide() end)
 step("demo", function() WFD:ToggleDemo() end)
