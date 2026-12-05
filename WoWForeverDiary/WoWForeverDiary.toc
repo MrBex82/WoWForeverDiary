@@ -87,6 +87,7 @@ UI\Views\Start.lua
 UI\Views\Diary.lua
 UI\Views\Settings.lua
 UI\Views\Help.lua
+UI\Views\Kolophon.lua
 UI\Views\Albums.lua
 UI\Views\Registers.lua
 UI\Views\Trophies.lua

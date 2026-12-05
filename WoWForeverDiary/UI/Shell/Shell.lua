@@ -462,10 +462,18 @@ local function turnPage(dir)
     if not (v and v.host:IsShown()) then return end
     GameTooltip:Hide()
     K.CloseMenu()
-    if v.Turn then v:Turn(dir) return end
+    if v.Turn then
+        -- (false: nothing more to turn in this view; behind the last leaf of the last book lies the colophon)
+        if v:Turn(dir) == false and dir > 0 and UI.AtBookEnd and UI.AtBookEnd(R.cur.view) then
+            R.Go({ view = "kolophon" })
+        end
+        return
+    end
     local sf = K.MainScroll(v.host, false)
     if sf and sf.paged and sf:Turn(dir) then return end
     if v.Step and v.selected ~= nil and v.detail and v.detail:IsShown() then v:Step(dir) return end
+    -- behind the last leaf of the last book lies the colophon
+    if dir > 0 and UI.AtBookEnd and UI.AtBookEnd(R.cur.view) then R.Go({ view = "kolophon" }) return end
     -- before the first leaf of Start lies the endpaper with the title page
     if dir < 0 and R.cur.view == "start" then R.Go({ view = "vorsatz" }) end
 end

@@ -1008,6 +1008,26 @@ step("book keeps its place, fight closes", function()
     fire("PLAYER_REGEN_ENABLED")
     if not UI.holder:IsShown() or Rt.cur.view ~= "help" then error("after the fight the book did not open at the same place") end
 end)
+-- F6: behind the last leaf of Liber VII lies the colophon; at the highest level or after a hardcore death it ends
+step("colophon", function()
+    local Rt = UI.Router
+    local parts = UI.PartsOf(UI.NAV_GROUP.keep)
+    Rt.Go(UI.PartRoute(parts[#parts]))
+    local v = UI.ViewInstance(Rt.cur.view)
+    local sf = UI.Kit.MainScroll(v.host, false)
+    if sf and sf.paged then sf:PageTo(sf:NumPages()) end
+    UI.TurnPage(1)
+    if Rt.cur.view ~= "kolophon" then error("turning on from the last leaf of Liber VII did not lead to the colophon: " .. tostring(Rt.cur.view)) end
+    local k = UI.ViewInstance("kolophon")
+    if k.kind ~= "open" or k.finis:GetText() ~= WFD.L["To be continued."] then error("the colophon of a living book is not open") end
+    if (k.used or 0) > UI.FOLIO.ph - 104 then error("the colophon runs over its page: " .. tostring(k.used)) end
+    WFD.C.obituary = { t = os.time(), level = 12, zone = "Elwynn" }
+    k:Refresh()
+    if k.kind ~= "fate" or k.finis:GetText() ~= "Finis" or not k.close:GetText():find("Elwynn") then error("a fallen hero's colophon does not end") end
+    WFD.C.obituary = nil
+    UI.TurnPage(-1)
+    if Rt.cur.view == "kolophon" then error("turning back did not leave the colophon") end
+end)
 step("thumb tabs", function()
     UI:OpenShell({ view = "start" })
     local menu = env.WoWForeverDiaryMenu
