@@ -340,12 +340,24 @@ function UI:PagesReport()
         print("  Umbruchstellen: " .. (#br > 0 and table.concat(br, " ") or "aus der Lage"))
         for _, msg in ipairs(K.PageAudit(s)) do print("  Fund: " .. msg) end
     end
+    local ini = UI.lastInitial
+    if R.cur.view == "diary" and ini then
+        print(format("  Initiale: Zeile %.1f, Kasten %d (Rahmen %d), Buchstabe %s pt, Text daneben %d hoch",
+            ini.lineH or 0, ini.box or 0, ini.frameH or 0, tostring(ini.font), floor(ini.beside or 0)))
+    end
     if R.cur.view == "settings" and v.panes and v.panes[v.section] then
         for i, c in ipairs(v.panes[v.section].controls) do
             local f = c.frames and c.frames[1]
             local top = f and f.GetTop and f:GetTop()
             local base = sf and sf.content and sf.content:GetTop()
-            print(format("  Schalter %d: oben %s", i, (top and base) and floor(base - top) or "?"))
+            -- (how far the switch really reaches: the lowest of its parts, against the height it told)
+            local low
+            for _, fr in ipairs(c.frames or {}) do
+                local b = fr and fr.IsShown and fr:IsShown() and fr.GetBottom and fr:GetBottom()
+                if b and (not low or b < low) then low = b end
+            end
+            print(format("  Schalter %d: oben %s, unten %s", i, (top and base) and floor(base - top) or "?",
+                (low and base) and floor(base - low) or "?"))
         end
     end
 end

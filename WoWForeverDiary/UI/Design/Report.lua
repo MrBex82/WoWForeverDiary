@@ -677,6 +677,9 @@ function K.Report(parent)
                 t:ClearAllPoints()
                 t:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + capW, -self.y)
                 local capH = max(framed and box or (c:GetStringHeight() - 4), t:GetStringHeight())
+                -- (for /wfd pages: what the initial measured)
+                UI.lastInitial = { lineH = lineH, box = box, font = select(2, c:GetFont()), beside = t:GetStringHeight(),
+                    frameH = framed and st.capFrame.list[st.capFrame.n] and st.capFrame.list[st.capFrame.n]:GetHeight() or 0 }
                 if n >= #list then
                     self.y = self.y + capH + 10
                     return
