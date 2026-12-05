@@ -108,9 +108,15 @@ UI.TYPE = {
 -- how much bigger than at 100% a size bound to the writing is (never smaller)
 function UI.FK() return math.max(1, UI.FONT_SCALE or 1) end
 
+-- reading (Settings > Appearance): plain headings set the display font MORPHEUS aside for the text font (always in
+-- the reading version, strong contrast); the gap between the lines of reading text comes in three steps
+function UI.PlainHeads() return (WFD.S and WFD.S.plainHeads) or UI.THEME == "contrast" or false end
+UI.LINE_GAPS = { tight = 2, normal = 3, wide = 7 }
+function UI.LineGap() return UI.LINE_GAPS[WFD.S and WFD.S.lineGap or "normal"] or 3 end
+
 function UI.TypeFont(role)
     local r = UI.TYPE[role] or UI.TYPE.body
-    return (r[2] == "head") and UI.HEAD or UI.FONT, UI.FS(r[1])
+    return (r[2] == "head" and not UI.PlainHeads()) and UI.HEAD or UI.FONT, UI.FS(r[1])
 end
 
 ------------------------------------------------------------------------
@@ -194,6 +200,12 @@ function UI.SetTheme(name)
     WFD.S.theme = (name ~= "codex") and name or nil
     UI.ApplyTheme(name)
     copyTokens(name)
+    restyled()
+end
+
+-- a setting of reading changed: everything is set again
+function UI.SetReading(key, v)
+    WFD.S[key] = v
     restyled()
 end
 

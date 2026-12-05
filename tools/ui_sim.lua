@@ -1051,6 +1051,28 @@ step("page flow", function()
     rp:Paragraph(string.rep("word ", 400))
     rp:End()
     if #rp.scroll.breaks < 5 then error("a long paragraph was not set in pieces: " .. #rp.scroll.breaks .. " breaks") end
+    -- F5 reading: wider lines make the text longer, plain headings use the text font, an initial stands in its frame
+    local function height(gap)
+        UI.SetReading("lineGap", gap)
+        rp:Begin()
+        rp:Paragraph("Once " .. string.rep("word ", 120), "ink", true)
+        rp:End()
+        return rp.y
+    end
+    local h0, h1 = height(nil), height("wide")
+    UI.SetReading("lineGap", nil)
+    if not (h1 > h0) then error("wide lines did not make the text longer: " .. h0 .. " / " .. h1) end
+    if not (rp.st and rp.st.capFrame and rp.st.capFrame.list[1] and rp.st.capFrame.list[1]:IsShown()) and not rp.capShown then
+        local found
+        for _, r in ipairs({ rp.scroll.content:GetRegions() }) do
+            if r:IsShown() and tostring(r:GetTexture() or ""):find("foliant\\initial", 1, true) then found = true end
+        end
+        if not found then error("the initial has no frame") end
+    end
+    UI.SetReading("plainHeads", true)
+    if UI.TypeFont("title") ~= UI.FONT then error("plain headings still use the display font") end
+    UI.SetReading("plainHeads", nil)
+    if UI.TypeFont("title") ~= UI.HEAD then error("headings lost the display font") end
     -- the diary: the number of the leaf is the day; the dog-ears turn the pages of a day, then the days
     local Rt = UI.Router
     Rt.Go({ view = "diary", day = WFD:NumDays() })

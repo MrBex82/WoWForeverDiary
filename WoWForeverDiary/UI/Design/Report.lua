@@ -247,6 +247,14 @@ function K.Report(parent)
             return t
         end),
         para = stock(function(p) return K.Text(p, "body", "ink") end),
+        -- the frame of an initial (Media/foliant/initial: double rule, a flourish at each corner), in the red of
+        -- the rubrics; the reading version keeps the letter plain
+        capFrame = stock(function(p)
+            local t = p:CreateTexture(nil, "ARTWORK", nil, 1)
+            t:SetTexture("Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\initial")
+            UI.Skin.Add(t, function(tx) tx:SetVertexColor(UI.Tok("rubric")) end)
+            return t
+        end),
         divider = stock(function(p) return K.Divider(p) end),
         bar2 = stock(function(p) return K.Fill(p, "gold", "ARTWORK", 1, 0.5) end),
         bprimary = stock(function(p) return K.Button(p, "", "primary") end),
@@ -620,7 +628,7 @@ function K.Report(parent)
 
     -- a paragraph of reading text; cap = true: an illuminated initial, the first two lines beside it
     function rp:Paragraph(text, key, cap, bar)
-        local spacing = 3
+        local spacing = UI.LineGap()
         if cap then
             local list, sep = words(text)
             local letter = list[1] and list[1]:match("^[%z\1-\127\194-\244][\128-\191]*")
@@ -628,11 +636,15 @@ function K.Report(parent)
                 local c = st.cap:Take(area)
                 c:SetText(letter)
                 local capW = c:GetStringWidth() + 4
-                local inner = self.w - capW
                 measure:SetSpacing(spacing)
-                measure:SetWidth(inner)
+                measure:SetWidth(self.w)
                 measure:SetText("Ag")
                 local lineH = measure:GetStringHeight()
+                -- in a frame as high as the two lines beside it (not in the reading version)
+                local framed = UI.THEME ~= "contrast"
+                local fs = floor(lineH * 2 + spacing + 6)
+                if framed then capW = max(capW, fs) + 6 end
+                local inner = self.w - capW
                 local limit = lineH * 2 + spacing + 2
                 local first = { list[1]:sub(#letter + 1) }
                 local n = 1
@@ -643,7 +655,16 @@ function K.Report(parent)
                     n = k
                 end
                 c:ClearAllPoints()
-                c:SetPoint("TOPLEFT", area, "TOPLEFT", PAD - 1, -self.y + 4)
+                if framed then
+                    local fr = st.capFrame:Take(area)
+                    fr:SetSize(capW - 6, capW - 6)
+                    fr:ClearAllPoints()
+                    fr:SetPoint("TOPLEFT", area, "TOPLEFT", PAD, -self.y + 2)
+                    fr:Show()
+                    c:SetPoint("CENTER", fr, "CENTER", 0, 1)
+                else
+                    c:SetPoint("TOPLEFT", area, "TOPLEFT", PAD - 1, -self.y + 4)
+                end
                 local t = st.para:Take(area)
                 K.Recolor(t, key or "ink", "body")
                 t:SetSpacing(spacing)
@@ -651,7 +672,7 @@ function K.Report(parent)
                 t:SetText((table.concat(first, sep):gsub("^ ", "")))
                 t:ClearAllPoints()
                 t:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + capW, -self.y)
-                local capH = max(c:GetStringHeight() - 6, t:GetStringHeight())
+                local capH = max(c:GetStringHeight() - 6, t:GetStringHeight(), framed and (capW - 6) or 0)
                 if n >= #list then
                     self.y = self.y + capH + 10
                     return
