@@ -1327,11 +1327,23 @@ step("page flow", function()
     -- the list runs over both pages: at a glance only beside the first page, then left page n, right page n + 1
     Rt.Go(UI.PartRoute("bestiary"))
     b = UI.ViewInstance("bestiary")
-    if b:Flowing() then
+    if not b:Flowing() then error("the bestiary does not flow over both pages") end
+    do
         local four = { { 0, 100 }, { 100, 200 }, { 200, 300 }, { 300, 400 } }
         b.list.sf.pageList, b.list2.sf.pageList = four, four
         b:ShowSpread(1)
-        if b.glance and (not b.side:IsShown() or b.list2.sf:IsShown()) then error("the first spread does not show the part at a glance") end
+        -- F6: the part at a glance first, on the left page (title, telling, figures); the filters and the list begin
+        -- on the right page
+        if not b.glance then error("the bestiary has no part at a glance to check") end
+        do
+            if not b.side:IsShown() or b.list.sf:IsShown() or not b.list2.sf:IsShown() or b.list2.sf.page ~= 1 then
+                error("the first spread is not the part at a glance left, the list from its start right")
+            end
+            local _, _, _, sideX = b.side:GetPoint(1)
+            if (sideX or 0) ~= 0 then error("the part at a glance does not stand on the left page") end
+            if b.top:GetParent() ~= b.list2.sf.content then error("the filters do not stand over the list on the right page") end
+            if b.ptitle:IsShown() then error("the title stands twice, over the list too") end
+        end
         UI.TurnPage(1)
         local left = b.list.sf.page
         if b.spread ~= 2 or b.side:IsShown() or not b.list2.sf:IsShown() or b.list2.sf.page ~= left + 1 then
@@ -1339,6 +1351,15 @@ step("page flow", function()
         end
         UI:RefreshFolio()
         if UI.shell.folio:GetText() ~= "fol. 2" then error("the second spread of a list says " .. tostring(UI.shell.folio:GetText())) end
+        -- the catchword of a list: the group its next leaf begins with, none inside a group
+        local sfx = b.list2.sf
+        local head
+        for _, it in ipairs(b.list2.items) do if it.kind == "head" and it.y > 20 then head = it break end end
+        if not head then error("the bestiary of the demo has only one group: the catchword is not checked") end
+        do
+            if sfx.catchword(head.y - 2) ~= head.title then error("the catchword before a new group is not its name") end
+            if sfx.catchword(head.y + 60) ~= false then error("a leaf inside a group has a catchword") end
+        end
     end
     -- a page that begins inside a group carries the group's heading again
     local box3 = env.CreateFrame("Frame", nil, env.UIParent)

@@ -116,6 +116,15 @@ function K.Virtual(parent)
         end
         return h
     end
+    -- the catchword of a list (K.Scroll sf.catchword): the group the next leaf begins with ("Loch Modan"); none when
+    -- that leaf goes on inside the same group (false: no first word of a card either)
+    sf.catchword = function(y)
+        for _, item in ipairs(v.items) do
+            if item.y > y + 8 then break end
+            if item.kind == "head" and item.y >= y - 2 and item.title then return item.title end
+        end
+        return false
+    end
     sf.reserveAt = function(y)
         local h = headAbove(y)
         if not h or h.y >= y then return 0 end          -- (no group above, or its heading begins the page)
@@ -503,7 +512,12 @@ function UI.CollectionView(def)
                 if not self.glance then return end
                 local rp = self.glanceRp
                 rp:Begin()
-                rp:Title(L["At a glance"], "display")
+                -- (the left page of the first spread: the title of the part, its telling, then the part at a glance;
+                -- the filters and the list begin on the right page)
+                rp:Title(L[def.label], "display")
+                local ok0, lead = pcall(function() return def.lead and def.lead() end)
+                if ok0 and lead then rp:Paragraph(lead, "ink") end
+                rp:Head(L["At a glance"])
                 self.glanceShown = {}
                 local tiles = def.summary and def.summary() or {}
                 if #tiles > 0 then rp:Tiles(tiles, 2) end
@@ -620,17 +634,25 @@ function UI.CollectionView(def)
             function V:ShowSpread(k)
                 local sf, sf2 = self.list.sf, self.list2.sf
                 if not self:Flowing() then
+                    sf:Show()
                     sf2:Hide()
                     return
                 end
                 k = max(1, min(self:NumSpreads(), k or 1))
                 self.spread = k
-                local left = self.glance and (k == 1 and 1 or 2 * k - 2) or (2 * k - 1)
-                sf:PageTo(left)
+                -- (with the part at a glance: it fills the left page of the first spread, the list begins on the right
+                -- one with its filters and goes on over both pages of the next spreads, left 2k - 2, right 2k - 1)
                 local glanceHere = self.glance and k == 1
                 self.side:SetShown(glanceHere)
-                sf2:SetShown(not glanceHere)
-                if not glanceHere then sf2:PageTo(left + 1, true) end
+                sf:SetShown(not glanceHere)
+                sf2:Show()
+                if glanceHere then
+                    sf2:PageTo(1)
+                else
+                    local left = self.glance and (2 * k - 2) or (2 * k - 1)
+                    sf:PageTo(left)
+                    sf2:PageTo(left + 1, true)
+                end
             end
             function V:Turn(dir)
                 if self:Flowing() then
@@ -647,19 +669,24 @@ function UI.CollectionView(def)
 
             function V:PlaceTop(w)
                 local x, y, rowH = PAD, -12, 0
+                local bare = self.glance                    -- (title and telling stand on the left page then)
+                self.ptitle:SetShown(not bare)
+                self.pdiv:SetShown(not bare)
                 K.Recolor(self.ptitle, K.PageTitleKey(), "display")
                 self.ptitle:SetWidth(max(60, w - 2 * PAD))
                 self.ptitle:SetText(L[def.label])
                 self.ptitle:ClearAllPoints()
                 self.ptitle:SetPoint("TOP", self.top, "TOPLEFT", w / 2, y)
-                y = y - self.ptitle:GetStringHeight() - 8
-                self.pdiv:SetWidth(min(240, w - 2 * PAD))
-                self.pdiv:ClearAllPoints()
-                self.pdiv:SetPoint("TOP", self.top, "TOPLEFT", w / 2, y)
-                y = y - 9 - 14
+                if not bare then
+                    y = y - self.ptitle:GetStringHeight() - 8
+                    self.pdiv:SetWidth(min(240, w - 2 * PAD))
+                    self.pdiv:ClearAllPoints()
+                    self.pdiv:SetPoint("TOP", self.top, "TOPLEFT", w / 2, y)
+                    y = y - 9 - 14
+                end
                 -- first the telling, then the counting
                 local ok, text = pcall(function() return def.lead and def.lead() end)
-                text = ok and text or nil
+                text = ok and not bare and text or nil
                 self.lead:SetShown(text ~= nil)
                 if text then
                     self.lead:SetWidth(max(60, w - 2 * PAD))
@@ -789,27 +816,32 @@ function UI.CollectionView(def)
                 self.glance = any and (not self.detail:IsShown()) and K.TwoPages()
                     and (def.overview ~= nil or (def.summary ~= nil and #def.summary() > 0)) or false
                 self.side:SetShown(self.glance)
-                -- the list on the left page, the entry or the part at a glance on the right one
+                -- the list on the left page, the entry on the right one; the part at a glance on the left page
                 dw = W - K.Fold(W)
                 self.detail:SetWidth(dw)
-                self.side:SetWidth(dw)
+                self.side:ClearAllPoints()
+                self.side:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+                self.side:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 0, 0)
+                self.side:SetWidth(W - dw)
                 if self.glance and not was then self:FillGlance() end
                 local lw = W - dw
                 V.book:Lay(lw)
                 -- the head of the page (title, telling, figures, filters) is the top of the scrolling page: it
                 -- scrolls away with the list, as the head of a printed page does, and leaves the room to the entries
                 local sf = self.list.sf
-                if self.top:GetParent() ~= sf.content then
-                    self.top:SetParent(sf.content)
-                    self.rule:SetParent(sf.content)
+                -- (the head of the list: on the left page, or on the right one when the left holds the glance)
+                local holder = self.glance and self.list2.sf.content or sf.content
+                if self.top:GetParent() ~= holder then
+                    self.top:SetParent(holder)
+                    self.rule:SetParent(holder)
                 end
                 self.top:ClearAllPoints()
-                self.top:SetPoint("TOPLEFT", sf.content, "TOPLEFT", 0, 0)
+                self.top:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
                 self.top:SetWidth(lw)
                 local topH = self:PlaceTop(lw)
                 self.topH = topH
                 self.rule:ClearAllPoints()
-                self.rule:SetPoint("TOPLEFT", sf.content, "TOPLEFT", 0, -topH)
+                self.rule:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -topH)
                 self.rule:SetWidth(lw)
                 sf:ClearAllPoints()
                 sf:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)

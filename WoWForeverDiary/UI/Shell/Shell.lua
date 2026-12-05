@@ -497,8 +497,11 @@ local function catchword()
     if not (sf and sf.paged and sf.page) then return nil end
     local pages = sf:Pages()
     local nxt = pages[sf.page + 1]
+    if not nxt then return nil end
+    -- (a list of cards or lines names the group the next leaf begins with, or nothing; see Collection)
+    if sf.catchword then return sf.catchword(nxt[1]) or nil end
     local top = sf.content:GetTop()
-    if not (nxt and top) then return nil end
+    if not top then return nil end
     local best, bestD, bestL
     local function look(f, depth)
         for _, r in ipairs({ f:GetRegions() }) do
