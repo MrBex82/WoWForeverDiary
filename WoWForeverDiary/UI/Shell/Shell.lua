@@ -514,25 +514,111 @@ end
 -- a leaf of the open view: the next day of the diary, the next entry beside a list, else what is in sight scrolls on
 -- turning a leaf: a view that leafs itself (the days of the diary, both pages of a report), else the leafed area
 -- of most pages in it (the list of a part), else the next card beside the list
+-- The order of the whole book, as it is read: Liber I to VII, in each the groups, in each the overview (where there is
+-- one) and then the parts (Start > Days > Quest book > Notebook > Liber II ...). At the end of a part the dog's ear
+-- turns on into the next place; turning back at the beginning of a part leads to the last leaf of the place before.
+local function readingOrder()
+    local out = {}
+    for _, lb in ipairs(LIBRI) do
+        for _, gk in ipairs(lb.groups) do
+            local g = UI.NAV_GROUP[gk]
+            if g then
+                if g.route then
+                    out[#out + 1] = { route = g.route, group = gk }
+                else
+                    if g.old then out[#out + 1] = { route = { view = "group", group = gk }, group = gk } end
+                    for _, p in ipairs(UI.PartsOf(g)) do
+                        out[#out + 1] = { route = UI.PartRoute(p), group = gk, part = p }
+                    end
+                end
+            end
+        end
+    end
+    return out
+end
+UI.ReadingOrder = readingOrder
+
+-- the place next to the open one in the order of the book (dir 1: after, -1: before), or nil
+local function neighbourPlace(dir)
+    local cur = R.cur
+    if not cur then return nil end
+    local order = readingOrder()
+    local at
+    for i, pl in ipairs(order) do
+        local r = pl.route
+        if r.view == cur.view and (cur.view ~= "group" or r.group == cur.group) then at = i break end
+    end
+    return at and order[at + dir] or nil
+end
+
+-- the name of a place in the order of the book, as the dog's ear says it ("Days, fol. 1")
+local function neighbourName(pl, dir)
+    local name
+    if pl.part then name = UI.PartLabel(pl.part)
+    else
+        local g = UI.NAV_GROUP[pl.group]
+        name = g and L[g.label] or "?"
+    end
+    return dir > 0 and (name .. ", fol. 1") or name
+end
+
+-- opens a place of the book: going on at its first leaf, going back at its last
+local function enterPlace(pl, dir)
+    local route = {}
+    for k, val in pairs(pl.route) do route[k] = val end
+    if route.view == "diary" then
+        local dv = views.diary
+        local days = dv and dv.Days and dv:Days() or nil
+        route.day = dir > 0 and ((days and days[1]) or 1) or ((days and days[#days]) or WFD:NumDays())
+        if dv then dv.fromBehind = dir < 0 end
+        R.Go(route, { dir = dir })
+        if dv then dv.fromBehind = nil end
+        return
+    end
+    R.Go(route, { dir = dir })
+    if dir > 0 then return end
+    local v = views[route.view]
+    if not (v and v.host and v.host:IsShown()) then return end
+    if v.NumSpreads and v.ShowSpread then
+        v:ShowSpread(v:NumSpreads())
+    else
+        local sf = K.MainScroll(v.host, false)
+        if sf and sf.paged then sf:PageTo(sf:NumPages()) end
+    end
+    UI:RefreshFolio()
+end
+
+-- what is in sight of a view (to tell whether a turn did anything)
+local function sightOf(v)
+    local sf = K.MainScroll(v.host, false)
+    local ls = v.list and v.list.sf
+    return table.concat({ tostring(R.cur), tostring(v.spread), tostring(sf), tostring(sf and sf.page),
+        tostring(ls and ls.page), tostring(v.selected), tostring(v.day) }, "|")
+end
+
+-- turning a leaf: a view that leafs itself (the days of the diary, both pages of a report), else the leafed area
+-- of most pages in it (the list of a part), else the next card beside the list; where nothing more turns in the
+-- view, the book goes on into the next place (behind the last leaf of the last book lies the colophon, before the
+-- first leaf of Start the endpaper with the title page)
 local function turnPage(dir)
     local v = R.cur and views[R.cur.view]
     if not (v and v.host:IsShown()) then return end
     GameTooltip:Hide()
     K.CloseMenu()
+    local view, before = R.cur.view, sightOf(v)
     if v.Turn then
-        -- (false: nothing more to turn in this view; behind the last leaf of the last book lies the colophon)
-        if v:Turn(dir) == false and dir > 0 and UI.AtBookEnd and UI.AtBookEnd(R.cur.view) then
-            R.Go({ view = "kolophon" })
+        v:Turn(dir)
+    else
+        local sf = K.MainScroll(v.host, false)
+        if not (sf and sf.paged and sf:Turn(dir)) then
+            if v.Step and v.selected ~= nil and v.detail and v.detail:IsShown() then v:Step(dir) end
         end
-        return
     end
-    local sf = K.MainScroll(v.host, false)
-    if sf and sf.paged and sf:Turn(dir) then return end
-    if v.Step and v.selected ~= nil and v.detail and v.detail:IsShown() then v:Step(dir) return end
-    -- behind the last leaf of the last book lies the colophon
-    if dir > 0 and UI.AtBookEnd and UI.AtBookEnd(R.cur.view) then R.Go({ view = "kolophon" }) return end
-    -- before the first leaf of Start lies the endpaper with the title page
-    if dir < 0 and R.cur.view == "start" then R.Go({ view = "vorsatz" }) end
+    if R.cur.view ~= view or sightOf(v) ~= before then return end
+    if dir > 0 and UI.AtBookEnd and UI.AtBookEnd(view) then R.Go({ view = "kolophon" }) return end
+    if dir < 0 and view == "start" then R.Go({ view = "vorsatz" }) return end
+    local pl = neighbourPlace(dir)
+    if pl then enterPlace(pl, dir) end
 end
 UI.TurnPage = turnPage
 
@@ -690,7 +776,23 @@ local function turnTarget(dir)
     end
     return nil
 end
-UI.TurnTarget = turnTarget
+-- what the dog's ear names: the leaf in the view, else the place it turns into
+UI.TurnTarget = function(dir)
+    local t = turnTarget(dir)
+    if t then return t end
+    local v = R.cur and views[R.cur.view]
+    -- (beside a card the ear goes on from card to card: no other place to name while there are more)
+    if v and v.selected ~= nil and v.detail and v.detail:IsShown() and v.order then
+        local at
+        for i, k in ipairs(v.order) do if k == v.selected then at = i break end end
+        if at and v.order[at + dir] ~= nil then return nil end
+    end
+    local view = R.cur and R.cur.view
+    if dir > 0 and UI.AtBookEnd and UI.AtBookEnd(view) then return nil end
+    if dir < 0 and view == "start" then return nil end
+    local pl = neighbourPlace(dir)
+    return pl and neighbourName(pl, dir) or nil
+end
 
 local function newDogear(page, dir)
     local b = CreateFrame("Button", nil, S.frame)
@@ -720,7 +822,7 @@ local function newDogear(page, dir)
         self:SetSize(40, 40)
         paintBook()
         local lines = {}
-        local to = turnTarget(dir)
+        local to = UI.TurnTarget(dir)
         if to then lines[1] = to end
         lines[#lines + 1] = dir > 0 and L["Right-click: forward"] or L["Right-click: back"]
         K.ShowTip(self, dir > 0 and L["Next"] or L["Previous"], lines, "ANCHOR_BOTTOM")

@@ -1194,13 +1194,58 @@ step("controls: dog's ears", function()
     if not (v.NumSpreads and v:NumSpreads() > 1) then error("the bestiary has one spread only: the target is not checked") end
     v:ShowSpread(1)
     if UI.TurnTarget(1) ~= "fol. 2" then error("the right ear does not lead to fol. 2: " .. tostring(UI.TurnTarget(1))) end
-    if UI.TurnTarget(-1) ~= nil then error("the left ear of fol. 1 names a leaf: " .. tostring(UI.TurnTarget(-1))) end
+    -- (before fol. 1 of a part lies the place before it in the book: here the overview of Hunt and loot)
+    local hunt = WFD.L[UI.NAV_GROUP.hunt.label]
+    if UI.TurnTarget(-1) ~= hunt then error("the left ear of fol. 1 does not name the place before: " .. tostring(UI.TurnTarget(-1))) end
     local ear = UI.shell.dogR
     ear:GetScript("OnEnter")(ear)
     if ear:GetWidth() <= 34 then error("the dog's ear does not lift on the mouse") end
     ear:GetScript("OnLeave")(ear)
     if ear:GetWidth() ~= 34 then error("the dog's ear stays lifted") end
     if not (UI.KEYS.LEFT and UI.KEYS.RIGHT) then error("the arrow keys do not turn the leaves") end
+end)
+-- play test 5.12.: at the end of a part the dog's ear turns on into the next part of the book (Start > Days >
+-- Quest book > Notebook > Liber II), naming it; at the beginning of a part back into the last leaf of the one before
+step("turning across the parts", function()
+    local Rt = UI.Router
+    local L = WFD.L
+    UI:OpenShell({ view = "start" })
+    local said
+    for _ = 1, 30 do
+        if Rt.cur.view ~= "start" then break end
+        said = UI.TurnTarget(1)
+        UI.TurnPage(1)
+    end
+    if Rt.cur.view ~= "diary" then error("the last leaf of Start does not turn on into the days: " .. tostring(Rt.cur.view)) end
+    if said ~= UI.PartLabel("diary") .. ", fol. 1" then error("the ear at the end of Start names " .. tostring(said)) end
+    local dv = UI.ViewInstance("diary")
+    local days = dv:Days()
+    if Rt.cur.day ~= days[1] then error("turning on into the days does not open the first day: " .. tostring(Rt.cur.day)) end
+    if UI.TurnTarget(-1) ~= L["Start"] then error("the ear before the first day does not name Start: " .. tostring(UI.TurnTarget(-1))) end
+    UI.TurnPage(-1)
+    if Rt.cur.view ~= "start" then error("turning back from the first day does not lead to Start: " .. tostring(Rt.cur.view)) end
+    -- back from the first leaf of the quest book: the last day, at its last leaf
+    Rt.Go(UI.PartRoute("quests"))
+    local qv = UI.ViewInstance("quests")
+    if qv.ShowSpread then qv:ShowSpread(1) end
+    for _ = 1, 30 do
+        if Rt.cur.view ~= "quests" then break end
+        UI.TurnPage(-1)
+    end
+    if Rt.cur.view ~= "diary" or Rt.cur.day ~= days[#days] then
+        error("turning back from the quest book does not lead to the last day: " .. tostring(Rt.cur.view) .. " " .. tostring(Rt.cur.day))
+    end
+    if dv.spread ~= dv:NumSpreads() then error("turning back into the days does not open the last leaf of the last day") end
+    -- at the end of Liber I on into Liber II
+    Rt.Go({ view = "notebook" })
+    for _ = 1, 30 do
+        if Rt.cur.view ~= "notebook" then break end
+        UI.TurnPage(1)
+    end
+    local first2 = UI.LIBRI[2].groups[1]
+    if not (Rt.cur.view == "group" and Rt.cur.group == first2) then
+        error("the end of Liber I does not turn on into Liber II: " .. tostring(Rt.cur.view) .. " " .. tostring(Rt.cur.group))
+    end
 end)
 -- Book controls S3: back to the list or the place before by the reading ribbon at the head of the book (its tip
 -- names the way); the running head of the part leads to the list too; no cross on the card in the book
