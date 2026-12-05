@@ -441,15 +441,45 @@ end
 -- Turning: the dog-ears at the lower outer corners, the arrows back and forward on the binding
 ------------------------------------------------------------------------
 -- a leaf of the open view: the next day of the diary, the next entry beside a list, else what is in sight scrolls on
+-- turning a leaf: a view that leafs itself (the days of the diary, both pages of a report), else the leafed area
+-- of most pages in it (the list of a part), else the next card beside the list
 local function turnPage(dir)
     local v = R.cur and views[R.cur.view]
     if not (v and v.host:IsShown()) then return end
+    GameTooltip:Hide()
+    K.CloseMenu()
     if v.Turn then v:Turn(dir) return end
+    local sf = K.MainScroll(v.host, false)
+    if sf and sf.paged and sf:Turn(dir) then return end
     if v.Step and v.selected ~= nil and v.detail and v.detail:IsShown() then v:Step(dir) return end
-    local sf = K.MainScroll(v.host)
-    if sf then sf:ScrollTo(sf:GetVerticalScroll() + dir * max(48, (sf:GetHeight() or 0) - 40)) end
 end
 UI.TurnPage = turnPage
+
+-- the number of the leaf at the head of the right page ("fol. 3"): each part counts its own leaves, the diary
+-- counts its days (v:Folio)
+local function folioOf()
+    local v = R.cur and views[R.cur.view]
+    if not (v and v.host and v.host:IsShown()) then return nil end
+    if v.Folio then return v:Folio() end
+    local sf = K.MainScroll(v.host, false)
+    return tostring(sf and sf.paged and sf.page or 1)
+end
+function UI:RefreshFolio()
+    if not (S and S.folio) then return end
+    local n = folioOf()
+    S.folio:SetText(n and ("fol. " .. n) or "")          -- (Latin, as "Liber": the same in every language)
+    S.folio:SetShown(n ~= nil and not S.search:IsShown())
+end
+-- a leafed area turned its page (also when its content was written anew)
+function UI.PageTurned()
+    if S and S.folio and not S.folioQueued then
+        S.folioQueued = true
+        C_Timer.After(0, function()
+            S.folioQueued = nil
+            UI:RefreshFolio()
+        end)
+    end
+end
 
 local function newDogear(page, dir)
     local b = CreateFrame("Button", nil, S.frame)
@@ -528,6 +558,7 @@ function UI:RefreshHead()
         -- while the line of the search lies at the head of the right page, its running head gives way
         if book.heads and book.heads[2] then book.heads[2]:SetAlpha(S.search:IsShown() and 0 or 1) end
     end
+    self:RefreshFolio()
     -- the red ribbon hangs further out when this place has a bookmark
     S.mark.active = markable(cur) and UI.MarkOf and UI.MarkOf(cur) ~= nil or false
     S.mark:Paint()
@@ -962,6 +993,14 @@ function UI:BuildShell()
     close:SetScript("OnLeave", function(self) self.glow:Hide() GameTooltip:Hide() end)
     S.close = close
 
+    -- the number of the leaf, in the outer corner of the head of the right page
+    local fol = CreateFrame("Frame", nil, f)
+    fol:SetAllPoints(paper)
+    fol:SetFrameLevel(content:GetFrameLevel() + 45)
+    S.folio = K.Text(fol, "section", "rubric", "RIGHT")
+    S.folio:SetWordWrap(false)
+    S.folio:SetPoint("TOPRIGHT", S.pageR, "TOPRIGHT", -28, -11)
+
     -- the search, over the head of the right page while it is open
     S.search = buildSearch(f)
     S.search:SetFrameLevel(content:GetFrameLevel() + 50)
@@ -1025,7 +1064,11 @@ function UI:BuildShell()
     f:EnableMouseWheel(true)
     f:SetScript("OnMouseWheel", function(_, delta) if IsControlKeyDown() and UI.StepScale then UI:StepScale(delta) end end)
     paper:EnableMouseWheel(true)
-    paper:SetScript("OnMouseWheel", function(_, delta) if IsControlKeyDown() and UI.StepScale then UI:StepScale(delta) end end)
+    -- (the wheel on the paper turns the leaf)
+    paper:SetScript("OnMouseWheel", function(_, delta)
+        if IsControlKeyDown() and UI.StepScale then UI:StepScale(delta) return end
+        turnPage(delta > 0 and -1 or 1)
+    end)
 
     -- keep the book up to date while playing: when the diary changed and the mouse is not on it
     local acc = 0

@@ -182,7 +182,7 @@ UI:RegisterView({
         v.well = well
         well:SetPoint("TOPLEFT", v.rule, "BOTTOMLEFT", 0, -10)
         well:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -PAD, PAD)
-        local sf = K.Scroll(well)
+        local sf = K.Scroll(well, true)          -- (the sheet being written on scrolls)
         v.sf = sf
         sf:SetPoint("TOPLEFT", 1, -1)
         sf:SetPoint("BOTTOMRIGHT", -1, 1)

@@ -533,7 +533,7 @@ local function newCard(parent)
         self.plate:SetPoint("BOTTOMRIGHT", -6, 6)
     end
     function f:SetEntry(e, fill, zone)
-        self:Fit(UI.FK())
+        self:Fit(UI.cardK or UI.FK())
         self.lifted = nil          -- the card was placed anew
         self.entry = e
         self.spot = (not e) and fill or false     -- false, not nil: the field must exist on the frame
@@ -788,7 +788,7 @@ UI.CATCH_CARD_W, UI.CATCH_CARD_H = CARD_W, CARD_H
 -- a covered card: a catch another character made - only the kind and who knows it
 -- (both cards grow with the size of the writing, as the cards of the bestiary: their writing grows with it)
 local function drawHint(pool, canvas, x, y, a)
-    local k = UI.FK()
+    local k = UI.cardK or UI.FK()          -- (UI.cardK: the size a list gives its cards)
     local CARD_W, CARD_H = CARD_W * k, CARD_H * k
     local h = a.h
     local kind = KINDS[h.kind or "other"] or KINDS.other
@@ -834,7 +834,7 @@ end
 
 local function drawCard(pool, canvas, x, y, a)
     if a.hint then return drawHint(pool, canvas, x, y, a) end
-    local k = UI.FK()
+    local k = UI.cardK or UI.FK()          -- (UI.cardK: the size a list gives its cards)
     local CARD_W, CARD_H = CARD_W * k, CARD_H * k
     local e = a.e
     local kind = kindOf(e)

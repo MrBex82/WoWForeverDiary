@@ -818,28 +818,183 @@ function K.SectionHead(parent, text, right)
 end
 
 ------------------------------------------------------------------------
--- A scrolling area: content is the frame to fill, SetContentHeight tells how tall it is
+-- A scrolling area: content is the frame to fill, SetContentHeight tells how tall it is.
+-- On the folio an area is leafed through, not scrolled: the content is cut into pages as tall as the area, a page
+-- ends between two things and never through one (sf.breaks: the places where a page may begin, as the owner knows
+-- them; else the tops of what lies in the content), what would stand below that end is cut away, the mouse wheel
+-- turns the page, and there is no scroll bar. K.Scroll(parent, true) still scrolls (a sheet being written on).
 ------------------------------------------------------------------------
 local scrolls = setmetatable({}, { __mode = "k" })
 
--- the scrolling area the keys move: the innermost one under the mouse, else the biggest one in sight inside host
-function K.MainScroll(host)
-    local best, area, under, underArea
+local function pagesOf(sf)
+    if sf.paged then return sf:NumPages() end
+    return ((sf.contentH or 0) > (sf:GetHeight() or 0) + 1) and 2 or 1
+end
+
+-- the area the keys and the dog-ears turn: the innermost one under the mouse (mouse = true), else the one of most
+-- pages (on equal pages the biggest) inside host
+function K.MainScroll(host, mouse)
+    local best, bestN, area, under, underArea
     for sf in pairs(scrolls) do
-        if sf:IsVisible() and (sf.contentH or 0) > (sf:GetHeight() or 0) + 1 then
+        if sf:IsVisible() then
             local p = sf
             while p and p ~= host do p = p:GetParent() end
-            if p then
+            local n = p and pagesOf(sf) or 1
+            if n > 1 then
                 local a = (sf:GetWidth() or 0) * (sf:GetHeight() or 0)
-                if sf:IsMouseOver() and (not underArea or a < underArea) then under, underArea = sf, a end
-                if not area or a > area then best, area = sf, a end
+                if mouse ~= false and sf:IsMouseOver() and (not underArea or a < underArea) then under, underArea = sf, a end
+                if not best or n > bestN or (n == bestN and a > area) then best, bestN, area = sf, n, a end
             end
         end
     end
     return under or best
 end
 
-function K.Scroll(parent)
+-- the stretches (top, bottom, from the top of the content) of what lies in it: writing, pictures, boxes; a plain
+-- frame counts by what is in it, a frame of its own scale as a whole
+local function spansOf(content)
+    local top = content:GetTop()
+    local spans = {}
+    if not top then return spans end
+    local function add(t, b) if t and b and t - b > 0.5 then spans[#spans + 1] = { top - t, top - b } end end
+    local function walk(f, depth)
+        for _, r in ipairs({ f:GetRegions() }) do
+            if r:IsShown() and (r:GetAlpha() or 1) > 0.01 then add(r:GetTop(), r:GetBottom()) end
+        end
+        if depth > 8 then return end
+        for _, c in ipairs({ f:GetChildren() }) do
+            if c:IsShown() then
+                local k = c:GetScale() or 1
+                if math.abs(k - 1) > 0.001 then
+                    local t, b = c:GetTop(), c:GetBottom()
+                    if t and b then add(t * k, b * k) end
+                else
+                    walk(c, depth + 1)
+                end
+            end
+        end
+    end
+    walk(content, 0)
+    return spans
+end
+
+-- where a page may begin: at the top of a thing that nothing above it reaches across (something taller than a
+-- page, a background, cannot stay whole on one page and holds no page back)
+local function breaksOf(spans, H)
+    table.sort(spans, function(a, b) return a[1] < b[1] end)
+    local list, reach, j = {}, -1e9, 1
+    for _, s in ipairs(spans) do
+        local b = s[1]
+        while j <= #spans and spans[j][1] < b - 1 do
+            local sp = spans[j]
+            if sp[2] - sp[1] < H * 0.9 then reach = max(reach, sp[2]) end
+            j = j + 1
+        end
+        if reach <= b + 1 and (#list == 0 or b - list[#list] > 1) then list[#list + 1] = b end
+    end
+    return list
+end
+
+-- the pages: { top, bottom } each, at most H tall, each ending where the next may begin
+local function cutPages(breaks, total, H)
+    local pages, start = {}, 0
+    while #pages < 500 do
+        if total - start <= H + 1 then
+            pages[#pages + 1] = { start, max(start + 1, total) }
+            break
+        end
+        local limit, best = start + H, nil
+        for _, b in ipairs(breaks) do
+            if b > limit + 0.5 then break end
+            if b > start + 8 then best = b end
+        end
+        best = best or limit          -- (one thing taller than the page: it is cut)
+        pages[#pages + 1] = { start, best }
+        start = best
+    end
+    return pages
+end
+
+-- an area that is leafed through: what the views set on it (anchors, size) is set on a slot of the same place, the
+-- area itself hangs from the top of that slot and is as tall as the page it shows
+local function makePager(sf, parent)
+    local slot = CreateFrame("Frame", nil, parent)
+    sf.slot, sf.paged, sf.page = slot, true, 1
+    local base = {}
+    for _, m in ipairs({ "SetPoint", "ClearAllPoints", "SetAllPoints", "SetWidth", "SetHeight", "SetSize", "GetHeight" }) do
+        base[m] = sf[m]
+        sf[m] = function(_, ...) return slot[m](slot, ...) end
+    end
+    base.SetPoint(sf, "TOPLEFT", slot, "TOPLEFT", 0, 0)
+    base.SetPoint(sf, "TOPRIGHT", slot, "TOPRIGHT", 0, 0)
+    base.SetHeight(sf, 10)
+
+    function sf:Pages()
+        if self.pageList then return self.pageList end
+        local H = slot:GetHeight() or 0
+        local total = self.contentH or 0
+        if H < 40 then
+            self.pageList = { { 0, max(1, total) } }
+        else
+            local hidden = not self.content:IsShown()
+            if hidden then self.content:Show() end
+            local breaks = self.breaks
+            if not breaks then
+                local spans = spansOf(self.content)
+                -- (nothing laid out yet, while the view is still hidden: cut again once it is shown)
+                self.stale = #spans == 0 and total > H
+                breaks = breaksOf(spans, H)
+            end
+            self.pageList = cutPages(breaks, total, H)
+            if hidden then self.content:Hide() end
+        end
+        return self.pageList
+    end
+    function sf:NumPages() return #self:Pages() end
+    -- blank: a page past the last shows nothing (the other page of a spread that goes on longer)
+    function sf:PageTo(p, blank)
+        local pages = self:Pages()
+        local n = #pages
+        local empty = blank and p > n or false
+        p = max(1, min(n, floor(p or 1)))
+        self.page, self.blank = p, empty
+        local pg = pages[p]
+        local H = slot:GetHeight() or 0
+        -- (a page with a next one ends where that one begins; the last one keeps the whole height of the area, so
+        -- nothing is cut away when a view tells less height than it fills)
+        local cutH = (p < n and H >= 40) and min(H, pg[2] - pg[1]) or H
+        base.SetHeight(self, max(1, cutH))
+        self.content:SetHeight(max(1, self.contentH or 0, pg[1] + cutH))
+        if self.UpdateScrollChildRect then self:UpdateScrollChildRect() end
+        self:SetVerticalScroll(pg[1])
+        self.content:SetShown(not empty)
+        if self.onScroll then self.onScroll(self) end
+        if UI.PageTurned then UI.PageTurned(self) end
+    end
+    function sf:Turn(dir)
+        local to = self.page + dir
+        if to < 1 or to > self:NumPages() then return false end
+        self:PageTo(to)
+        return true
+    end
+    -- the page that holds y (from the top of the content)
+    function sf:PageAt(y)
+        for i, pg in ipairs(self:Pages()) do if y < pg[2] - 1 then return i end end
+        return #self:Pages()
+    end
+    slot:SetScript("OnSizeChanged", function()
+        sf.pageList = nil
+        sf:PageTo(sf.page)
+    end)
+    sf:HookScript("OnShow", function(self)
+        if self.stale then
+            self.pageList, self.stale = nil, nil
+            self:PageTo(self.page)
+        end
+    end)
+end
+
+function K.Scroll(parent, free)
     local sf = CreateFrame("ScrollFrame", nil, parent)
     scrolls[sf] = true
     local content = CreateFrame("Frame", nil, sf)
@@ -854,9 +1009,15 @@ function K.Scroll(parent)
     sf.thumb.tex:SetAllPoints()
     sf.thumb:EnableMouse(true)
     sf.contentH = 0
+    if not free then
+        makePager(sf, parent)
+        sf.bar:Hide()
+        sf.thumb:Hide()
+    end
 
     local function range() return max(0, sf.contentH - (sf:GetHeight() or 0)) end
     local function place()
+        if sf.paged then return end
         local h = sf:GetHeight() or 0
         local r = range()
         local show = r > 1
@@ -877,12 +1038,15 @@ function K.Scroll(parent)
         sf.thumb:SetPoint("TOPRIGHT", sf, "TOPRIGHT", -0.5, -y)
     end
     function sf:ScrollTo(y)
+        if self.paged then self:PageTo(self:PageAt(max(0, y or 0) + 1)) return end
         self:SetVerticalScroll(max(0, min(range(), y)))
         place()
         if self.onScroll then self.onScroll(self) end
     end
     -- key: the token of the surface below the area (its foot fades into it while there is more to scroll)
+    -- (a leafed area ends between two things: nothing to fade)
     function sf:SetFade(key)
+        if self.paged then return end
         if not self.fade then
             local holder = CreateFrame("Frame", nil, self)
             holder:SetAllPoints(self)
@@ -903,6 +1067,7 @@ function K.Scroll(parent)
     end
     -- the same at the top edge: what scrolls away above fades into the paper instead of being cut
     function sf:SetTopFade(key)
+        if self.paged then return end
         if not self.topFade then
             local holder = CreateFrame("Frame", nil, self)
             holder:SetAllPoints(self)
@@ -921,20 +1086,46 @@ function K.Scroll(parent)
         K.Repaint(self.topFade)
         place()
     end
+    -- (a leafed area keeps the page it shows, or the last one when the content got shorter)
     function sf:SetContentHeight(h)
         self.contentH = h
         content:SetHeight(max(1, h))
         if self.UpdateScrollChildRect then self:UpdateScrollChildRect() end
+        if self.paged then
+            self.pageList = nil
+            self:PageTo(self.page)
+            return
+        end
         self:ScrollTo(self:GetVerticalScroll())
     end
     sf:EnableMouseWheel(true)
     sf:SetScript("OnMouseWheel", function(self, delta)
         if IsControlKeyDown() and UI.StepScale then UI:StepScale(delta) return end
+        local dir = delta > 0 and -1 or 1
+        if self.paged then
+            GameTooltip:Hide()          -- (what the mouse was on is turned away)
+            -- an area that turns with its view (both pages of a report, the days of the diary), or that has only
+            -- this page: the wheel turns the open book
+            if self.turnsView or self:NumPages() <= 1 then
+                if UI.TurnPage then UI.TurnPage(dir) end
+            else
+                self:Turn(dir)
+            end
+            return
+        end
         self:ScrollTo(self:GetVerticalScroll() - delta * 48)
     end)
     sf:SetScript("OnSizeChanged", function(self, w)
         content:SetWidth(max(1, w or self:GetWidth() or 1))
-        self:ScrollTo(self:GetVerticalScroll())
+        if self.paged then
+            -- (the height of a leafed area is the page it shows; only a new width lays it out again)
+            w = w or self:GetWidth() or 0
+            if self.lastW and math.abs(w - self.lastW) < 0.5 then return end
+            self.lastW = w
+            self.pageList = nil
+        else
+            self:ScrollTo(self:GetVerticalScroll())
+        end
         if self.onResize then self.onResize(self) end
     end)
     -- dragging the thumb
@@ -1628,7 +1819,7 @@ function K.Spread(parent)
             h1:SetPoint("TOP", self.left, "TOP", 0, -11)
             h1:SetWidth(max(40, self.split - 40))
             h2:SetPoint("TOP", self.right, "TOP", 0, -11)
-            h2:SetWidth(max(40, (self:GetWidth() or 400) - self.split - 40))
+            h2:SetWidth(max(40, (self:GetWidth() or 400) - self.split - 150))          -- (room for "fol. 12 b")
             h1:SetText(l and UI.Upper(l) or "")
             h2:SetText(r and UI.Upper(r) or "")
             h2:Show()

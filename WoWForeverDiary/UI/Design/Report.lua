@@ -274,6 +274,15 @@ function K.Report(parent)
         rp.y = rp.y + h
     end
 
+    -- the places where a page of the report may begin (between two pieces, never inside one; not inside the head
+    -- of the page, and not right after a heading: it stays with what it heads)
+    local function mark(self, y)
+        if self.head ~= "done" then return end
+        if self.keep then self.keep = nil return end
+        self.marks[#self.marks + 1] = (y or self.y) - 2
+    end
+    rp.Mark = mark
+
     function rp:Width()
         local w = self.scroll:GetWidth()
         if not w or w < 60 then w = (self:GetWidth() or 0) - 8 end
@@ -291,6 +300,7 @@ function K.Report(parent)
         if self.modelBox then self.modelBox:Hide() end
         self.y = PAD
         self.w = w
+        self.marks, self.keep = {}, nil
         -- the head of the page, as in the old book: what stands first (a small word above, the title, one line
         -- below it) is centred, and the ornament closes it before the first other thing (see flushHead)
         self.head, self.headKicker = "open", nil
@@ -432,6 +442,7 @@ function K.Report(parent)
                     tj:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + (j - from) * (tw + 8), -self.y)
                 end
                 self.y = self.y + rowH + 8
+                mark(self)
                 rowH = 0
             end
         end
@@ -560,6 +571,7 @@ function K.Report(parent)
         if #list > 0 then self.y = self.y + rowH + 12 end
     end
 
+    local pieces
     -- the words of a text: by spaces, or by characters for languages written without them
     local function words(text)
         local list = {}
@@ -570,6 +582,36 @@ function K.Report(parent)
     end
     local measure = K.Text(rp, "body", "ink")
     measure:Hide()
+
+    -- the text in pieces of two lines each, as the game breaks its lines (a word that would begin the third line
+    -- begins the next piece); a short text, or one with colours or links in it, stays whole
+    function pieces(text, width, spacing)
+        if text == "" or text:find("|[cHT]") then return { text } end
+        measure:SetSpacing(spacing)
+        measure:SetWidth(width)
+        measure:SetText("Ag")
+        local lineH = measure:GetStringHeight()
+        measure:SetText(text)
+        if lineH <= 0 or measure:GetStringHeight() <= lineH * 4 + spacing * 3 + 1 then return { text } end
+        local limit = lineH * 2 + spacing + 1
+        local out = {}
+        -- (a line break in the text begins a new piece anyway)
+        for line in (text .. "\n"):gmatch("(.-)\n") do
+            local list, sep = words(line)
+            local cur = {}
+            for _, w in ipairs(list) do
+                cur[#cur + 1] = w
+                measure:SetText(table.concat(cur, sep))
+                if #cur > 1 and measure:GetStringHeight() > limit then
+                    cur[#cur] = nil
+                    out[#out + 1] = table.concat(cur, sep)
+                    cur = { w }
+                end
+            end
+            out[#out + 1] = table.concat(cur, sep)
+        end
+        return out
+    end
 
     -- a paragraph of reading text; cap = true: an illuminated initial, the first two lines beside it
     function rp:Paragraph(text, key, cap, bar)
@@ -613,21 +655,28 @@ function K.Report(parent)
                 text = table.concat(list, sep, n + 1)
             end
         end
-        local t = st.para:Take(area)
-        K.Recolor(t, key or "ink", "body")
-        t:SetSpacing(spacing)
-        t:SetWidth(bar and (self.w - 12) or self.w)
-        t:SetText(text or "")
-        t:ClearAllPoints()
-        t:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + (bar and 12 or 0), -self.y)
-        local h = t:GetStringHeight()
-        if bar then
-            local b = st.bar2:Take(area)
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", area, "TOPLEFT", PAD, -self.y)
-            b:SetSize(2, h)
+        -- (a long paragraph is set in pieces of two lines: a page may end between its lines)
+        local width = bar and (self.w - 12) or self.w
+        local list = pieces(text or "", width, spacing)
+        local t
+        for i, part in ipairs(list) do
+            if i > 1 then mark(self) end
+            t = st.para:Take(area)
+            K.Recolor(t, key or "ink", "body")
+            t:SetSpacing(spacing)
+            t:SetWidth(width)
+            t:SetText(part)
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + (bar and 12 or 0), -self.y)
+            local h = t:GetStringHeight()
+            if bar then
+                local b = st.bar2:Take(area)
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT", area, "TOPLEFT", PAD, -self.y)
+                b:SetSize(2, h)
+            end
+            self.y = self.y + h + (i < #list and spacing or 10)
         end
-        self.y = self.y + h + 10
         return t
     end
 
@@ -682,6 +731,12 @@ function K.Report(parent)
 
     function rp:End()
         for _, s in pairs(st) do s:Done() end
+        local list, last = {}, -1e9
+        table.sort(self.marks)
+        for _, y in ipairs(self.marks) do
+            if y - last > 1 then list[#list + 1] = y last = y end
+        end
+        self.scroll.breaks = list
         self.scroll:SetContentHeight(self.y + PAD)
         self.busy = false
     end
@@ -691,6 +746,23 @@ function K.Report(parent)
         "Button", "Link", "DayLink", "Empty", "End" }) do
         local fn = rp[name]
         if fn then rp[name] = function(self, ...) flushHead(self) return fn(self, ...) end end
+    end
+    -- a page may begin before each piece (one piece may write others: only the outer one counts); a heading or
+    -- a small title stays with what follows it
+    local depth = 0
+    for _, name in ipairs({ "Title", "Kicker", "Text", "Chips", "Progress", "Head", "Line", "Tiles", "Bullets", "Icons",
+        "Picture", "Model", "Paragraph", "Button", "Link", "DayLink", "Empty", "Flourish" }) do
+        local fn = rp[name]
+        local heads = name == "Head" or name == "Title" or name == "Kicker"
+        rp[name] = function(self, ...)
+            depth = depth + 1
+            if depth == 1 then mark(self) end
+            local ok, a, b = pcall(fn, self, ...)
+            depth = depth - 1
+            if not ok then error(a, 0) end
+            if depth == 0 and heads and self.head == "done" then self.keep = true end
+            return a, b
+        end
     end
 
     -- the report is written again when its width changes (fill: the function that writes it)
@@ -738,8 +810,33 @@ function UI.ReportView(def)
                 if not ok then WFD:Error("view " .. def.key, err) end
                 self.pages[1]:End()
                 if two then self.pages[2]:End() end
+                self:ShowSpread(self.spread or 1)
             end
-            for _, p in ipairs(v.pages) do p.fill = function() v:Fill() end end
+            for _, p in ipairs(v.pages) do
+                p.fill = function() v:Fill() end
+                p.scroll.turnsView = true          -- (the wheel turns both pages together)
+            end
+            -- leafing: a part too long for its page goes on on the same page of the next spread; the other page
+            -- stays empty there when it has nothing more
+            function v:NumSpreads()
+                local n = self.pages[1].scroll:NumPages()
+                if self.two then n = max(n, self.pages[2].scroll:NumPages()) end
+                return n
+            end
+            function v:ShowSpread(k)
+                k = max(1, min(self:NumSpreads(), k or 1))
+                self.spread = k
+                self.pages[1].scroll:PageTo(k, true)
+                if self.two then self.pages[2].scroll:PageTo(k, true) end
+            end
+            -- the next spread; past the last one the next record, where the part has one (def.step)
+            function v:Turn(dir)
+                local to = (self.spread or 1) + dir
+                if to >= 1 and to <= self:NumSpreads() then self:ShowSpread(to) return true end
+                if def.step and def.step[4](self, dir) then def.step[3](self, dir) return true end
+                return false
+            end
+            function v:Folio() return tostring(self.spread or 1) end
             -- def.step = { before label, after label, function(view, dir), function(view, dir) -> possible }: in the
             -- styles of the book an arrow at the foot of each page, as in the old book
             if def.step then
@@ -788,8 +885,8 @@ function UI.ReportView(def)
             function v:Show(route)
                 self.route = route
                 self.shown = true
+                self.spread = 1
                 self:Refresh()
-                for _, p in ipairs(self.pages) do p.scroll:ScrollTo(0) end
             end
             function v:Layout(w, h) self.w = w - K.BOOK_W self:Arrange() end
             UI.OnRestyle(function() if host:IsShown() then v:Refresh() end end)

@@ -42,6 +42,26 @@ function K.Virtual(parent)
     function v:SetItems(items, total, keepScroll)
         for item in pairs(self.active) do release(item) end
         self.items = items
+        -- (a page of the folio begins at a row, never inside one; a group heading stays with its first row)
+        local breaks, seen, first = {}, {}, nil
+        local function add(y)
+            if not seen[y] then seen[y] = true breaks[#breaks + 1] = y - 4 end
+        end
+        for _, item in ipairs(items) do
+            local y = item.y
+            if item.kind == "head" then
+                first = true
+                add(y)
+            elseif first then
+                -- (the first row under a heading: the cards of a row share its y)
+                if first == true then first = y end
+                if y ~= first then first = nil add(y) end
+            else
+                add(y)
+            end
+        end
+        table.sort(breaks)
+        sf.breaks = breaks
         sf:SetContentHeight(total or 0)
         if not keepScroll then sf:ScrollTo(0) else sf:ScrollTo(sf:GetVerticalScroll()) end
         self:Update()
@@ -63,7 +83,9 @@ function K.Virtual(parent)
                 f:SetPoint("TOPLEFT", sf.content, "TOPLEFT", item.x, -item.y)
                 f:SetSize(item.w, item.h)
                 f:Show()
+                UI.cardK = item.k          -- (the size of the cards of this list, see UI/Parts.lua)
                 local ok, err = pcall(self.kinds[item.kind].fill, f, item)
+                UI.cardK = nil
                 if not ok then WFD:Error("list " .. tostring(item.kind), err) end
             end
         end
@@ -75,7 +97,9 @@ function K.Virtual(parent)
             if pred(item) then
                 local h = sf:GetHeight() or 0
                 local top = sf:GetVerticalScroll() or 0
-                if item.y < top or item.y + item.h > top + h then sf:ScrollTo(item.y - 40) end
+                if sf.paged then
+                    if item.y < top or item.y + item.h > top + h then sf:PageTo(sf:PageAt(item.y)) end
+                elseif item.y < top or item.y + item.h > top + h then sf:ScrollTo(item.y - 40) end
                 return item
             end
         end
@@ -708,7 +732,7 @@ function UI.CollectionView(def)
                 sf.content:SetWidth(lw)
 
                 local items, y = {}, topH + 1 + 14
-                local inner = lw - 2 * PAD - 8
+                local inner = lw - 2 * PAD          -- (a leafed page has no scroll bar)
                 self.order = {}
                 local n = 0
                 for _, sec in ipairs(self.sections or {}) do
@@ -720,12 +744,17 @@ function UI.CollectionView(def)
                         if def.cell then
                             -- (cards that grow with the writing: def.cell.grow)
                             local gk = def.cell.grow and UI.FK() or 1
-                            local cw, ch, gap = def.cell.w * gk, def.cell.h * gk, def.cell.gap or 12
+                            local gap = def.cell.gap or 12
+                            -- (at least three cards to a row on the page: with big writing the cards grow only as
+                            -- far as three still fit)
+                            local three = (inner - 2 * gap) / (3 * def.cell.w)
+                            if three >= 1 then gk = min(gk, three) end
+                            local cw, ch = floor(def.cell.w * gk), floor(def.cell.h * gk)
                             local cols = max(1, floor((inner + gap) / (cw + gap)))
                             local off = floor((inner - (cols * cw + (cols - 1) * gap)) / 2)
                             for i, e in ipairs(sec.items) do
                                 local col, row = (i - 1) % cols, floor((i - 1) / cols)
-                                items[#items + 1] = { kind = "cell", x = PAD + off + col * (cw + gap), y = y + row * (ch + gap), w = cw, h = ch, entry = e }
+                                items[#items + 1] = { kind = "cell", x = PAD + off + col * (cw + gap), y = y + row * (ch + gap), w = cw, h = ch, entry = e, k = gk }
                             end
                             y = y + (floor((#sec.items - 1) / cols) + 1) * (ch + gap) + 10
                         else

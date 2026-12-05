@@ -239,7 +239,7 @@ UI:RegisterView({
         v.read:SetPoint("TOPLEFT", v.page, "TOPLEFT", 14, -8)
         v.read:SetPoint("BOTTOMRIGHT", v.page, "BOTTOMRIGHT", -14, 8)
         v.read.fill = function() v:FillPage() end
-        v.read.scroll:SetFade("card")          -- more of the day below: the foot of the page fades
+        v.read.scroll.turnsView = true          -- (the wheel on the day turns its pages, then the days)
 
         -- below the page: the day before and after, where you are, the bookmark
         v.foot = CreateFrame("Frame", nil, v.book)
@@ -266,16 +266,29 @@ UI:RegisterView({
             return self.days
         end
 
-        -- one day on, or back
+        -- the next page of the day, else one day on, or back (back to the last page of the day before)
         function v:Turn(dir)
+            if self.read.scroll:Turn(dir) then return end
             local days = self:Days()
             for i, d in ipairs(days) do
                 if d == self.day then
                     local to = days[i + dir]
-                    if to then R.Go({ view = "diary", day = to }, { noHistory = true, dir = dir }) end
+                    if to then
+                        self.fromBehind = dir < 0
+                        R.Go({ view = "diary", day = to }, { noHistory = true, dir = dir })
+                        self.fromBehind = nil
+                    end
                     return
                 end
             end
+        end
+
+        -- the number of the leaf: the diary counts its days from the first one on; a day of several pages goes
+        -- on with a letter (fol. 12, fol. 12 b)
+        function v:Folio()
+            if not self.day then return end
+            local p = self.read.scroll.page or 1
+            return p > 1 and (self.day .. " " .. string.char(96 + min(26, p))) or tostring(self.day)
         end
 
         function v:Marked()
@@ -342,6 +355,7 @@ UI:RegisterView({
                 if here then
                     for _, day in ipairs(ch.days) do
                         local cur = day == self.day
+                        if cur then self.indexAt = rp.y end
                         rp:Line({ name = format(L["Day %d"], day), right = date(WFD.loc.dayMonth, WFD:DayTime(day)), bare = not cur, indent = 14,
                             nameKey = cur and "title" or "soft", mark = cur and "right" or nil, markKey = "gold",
                             go = function() R.Go({ view = "diary", day = day }, { noHistory = true }) end })
@@ -350,7 +364,11 @@ UI:RegisterView({
                 end
             end
             if #chapters == 0 then rp:Text(L["The pages are still empty. Go and live an adventure!"], "soft", "body") end
+            self.indexAt = self.indexAt or 0
             rp:End()
+            -- (the page of the contents that holds the open day)
+            rp.scroll:PageTo(rp.scroll:PageAt(self.indexAt))
+            self.indexAt = nil
         end
 
         ------------------------------------------------------------------------
@@ -571,7 +589,8 @@ UI:RegisterView({
             self:Refresh()
             route.day = self.day          -- the way back returns to this very day
             C.readDay = self.day
-            self.read.scroll:ScrollTo(0)
+            local sf = self.read.scroll
+            sf:PageTo(self.fromBehind and sf:NumPages() or 1)
         end
         function v:Layout(w, h)
             self.w, self.h = w, h

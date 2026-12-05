@@ -123,7 +123,8 @@ local function flip(dir)
         local v = cur and UI.ViewInstance and UI.ViewInstance(cur.view)
         if not (v and v.host and v.host:IsShown()) then return end
         if v.Turn then v:Turn(dir)
-        elseif v.Step and v.selected ~= nil and v.detail and v.detail:IsShown() then v:Step(dir) end
+        elseif v.Step and v.selected ~= nil and v.detail and v.detail:IsShown() then v:Step(dir)
+        elseif UI.TurnPage then UI.TurnPage(dir) end
     end
 end
 -- the card open beside a list
@@ -142,7 +143,16 @@ local function scroll(dir, page)
         local cur = UI.Router and UI.Router.cur
         local v = cur and UI.ViewInstance and UI.ViewInstance(cur.view)
         local sf = v and v.host and UI.Kit.MainScroll(v.host)
-        if not sf then return end
+        -- (on the folio the keys turn the leaf: the area under the mouse, else the open book)
+        if sf and sf.paged then
+            if sf.turnsView then UI.TurnPage(dir) return end
+            if not sf:Turn(dir) and UI.TurnPage and not sf:IsMouseOver() then UI.TurnPage(dir) end
+            return
+        end
+        if not sf then
+            if UI.TurnPage and v and v.host then UI.TurnPage(dir) end
+            return
+        end
         local by = page and max(48, (sf:GetHeight() or 0) - 40) or 48
         sf:ScrollTo(sf:GetVerticalScroll() + dir * by)
     end

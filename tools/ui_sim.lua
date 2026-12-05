@@ -979,6 +979,74 @@ step("thumb tabs", function()
     local w, h = UI.holder:GetSize()
     if w ~= UI.FOLIO.w or h ~= UI.FOLIO.h then error("the book changed its shape: " .. w .. "x" .. h) end
 end)
+-- the folio is leafed, not scrolled: an area is cut into pages between its pieces, the leaf turns, the head of the
+-- right page carries the number of the leaf
+step("page flow", function()
+    local K = UI.Kit
+    -- an area of its own: pieces of 40 in a page of 100 make pages of 80
+    local box = env.CreateFrame("Frame", nil, env.UIParent)
+    box:SetSize(200, 100)
+    local sf = K.Scroll(box)
+    sf:SetAllPoints(box)
+    local breaks = {}
+    for i = 0, 9 do breaks[#breaks + 1] = i * 40 end
+    sf.breaks = breaks
+    sf:SetContentHeight(400)
+    if sf:NumPages() ~= 5 then error("400 in pages of 100, pieces of 40: " .. sf:NumPages() .. " pages, not 5") end
+    if sf.bar:IsShown() or sf.thumb:IsShown() then error("a leafed area shows a scroll bar") end
+    if not sf:Turn(1) or sf.page ~= 2 or sf:GetVerticalScroll() ~= 80 then error("the second page does not begin at the third piece") end
+    if sf:Turn(-1) and sf:Turn(-1) then error("turned back past the first page") end
+    sf:ScrollTo(250)
+    if sf.page ~= 4 then error("y 250 is not on the fourth page but on " .. sf.page) end
+    sf:PageTo(9, true)
+    if sf.content:IsShown() then error("a page past the last one is not empty") end
+    sf:PageTo(1)
+    -- a long paragraph is set in pieces, a page may end between them
+    local box2 = env.CreateFrame("Frame", nil, env.UIParent)
+    box2:SetSize(300, 200)
+    local rp = K.Report(box2)
+    rp:SetAllPoints(box2)
+    rp:Begin()
+    rp:Title("Title")
+    rp:Paragraph(string.rep("word ", 400))
+    rp:End()
+    if #rp.scroll.breaks < 5 then error("a long paragraph was not set in pieces: " .. #rp.scroll.breaks .. " breaks") end
+    -- the diary: the number of the leaf is the day; the dog-ears turn the pages of a day, then the days
+    local Rt = UI.Router
+    Rt.Go({ view = "diary", day = WFD:NumDays() })
+    UI:RefreshFolio()
+    local d = UI.ViewInstance("diary")
+    if UI.shell.folio:GetText() ~= "fol. " .. d.day then error("the diary leaf says " .. tostring(UI.shell.folio:GetText())) end
+    local day = d.day
+    d.read.scroll.pageList = { { 0, 100 }, { 100, 200 } }
+    UI.shell.dogL:Click("LeftButton")
+    if d.day == day then error("the dog-ear did not turn to the day before") end
+    if d.read.scroll.page ~= d.read.scroll:NumPages() then error("back to the day before did not open its last page") end
+    -- a report over both pages: its spreads turn together
+    Rt.Go({ view = "yearbook" })
+    local y = UI.ViewInstance("yearbook")
+    if y.spread ~= 1 then error("a report did not open on its first spread") end
+    UI:RefreshFolio()
+    if UI.shell.folio:GetText() ~= "fol. 1" then error("the report leaf says " .. tostring(UI.shell.folio:GetText())) end
+    y.pages[1].scroll.pageList = { { 0, 100 }, { 100, 200 }, { 200, 300 } }
+    UI.TurnPage(1)
+    if y.spread ~= 2 or y.pages[1].scroll.page ~= 2 then error("the report did not turn to its second spread") end
+    if y.pages[2].scroll.content:IsShown() and y.pages[2].scroll:NumPages() < 2 then error("the right page of a shorter part is not empty on the second spread") end
+    -- the bestiary: three cards to a row on the page, also with the biggest writing
+    UI.SetFontScale(1.5)
+    Rt.Go(UI.PartRoute("bestiary"))
+    local b = UI.ViewInstance("bestiary")
+    local row, y0 = 0, nil
+    for _, it in ipairs(b.list.items) do
+        if it.kind == "cell" then
+            y0 = y0 or it.y
+            if it.y == y0 then row = row + 1 end
+        end
+    end
+    if y0 and row < 3 then error("only " .. row .. " cards to a row in the bestiary with big writing") end
+    if not b.list.sf.paged or not b.list.sf.breaks then error("the bestiary list is not leafed") end
+    UI.SetFontScale(1)
+end)
 -- every place can be bookmarked from the red ribbon, with what was chosen in it; undo takes it away again
 step("bookmark any view", function()
     local Rt = UI.Router
