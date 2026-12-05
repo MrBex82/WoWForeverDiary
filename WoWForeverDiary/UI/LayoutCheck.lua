@@ -320,6 +320,18 @@ end
 function UI:PagesReport()
     local K, R = UI.Kit, UI.Router
     local p = "|cffffd100WoW Forever Diary:|r "
+    -- the realm, as the diary keeps it and as the game names it (the colophon and the bookplate name it)
+    local function show(fn)
+        local f = _G[fn]
+        if not f then return "fehlt" end
+        local ok, val = pcall(f)
+        local okS, s = pcall(tostring, val)
+        return format("%s (%s)", okS and s or "geheim", ok and type(val) or "Fehler")
+    end
+    local C = WFD.C or {}
+    print(p .. format("Realm: C.realm %s (%s), WFDiaryChar.realm %s, GetRealmName %s, GetNormalizedRealmName %s, im Buch \"%s\"",
+        tostring(C.realm), type(C.realm), tostring(WFDiaryChar and WFDiaryChar.realm), show("GetRealmName"),
+        show("GetNormalizedRealmName"), UI.RealmName and UI.RealmName() or "?"))
     local v = R.cur and UI.ViewInstance(R.cur.view)
     if not (v and v.host and v.host:IsShown()) then print(p .. "Kein Teil offen.") return end
     local sf = K.MainScroll(v.host, false)

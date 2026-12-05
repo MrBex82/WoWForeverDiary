@@ -539,6 +539,40 @@ local function keepLiberPlace()
     UI.liberPlace[li] = { route = route, page = sf and sf.page or 1, spread = v and v.ShowSpread and v.spread or nil }
 end
 
+-- the catchword ends before the line at the foot of the right page ("- Day 9 of 9 -"): a little smaller first, then
+-- cut short (its tooltip is the next leaf itself)
+local function fitCustos()
+    local c, pr = S.custos, S.pageR
+    K.Recolor(c)                                     -- (back to its own size before it is measured)
+    local font, size, flags = c:GetFont()
+    local pl, right, pw = pr:GetLeft(), pr:GetRight(), pr:GetWidth() or 460
+    local room = pw / 2 - 64 - 10
+    if pl and right then
+        local cr = right - 64
+        for _, t in ipairs(K.FOOT_TEXTS or {}) do
+            local tl, tr = t:GetLeft(), t:GetRight()
+            local txt = t:GetText()
+            if t:IsVisible() and tl and tr and txt and txt ~= "" and tl >= pl - 1 and tl < cr then
+                room = min(room, cr - tr - 10)
+            end
+        end
+    end
+    room = max(0, room)
+    c:SetWordWrap(false)
+    c:SetWidth(0)
+    local function wide() return (c.GetUnboundedStringWidth and c:GetUnboundedStringWidth() or c:GetStringWidth()) or 0 end
+    if font and size then
+        local s = size
+        while s > size - 2 and wide() > room do
+            s = s - 1
+            c:SetFont(font, s, flags or "")
+        end
+    end
+    if wide() > room then c:SetWidth(room) end
+    c:SetShown(room >= 24)
+    S.custosRoom = room
+end
+
 function UI:RefreshFolio()
     if not (S and S.folio) then return end
     keepLiberPlace()
@@ -546,6 +580,7 @@ function UI:RefreshFolio()
         local w = catchword()
         S.custos:SetText(w or "")
         S.custos:SetShown(w ~= nil)
+        if w then fitCustos() end
     end
     local n = folioOf()
     S.folio:SetText(n and ("fol. " .. n) or "")          -- (Latin, as "Liber": the same in every language)

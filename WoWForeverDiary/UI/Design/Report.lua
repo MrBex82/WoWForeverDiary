@@ -175,37 +175,46 @@ end
 -- a pressed find on a slip of paper (F6): a herb pressed flat in sepia under a strip of tape across its stem, or a
 -- first find pasted in as a small picture with tape at two corners; its name below in ink
 local PRESS_W, PRESS_H = 100, 118
+-- (the slip is pasted paper: the same old cream and dark ink in every style, as the bookplate)
+local SLIP, SLIP_INK, TAPE = { 0.86, 0.79, 0.63 }, { 0.23, 0.14, 0.07 }, { 0.76, 0.68, 0.46, 0.80 }
 local function makePressed(parent)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(PRESS_W, PRESS_H)
     b.shadow = b:CreateTexture(nil, "BACKGROUND", nil, 0)
-    b.shadow:SetColorTexture(0, 0, 0, 0.22)
+    b.shadow:SetColorTexture(0, 0, 0, 0.28)
     b.shadow:SetPoint("TOPLEFT", 3, -4)
     b.shadow:SetPoint("BOTTOMRIGHT", 3, -4)
     b.paper = b:CreateTexture(nil, "BACKGROUND", nil, 1)
     b.paper:SetAllPoints()
     if b.paper:SetTexture("Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\page_light", "REPEAT", "REPEAT") == false then
-        b.paper:SetColorTexture(0.90, 0.84, 0.70, 1)
+        b.paper:SetColorTexture(SLIP[1], SLIP[2], SLIP[3], 1)
+    else
+        b.paper:SetVertexColor(SLIP[1], SLIP[2], SLIP[3], 1)
+    end
+    -- yellowed towards its edges, as old paper is
+    if UI.EdgeFade then
+        for _, e in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do UI.EdgeFade(b, e, 12, { 0.45, 0.30, 0.12 }, 0.30, "BACKGROUND", 2) end
     end
     b.rim = b:CreateTexture(nil, "ARTWORK", nil, 0)
     b.rim:SetTexture(UI.WHITE)
     b.rim:SetSize(62, 62)
-    b.rim:SetPoint("TOP", 0, -12)
+    b.rim:SetPoint("TOP", 0, -14)
     b.tex = b:CreateTexture(nil, "ARTWORK", nil, 1)
     b.tex:SetSize(58, 58)
     b.tex:SetPoint("CENTER", b.rim, "CENTER")
     b.tape = {}
     for i = 1, 2 do
         local t = b:CreateTexture(nil, "OVERLAY", nil, 1)
-        t:SetColorTexture(0.97, 0.94, 0.82, 0.62)
-        t:SetSize(30, 11)
+        t:SetColorTexture(TAPE[1], TAPE[2], TAPE[3], TAPE[4])
+        t:SetSize(32, 12)
         b.tape[i] = t
     end
-    b.name = K.Text(b, "small", "ink", "CENTER")
-    b.name:SetPoint("TOP", b.rim, "BOTTOM", 0, -7)
+    b.name = UI.Text(b, 10, { SLIP_INK[1], SLIP_INK[2], SLIP_INK[3], 1 }, "CENTER", UI.FONT, false)
+    b.name:SetShadowOffset(0, 0)
+    b.name:SetPoint("TOP", b.rim, "BOTTOM", 0, -6)
     b.name:SetWidth(PRESS_W - 10)
-    b.name:SetHeight(28)
     b.name:SetJustifyV("TOP")
+    if b.name.SetMaxLines then b.name:SetMaxLines(2) end
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if self.link then pcall(GameTooltip.SetHyperlink, GameTooltip, self.link)
@@ -217,10 +226,27 @@ local function makePressed(parent)
     -- it = { icon, name, herb = true (pressed) or col = the colour of its quality, link, note }
     function b:Set(it)
         self.link, self.tip, self.note = it.link, it.name, it.note
-        self.paper:SetVertexColor(0.95, 0.89, 0.76, 1)
         self.paper:SetTexCoord(0.3, 0.3 + PRESS_W / 512, 0.1, 0.1 + PRESS_H / 512)
         self.tex:SetTexture(it.icon)
+        -- the name in two lines at most: smaller rather than cut inside a word (the tooltip has it whole)
+        local font = UI.FONT
+        local size = UI.FS and UI.FS(10) or 10
+        local least = max(7, size - 3)
+        self.name:SetFont(font, size, "")
         self.name:SetText(it.name or "")
+        local function widest()
+            local most = 0
+            for word in (it.name or ""):gmatch("%S+") do
+                self.name:SetText(word)
+                most = max(most, self.name:GetStringWidth() or 0)
+            end
+            self.name:SetText(it.name or "")
+            return most
+        end
+        while size > least and widest() > PRESS_W - 12 do
+            size = size - 1
+            self.name:SetFont(font, size, "")
+        end
         local t1, t2 = self.tape[1], self.tape[2]
         t1:ClearAllPoints() t2:ClearAllPoints()
         if it.herb then
@@ -228,20 +254,21 @@ local function makePressed(parent)
             self.rim:Hide()
             self.tex:SetTexCoord(0.10, 0.90, 0.10, 0.90)
             self.tex:SetDesaturated(true)
-            self.tex:SetVertexColor(0.78, 0.60, 0.34, 0.85)
+            self.tex:SetVertexColor(0.70, 0.52, 0.28, 0.9)
             t1:SetPoint("CENTER", self.rim, "BOTTOM", 0, 8)
             if t1.SetRotation then t1:SetRotation(0.12) end
             t2:Hide()
         else
-            -- pasted in: a small picture with a pale border, held by two strips at its upper corners
-            local c = it.col or { 0.9, 0.9, 0.85 }
+            -- pasted in: a small picture with a border in the colour of its quality, held by two strips at its
+            -- upper corners
+            local c = it.col or { 0.55, 0.50, 0.42 }
             self.rim:Show()
             self.rim:SetVertexColor(c[1], c[2], c[3], 1)
             self.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
             self.tex:SetDesaturated(false)
             self.tex:SetVertexColor(1, 1, 1, 1)
-            t1:SetPoint("CENTER", self.rim, "TOPLEFT", 2, -2)
-            t2:SetPoint("CENTER", self.rim, "TOPRIGHT", -2, -2)
+            t1:SetPoint("CENTER", self.rim, "TOPLEFT", 3, -3)
+            t2:SetPoint("CENTER", self.rim, "TOPRIGHT", -3, -3)
             if t1.SetRotation then t1:SetRotation(0.7) t2:SetRotation(-0.7) end
             t2:Show()
         end
@@ -584,6 +611,8 @@ function K.Report(parent)
             b.tex:SetTexture(it[1])
             b.link, b.tip = it[3], it[4]
             local c, r = (i - 1) % per, floor((i - 1) / per)
+            -- (a page may begin between two rows: many finds need not wait for the next page as a whole)
+            if c == 0 and r > 0 then mark(self, self.y + r * (size + gap)) end
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + c * (size + gap), -(self.y + r * (size + gap)))
         end
@@ -903,7 +932,7 @@ function K.Report(parent)
     end
 
     -- everything else ends the head of the page first (with its ornament under a title)
-    for _, name in ipairs({ "Progress", "Head", "Line", "Tiles", "Bullets", "Icons", "Picture", "Model", "Paragraph",
+    for _, name in ipairs({ "Progress", "Head", "Line", "Tiles", "Bullets", "Icons", "Pressed", "Picture", "Model", "Paragraph",
         "Button", "Link", "DayLink", "Empty", "End" }) do
         local fn = rp[name]
         if fn then rp[name] = function(self, ...) flushHead(self) return fn(self, ...) end end
@@ -912,7 +941,7 @@ function K.Report(parent)
     -- a small title stays with what follows it
     local depth = 0
     for _, name in ipairs({ "Title", "Kicker", "Text", "Chips", "Progress", "Head", "Line", "Tiles", "Bullets", "Icons",
-        "Picture", "Model", "Paragraph", "Button", "Link", "DayLink", "Empty", "Flourish" }) do
+        "Pressed", "Picture", "Model", "Paragraph", "Button", "Link", "DayLink", "Empty", "Flourish" }) do
         local fn = rp[name]
         local heads = name == "Head" or name == "Title" or name == "Kicker"
         rp[name] = function(self, ...)
@@ -938,7 +967,12 @@ function K.Report(parent)
     local function headAt(sf, y)
         local h
         for _, e in ipairs(sf.contHeads or {}) do
-            if e.y < y - 1 then h = e else break end
+            if e.y < y - 1 then h = e
+            else
+                -- (a leaf that begins right before a heading begins that section: nothing is continued)
+                if e.y <= y + 8 then return nil end
+                break
+            end
         end
         return h and h.text and h or nil
     end

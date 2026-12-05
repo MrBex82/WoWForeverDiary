@@ -961,8 +961,9 @@ function K.PageAudit(sf)
         out[#out + 1] = string.format("runs over onto fol. %d (%d px on %d px leaves)", #pages, floor(pages[#pages][2]), floor(H))
     end
     for p, pg in ipairs(pages) do
-        -- (a leaf before the last one that ends in its upper half: what follows was kept off it)
-        if p < #pages and pg[2] - pg[1] < H / 2 then
+        -- (a leaf before the last one that holds less than 60 % of its height: what follows was kept off it; half a
+        -- page left empty under a picture was missed at 50 %, 5.12.2026)
+        if p < #pages and pg[2] - pg[1] < H * 0.6 then
             out[#out + 1] = string.format("fol. %d holds only %d of %d px", p, floor(pg[2] - pg[1]), floor(H))
         end
         if p < #pages then
@@ -1927,6 +1928,9 @@ function K.Spread(parent)
         o.r:SetPoint("LEFT", o.dia, "RIGHT", 3, 0)
         o.text = K.Text(o, "small", "rubric", "CENTER")
         o.text:SetPoint("CENTER", 0, 1)
+        -- (the catchword of the shell keeps clear of these: K.FOOT_TEXTS)
+        K.FOOT_TEXTS = K.FOOT_TEXTS or {}
+        K.FOOT_TEXTS[#K.FOOT_TEXTS + 1] = o.text
         b.orn[i] = o
     end
     -- The worn look of the parchment, as in the old book: stains of a hard life (blood, sweat, tears) near the

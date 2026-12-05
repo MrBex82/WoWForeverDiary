@@ -11,13 +11,23 @@ local floor, max, min, format = math.floor, math.max, math.min, string.format
 
 local MARBLE = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\marble"
 
--- the realm as the diary kept it at its start, else as the game names it now ("" when unknown)
+-- the realm as the diary kept it at its start, else as the game names it now ("" when unknown). The game is asked
+-- last and guarded: in this client GetRealmName and GetNormalizedRealmName gave nothing (5.12.2026)
+local function plain(r)
+    local ok, yes = pcall(function() return type(r) == "string" and r:find("%S") ~= nil end)
+    return ok and yes and r or nil
+end
 function UI.RealmName()
     local C = WFD.C or {}
-    local list = { C.realm, GetRealmName and GetRealmName() or nil, GetNormalizedRealmName and GetNormalizedRealmName() or nil }
-    for i = 1, 3 do
-        local r = list[i]
-        if type(r) == "string" and r:find("%S") then return r end
+    local r = plain(C.realm) or plain(WFDiaryChar and WFDiaryChar.realm)
+    if r then return r end
+    for _, fn in ipairs({ "GetRealmName", "GetNormalizedRealmName" }) do
+        local f = _G[fn]
+        if f then
+            local ok, v = pcall(f)
+            v = ok and plain(v)
+            if v then return v end
+        end
     end
     return ""
 end

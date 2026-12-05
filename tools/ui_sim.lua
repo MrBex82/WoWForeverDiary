@@ -1042,6 +1042,9 @@ step("pressed finds", function()
     if not herb then error("the first " .. first.item .. " was not pressed into day " .. first.day) end
     if herb.rim:IsShown() or herb.tape[2]:IsShown() then error("a pressed herb wears the frame of a picture") end
     if not item or not item.rim:IsShown() then error("the first uncommon item was not pasted in") end
+    local r, g, b = item.name:GetTextColor()
+    if r and r + g + b > 1.2 then error("the name on a pasted picture is not written in dark ink") end
+    if not (item.tape[1]:IsShown() and item.tape[2]:IsShown()) then error("a pasted picture has no strips of tape") end
 end)
 -- F6: the overview of every book fits one leaf (Chronicle has seven parts), at 100 and 150 %
 step("book overviews on one leaf", function()
@@ -1078,6 +1081,14 @@ step("colophon", function()
     UI.TurnPage(1)
     if Rt.cur.view ~= "kolophon" then error("turning on from the last leaf of Liber VII did not lead to the colophon: " .. tostring(Rt.cur.view)) end
     local k = UI.ViewInstance("kolophon")
+    -- (the realm the diary kept at its start, even when the game names none: GetRealmName gave "" in the game)
+    local realmWas, getRealm = WFD.C.realm, env.GetRealmName
+    WFD.C.realm, env.GetRealmName = "Thunderstrike", function() return "" end
+    k:Refresh()
+    local rt = k.realm:GetText() or ""
+    WFD.C.realm, env.GetRealmName = realmWas, getRealm
+    if not rt:find("Thunderstrike", 1, true) then error("the colophon does not name the realm the diary kept: " .. rt) end
+    k:Refresh()
     if k.kind ~= "open" or k.finis:GetText() ~= WFD.L["To be continued."] then error("the colophon of a living book is not open") end
     if (k.used or 0) > UI.FOLIO.ph - 104 then error("the colophon runs over its page: " .. tostring(k.used)) end
     WFD.C.obituary = { t = os.time(), level = 12, zone = "Elwynn" }
@@ -1162,6 +1173,17 @@ step("page flow", function()
     rp:Paragraph(string.rep("word ", 400))
     rp:End()
     if #rp.scroll.breaks < 5 then error("a long paragraph was not set in pieces: " .. #rp.scroll.breaks .. " breaks") end
+    -- F6: a leaf that begins right before a heading continues nothing; one inside the section carries its head
+    rp:Begin()
+    rp:Title("Day")
+    rp:Head("Pressed")
+    rp:Line({ name = "Peacebloom" })
+    local yb = rp.y
+    rp:Head("Kept")
+    for i = 1, 6 do rp:Line({ name = "thing " .. i }) end
+    rp:End()
+    if rp.scroll.reserveAt(yb - 2) ~= 0 then error("a leaf that begins at the heading 'Kept' continues 'Pressed'") end
+    if rp.scroll.reserveAt(yb + 60) == 0 then error("a leaf inside 'Kept' does not carry its heading") end
     -- the audit of the leaves notices a leaf that ends far too early
     local box3 = env.CreateFrame("Frame", nil, env.UIParent)
     box3:SetSize(200, 600)
