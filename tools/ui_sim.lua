@@ -1156,6 +1156,23 @@ step("corner arrows clear of the dog's ears", function()
     end
     v.cnext:SetEnabled(true)
     if v.cnext:GetAlpha() ~= 1 then error("an arrow that can be used again stays dimmed") end
+    -- play test 5.12.: before the first entry and after the last the link is dimmed and does nothing (no way round)
+    v:Select(first)
+    if v.cprev:IsEnabled() then error("the link before the first quest is not dimmed") end
+    if not v.cnext:IsEnabled() then error("the link after the first quest is dimmed") end
+    v:Step(-1)
+    if v.selected ~= first then error("the link before the first quest still leads somewhere: " .. tostring(v.selected)) end
+    local last = v.order[#v.order]
+    v:Select(last)
+    if v.cnext:IsEnabled() then error("the link after the last quest is not dimmed") end
+    v:Step(1)
+    if v.selected ~= last then error("the link after the last quest leads round to the first") end
+    -- play test 5.12.: the catchword stands left of "Next >", not on it
+    v:Select(first)
+    UI.FitCustos()
+    local _, _, _, cx = UI.shell.custos:GetPoint(1)
+    local need = K.CORNER_IN + v.cnext:GetWidth()
+    if math.abs(cx or 0) < need then error("the catchword lies on the link to the next entry: " .. tostring(cx) .. " < " .. need) end
 end)
 -- Book controls S1: turning only by the dog's ears (wheel, arrow keys); no < > under the book any more; the ear
 -- lifts on the mouse and names the leaf it leads to

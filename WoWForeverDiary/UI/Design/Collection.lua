@@ -589,7 +589,9 @@ function UI.CollectionView(def)
                 if cur == nil or #self.order == 0 then return end
                 local at = 1
                 for i, k in ipairs(self.order) do if k == cur then at = i break end end
-                local key = self.order[((at - 1 + dir) % #self.order) + 1]
+                -- (no way round: before the first and after the last entry the link stays dimmed and does nothing)
+                local key = self.order[at + dir]
+                if key == nil then return false end
                 self:Select(key)
             end
             function V:ShowingCard(key)
@@ -604,6 +606,10 @@ function UI.CollectionView(def)
                 self.next:SetShown(many and not book)
                 self.cprev:SetShown(many and book)
                 self.cnext:SetShown(many and book)
+                self.cprev:SetEnabled(at ~= nil and at > 1)
+                self.cnext:SetEnabled(at ~= nil and at < #self.order)
+                self.prev:SetEnabled(at ~= nil and at > 1)
+                self.next:SetEnabled(at ~= nil and at < #self.order)
                 -- (in the book the way back to the list is the reading ribbon and the running head, no cross)
                 self.close:SetShown(not book)
                 if book then
@@ -614,6 +620,7 @@ function UI.CollectionView(def)
                 self.dock:SetPoint("BOTTOMRIGHT", 0, (many and book) and (K.CornerArrowSize() - 10) or 0)
                 self.list:Reveal(function(item) return item.entry and def.keyOf and def.keyOf(item.entry) == key end)
                 if UI.PaintBack then UI.PaintBack() end
+                if UI.PageTurned then UI.PageTurned() end          -- (the catchword keeps clear of the links)
             end
 
             -- leafing: while nothing is chosen the list runs over both pages (left fol. n, right n + 1), the part

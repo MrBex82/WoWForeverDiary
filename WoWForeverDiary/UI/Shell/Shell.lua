@@ -607,6 +607,15 @@ local function fitCustos()
     local c, pr = S.custos, S.pageR
     -- (left of the arrow at the foot of the page, which stands clear of the dog's ear: K.PlaceCornerArrows)
     local CUSTOS_RIGHT = (K.CORNER_IN or 42) + (K.CornerArrowSize and K.CornerArrowSize() or 32) + 8
+    -- (and left of the link to the next entry, "Next >", where one stands at the foot of the right page)
+    for b in pairs(K.CONTROLS or {}) do
+        if b:IsVisible() and (b.dir or 0) > 0 then
+            local pt, _, _, x = b:GetPoint(1)
+            if pt == "BOTTOMRIGHT" then
+                CUSTOS_RIGHT = max(CUSTOS_RIGHT, math.abs(x or 0) + (b:GetWidth() or 0) + 10)
+            end
+        end
+    end
     K.Recolor(c)                                     -- (back to its own size before it is measured)
     c:SetWordWrap(false)
     c:SetWidth(0)
@@ -633,6 +642,7 @@ local function fitCustos()
     if wide > room then c:SetWidth(max(24, room)) end
     S.custosRoom, S.custosY = room, y
 end
+UI.FitCustos = fitCustos          -- (for the load test)
 
 function UI:RefreshFolio()
     if not (S and S.folio) then return end
