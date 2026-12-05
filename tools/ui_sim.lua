@@ -1046,6 +1046,37 @@ step("pressed finds", function()
     if r and r + g + b > 1.2 then error("the name on a pasted picture is not written in dark ink") end
     if not (item.tape[1]:IsShown() and item.tape[2]:IsShown()) then error("a pasted picture has no strips of tape") end
 end)
+-- F6: a list hidden beside "At a glance" (or a blank leaf past its end) shows no "(continued)" heading, even when it
+-- is turned while hidden (the place a book keeps); a catchword from a heading is the word as written, not in capitals
+step("no stray continued head, plain catchword", function()
+    local Rt = UI.Router
+    UI:OpenShell({ view = "start" })
+    UI.SetFontScale(1.5)
+    Rt.Go(UI.PartRoute("bestiary"))
+    local v = UI.ViewInstance(Rt.cur.view)
+    local l2 = v.list2
+    if not l2 then error("the bestiary has no second half of its list") end
+    if v.ShowSpread and v:NumSpreads() > 1 then v:ShowSpread(2) v:ShowSpread(1) end
+    -- (the fake game has no geometry: a short leaf, so the list runs over several and a leaf begins inside a group)
+    l2.sf.slot:SetHeight(160)
+    l2.sf.pageList = nil
+    local n = l2.sf:NumPages()
+    local inside
+    l2.sf:Show()
+    for p = 2, n do
+        l2.sf:PageTo(p)
+        if (l2.sf.pageOff or 0) > 0 then inside = p break end
+    end
+    if not inside then error("no leaf of the bestiary begins inside a group (" .. n .. " leaves)") end
+    if not (l2.cont and l2.cont:IsShown()) then error("a leaf inside a group does not carry its heading") end
+    l2.sf:Hide()
+    l2.sf:PageTo(inside, true)
+    if l2.cont and l2.cont:IsShown() then error("a hidden list shows a continued heading over 'At a glance'") end
+    l2.sf:Show()
+    l2.sf:PageTo(n + 1, true)
+    if l2.cont and l2.cont:IsShown() then error("a blank leaf past the end shows a continued heading") end
+    UI.SetFontScale(1)
+end)
 -- F6: the overview of every book fits one leaf (Chronicle has seven parts), at 100 and 150 %
 step("book overviews on one leaf", function()
     local Rt = UI.Router

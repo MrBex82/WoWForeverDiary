@@ -123,7 +123,9 @@ function K.Virtual(parent)
     end
     function v:PlaceContinued()
         local off = sf.pageOff or 0
-        local h = off > 0 and self.kinds.head and headAbove(sf:GetVerticalScroll() or 0)
+        -- (not on a list that is hidden, as the second half beside "At a glance", nor on a blank leaf past its end:
+        -- the heading hangs from the leaf, which stays)
+        local h = off > 0 and sf:IsShown() and not sf.blank and self.kinds.head and headAbove(sf:GetVerticalScroll() or 0)
         if not h then
             if self.cont then self.cont:Hide() end
             return
@@ -141,6 +143,7 @@ function K.Virtual(parent)
         v:PlaceContinued()
     end
     sf:HookScript("OnHide", function() if v.cont then v.cont:Hide() end end)
+    sf:HookScript("OnShow", function() v:PlaceContinued() end)
     return v
 end
 

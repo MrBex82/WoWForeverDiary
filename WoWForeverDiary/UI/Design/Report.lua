@@ -980,7 +980,7 @@ function K.Report(parent)
     local prevScroll = rp.scroll.onScroll
     rp.scroll.onScroll = function(sf)
         if prevScroll then prevScroll(sf) end
-        local h = (sf.pageOff or 0) > 0 and headAt(sf, sf:GetVerticalScroll() or 0)
+        local h = (sf.pageOff or 0) > 0 and sf:IsShown() and not sf.blank and headAt(sf, sf:GetVerticalScroll() or 0)
         if not h then
             if sf.contHead then sf.contHead:Hide() end
             return
