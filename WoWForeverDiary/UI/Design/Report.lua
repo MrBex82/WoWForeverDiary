@@ -1087,8 +1087,11 @@ function UI.ReportView(def)
                 if not self.cprev then return end
                 local on = K.IsBook()
                 K.PlaceCornerArrows(self.cprev, self.two and book.left or book, self.cnext, self.two and book.right or book)
-                self.cprev:SetShown(on and def.step[4](self, -1))
-                self.cnext:SetShown(on and def.step[4](self, 1))
+                -- (a link that leads nowhere stays, dimmed, as everywhere in the book)
+                self.cprev:SetShown(on)
+                self.cnext:SetShown(on)
+                self.cprev:SetEnabled(def.step[4](self, -1) and true or false)
+                self.cnext:SetEnabled(def.step[4](self, 1) and true or false)
             end
             function v:Arrange()
                 local W = host:GetWidth() or 0

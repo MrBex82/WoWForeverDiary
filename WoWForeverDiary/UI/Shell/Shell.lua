@@ -1407,6 +1407,8 @@ function UI:ShowRoute(route)
     -- the view fills), and its count of news goes
     local place = UI.VIEW_PLACE and UI.VIEW_PLACE[route.view]
     if UI.EnterPart then UI.EnterPart(place and place[2]) end
+    -- the controls of the place before go; the view shows its own again as it fills
+    K.HideControls()
     v:Show(route)
     if place and UI.PartSeen then UI.PartSeen(place[2]) end
     self:RefreshTabs()

@@ -1643,8 +1643,20 @@ function K.PlaceCornerArrows(prev, prevPage, nxt, nextPage)
         nxt:SetPoint("BOTTOMRIGHT", nextPage, "BOTTOMRIGHT", -K.CORNER_IN, 6)
     end
 end
+-- The controls of the views (the links from entry to entry at the foot of a page): each view says which are its
+-- own by making them here, and the shell takes all of them away on every change of place (K.HideControls); the
+-- view that is opened shows again what belongs to it, so nothing of the place before stays standing
+K.CONTROLS = setmetatable({}, { __mode = "k" })
+function K.Control(b)
+    K.CONTROLS[b] = true
+    return b
+end
+function K.HideControls()
+    for b in pairs(K.CONTROLS) do b:Hide() end
+end
+
 function K.CornerArrow(parent, dir, tip, onClick)
-    local b = CreateFrame("Button", nil, parent)
+    local b = K.Control(CreateFrame("Button", nil, parent))
     b:SetFrameLevel(parent:GetFrameLevel() + 20)
     b.dir = dir
     b.text = K.Text(b, "small", "ink", dir < 0 and "LEFT" or "RIGHT")

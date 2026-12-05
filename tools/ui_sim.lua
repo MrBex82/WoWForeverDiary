@@ -1214,6 +1214,58 @@ step("controls: reading ribbon and running head", function()
     rib:GetScript("OnClick")(rib)
     if Rt.cur.view ~= "start" then error("the reading ribbon did not go back: " .. tostring(Rt.cur.view)) end
 end)
+-- Book controls S5: on every change of place the controls of the place before go; what is visible belongs to the
+-- view in sight and stands clear of the dog's ears, above the foot of the page
+step("controls: nothing left standing", function()
+    local Rt = UI.Router
+    local K = UI.Kit
+    UI:OpenShell({ view = "start" })
+    local function inside(f, host)
+        local o = f
+        while o do
+            if o == host then return true end
+            o = o._parent
+        end
+        return false
+    end
+    local function audit(where)
+        local host = UI.ViewInstance(Rt.cur.view).host
+        local seen = 0
+        for b in pairs(K.CONTROLS) do
+            if b:IsVisible() then
+                seen = seen + 1
+                if not inside(b, host) then error(where .. ": a control of another place stays visible") end
+                local pt, _, _, x, y = b:GetPoint(1)
+                if pt and pt:find("BOTTOM") and (math.abs(x or 0) < 34 + 4 or (y or 0) < 4) then
+                    error(where .. ": a control lies under the dog's ear or on the foot: " .. tostring(x) .. ", " .. tostring(y))
+                end
+            end
+        end
+        return seen
+    end
+    local quests = UI.ViewInstance("quests")
+    Rt.Go(UI.PartRoute("quests"))
+    quests:Select(quests.order[1])
+    if audit("quest open") < 2 then error("the quest book shows no links from quest to quest") end
+    Rt.Go({ view = "diary", day = WFD:NumDays() })
+    if audit("diary day") < 2 then error("the diary shows no links from day to day") end
+    Rt.Go({ view = "recap", week = 1 })
+    if audit("week in review") < 2 then error("the week in review shows no links from week to week") end
+    local rv = UI.ViewInstance("recap")
+    if rv.cprev:IsShown() ~= rv.cnext:IsShown() then error("a link of the week in review that leads nowhere is taken away, not dimmed") end
+    Rt.Go(UI.PartRoute("bestiary"))
+    audit("bestiary list")
+    Rt.Go({ view = "start" })
+    if audit("start") ~= 0 then error("Start shows links of another place") end
+    Rt.Back()
+    audit("back to the bestiary")
+    -- the shell itself takes them away: a control hung outside every view goes at the next change of place
+    local stray = K.Control(env.CreateFrame("Button", nil, UI.shell.frame))
+    stray:Show()
+    Rt.Go({ view = "start" })
+    if stray:IsShown() then error("the shell does not take the controls of the place before away") end
+    K.CONTROLS[stray] = nil
+end)
 -- F6: the overview of every book fits one leaf (Chronicle has seven parts), at 100 and 150 %
 step("book overviews on one leaf", function()
     local Rt = UI.Router
