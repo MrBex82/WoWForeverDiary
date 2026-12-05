@@ -1008,6 +1008,41 @@ step("book keeps its place, fight closes", function()
     fire("PLAYER_REGEN_ENABLED")
     if not UI.holder:IsShown() or Rt.cur.view ~= "help" then error("after the fight the book did not open at the same place") end
 end)
+-- F6: a herb picked for the first time is pressed into its day, a first fine find pasted in
+step("pressed finds", function()
+    local Rt = UI.Router
+    local C = WFD.C
+    local first
+    for _, list in pairs(C.gather or {}) do
+        for _, sp in ipairs(list) do
+            if sp.k == "herb" and sp.item and (not first or sp.day < first.day) then first = sp end
+        end
+    end
+    if not first then error("the diary holds no herb to press") end
+    C.firsts = C.firsts or {}
+    local keep = C.firsts.green
+    C.firsts.green = { t = first.t, day = first.day, s = "Sim Cloak" }
+    UI.storyCache = nil
+    UI:OpenShell({ view = "start" })
+    Rt.Go({ view = "diary", day = first.day })
+    local v = UI.ViewInstance("diary")
+    local herb, item
+    local function look(f)
+        for _, c in ipairs({ f:GetChildren() }) do
+            if c.tape and c:IsShown() and c.name then
+                local t = c.name:GetText()
+                if t == first.item then herb = c end
+                if t == "Sim Cloak" then item = c end
+            end
+            look(c)
+        end
+    end
+    look(v.host)
+    C.firsts.green = keep
+    if not herb then error("the first " .. first.item .. " was not pressed into day " .. first.day) end
+    if herb.rim:IsShown() or herb.tape[2]:IsShown() then error("a pressed herb wears the frame of a picture") end
+    if not item or not item.rim:IsShown() then error("the first uncommon item was not pasted in") end
+end)
 -- F6: the overview of every book fits one leaf (Chronicle has seven parts), at 100 and 150 %
 step("book overviews on one leaf", function()
     local Rt = UI.Router

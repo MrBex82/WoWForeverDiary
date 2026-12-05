@@ -144,6 +144,52 @@ local function qualityColour(q)
     return { col[1], col[2], col[3] }
 end
 
+-- pressed finds of a day (F6): every herb picked that day for the first time, pressed flat, and the first uncommon,
+-- rare or epic item, pasted in as a picture
+local FIRST_ITEMS = { { "green", 2 }, { "blue", 3 }, { "epic", 4 } }
+local HERB_ICON = "Interface\\Icons\\INV_Misc_Flower_02"
+local herbFirst, herbFirstAt
+local function firstHerbs()
+    local C = WFD.C
+    local n = C.gatherCount or 0
+    if herbFirst and herbFirstAt == n and not WFD.demo then return herbFirst end
+    herbFirst, herbFirstAt = {}, n
+    for _, list in pairs(C.gather or {}) do
+        for _, sp in ipairs(list) do
+            if sp.k == "herb" and sp.item and sp.item ~= "?" and sp.day then
+                local was = herbFirst[sp.item]
+                if not was or sp.day < was then herbFirst[sp.item] = sp.day end
+            end
+        end
+    end
+    return herbFirst
+end
+local function pressedOf(day, f)
+    local out = {}
+    local names = {}
+    for name, d in pairs(firstHerbs()) do
+        if d == day then names[#names + 1] = name end
+    end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local icon = GetItemInfo and select(10, GetItemInfo(name)) or nil
+        out[#out + 1] = { herb = true, name = name, icon = icon or HERB_ICON, note = L["Pressed on the day it was first picked."] }
+    end
+    local firsts = WFD.C.firsts or {}
+    for _, fi in ipairs(FIRST_ITEMS) do
+        local e = firsts[fi[1]]
+        if e and e.day == day and e.s and e.s ~= "" then
+            local link
+            for _, it in ipairs(f.items or {}) do
+                if it.link and WFD:ItemName(it.link) == e.s then link = it.link break end
+            end
+            out[#out + 1] = { name = e.s, link = link, col = qualityColour(fi[2]),
+                icon = (link and WFD:ItemIcon(link)) or UI.Icon("loot"), note = L["Pasted in: the first of its kind."] }
+        end
+    end
+    return out
+end
+
 -- the chapter a day belongs to, and its number among the chapters
 local function chapterOf(chapters, day)
     for i, ch in ipairs(chapters) do
@@ -487,6 +533,13 @@ UI:RegisterView({
             if pic then
                 rp:Head(L["A painted memory"])
                 rp:Picture(pic, 150)
+            end
+
+            -- pressed and pasted in: the first herbs of their kind, the first fine finds
+            local pressed = pressedOf(day, f)
+            if #pressed > 0 then
+                rp:Head(L["Pressed and pasted in"], tostring(#pressed))
+                rp:Pressed(pressed)
             end
 
             -- what was kept: the finer finds and the moments of the day

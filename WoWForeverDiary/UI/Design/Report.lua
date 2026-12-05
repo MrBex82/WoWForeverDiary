@@ -172,6 +172,84 @@ local function makeIcon(parent)
     return b
 end
 
+-- a pressed find on a slip of paper (F6): a herb pressed flat in sepia under a strip of tape across its stem, or a
+-- first find pasted in as a small picture with tape at two corners; its name below in ink
+local PRESS_W, PRESS_H = 100, 118
+local function makePressed(parent)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(PRESS_W, PRESS_H)
+    b.shadow = b:CreateTexture(nil, "BACKGROUND", nil, 0)
+    b.shadow:SetColorTexture(0, 0, 0, 0.22)
+    b.shadow:SetPoint("TOPLEFT", 3, -4)
+    b.shadow:SetPoint("BOTTOMRIGHT", 3, -4)
+    b.paper = b:CreateTexture(nil, "BACKGROUND", nil, 1)
+    b.paper:SetAllPoints()
+    if b.paper:SetTexture("Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\page_light", "REPEAT", "REPEAT") == false then
+        b.paper:SetColorTexture(0.90, 0.84, 0.70, 1)
+    end
+    b.rim = b:CreateTexture(nil, "ARTWORK", nil, 0)
+    b.rim:SetTexture(UI.WHITE)
+    b.rim:SetSize(62, 62)
+    b.rim:SetPoint("TOP", 0, -12)
+    b.tex = b:CreateTexture(nil, "ARTWORK", nil, 1)
+    b.tex:SetSize(58, 58)
+    b.tex:SetPoint("CENTER", b.rim, "CENTER")
+    b.tape = {}
+    for i = 1, 2 do
+        local t = b:CreateTexture(nil, "OVERLAY", nil, 1)
+        t:SetColorTexture(0.97, 0.94, 0.82, 0.62)
+        t:SetSize(30, 11)
+        b.tape[i] = t
+    end
+    b.name = K.Text(b, "small", "ink", "CENTER")
+    b.name:SetPoint("TOP", b.rim, "BOTTOM", 0, -7)
+    b.name:SetWidth(PRESS_W - 10)
+    b.name:SetHeight(28)
+    b.name:SetJustifyV("TOP")
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if self.link then pcall(GameTooltip.SetHyperlink, GameTooltip, self.link)
+        else GameTooltip:SetText(self.tip or "", 1, 0.86, 0.5) end
+        if self.note then GameTooltip:AddLine(self.note, 0.7, 0.7, 0.7) end
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- it = { icon, name, herb = true (pressed) or col = the colour of its quality, link, note }
+    function b:Set(it)
+        self.link, self.tip, self.note = it.link, it.name, it.note
+        self.paper:SetVertexColor(0.95, 0.89, 0.76, 1)
+        self.paper:SetTexCoord(0.3, 0.3 + PRESS_W / 512, 0.1, 0.1 + PRESS_H / 512)
+        self.tex:SetTexture(it.icon)
+        self.name:SetText(it.name or "")
+        local t1, t2 = self.tape[1], self.tape[2]
+        t1:ClearAllPoints() t2:ClearAllPoints()
+        if it.herb then
+            -- pressed: no frame, the colours gone brown, flat and a little faded; one strip over the stem
+            self.rim:Hide()
+            self.tex:SetTexCoord(0.10, 0.90, 0.10, 0.90)
+            self.tex:SetDesaturated(true)
+            self.tex:SetVertexColor(0.78, 0.60, 0.34, 0.85)
+            t1:SetPoint("CENTER", self.rim, "BOTTOM", 0, 8)
+            if t1.SetRotation then t1:SetRotation(0.12) end
+            t2:Hide()
+        else
+            -- pasted in: a small picture with a pale border, held by two strips at its upper corners
+            local c = it.col or { 0.9, 0.9, 0.85 }
+            self.rim:Show()
+            self.rim:SetVertexColor(c[1], c[2], c[3], 1)
+            self.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            self.tex:SetDesaturated(false)
+            self.tex:SetVertexColor(1, 1, 1, 1)
+            t1:SetPoint("CENTER", self.rim, "TOPLEFT", 2, -2)
+            t2:SetPoint("CENTER", self.rim, "TOPRIGHT", -2, -2)
+            if t1.SetRotation then t1:SetRotation(0.7) t2:SetRotation(-0.7) end
+            t2:Show()
+        end
+        t1:Show()
+    end
+    return b
+end
+
 -- a word longer than the width w makes the writing of fs smaller, down to least times its size, rather than being
 -- cut: the writing may break between words, never inside one
 local function fitWords(t, text, w, least)
@@ -206,6 +284,7 @@ function K.Report(parent)
         line = stock(makeLine),
         tile = stock(makeTile),
         icon = stock(makeIcon),
+        pressed = stock(makePressed),
         bar = stock(function(p) return K.Bar(p, 6) end),
         bullet = stock(function(p)
             local f = CreateFrame("Frame", nil, p)
@@ -509,6 +588,22 @@ function K.Report(parent)
             b:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + c * (size + gap), -(self.y + r * (size + gap)))
         end
         if #list > 0 then self.y = self.y + (floor((#list - 1) / per) + 1) * (size + gap) + 4 end
+    end
+
+    -- pressed finds and pasted pictures in a row, as many as the page is wide (see makePressed)
+    function rp:Pressed(list)
+        local gap = 14
+        local per = max(1, floor((self.w + gap) / (PRESS_W + gap)))
+        for i, it in ipairs(list) do
+            local b = st.pressed:Take(area)
+            b:Set(it)
+            local c, r = (i - 1) % per, floor((i - 1) / per)
+            if c == 0 and r > 0 then mark(self, self.y + r * (PRESS_H + gap)) end
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + 4 + c * (PRESS_W + gap), -(self.y + r * (PRESS_H + gap)))
+            b:Show()
+        end
+        if #list > 0 then self.y = self.y + (floor((#list - 1) / per) + 1) * (PRESS_H + gap) + 6 end
     end
 
     -- a painting of a moment (UI.Painting is built for one height: one per height, the width follows the page)
