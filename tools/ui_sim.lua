@@ -1154,6 +1154,25 @@ step("corner arrows clear of the dog's ears", function()
     v.cnext:SetEnabled(true)
     if v.cnext:GetAlpha() ~= 1 then error("an arrow that can be used again stays dimmed") end
 end)
+-- Book controls S1: turning only by the dog's ears (wheel, arrow keys); no < > under the book any more; the ear
+-- lifts on the mouse and names the leaf it leads to
+step("controls: dog's ears", function()
+    local Rt = UI.Router
+    UI:OpenShell({ view = "start" })
+    if UI.shell.back or UI.shell.fwd then error("the small arrows under the book are still there") end
+    Rt.Go(UI.PartRoute("bestiary"))
+    local v = UI.ViewInstance(Rt.cur.view)
+    if not (v.NumSpreads and v:NumSpreads() > 1) then error("the bestiary has one spread only: the target is not checked") end
+    v:ShowSpread(1)
+    if UI.TurnTarget(1) ~= "fol. 2" then error("the right ear does not lead to fol. 2: " .. tostring(UI.TurnTarget(1))) end
+    if UI.TurnTarget(-1) ~= nil then error("the left ear of fol. 1 names a leaf: " .. tostring(UI.TurnTarget(-1))) end
+    local ear = UI.shell.dogR
+    ear:GetScript("OnEnter")(ear)
+    if ear:GetWidth() <= 34 then error("the dog's ear does not lift on the mouse") end
+    ear:GetScript("OnLeave")(ear)
+    if ear:GetWidth() ~= 34 then error("the dog's ear stays lifted") end
+    if not (UI.KEYS.LEFT and UI.KEYS.RIGHT) then error("the arrow keys do not turn the leaves") end
+end)
 -- F6: the overview of every book fits one leaf (Chronicle has seven parts), at 100 and 150 %
 step("book overviews on one leaf", function()
     local Rt = UI.Router

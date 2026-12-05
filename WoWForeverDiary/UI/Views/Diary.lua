@@ -364,11 +364,11 @@ UI:RegisterView({
 
         -- the number of the leaf: the diary counts its days from the first one on; a day of several pages goes
         -- on with a letter (fol. 12, fol. 12 b)
-        function v:Folio()
+        function v:FolioAt(p)
             if not self.day then return end
-            local p = self.spread or 1
             return p > 1 and (self.day .. " " .. string.char(96 + min(26, p))) or tostring(self.day)
         end
+        function v:Folio() return self:FolioAt(self.spread or 1) end
 
         function v:Marked()
             for i, m in ipairs(WFD.C.marks or {}) do if m.day == self.day then return i end end

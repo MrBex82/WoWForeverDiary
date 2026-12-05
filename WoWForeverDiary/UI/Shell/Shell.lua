@@ -601,6 +601,30 @@ function UI.PageTurned()
     end
 end
 
+-- where a dog's ear leads ("fol. 9 c", "Day 10"): the leaf of the same part it turns to, nil when it leaves the part
+local function turnTarget(dir)
+    local v = R.cur and views[R.cur.view]
+    if not (v and v.host and v.host:IsShown()) then return nil end
+    if v.NumSpreads and v.spread then
+        local k = v.spread + dir
+        if k >= 1 and k <= v:NumSpreads() then
+            return "fol. " .. (v.FolioAt and v:FolioAt(k) or tostring(k))
+        end
+        if R.cur.view == "diary" and v.day then
+            local d = v.day + dir
+            if d >= 1 and d <= WFD:NumDays() then return format(L["Day %d"], d) end
+        end
+        return nil
+    end
+    local sf = K.MainScroll(v.host, false)
+    if sf and sf.paged and sf.page then
+        local p = sf.page + dir
+        if p >= 1 and p <= sf:NumPages() then return "fol. " .. p end
+    end
+    return nil
+end
+UI.TurnTarget = turnTarget
+
 local function newDogear(page, dir)
     local b = CreateFrame("Button", nil, S.frame)
     b:SetSize(34, 34)
@@ -623,35 +647,18 @@ local function newDogear(page, dir)
             turnPage(dir)
         end
     end)
+    -- (on the mouse the corner lifts a little and says where it leads)
     b:SetScript("OnEnter", function(self)
         self.hover = true
+        self:SetSize(40, 40)
         paintBook()
-        K.ShowTip(self, dir > 0 and L["Next"] or L["Previous"],
-            { dir > 0 and L["Right-click: forward"] or L["Right-click: back"] }, "ANCHOR_BOTTOM")
+        local lines = {}
+        local to = turnTarget(dir)
+        if to then lines[1] = to end
+        lines[#lines + 1] = dir > 0 and L["Right-click: forward"] or L["Right-click: back"]
+        K.ShowTip(self, dir > 0 and L["Next"] or L["Previous"], lines, "ANCHOR_BOTTOM")
     end)
-    b:SetScript("OnLeave", function(self) self.hover = nil paintBook() GameTooltip:Hide() end)
-    return b
-end
-
--- a small arrow on the leather (back, forward)
-local function leatherArrow(shape, tip, fn)
-    local b = CreateFrame("Button", nil, S.frame)
-    b:SetSize(22, 18)
-    b:SetFrameLevel(S.frame:GetFrameLevel() + 3)
-    b.glyph = K.Glyph(b, shape, 12, "railGold")
-    b.glyph:SetPoint("CENTER")
-    local function paint(self)
-        local on = self:IsEnabled()
-        self.glyph:SetColorKey(not on and "railMuted" or (self.hover and "railTitle" or "railGold"))
-        self:SetAlpha(on and 1 or 0.5)
-    end
-    b:SetScript("OnEnter", function(self) self.hover = true paint(self) end)
-    b:SetScript("OnLeave", function(self) self.hover = nil paint(self) end)
-    b:SetScript("OnEnable", paint)
-    b:SetScript("OnDisable", paint)
-    b:SetScript("OnClick", fn)
-    K.Tip(b, tip[1], { unpack(tip, 2) })
-    UI.Skin.Add(b, paint)
+    b:SetScript("OnLeave", function(self) self.hover = nil self:SetSize(34, 34) paintBook() GameTooltip:Hide() end)
     return b
 end
 
@@ -660,8 +667,6 @@ end
 ------------------------------------------------------------------------
 function UI:RefreshHead()
     if not S then return end
-    S.back:SetEnabled((R.CanBack() or (R.cur and R.cur.view == "start")) and true or false)
-    S.fwd:SetEnabled(R.CanForward())
     local cur = R.cur
     local v = cur and views[cur.view]
     local title, path, pathRoute
@@ -1081,15 +1086,6 @@ function UI:BuildShell()
     buildRibbons()
     S.dogL = newDogear(S.pageL, -1)
     S.dogR = newDogear(S.pageR, 1)
-
-    -- back and forward, small on the leather at the foot of the left page
-    S.back = leatherArrow("left", { L["Back"], L["To the page you came from (Backspace)."] }, function()
-        -- (on Start with nowhere to go back to: the title page before it)
-        if not R.CanBack() and R.cur and R.cur.view == "start" then R.Go({ view = "vorsatz" }) else R.Back() end
-    end)
-    S.back:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", BRD - 2, 2)
-    S.fwd = leatherArrow("right", { L["Forward"] }, function() R.Forward() end)
-    S.fwd:SetPoint("LEFT", S.back, "RIGHT", 2, 0)
 
     -- the clasp at the upper corner closes the book
     local close = CreateFrame("Button", nil, f)
