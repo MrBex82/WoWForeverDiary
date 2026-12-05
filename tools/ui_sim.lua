@@ -1147,6 +1147,9 @@ step("corner arrows clear of the dog's ears", function()
         if math.abs(x or 0) < 34 + 4 then error("the " .. name .. " arrow lies under the dog's ear: " .. tostring(x)) end
         if math.abs(x) ~= K.CORNER_IN then error("the two arrows do not stand as far in: " .. tostring(x)) end
     end
+    -- S2: the way from entry to entry is two links in ink, not yellow arrow buttons
+    if not (v.cprev.text and (v.cprev.text:GetText() or ""):find(WFD.L["Previous"], 1, true)) then error("the way to the entry before is no link in ink") end
+    if not (v.cnext.text and (v.cnext.text:GetText() or ""):find(WFD.L["Next"], 1, true)) then error("the way to the next entry is no link in ink") end
     v.cnext:SetEnabled(false)
     if not v.cnext:IsShown() or v.cnext:GetAlpha() >= 1 or v.cnext:GetAlpha() <= 0.2 then
         error("a disabled arrow is not shown dimmed: " .. tostring(v.cnext:GetAlpha()))

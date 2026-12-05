@@ -1628,32 +1628,46 @@ end
 -- dir -1 back, 1 on; tip: the word for the tooltip. Used in the styles of the book only; Modern and Strong
 -- contrast keep their buttons.
 -- The arrow grows with the writing (K.CornerArrowSize), or it looks lost beside big writing.
-function K.CornerArrowSize() return floor(32 * UI.FK() + 0.5) end
--- the arrows at the foot of a page stand clear of the dog's ears (34 px in the outer corners of the book) and as far
--- in on both sides, so the two look alike; one that cannot be used stays visible, dimmed
+-- From entry to entry (a quest, a creature, a person, a day): two links in ink at the foot of the page, "< Previous"
+-- left and "Next >" right of the leaf's number, clear of the dog's ears (34 px in the outer corners) and as far in
+-- on both sides. One that leads nowhere stays, dimmed. (Book controls S2: they replace the yellow arrow buttons.)
 K.CORNER_IN = 34 + 8
+function K.CornerArrowSize() return floor(18 * UI.FK() + 0.5) end          -- (the height of the line they take)
 function K.PlaceCornerArrows(prev, prevPage, nxt, nextPage)
     if prev then
         prev:ClearAllPoints()
-        prev:SetPoint("BOTTOMLEFT", prevPage, "BOTTOMLEFT", K.CORNER_IN, 2)
+        prev:SetPoint("BOTTOMLEFT", prevPage, "BOTTOMLEFT", K.CORNER_IN, 6)
     end
     if nxt then
         nxt:ClearAllPoints()
-        nxt:SetPoint("BOTTOMRIGHT", nextPage, "BOTTOMRIGHT", -K.CORNER_IN, 2)
+        nxt:SetPoint("BOTTOMRIGHT", nextPage, "BOTTOMRIGHT", -K.CORNER_IN, 6)
     end
 end
 function K.CornerArrow(parent, dir, tip, onClick)
-    local b = UI.PageArrow(parent, dir < 0 and "Prev" or "Next", function() onClick() end)
+    local b = CreateFrame("Button", nil, parent)
     b:SetFrameLevel(parent:GetFrameLevel() + 20)
-    local setEnabled = b.SetEnabled
-    function b:SetEnabled(on)
-        setEnabled(self, on)
-        self:SetAlpha(on and 1 or 0.4)
-        local t = self.GetNormalTexture and self:GetNormalTexture()
-        if t and t.SetDesaturated then t:SetDesaturated(not on) end
+    b.dir = dir
+    b.text = K.Text(b, "small", "ink", dir < 0 and "LEFT" or "RIGHT")
+    b.text:SetWordWrap(false)
+    b.text:SetPoint(dir < 0 and "LEFT" or "RIGHT")
+    b.label = tip
+    local function paint(self)
+        local on = self:IsEnabled()
+        K.Recolor(self.text, (not on) and "muted" or (self.hover and "rubric" or "ink"))
+        self:SetAlpha(on and 1 or 0.45)
+        local t = self.label or ""
+        self.text:SetText(dir < 0 and ("\194\171 " .. t) or (t .. " \194\187"))          -- (guillemets)
+        self:SetSize((self.text:GetStringWidth() or 40) + 4, max(16, (self.text:GetStringHeight() or 12) + 4))
     end
-    K.Tip(b, tip)
-    UI.Skin.Add(b, function(s) local n = K.CornerArrowSize() s:SetSize(n, n) end)
+    b.Paint = paint
+    local setEnabled = b.SetEnabled
+    function b:SetEnabled(on) setEnabled(self, on) paint(self) end
+    function b:SetLabel(t) self.label = t paint(self) end
+    b:SetScript("OnEnter", function(self) self.hover = true paint(self) end)
+    b:SetScript("OnLeave", function(self) self.hover = nil paint(self) end)
+    b:SetScript("OnClick", function() onClick() end)
+    UI.Skin.Add(b, paint)
+    paint(b)
     return b
 end
 
