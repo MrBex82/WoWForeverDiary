@@ -176,7 +176,9 @@ end
 -- first find pasted in as a small picture with tape at two corners; its name below in ink
 local PRESS_W, PRESS_H = 100, 118
 -- (the slip is pasted paper: the same old cream and dark ink in every style, as the bookplate)
-local SLIP, SLIP_INK, TAPE = { 0.86, 0.79, 0.63 }, { 0.23, 0.14, 0.07 }, { 0.80, 0.72, 0.52, 0.75 }
+-- (the tape lighter than the slip and with a thin shadow, or on the cream paper it is not seen: play test 5.12.)
+local SLIP, SLIP_INK, TAPE = { 0.86, 0.79, 0.63 }, { 0.23, 0.14, 0.07 }, { 0.98, 0.94, 0.80, 0.90 }
+local TAPE_SHADOW = { 0.30, 0.19, 0.07, 0.45 }
 local function makePressed(parent)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(PRESS_W, PRESS_H)
@@ -207,13 +209,26 @@ local function makePressed(parent)
     b.tapeLayer = CreateFrame("Frame", nil, b)
     b.tapeLayer:SetAllPoints(b)
     b.tapeLayer:SetFrameLevel(b:GetFrameLevel() + 8)
-    b.tape = {}
+    b.tape, b.tapeShadow = {}, {}
     for i = 1, 2 do
+        local sh = b.tapeLayer:CreateTexture(nil, "OVERLAY", nil, 2)
+        sh:SetTexture(UI.WHITE)
+        sh:SetVertexColor(TAPE_SHADOW[1], TAPE_SHADOW[2], TAPE_SHADOW[3], TAPE_SHADOW[4])
         local t = b.tapeLayer:CreateTexture(nil, "OVERLAY", nil, 3)
         t:SetTexture(UI.WHITE)
         t:SetVertexColor(TAPE[1], TAPE[2], TAPE[3], TAPE[4])
-        t:SetSize(28, 9)
-        b.tape[i] = t
+        t:SetSize(34, 11)
+        t.shadow = sh
+        b.tape[i], b.tapeShadow[i] = t, sh
+    end
+    -- the shadow follows its strip: one pixel lower and a little larger, turned as it is
+    local function fitShadow(t)
+        local sh = t.shadow
+        sh:ClearAllPoints()
+        sh:SetPoint("CENTER", t, "CENTER", 1, -1)
+        sh:SetSize((t:GetWidth() or 34) + 2, (t:GetHeight() or 11) + 2)
+        if sh.SetRotation and t.rot then sh:SetRotation(t.rot) end
+        sh:SetShown(t:IsShown())
     end
     b.name = UI.Text(b, 10, { SLIP_INK[1], SLIP_INK[2], SLIP_INK[3], 1 }, "CENTER", UI.FONT, false)
     b.name:SetShadowOffset(0, 0)
@@ -262,8 +277,9 @@ local function makePressed(parent)
             self.tex:SetDesaturated(true)
             self.tex:SetVertexColor(0.70, 0.52, 0.28, 0.9)
             t1:SetPoint("CENTER", self.rim, "BOTTOM", 0, 8)
+            t1.rot = 0.12
             if t1.SetRotation then t1:SetRotation(0.12) end
-            t1:SetSize(34, 10)
+            t1:SetSize(38, 11)
             t2:Hide()
         else
             -- pasted in: a small picture with a border in the colour of its quality, held by two strips at its
@@ -275,13 +291,15 @@ local function makePressed(parent)
             self.tex:SetDesaturated(false)
             self.tex:SetVertexColor(1, 1, 1, 1)
             -- (inside the corners of the picture, as on a painted memory: 7 in, 6 down, turned 0.62)
-            t1:SetPoint("CENTER", self.rim, "TOPLEFT", 7, -6)
-            t2:SetPoint("CENTER", self.rim, "TOPRIGHT", -7, -6)
-            t1:SetSize(28, 9) t2:SetSize(28, 9)
+            t1:SetPoint("CENTER", self.rim, "TOPLEFT", 6, -5)
+            t2:SetPoint("CENTER", self.rim, "TOPRIGHT", -6, -5)
+            t1:SetSize(34, 11) t2:SetSize(34, 11)
+            t1.rot, t2.rot = 0.62, -0.62
             if t1.SetRotation then t1:SetRotation(0.62) t2:SetRotation(-0.62) end
             t2:Show()
         end
         t1:Show()
+        fitShadow(t1) fitShadow(t2)
     end
     return b
 end

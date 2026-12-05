@@ -243,7 +243,8 @@ local T = setmetatable({}, { __index = W.Region })
 W.Texture, W.MaskTexture = T, T
 function T:SetTexture(path) self._tex = path return true end
 function T:GetTexture() return self._tex end
-function T:SetVertexColor() end
+function T:SetVertexColor(r, g, b, a) self._vc = { r, g, b, a or 1 } end
+function T:GetVertexColor() local c = self._vc or { 1, 1, 1, 1 } return c[1], c[2], c[3], c[4] end
 function T:SetColorTexture() end
 
 local FS = setmetatable({}, { __index = W.Region })
@@ -1047,6 +1048,14 @@ step("pressed finds", function()
     local r, g, b = item.name:GetTextColor()
     if r and r + g + b > 1.2 then error("the name on a pasted picture is not written in dark ink") end
     if not (item.tape[1]:IsShown() and item.tape[2]:IsShown()) then error("a pasted picture has no strips of tape") end
+    -- play test 5.12.: as plain as on a painted memory: light against the cream slip, nearly opaque, with a shadow
+    for i, t in ipairs(item.tape) do
+        local tr, tg, tb, ta = t:GetVertexColor()
+        if (ta or 0) < 0.8 then error("strip " .. i .. " is too faint: " .. tostring(ta)) end
+        if (tr + tg + tb) / 3 < 0.86 + 0.04 then error("strip " .. i .. " has the colour of the slip and is not seen") end
+        if t:GetWidth() < 32 or t:GetHeight() < 10 then error("strip " .. i .. " is smaller than on a painted memory") end
+        if not (item.tapeShadow[i] and item.tapeShadow[i]:IsShown()) then error("strip " .. i .. " has no shadow") end
+    end
     -- the strips lie above the picture on a layer of their own (as on a painted memory) and wholly on the slip,
     -- which stands inside the page
     if item.tape[1]:GetParent():GetFrameLevel() <= item:GetFrameLevel() then error("the strips of tape lie under the picture") end
