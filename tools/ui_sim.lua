@@ -1469,6 +1469,24 @@ step("page flow", function()
     rp:End()
     if rp.scroll.reserveAt(yb - 2) ~= 0 then error("a leaf that begins at the heading 'Kept' continues 'Pressed'") end
     if rp.scroll.reserveAt(yb + 60) == 0 then error("a leaf inside 'Kept' does not carry its heading") end
+    -- play test 5.12. (quest "Zwergenausstatter"): a page may begin right before each of several short sections
+    -- one after the other (reward, days, people), not only before the first of them
+    rp:Begin()
+    rp:Title("Quest")
+    rp:Tiles({ { "80", "Experience" }, { "3 min", "Took" } })
+    local heads = {}
+    for _, name in ipairs({ "Reward", "Days", "People" }) do
+        heads[#heads + 1] = rp.y
+        rp:Head(name)
+        rp:Line({ name = name .. " 1" })
+        rp:Line({ name = name .. " 2" })
+    end
+    rp:End()
+    for i, y in ipairs(heads) do
+        local ok = false
+        for _, b in ipairs(rp.scroll.breaks) do if math.abs(b - (y + 2)) <= 4 or math.abs(b - y) <= 4 then ok = true end end
+        if not ok then error("no page may begin before short section " .. i .. " (at " .. y .. "): " .. table.concat(rp.scroll.breaks, ", ")) end
+    end
     -- the audit of the leaves notices a leaf that ends far too early
     local box3 = env.CreateFrame("Frame", nil, env.UIParent)
     box3:SetSize(200, 600)

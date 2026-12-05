@@ -945,7 +945,10 @@ function K.Report(parent)
         local function inShort(y)
             for i, top in ipairs(secs) do
                 local bottom = secs[i + 1] or self.y
-                if y > top + 1 and y < bottom - 1 and bottom - top <= 130 then return true end
+                -- (a mark stands 2 px above the piece it comes before: the one right before the next heading is the
+                -- end of this section, not inside it; taken for inside, the breaks between short sections went and
+                -- reward, days and people of a quest had to go to the next leaf together, play test 5.12.)
+                if y > top + 1 and y < bottom - 4 and bottom - top <= 130 then return true end
             end
         end
         for _, y in ipairs(self.marks) do
