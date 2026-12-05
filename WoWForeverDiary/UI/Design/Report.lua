@@ -771,6 +771,7 @@ function K.Report(parent)
             if y - last > 1 and not inShort(y) then list[#list + 1] = y last = y end
         end
         self.scroll.breaks = list
+        self.scroll.headTops = self.sections          -- (where headings begin, for K.PageAudit)
         self.scroll:SetContentHeight(self.y + PAD)
         self.busy = false
     end

@@ -466,8 +466,49 @@ local function folioOf()
     local sf = K.MainScroll(v.host, false)
     return tostring(sf and sf.paged and sf.page or 1)
 end
+-- the catchword (custos) at the foot of the right page: the first word of the next leaf, as in old prints
+local function catchword()
+    local v = R.cur and views[R.cur.view]
+    if not (v and v.host and v.host:IsShown()) then return nil end
+    local sf = K.MainScroll(v.host, false)
+    if not (sf and sf.paged and sf.page) then return nil end
+    local pages = sf:Pages()
+    local nxt = pages[sf.page + 1]
+    local top = sf.content:GetTop()
+    if not (nxt and top) then return nil end
+    local best, bestD, bestL
+    local function look(f, depth)
+        for _, r in ipairs({ f:GetRegions() }) do
+            if r.GetText and r:IsShown() then
+                local t, l = r:GetTop(), r:GetLeft()
+                local txt = r:GetText()
+                if t and l and type(txt) == "string" and txt:find("%S") then
+                    local d = math.abs((top - t) - nxt[1])
+                    if d < 14 and (not best or d < bestD - 2 or (math.abs(d - bestD) <= 2 and l < bestL)) then
+                        best, bestD, bestL = txt, d, l
+                    end
+                end
+            end
+        end
+        if depth < 4 then
+            for _, c in ipairs({ f:GetChildren() }) do if c:IsShown() then look(c, depth + 1) end end
+        end
+    end
+    look(sf.content, 0)
+    if not best then return nil end
+    -- (the first word, without colours, links or pictures)
+    best = best:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h(.-)|h", "%1"):gsub("|T.-|t", "")
+    return best:match("^%s*([^%s]+)")
+end
+UI.Catchword = catchword
+
 function UI:RefreshFolio()
     if not (S and S.folio) then return end
+    if S.custos then
+        local w = catchword()
+        S.custos:SetText(w or "")
+        S.custos:SetShown(w ~= nil)
+    end
     local n = folioOf()
     S.folio:SetText(n and ("fol. " .. n) or "")          -- (Latin, as "Liber": the same in every language)
     S.folio:SetShown(n ~= nil and not S.search:IsShown())
@@ -1003,6 +1044,9 @@ function UI:BuildShell()
     fol:SetAllPoints(paper)
     fol:SetFrameLevel(content:GetFrameLevel() + 45)
     S.folio = K.Text(fol, "section", "rubric", "RIGHT")
+    S.custos = K.Text(fol, "small", "muted", "RIGHT")
+    S.custos:SetPoint("BOTTOMRIGHT", S.pageR, "BOTTOMRIGHT", -64, 12)
+    S.custos:Hide()
     S.folio:SetWordWrap(false)
     S.folio:SetPoint("TOPRIGHT", S.pageR, "TOPRIGHT", -28, -11)
 

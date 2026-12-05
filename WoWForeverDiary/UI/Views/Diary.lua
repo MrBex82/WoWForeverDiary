@@ -434,7 +434,8 @@ UI:RegisterView({
             elseif ch then
                 rp:Kicker(L["Chapter"] .. " " .. ch.roman .. "  -  " .. ch.title)
             end
-            rp:Title(WFD:LongDate(day), "title")
+            -- rubrics: the date and the place of the day in red (UI.TOKENS red; plain in the reading version)
+            rp:Title(WFD:LongDate(day), "title", "red")
             local where = f.mainZone or ""
             local tl = timeLine(f.d)
             local route = {}
@@ -442,6 +443,10 @@ UI:RegisterView({
                 if type(z) == "string" then route[#route + 1] = z end
             end
             local way = (#route > 1) and format(L["My way: %s"], table.concat(route, "  ›  ")) or nil
+            if where ~= "" then
+                local r, g, b = UI.Tok("red")
+                where = format("|cff%02x%02x%02x%s|r", floor(r * 255 + 0.5), floor(g * 255 + 0.5), floor(b * 255 + 0.5), where)
+            end
             rp:Text(format(L["Day %d"], day) .. (where ~= "" and ("  -  " .. where) or "") .. (tl and ("  -  " .. tl) or ""), "soft", "small", way and 2 or 10)
             -- the way of the day, for days from this version on
             if way then rp:Text(way, "soft", "small", 10) end

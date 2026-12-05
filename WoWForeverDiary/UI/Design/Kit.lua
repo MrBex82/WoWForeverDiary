@@ -933,6 +933,32 @@ local function cutPages(breaks, total, H, reserve)
 end
 K.CutPages = cutPages          -- (for the load test)
 
+-- what is wrong with the leaves of an area (for /wfd layoutcheck and the load test): a leaf before the last one that
+-- holds less than a third of the page, a heading with nothing under it at the foot of a leaf. Returns a list of texts.
+function K.PageAudit(sf)
+    local out = {}
+    if not (sf and sf.paged and sf.Pages) then return out end
+    local pages = sf:Pages()
+    local H = (sf.slot and sf.slot:GetHeight()) or 0
+    if H < 100 then return out end
+    for p, pg in ipairs(pages) do
+        if p < #pages and pg[2] - pg[1] < H / 3 then
+            out[#out + 1] = string.format("fol. %d holds only %d of %d px", p, floor(pg[2] - pg[1]), floor(H))
+        end
+        if p < #pages then
+            for _, h in ipairs(sf.headSpans or {}) do
+                if h[1] >= pg[1] and h[1] < pg[2] and pg[2] - h[2] < 12 then
+                    out[#out + 1] = string.format("fol. %d ends under a heading", p)
+                end
+            end
+            for _, y in ipairs(sf.headTops or {}) do
+                if y >= pg[1] and y < pg[2] - 1 and pg[2] - y < 30 then out[#out + 1] = string.format("fol. %d ends under a heading", p) end
+            end
+        end
+    end
+    return out
+end
+
 -- an area that is leafed through: what the views set on it (anchors, size) is set on a slot of the same place, the
 -- area itself hangs from the top of that slot and is as tall as the page it shows
 local function makePager(sf, parent)
@@ -959,6 +985,7 @@ local function makePager(sf, parent)
             local breaks = self.breaks
             if not breaks then
                 local spans, heads = spansOf(self.content)
+                self.headSpans = heads
                 -- (nothing laid out yet, while the view is still hidden: cut again once it is shown)
                 self.stale = #spans == 0 and total > H
                 breaks = breaksOf(spans, H, heads)

@@ -296,6 +296,8 @@ end
 function UI.Text(parent, size, color, justify, font, shadow)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     size = UI.FS and UI.FS(size or 12) or (size or 12)
+    -- (plain headings: the display font gives way to the text font here too, see UI.PlainHeads)
+    if font == UI.HEAD and UI.PlainHeads and UI.PlainHeads() then font = UI.FONT end
     if fs:SetFont(font or UI.FONT, size, "") == false then
         fs:SetFont(UI.FONT, size, "")
     end

@@ -75,6 +75,11 @@ local function checkView(tag, issues)
     local list = {}
     collect(root, { rc = win, frame = root }, list)
     stats.views = stats.views + 1
+    -- leaves that are mostly empty, headings with nothing under them (K.PageAudit)
+    local R = UI.Router
+    local v = R and R.cur and UI.ViewInstance and UI.ViewInstance(R.cur.view)
+    local sf = v and v.host and UI.Kit.MainScroll(v.host, false)
+    for _, msg in ipairs(UI.Kit.PageAudit(sf)) do issues[#issues + 1] = format("%s: %s", tag, msg) end
     stats.strings = stats.strings + #list
     local rects = {}
     for _, e in ipairs(list) do

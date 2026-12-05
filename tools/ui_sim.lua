@@ -466,9 +466,19 @@ fire("PLAYER_ENTERING_WORLD", true, false)
 ------------------------------------------------------------------------ go everywhere
 
 local reportsOpened = 0
+-- F5: leaves that are mostly empty and headings with nothing under them, in every place the round opens
+local auditFound = {}
+local function audit(tag)
+    local Rt = UI.Router
+    local v = Rt.cur and UI.ViewInstance(Rt.cur.view)
+    local sf = v and v.host and UI.Kit.MainScroll(v.host, false)
+    local found = UI.Kit.PageAudit(sf)
+    for _, msg in ipairs(found) do auditFound[#auditFound + 1] = tag .. ": " .. msg end
+    if #found > 0 then error(found[1]) end
+end
 local function everywhere(label)
     local Rt = UI.Router
-    step(label .. " start", function() UI:OpenStart() end)
+    step(label .. " start", function() UI:OpenStart() audit(label .. " start") end)
     for _, g in ipairs(UI.NAV) do
         step(label .. " group " .. g.key, function()
             Rt.Go(UI.GroupRoute(g))
@@ -477,13 +487,13 @@ local function everywhere(label)
             if v and v.FillSide then v:FillSide() glancesWritten = glancesWritten + 1 end
         end)
         for _, key in ipairs(UI.PartsOf(g)) do
-            step(label .. " part " .. key, function() Rt.Go(UI.PartRoute(key)) end)
+            step(label .. " part " .. key, function() Rt.Go(UI.PartRoute(key)) audit(label .. " " .. key) end)
         end
     end
     for i = 1, #UI.SettingsSchema() do
-        step(label .. " settings " .. i, function() Rt.Go({ view = "settings", section = i }) end)
+        step(label .. " settings " .. i, function() Rt.Go({ view = "settings", section = i }) audit(label .. " settings " .. i) end)
     end
-    step(label .. " help", function() Rt.Go({ view = "help" }) end)
+    step(label .. " help", function() Rt.Go({ view = "help" }) audit(label .. " help") end)
     -- the views of the collections: every chip, every order, the first card opened and leafed through
     for part in pairs(UI.PART_VIEW or {}) do
         step(label .. " view " .. part, function()
@@ -1051,6 +1061,14 @@ step("page flow", function()
     rp:Paragraph(string.rep("word ", 400))
     rp:End()
     if #rp.scroll.breaks < 5 then error("a long paragraph was not set in pieces: " .. #rp.scroll.breaks .. " breaks") end
+    -- the audit of the leaves notices a leaf that ends far too early
+    local box3 = env.CreateFrame("Frame", nil, env.UIParent)
+    box3:SetSize(200, 600)
+    local sf3 = K.Scroll(box3)
+    sf3:SetAllPoints(box3)
+    sf3.breaks = { 0, 160 }
+    sf3:SetContentHeight(900)
+    if #K.PageAudit(sf3) == 0 then error("a leaf holding 160 of 600 px was not reported") end
     -- F5 reading: wider lines make the text longer, plain headings use the text font, an initial stands in its frame
     local function height(gap)
         UI.SetReading("lineGap", gap)
@@ -1289,6 +1307,8 @@ print(string.format("Reached: %d parts in the register, demo %s, theme %s, windo
     UI.holder and UI.holder:GetWidth() or 0, UI.holder and UI.holder:GetHeight() or 0))
 print(string.format("Reports opened beside a list: %d", reportsOpened))
 print(string.format("Pages at a glance written: %d", glancesWritten))
+print(string.format("Leaves checked for empty pages and lonely headings: %d finding(s)", #auditFound))
+for k = 1, math.min(10, #auditFound) do print("  " .. auditFound[k]) end
 -- every part of the register has a name of its own, not its key
 for _, g in ipairs(UI.NAV) do
     for _, key in ipairs(UI.PartsOf(g)) do
