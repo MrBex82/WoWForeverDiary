@@ -1176,12 +1176,23 @@ step("corner arrows clear of the dog's ears", function()
     if v.cnext:IsEnabled() then error("the link after the last quest is not dimmed") end
     v:Step(1)
     if v.selected ~= last then error("the link after the last quest leads round to the first") end
-    -- play test 5.12.: the catchword stands left of "Next >", not on it
+    -- play test 5.12.: the catchword stands over "Next >", not on it nor beside it ("Last Next >")
     v:Select(first)
+    local cus = UI.shell.custos
+    cus:SetText("Letzter")
     UI.FitCustos()
-    local _, _, _, cx = UI.shell.custos:GetPoint(1)
-    local need = K.CORNER_IN + v.cnext:GetWidth()
-    if math.abs(cx or 0) < need then error("the catchword lies on the link to the next entry: " .. tostring(cx) .. " < " .. need) end
+    local _, _, _, cx, cy = cus:GetPoint(1)
+    local _, _, _, _, ly = v.cnext:GetPoint(1)
+    if (cy or 0) < (ly or 0) + v.cnext:GetHeight() then error("the catchword is not over the link to the next entry: " .. tostring(cy)) end
+    if math.abs(cx or 0) ~= K.CORNER_IN then error("the catchword over the link does not end with it: " .. tostring(cx)) end
+    -- not cut short while the page has room ("Rotkamm..." for Rotkammgebirge)
+    cus:SetText("Rotkammgebirge")
+    UI.FitCustos()
+    if (cus:GetWidth() or 0) > 0 and cus:GetWidth() < cus:GetStringWidth() then error("a catchword with room on the page is cut short") end
+    -- a number or a sign is no catchword ("291" of "291 kills")
+    if UI.CatchwordOf("291 Kills") ~= "Kills" then error("the catchword of '291 Kills' is " .. tostring(UI.CatchwordOf("291 Kills"))) end
+    if UI.CatchwordOf("12 / 30") ~= nil then error("a line without a word gives a catchword") end
+    if UI.CatchwordOf('"Rotkammgebirge",') ~= "Rotkammgebirge" then error("the catchword keeps the signs around the word") end
 end)
 -- Book controls S1: turning only by the dog's ears (wheel, arrow keys); no < > under the book any more; the ear
 -- lifts on the mouse and names the leaf it leads to
