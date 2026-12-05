@@ -923,12 +923,15 @@ local function cutPages(breaks, total, H, reserve)
             if b > limit + 0.5 then break end
             if b > start + 8 then best = b end
         end
-        best = best or limit          -- (one thing taller than the page: it is cut)
+        -- (one thing taller than the page: it is cut. So is a page that would end almost where it begins, when
+        -- columns beside each other leave no common place to end it: better cut than a leaf left empty.)
+        if not best or best < start + room * 0.25 then best = limit end
         pages[#pages + 1] = { start, best }
         start = best
     end
     return pages
 end
+K.CutPages = cutPages          -- (for the load test)
 
 -- an area that is leafed through: what the views set on it (anchors, size) is set on a slot of the same place, the
 -- area itself hangs from the top of that slot and is as tall as the page it shows

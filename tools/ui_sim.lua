@@ -1143,6 +1143,30 @@ step("page flow", function()
     end
 end)
 -- every place can be bookmarked from the red ribbon, with what was chosen in it; undo takes it away again
+-- fol. 1 of Start is never empty: a full left page beside a long right one still ends the first leaf below its cards
+step("start first leaf", function()
+    local K = UI.Kit
+    local multi = 0
+    for _, k in ipairs({ 1, 1.5, 1 }) do
+        UI.SetFontScale(k)
+        UI.Router.Go({ view = "start" })
+        flushTimers()
+        local v = UI.ViewInstance("start")
+        local sf = K.MainScroll(v.host, false)          -- (nil: Start fits on one leaf)
+        local pages = sf and sf:Pages() or { { 0, 1e9 } }
+        if sf then multi = multi + 1 end
+        local H = sf and sf:GetHeight() or 0
+        if #pages > 1 and pages[1][2] - pages[1][1] < H * 0.25 then
+            error(string.format("fol. 1 of Start holds only %d of %d px (font %s)", pages[1][2] - pages[1][1], H, k))
+        end
+        local _, _, _, _, y = v.cards.today:GetPoint(1)
+        if y and -y > pages[1][2] then error("today's card is not on fol. 1 (font " .. k .. ")") end
+    end
+    -- the cut itself: two columns that leave no common place to end a page do not make an empty first page
+    print("Start on more than one leaf: " .. multi .. " of 3")
+    local pg = K.CutPages and K.CutPages({ 0, 20 }, 900, 600)
+    if pg and pg[1][2] < 150 then error("a page with no good place to end stays empty") end
+end)
 step("bookmark any view", function()
     local Rt = UI.Router
     local menu = env.WoWForeverDiaryMenu

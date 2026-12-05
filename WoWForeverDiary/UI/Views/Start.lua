@@ -745,31 +745,40 @@ UI:RegisterView({
             local bottom = 0
             pages[2].y = self.rhead:Place(half + 20, 20, cw, L["The road ahead"])
             self.rhead:SetShown(true)
-            -- (a card that no longer fits the left page goes to the right one first, while it has room there; only
-            -- then it waits for the next leaf)
+            -- (a card that no longer fits the left page goes to the right one first, but only while it fits there
+            -- whole; otherwise it stays on the left and waits for the next leaf. A right column taller than the page
+            -- beside a full left one would leave no place to end the first leaf, and fol. 1 would stay empty.)
             local H = scroll:GetHeight() or 0
-            local over = {}
-            for pi, pg in ipairs(pages) do
-                local y = pg.y or 20
-                if pi == 2 then for k, c in ipairs(over) do pg.list[3 + k] = c end end          -- (the list may have holes)
-                for i = 1, 6 do
-                    local card = pg.list[i]
-                    local h = card and card:Measure(cw)
-                    if card and pi == 1 and H > 100 and y > 20 and y + h > H - 4 then
-                        over[#over + 1] = card
-                        card = nil
-                    end
-                    if card then
-                        card:ClearAllPoints()
-                        card:SetPoint("TOPLEFT", area, "TOPLEFT", pg.x, -y)
-                        card:SetWidth(cw)
-                        card:SetHeight(h)
-                        card:Show()
-                        y = y + h + GAP
+            local function place(card, x, y, h)
+                card:ClearAllPoints()
+                card:SetPoint("TOPLEFT", area, "TOPLEFT", x, -y)
+                card:SetWidth(cw)
+                card:SetHeight(h)
+                card:Show()
+                return y + h + GAP
+            end
+            local yR = pages[2].y or 20
+            for i = 1, 3 do
+                local card = pages[2].list[i]
+                if card then
+                    local h = card:Measure(cw)
+                    yR = place(card, pages[2].x, yR, h)
+                end
+            end
+            local yL = pages[1].y or 20
+            for i = 1, 4 do
+                local card = pages[1].list[i]
+                if card then
+                    local h = card:Measure(cw)
+                    local full = H > 100 and yL > 20 and yL + h > H - 4
+                    if full and yR + h <= H - 4 then
+                        yR = place(card, pages[2].x, yR, h)
+                    else
+                        yL = place(card, pages[1].x, yL, h)
                     end
                 end
-                bottom = max(bottom, y)
             end
+            bottom = max(yL, yR)
             scroll:SetContentHeight(bottom + 6)
         end
 
