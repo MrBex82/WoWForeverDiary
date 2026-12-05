@@ -249,6 +249,26 @@ function K.Report(parent)
         para = stock(function(p) return K.Text(p, "body", "ink") end),
         -- the frame of an initial (Media/foliant/initial: double rule, a flourish at each corner), in the red of
         -- the rubrics; the reading version keeps the letter plain
+        capRule = stock(function(p)
+            local f = CreateFrame("Frame", nil, p)
+            f.l = {}
+            for i = 1, 8 do f.l[i] = K.Fill(f, "red", "ARTWORK", 2) end
+            function f:Frame(fr, size)
+                self:ClearAllPoints()
+                self:SetAllPoints(fr)
+                self:Show()
+                for k, inset in ipairs({ 0, 4 }) do
+                    local th = k == 1 and 2 or 1
+                    local a, b, c, d = self.l[k * 4 - 3], self.l[k * 4 - 2], self.l[k * 4 - 1], self.l[k * 4]
+                    for _, t in ipairs({ a, b, c, d }) do t:ClearAllPoints() end
+                    a:SetPoint("TOPLEFT", inset, -inset) a:SetPoint("TOPRIGHT", -inset, -inset) a:SetHeight(th)
+                    b:SetPoint("BOTTOMLEFT", inset, inset) b:SetPoint("BOTTOMRIGHT", -inset, inset) b:SetHeight(th)
+                    c:SetPoint("TOPLEFT", inset, -inset) c:SetPoint("BOTTOMLEFT", inset, inset) c:SetWidth(th)
+                    d:SetPoint("TOPRIGHT", -inset, -inset) d:SetPoint("BOTTOMRIGHT", -inset, inset) d:SetWidth(th)
+                end
+            end
+            return f
+        end),
         capFrame = stock(function(p)
             local t = p:CreateTexture(nil, "ARTWORK", nil, 1)
             t:SetTexture("Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\initial")
@@ -635,7 +655,7 @@ function K.Report(parent)
             if letter and (#letter > 1 or letter:find("%w")) then
                 -- the initial reaches over three lines, as in old prints: a large letter in red inside the frame of
                 -- Media/foliant/initial (the reading version: the letter alone, in the colour of the writing)
-                local LINES = 3
+                local LINES = 4
                 measure:SetSpacing(spacing)
                 measure:SetWidth(self.w)
                 measure:SetText("Ag")
@@ -644,7 +664,7 @@ function K.Report(parent)
                 local box = floor(lineH * LINES + spacing * (LINES - 1) + 4)
                 local c = st.cap:Take(area)
                 K.Recolor(c, framed and "red" or key or "ink", "display")
-                c:SetFont(UI.PlainHeads() and UI.FONT or UI.HEAD, max(18, floor(box * (framed and 0.66 or 0.8))), "")
+                c:SetFont(UI.PlainHeads() and UI.FONT or UI.HEAD, max(20, floor(box * (framed and 0.72 or 0.8))), "")
                 c:SetText(letter)
                 local capW = (framed and box or c:GetStringWidth()) + 8
                 local inner = self.w - capW
@@ -665,6 +685,9 @@ function K.Report(parent)
                     fr:ClearAllPoints()
                     fr:SetPoint("TOPLEFT", area, "TOPLEFT", PAD, -self.y + 1)
                     fr:Show()
+                    -- (drawn small, the fine lines of the picture blur away: a double rule of real lines carries it)
+                    local rl = st.capRule:Take(area)
+                    rl:Frame(fr, box)
                     c:SetPoint("CENTER", fr, "CENTER", 0, 0)
                 else
                     c:SetPoint("TOPLEFT", area, "TOPLEFT", PAD - 1, -self.y + 2)

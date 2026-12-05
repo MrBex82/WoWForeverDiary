@@ -290,23 +290,23 @@ local function themeCards(parent)
             b.name:SetWidth(cw - 20)
             nameH = math.max(nameH, b.name:GetStringHeight())
         end
-        local ch = 8 + 50 + 9 + nameH + 10
+        local ch = 6 + 34 + 7 + nameH + 8
         for i, b in ipairs(self.cards) do
             local row, col = floor((i - 1) / per), (i - 1) % per
             b:SetSize(cw, ch)
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", self, "TOPLEFT", col * (cw + 10), -row * (ch + 10))
             b.sample:ClearAllPoints()
-            b.sample:SetPoint("TOPLEFT", 8, -8)
-            b.sample:SetPoint("TOPRIGHT", -8, -8)
-            b.sample:SetHeight(50)
+            b.sample:SetPoint("TOPLEFT", 8, -6)
+            b.sample:SetPoint("TOPRIGHT", -8, -6)
+            b.sample:SetHeight(34)
             b.accent:SetSize(cw * 0.45, 7)
-            b.accent:SetPoint("TOPLEFT", b.sample, "TOPLEFT", 10, -10)
+            b.accent:SetPoint("TOPLEFT", b.sample, "TOPLEFT", 10, -7)
             b.ink1:SetSize(cw * 0.6, 4)
-            b.ink1:SetPoint("TOPLEFT", b.accent, "BOTTOMLEFT", 0, -8)
+            b.ink1:SetPoint("TOPLEFT", b.accent, "BOTTOMLEFT", 0, -5)
             b.ink2:SetSize(cw * 0.45, 4)
-            b.ink2:SetPoint("TOPLEFT", b.ink1, "BOTTOMLEFT", 0, -6)
-            b.name:SetPoint("TOPLEFT", b.sample, "BOTTOMLEFT", 2, -9)
+            b.ink2:SetPoint("TOPLEFT", b.ink1, "BOTTOMLEFT", 0, -4)
+            b.name:SetPoint("TOPLEFT", b.sample, "BOTTOMLEFT", 2, -7)
         end
         local rows = floor((n - 1) / per) + 1
         local h = rows * (ch + 10) - 10
@@ -538,7 +538,7 @@ UI:RegisterView({
             for _, c in ipairs(p.controls) do
                 c.x = 28
                 breaks[#breaks + 1] = y - 4
-                y = y + c:Measure(w, y) + 22
+                y = y + c:Measure(w, y) + 14          -- (close enough that a page of switches holds them all)
             end
             scroll.breaks = breaks
             scroll:SetContentHeight(y + 10)
