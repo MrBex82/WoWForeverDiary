@@ -1411,6 +1411,11 @@ function UI.Painting(parent, w, h)
     function f:Land(map, x, y, tint)
         for _, t in ipairs(self.landTiles) do t:Hide() end
         if not (self.canLand and map and x and y) then return false end
+        -- (only the map of a zone is land: the plan of a dungeon or a cave has its rooms written on it, and a
+        -- piece of it cut by the frame showed half a name, "SEN"; play test 5.12.)
+        local mi = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(map)
+        local ZONE = (Enum and Enum.UIMapType and Enum.UIMapType.Zone) or 3
+        if not (mi and mi.mapType == ZONE) then return false end
         local layers = C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayers(map)
         local info = layers and layers[1]
         local texs = C_Map and C_Map.GetMapArtLayerTextures and C_Map.GetMapArtLayerTextures(map, 1)

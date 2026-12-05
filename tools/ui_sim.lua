@@ -1258,6 +1258,22 @@ step("turning across the parts", function()
         error("the end of Liber I does not turn on into Liber II: " .. tostring(Rt.cur.view) .. " " .. tostring(Rt.cur.group))
     end
 end)
+-- play test 5.12.: a painted memory shows the land only from the map of a zone, not from the plan of a dungeon or
+-- a cave with names written on it
+step("painting land only from a zone", function()
+    local CM = env.C_Map
+    local info, layers, texs = CM.GetMapInfo, CM.GetMapArtLayers, CM.GetMapArtLayerTextures
+    CM.GetMapArtLayers = function() return { { layerWidth = 1024, layerHeight = 768, tileWidth = 256, tileHeight = 256 } } end
+    CM.GetMapArtLayerTextures = function() local t = {} for i = 1, 12 do t[i] = i end return t end
+    local p = UI.Painting(UI.holder, 300, 120)
+    local zone = p:Land(1429, 0.5, 0.5, { 1, 1, 1 })
+    CM.GetMapInfo = function(id) return { mapID = id, name = "Dungeon", mapType = 4 } end
+    local dungeon = p:Land(999, 0.5, 0.5, { 1, 1, 1 })
+    CM.GetMapInfo, CM.GetMapArtLayers, CM.GetMapArtLayerTextures = info, layers, texs
+    p:Hide()
+    if not zone then error("a painted memory no longer shows the land of a zone") end
+    if dungeon then error("a painted memory shows the written plan of a dungeon as land") end
+end)
 -- Book controls S3: back to the list or the place before by the reading ribbon at the head of the book (its tip
 -- names the way); the running head of the part leads to the list too; no cross on the card in the book
 step("controls: reading ribbon and running head", function()
