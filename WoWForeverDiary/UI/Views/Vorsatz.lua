@@ -52,7 +52,8 @@ function WFD:SayingOfTheDay()
 end
 
 -- the bookplate is pasted paper: the same light paper and dark ink in every style
-local PLATE = { 0.93, 0.88, 0.76, 1 }
+local PLATE = { 0.86, 0.79, 0.63, 1 }          -- (old cream: the light page, a little yellowed)
+local PAGE = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\page_light"
 local INK = { 0.23, 0.14, 0.07, 1 }
 local RED = { 0.56, 0.13, 0.08, 1 }
 local SEPIA = { 0.45, 0.33, 0.20, 1 }
@@ -104,7 +105,18 @@ UI:RegisterView({
         shadow:SetPoint("BOTTOMRIGHT", 4, -5)
         local paper = plate:CreateTexture(nil, "BACKGROUND", nil, 1)
         paper:SetAllPoints()
-        paper:SetColorTexture(PLATE[1], PLATE[2], PLATE[3], 1)
+        if paper:SetTexture(PAGE, "REPEAT", "REPEAT") == false then
+            paper:SetColorTexture(PLATE[1], PLATE[2], PLATE[3], 1)
+        else
+            paper:SetTexCoord(0.1, 0.1 + 250 / 512, 0.2, 0.2 + 300 / 512)
+            paper:SetVertexColor(0.93, 0.87, 0.74, 1)
+        end
+        -- yellowed towards its edges, as old paper is
+        if UI.EdgeFade then
+            for _, e in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+                UI.EdgeFade(plate, e, 22, { 0.45, 0.30, 0.12 }, 0.22, "BACKGROUND", 2)
+            end
+        end
         frameLines(plate, { SEPIA[1], SEPIA[2], SEPIA[3], 0.9 }, 8)
         frameLines(plate, { SEPIA[1], SEPIA[2], SEPIA[3], 0.5 }, 12)
         local function plateText(size, col, font)
@@ -115,12 +127,19 @@ UI:RegisterView({
         v.exl = plateText(15, RED)
         v.exl:SetPoint("TOP", 0, -28)
         v.exl:SetText("EX LIBRIS")                      -- (Latin, the same in every language)
-        local ring = UI.Circle(plate, 92, SEPIA, "ARTWORK", 0)
+        local ring = UI.Circle(plate, 92, RED, "ARTWORK", 0)
         ring:SetPoint("TOP", 0, -56)
-        local disc = UI.Circle(plate, 86, PLATE, "ARTWORK", 1)
+        local disc = UI.Circle(plate, 88, { 0.90, 0.84, 0.70, 1 }, "ARTWORK", 1)
         disc:SetPoint("CENTER", ring, "CENTER")
-        v.crest = plate:CreateTexture(nil, "ARTWORK", nil, 2)
-        v.crest:SetSize(68, 68)
+        local inner = UI.Circle(plate, 80, RED, "ARTWORK", 1)
+        inner:SetPoint("CENTER", ring, "CENTER")
+        inner:SetAlpha(0.18)
+        -- the crest is printed: a light under-print set off a little gives it the depth of a pressed plate
+        v.crestLight = plate:CreateTexture(nil, "ARTWORK", nil, 2)
+        v.crestLight:SetSize(70, 70)
+        v.crestLight:SetPoint("CENTER", ring, "CENTER", -1, 1)
+        v.crest = plate:CreateTexture(nil, "ARTWORK", nil, 3)
+        v.crest:SetSize(70, 70)
         v.crest:SetPoint("CENTER", ring, "CENTER")
         v.from = plateText(10, SEPIA, UI.FONT)
         v.from:SetPoint("TOP", ring, "BOTTOM", 0, -16)
@@ -179,10 +198,11 @@ UI:RegisterView({
         v.foot = K.Text(box, "small", "muted", "CENTER")
         v.foot:SetPoint("BOTTOM", box, "BOTTOM", 0, 18)
 
-        local function stack(list, y)
+        -- (more: room shared out over the gaps, so the page is filled evenly)
+        local function stack(list, y, more)
             for _, e in ipairs(list) do
                 local o, gap = e[1], e[2]
-                y = y + (gap or 0)
+                y = y + (gap or 0) + (more or 0)
                 o:ClearAllPoints()
                 o:SetPoint("TOP", box, "TOP", 0, -y)
                 local h = o.GetStringHeight and o:GetStringHeight() or o:GetHeight()
@@ -195,10 +215,13 @@ UI:RegisterView({
             local C = WFD.C or {}
             local name = C.name or UnitName("player") or ""
             local path, tc = UI.FactionCrest()
-            self.crest:SetTexture(path)
-            self.crest:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
-            self.crest:SetDesaturated(true)
-            self.crest:SetVertexColor(INK[1], INK[2], INK[3], 0.9)
+            for _, t in ipairs({ self.crestLight, self.crest }) do
+                t:SetTexture(path)
+                t:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
+                t:SetDesaturated(true)
+            end
+            self.crestLight:SetVertexColor(1, 0.97, 0.88, 0.7)
+            self.crest:SetVertexColor(RED[1] * 1.15, RED[2] * 1.2, RED[3] * 1.2, 1)
             self.from:SetText(L["FROM THE LIBRARY OF"])
             self.owner:SetText(name)
             UI.FitText(self.owner, 210, 24, 14)
@@ -243,6 +266,12 @@ UI:RegisterView({
                 local oh = max(96, 168 - (self.used - room))
                 self.oval:SetSize(floor(oh * 140 / 168 + 0.5), oh)
                 self.used = stack(list, 0)
+            elseif self.used < room - 8 then
+                -- what is left below is shared out: a little above the first line, the rest between the parts
+                local extra = room - 8 - self.used
+                local top = floor(extra * 0.2)
+                local each = (extra - top) / #list
+                self.used = stack(list, top, each)
             end
         end
 

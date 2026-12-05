@@ -168,7 +168,7 @@ function UI.SettingsSchema()
                 get = function() return S().openAt or "auto" end, set = function(v) S().openAt = (v ~= "auto") and v or nil end,
                 hint = L["Back always leads to where the window was left, also after /reload."] },
             { type = "choice", label = L["The cover"],
-                options = { { "never", L["Never"] }, { "once", L["Only the very first time"] }, { "session", L["After every login"] } },
+                options = { { "never", L["Never"] }, { "once", L["Only the very first time"] }, { "session", L["After every login"] }, { "always", L["Every time"] } },
                 get = function() return S().coverMode or "once" end, set = function(v) S().coverMode = v end },
             { type = "buttons", label = L["Keys"], buttons = {
                 { L["Show all keys and commands"], function() R.Go({ view = "help" }) end },

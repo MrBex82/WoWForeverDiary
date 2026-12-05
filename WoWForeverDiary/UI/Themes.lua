@@ -61,6 +61,13 @@ end
 
 WFD:On("ADDON_LOADED", function(_, name)
     if name ~= ADDON or not WFD.S then return end
+    -- a check in every style that was broken off: back to the style and the writing chosen before it
+    local back = WFD.S.styleBack
+    if type(back) == "table" then
+        WFD.S.theme = (back.theme and back.theme ~= "codex") and back.theme or nil
+        WFD.S.fontScale = (back.scale and back.scale ~= 1) and back.scale or nil
+        WFD.S.styleBack = nil
+    end
     UI.ApplyTheme(WFD.S.theme)
     UI.FONT_SCALE = WFD.S.fontScale or 1
 end)

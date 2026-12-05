@@ -609,6 +609,19 @@ step("cover and endpaper", function()
     if Rt.cur.view ~= "start" then error("turning on from the endpaper did not lead to Start") end
     Rt.Back()
     if Rt.cur.view ~= "vorsatz" then error("back did not lead to the endpaper") end
+    -- turning back from the first leaf of Start leads to the title page
+    Rt.Go({ view = "start" })
+    UI.TurnPage(-1)
+    if Rt.cur.view ~= "vorsatz" then error("turning back from fol. 1 of Start did not lead to the endpaper") end
+    -- the clasp closes the book onto its cover, a click opens it at the endpaper again
+    UI:CloseToCover()
+    if UI.inShell or not UI.cover:IsShown() or not UI.holder:IsShown() then error("the clasp did not close the book onto its cover") end
+    UI.cover:GetScript("OnClick")(UI.cover)
+    if not UI.inShell or Rt.cur.view ~= "vorsatz" then error("the cover did not open again at the endpaper") end
+    -- "every time": the cover also after the book was opened once
+    WFD.S.coverMode = "always"
+    if not UI:WantsCover() then error("cover mode always does not show the cover") end
+    WFD.S.coverMode = nil
 end)
 everywhere("empty")
 step("close", function() UI:Hide() end)

@@ -493,10 +493,10 @@ local function buildCover(holder)
     cv.since = UI.Text(cv, 12, { 0.85, 0.70, 0.42, 1 }, "CENTER", UI.HEAD, true)
     cv.since:SetPoint("TOP", cart, "BOTTOM", 0, AX(22))
     cv.hint = UI.Text(cv, 12, { 0.80, 0.64, 0.36, 1 }, "CENTER", UI.HEAD, true)
-    cv.hint:SetPoint("TOP", cv, "TOP", cx, AY(614))
+    cv.hint:SetPoint("TOP", cv, "TOP", cx, AY(511))          -- (between the tooled panel and the name field)
     cv.hint:SetText(L["Click to open"])
     cv.demo = UI.Text(cv, 12, { 1, 0.45, 0.35, 1 }, "CENTER", UI.HEAD, true)
-    cv.demo:SetPoint("TOP", cv, "TOP", cx, AY(510))
+    cv.demo:SetPoint("TOP", cv, "TOP", cx, AY(616))
     cv.demo:SetText(L["DEMO MODE: invented data"])
 
     -- what the binding gains over a life (see UI:RefreshCoverGrowth): metal studs in the corners,

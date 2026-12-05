@@ -452,6 +452,8 @@ local function turnPage(dir)
     local sf = K.MainScroll(v.host, false)
     if sf and sf.paged and sf:Turn(dir) then return end
     if v.Step and v.selected ~= nil and v.detail and v.detail:IsShown() then v:Step(dir) return end
+    -- before the first leaf of Start lies the endpaper with the title page
+    if dir < 0 and R.cur.view == "start" then R.Go({ view = "vorsatz" }) end
 end
 UI.TurnPage = turnPage
 
@@ -540,7 +542,7 @@ end
 ------------------------------------------------------------------------
 function UI:RefreshHead()
     if not S then return end
-    S.back:SetEnabled(R.CanBack() and true or false)
+    S.back:SetEnabled((R.CanBack() or (R.cur and R.cur.view == "start")) and true or false)
     S.fwd:SetEnabled(R.CanForward())
     local cur = R.cur
     local v = cur and views[cur.view]
@@ -963,7 +965,10 @@ function UI:BuildShell()
     S.dogR = newDogear(S.pageR, 1)
 
     -- back and forward, small on the leather at the foot of the left page
-    S.back = leatherArrow("left", { L["Back"], L["To the page you came from (Backspace)."] }, function() R.Back() end)
+    S.back = leatherArrow("left", { L["Back"], L["To the page you came from (Backspace)."] }, function()
+        -- (on Start with nowhere to go back to: the title page before it)
+        if not R.CanBack() and R.cur and R.cur.view == "start" then R.Go({ view = "vorsatz" }) else R.Back() end
+    end)
     S.back:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", BRD - 2, 2)
     S.fwd = leatherArrow("right", { L["Forward"] }, function() R.Forward() end)
     S.fwd:SetPoint("LEFT", S.back, "RIGHT", 2, 0)
@@ -985,7 +990,7 @@ function UI:BuildShell()
     close.glow:SetAllPoints()
     close.glow:SetVertexColor(1, 0.95, 0.8, 0.18)
     close.glow:Hide()
-    close:SetScript("OnClick", function() UI:Hide() end)
+    close:SetScript("OnClick", function() UI:CloseToCover() end)
     close:SetScript("OnEnter", function(self)
         self.glow:Show()
         K.ShowTip(self, CLOSE or L["Close"], nil, "ANCHOR_TOP")
@@ -1362,14 +1367,25 @@ end
 -- the cover shows first: in the demo, else by the setting (never / once ever / at the first opening of a session)
 function UI:WantsCover()
     if WFD.demo then return true end
-    if self.openedOnce then return false end
     local mode = WFD.S.coverMode or "once"
+    if mode == "always" then return true end
+    if self.openedOnce then return false end
     if mode == "session" then return true end
     if mode == "once" and not WFD.S.coverSeen then
         WFD.S.coverSeen = true
         return true
     end
     return false
+end
+
+-- the clasp closes the book onto its cover (Escape puts it away altogether); opening it again leads to the
+-- endpaper, Start and the place it was closed at stay behind Back
+function UI:CloseToCover()
+    if not (self.holder and self.holder:IsShown() and self.inShell) then return self:Hide() end
+    self:KeepPlace()
+    GameTooltip:Hide()
+    K.CloseMenu()
+    self:Show()
 end
 
 function UI:Toggle()

@@ -155,13 +155,21 @@ local function coverMetal(x, y)
         local d = rectDist(x, y, p[1], p[2], p[3], p[4])
         if d > -4 and d < 0 then return 1.4 * sin((d + 4) / 4 * pi), 1 end
     end
-    -- catches of the clasps on the fore-edge
+    -- catches of the clasps on the fore-edge: a cast plate, domed with a bevelled rim, an engraved border, a
+    -- boss in the middle and two rivets, so it catches the light like the corners
     for _, cy in ipairs(CLASPS) do
-        if x > BX1 - 104 and x < BX1 - 62 and abs(y - cy) < 22 then
-            local e = min(x - (BX1 - 104), (BX1 - 62) - x, 22 - abs(y - cy))
-            local h = 1.8 * min(1, e / 3)
-            local d = sqrt((x - (BX1 - 83)) ^ 2 + (y - cy) ^ 2)
-            if d < 5 then h = h + 2.2 * cos(d / 5 * pi / 2) end
+        local x0, x1 = BX1 - 106, BX1 - 60
+        if x > x0 and x < x1 and abs(y - cy) < 23 then
+            local e = min(x - x0, x1 - x, 23 - abs(y - cy))
+            local h = 1.0 + 3.2 * sin(min(1, e / 7) * pi / 2)
+            h = h - 1.1 * groove(e - 6.5, 1.2)                          -- engraved border
+            local cx = (x0 + x1) / 2
+            local d = sqrt((x - cx) ^ 2 + (y - cy) ^ 2)
+            if d < 9 then h = h + 4.5 * cos(d / 9 * pi / 2) end       -- boss
+            for _, ry in ipairs({ cy - 15, cy + 15 }) do
+                local dr = sqrt((x - cx) ^ 2 + (y - ry) ^ 2)
+                if dr < 3 then h = h + 1.6 * cos(dr / 3 * pi / 2) end
+            end
             return h, 1
         end
     end
@@ -195,10 +203,13 @@ local function coverLeather(x, y)
         if r <= 70 then h = h - 2.0 * min(1, (70 - r) / 3) end
         if r > 84 and r < 92 then tool = max(tool, groove(r - 88, 1.4)) end
         -- leather straps of the clasps, coming round from the back
+        -- (a thick strap, rounded at its edges, stitched along both sides, darker than the board)
         for _, cy in ipairs(CLASPS) do
-            if x > BX1 - 78 and abs(y - cy) < 14 then
-                h = h + 4.5 * min(1, (14 - abs(y - cy)) / 2.5) + 0.6 * fbm(x / 3, y / 3, 61, 2)
-                strap = 1
+            local dy = abs(y - cy)
+            if x > BX1 - 80 and dy < 16 then
+                h = h + 7 * sin(min(1, (16 - dy) / 5) * pi / 2) + 0.6 * fbm(x / 3, y / 3, 61, 2)
+                if abs(dy - 11.5) < 1.1 and (x % 6) < 3 then h = h - 1.6 end      -- stitches
+                strap, tool = 1, 0                                                    -- (lies over the tooling)
             end
         end
     else
@@ -253,7 +264,7 @@ local function renderCover(name)
                 if x >= BX0 and edge < 14 then rub = (14 - edge) / 14 * 0.35 end
                 local k = (0.55 + diff * 0.62) * mott * (1 + rub)
                 local tool = TL[y][x]
-                k = k * (1 - tool * 0.38) * (1 - SL[y][x] * 0.32)
+                k = k * (1 - tool * 0.38) * (1 - SL[y][x] * 0.42)
                 r, g, b = c[1] * k + spec * 0.05, c[2] * k + spec * 0.04, c[3] * k + spec * 0.03
             end
             local p = img[y][x]

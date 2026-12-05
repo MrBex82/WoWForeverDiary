@@ -256,11 +256,15 @@ local function every(combos, run, small)
     -- (both figures of the size: "a and f()" would keep only the first)
     local w0, h0
     if UI.holder then w0, h0 = UI.holder:GetSize() end
+    -- (kept in the saved settings: a run broken off by closing, reloading or logging out would otherwise leave the
+    -- book in the style of the last round; the next loading sets it back, see Themes.lua)
+    WFD.S.styleBack = { theme = theme, scale = scale }
     local i = 0
     local function nextOne()
         i = i + 1
         local c = combos[i]
         if not c then
+            WFD.S.styleBack = nil
             UI.SetTheme(theme)
             UI.SetFontScale(scale)
             if small and w0 and h0 and UI.holder then UI.holder:SetSize(w0, h0) end
