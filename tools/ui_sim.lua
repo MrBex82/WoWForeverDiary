@@ -1045,6 +1045,30 @@ step("pressed finds", function()
     local r, g, b = item.name:GetTextColor()
     if r and r + g + b > 1.2 then error("the name on a pasted picture is not written in dark ink") end
     if not (item.tape[1]:IsShown() and item.tape[2]:IsShown()) then error("a pasted picture has no strips of tape") end
+    -- the strips lie above the picture on a layer of their own (as on a painted memory) and wholly on the slip,
+    -- which stands inside the page
+    if item.tape[1]:GetParent():GetFrameLevel() <= item:GetFrameLevel() then error("the strips of tape lie under the picture") end
+    local cw, ch = item:GetWidth(), item:GetHeight()
+    local rw, rh = item.rim:GetWidth(), item.rim:GetHeight()
+    local _, _, _, _, rimY = item.rim:GetPoint(1)
+    local rx0, ry0 = (cw - rw) / 2, -rimY                -- (the picture hangs from the top of the slip, in its middle)
+    for i, t in ipairs(item.tape) do
+        local pt, rel, rp, x, y = t:GetPoint(1)
+        if rel ~= item.rim or pt ~= "CENTER" then error("strip " .. i .. " is not set on a corner of the picture") end
+        local cx = rx0 + (rp:find("RIGHT") and rw or 0) + x
+        local cy = ry0 + (rp:find("BOTTOM") and rh or 0) - y
+        local hw, hh = t:GetWidth() / 2, t:GetHeight() / 2
+        if cx - hw < 0 or cx + hw > cw or cy - hh < 0 or cy + hh > ch then
+            error(string.format("strip %d reaches past the slip (%d,%d on %dx%d)", i, cx, cy, cw, ch))
+        end
+    end
+    local _, _, _, sx = item:GetPoint(1)
+    -- (the fake game knows no width of the content: the report's own width of type, inside its margin of 16)
+    local typeW = v.read and v.read.w or 0
+    if typeW <= 0 then error("the day has no width of type to measure against") end
+    if sx < 0 or sx + cw > 16 + typeW + 1 then
+        error(string.format("the pasted picture reaches past its page (%s + %s on %s)", tostring(sx), tostring(cw), tostring(16 + typeW)))
+    end
 end)
 -- F6: a list hidden beside "At a glance" (or a blank leaf past its end) shows no "(continued)" heading, even when it
 -- is turned while hidden (the place a book keeps); a catchword from a heading is the word as written, not in capitals
