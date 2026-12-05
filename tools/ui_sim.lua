@@ -1481,6 +1481,15 @@ step("page flow", function()
     sf3.breaks = { 0, 280, 700 }
     sf3:SetContentHeight(900)
     if #K.PageAudit(sf3) == 0 then error("a leaf holding 280 of 600 px was not reported") end
+    -- play test 5.12.: a last leaf with a mere scrap is a finding where the view fits its leaves (Start), not in a list
+    sf3.breaks = { 0, 590 }
+    sf3:SetContentHeight(700)
+    sf3.pageList = nil
+    if #K.PageAudit(sf3) ~= 0 then error("the short last leaf of a list is reported") end
+    sf3.noShortTail = true
+    sf3.pageList = nil
+    if #K.PageAudit(sf3) == 0 then error("a last leaf holding 110 of 600 px in a view that fits its leaves was not reported") end
+    sf3.noShortTail = nil
     -- F5 reading: wider lines make the text longer, plain headings use the text font, an initial stands in its frame
     local function height(gap)
         UI.SetReading("lineGap", gap)
@@ -1647,6 +1656,59 @@ step("start first leaf", function()
         end
         local _, _, _, _, y = v.cards.today:GetPoint(1)
         if y and -y > pages[1][2] then error("today's card is not on fol. 1 (font " .. k .. ")") end
+        -- play test 5.12.: no second leaf with only the memory on it (it stays away where it fits nowhere on fol. 1)
+        -- (at 150 % the tasks of the day themselves run over the end of fol. 1 beside a full right page: a case of its
+        -- own, left open for now; the memory alone must never make the second leaf)
+        local found = (sf and k == 1) and K.PageAudit(sf) or {}
+        if #found > 0 then
+            local beyond = {}
+            for key, c in pairs(v.cards) do
+                local _, _, _, cx, cy = c:GetPoint(1)
+                if c:IsShown() and cy and -cy + c:GetHeight() > pages[1][2] then beyond[#beyond + 1] = key .. "@" .. (-cy) .. "+" .. c:GetHeight() .. "x" .. cx end
+            end
+            error("Start (font " .. k .. "): " .. found[1] .. " (" .. table.concat(beyond, ", ") .. "; fol. 1 ends at " .. pages[1][2] .. ")")
+        end
+        if v.cards.memory:IsShown() then
+            local _, _, _, _, my = v.cards.memory:GetPoint(1)
+            if my and -my >= pages[1][2] then error("the memory begins a leaf of its own (font " .. k .. ")") end
+        end
+    end
+    -- play test 5.12. (Tag 31): a leaf just too short for the memory under the tasks; it stays away rather than
+    -- stand alone on fol. 2
+    local v = UI.ViewInstance("start")
+    local mem = v.cards.memory
+    if mem:IsShown() then
+        -- (the leaf ends 20 px below the lowest other card, on either page: room for neither column to take it)
+        local low = 0
+        for key, c in pairs(v.cards) do
+            local _, _, _, _, cy = c:GetPoint(1)
+            if c ~= mem and c:IsShown() and cy then low = math.max(low, -cy + c:GetHeight()) end
+        end
+        local H = low + 20
+        -- (and a memory a little taller than the room under the right column: it fits neither page)
+        local measure = mem.Measure
+        mem.Measure = function() return H end
+        v.scroll.slot:SetHeight(H)
+        v:Arrange()
+        mem.Measure = measure
+        v.scroll.pageList = nil
+        local found = K.PageAudit(v.scroll)
+        if #found > 0 then
+            local beyond = {}
+            for key, c in pairs(v.cards) do
+                local _, _, _, cx, cy = c:GetPoint(1)
+                if c:IsShown() and cy then beyond[#beyond + 1] = key .. "@" .. (-cy) .. "+" .. c:GetHeight() .. "x" .. cx end
+            end
+            error("Start with the memory just too long: " .. found[1] .. " (" .. table.concat(beyond, ", ") .. ")")
+        end
+        if mem:IsShown() then
+            local _, _, _, _, my2 = mem:GetPoint(1)
+            if -my2 + mem:GetHeight() > H then error("the memory runs over the end of fol. 1 instead of staying away") end
+        end
+        v.scroll.slot:SetHeight(644)
+        v:Arrange()
+    else
+        error("the memory of the demo is not shown on Start: the case is not checked")
     end
     -- the cut itself: two columns that leave no common place to end a page do not make an empty first page
     print("Start on more than one leaf: " .. multi .. " of 3")

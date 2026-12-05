@@ -704,6 +704,8 @@ UI:RegisterView({
         local book, host = K.BookHost(outer)
         local v = {}
         local scroll = K.Scroll(host)
+        v.scroll = scroll
+        scroll.noShortTail = true          -- (K.PageAudit: a last leaf with a mere scrap on it is a finding here)
         scroll:SetPoint("TOPLEFT", 0, 0)
         scroll:SetPoint("BOTTOMRIGHT", 0, 0)
         local area = scroll.content
@@ -757,12 +759,19 @@ UI:RegisterView({
                 card:Show()
                 return y + h + GAP
             end
+            -- (the memory and the honour almost reached are quiet extras: where they fit on neither page of fol. 1
+            -- they stay away, rather than begin a second leaf with nothing else on it; play test 5.12.)
+            local extra = { [C.memory] = true, [C.almost] = true }
             local yR = pages[2].y or 20
             for i = 1, 3 do
                 local card = pages[2].list[i]
                 if card then
                     local h = card:Measure(cw)
-                    yR = place(card, pages[2].x, yR, h)
+                    if extra[card] and H > 100 and yR > 20 and yR + h > H - 4 then
+                        card:Hide()
+                    else
+                        yR = place(card, pages[2].x, yR, h)
+                    end
                 end
             end
             local yL = pages[1].y or 20
@@ -773,6 +782,8 @@ UI:RegisterView({
                     local full = H > 100 and yL > 20 and yL + h > H - 4
                     if full and yR + h <= H - 4 then
                         yR = place(card, pages[2].x, yR, h)
+                    elseif full and extra[card] then
+                        card:Hide()
                     else
                         yL = place(card, pages[1].x, yL, h)
                     end

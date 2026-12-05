@@ -967,6 +967,11 @@ function K.PageAudit(sf)
         if p < #pages and pg[2] - pg[1] < H * 0.6 then
             out[#out + 1] = string.format("fol. %d holds only %d of %d px", p, floor(pg[2] - pg[1]), floor(H))
         end
+        -- (a view that fits its leaves, as Start: a last leaf with a mere scrap on it, the rest of the leaf empty, was
+        -- not reported, as the last leaf of a list may be short; play test 5.12.)
+        if sf.noShortTail and p == #pages and p > 1 and pg[2] - pg[1] < H * 0.4 then
+            out[#out + 1] = string.format("the last leaf, fol. %d, holds only %d of %d px", p, floor(pg[2] - pg[1]), floor(H))
+        end
         if p < #pages then
             for _, h in ipairs(sf.headSpans or {}) do
                 if h[1] >= pg[1] and h[1] < pg[2] and pg[2] - h[2] < 12 then
