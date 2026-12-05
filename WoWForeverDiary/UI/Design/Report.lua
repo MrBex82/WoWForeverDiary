@@ -313,7 +313,7 @@ function K.Report(parent)
         if self.modelBox then self.modelBox:Hide() end
         self.y = PAD
         self.w = w
-        self.marks, self.keepUntil, self.sections = {}, nil, {}
+        self.marks, self.keepUntil, self.sections, self.headList = {}, nil, {}, {}
         -- the head of the page, as in the old book: what stands first (a small word above, the title, one line
         -- below it) is centred, and the ornament closes it before the first other thing (see flushHead)
         self.head, self.headKicker = "open", nil
@@ -776,6 +776,7 @@ function K.Report(parent)
         end
         self.scroll.breaks = list
         self.scroll.headTops = self.sections          -- (where headings begin, for K.PageAudit)
+        self.scroll.contHeads = self.headList
         self.scroll:SetContentHeight(self.y + PAD)
         self.busy = false
     end
@@ -798,6 +799,9 @@ function K.Report(parent)
             if depth == 1 then
                 mark(self)
                 if heads and self.head == "done" then self.sections[#self.sections + 1] = self.y end
+                -- (a heading of a section: repeated as "... (continued)" at the head of a leaf that begins inside it)
+                if name == "Head" then self.headList[#self.headList + 1] = { y = self.y, text = (...) } end
+                if name == "Title" or name == "Kicker" then self.headList[#self.headList + 1] = { y = self.y } end
             end
             local ok, a, b = pcall(fn, self, ...)
             depth = depth - 1
@@ -807,6 +811,35 @@ function K.Report(parent)
             return a, b
         end
     end
+
+    -- a leaf that begins inside a section carries its heading again, "Kept as keepsakes (continued)"
+    local CONT = 24
+    local function headAt(sf, y)
+        local h
+        for _, e in ipairs(sf.contHeads or {}) do
+            if e.y < y - 1 then h = e else break end
+        end
+        return h and h.text and h or nil
+    end
+    rp.scroll.reserveAt = function(y) return headAt(rp.scroll, y) and CONT or 0 end
+    local prevScroll = rp.scroll.onScroll
+    rp.scroll.onScroll = function(sf)
+        if prevScroll then prevScroll(sf) end
+        local h = (sf.pageOff or 0) > 0 and headAt(sf, sf:GetVerticalScroll() or 0)
+        if not h then
+            if sf.contHead then sf.contHead:Hide() end
+            return
+        end
+        if not sf.contHead then sf.contHead = K.Text(sf.slot, "heading", "title") end
+        local c = sf.contHead
+        c:ClearAllPoints()
+        c:SetPoint("TOPLEFT", sf.slot, "TOPLEFT", PAD, -2)
+        c:SetPoint("RIGHT", sf.slot, "RIGHT", -PAD, 0)
+        c:SetWordWrap(false)
+        c:SetText(tostring(h.text) .. " " .. L["(continued)"])
+        c:Show()
+    end
+    rp.scroll:HookScript("OnHide", function(sf) if sf.contHead then sf.contHead:Hide() end end)
 
     -- the report is written again when its width changes (fill: the function that writes it)
     rp.scroll.onResize = function()

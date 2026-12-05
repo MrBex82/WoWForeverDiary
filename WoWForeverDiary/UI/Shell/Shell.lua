@@ -470,7 +470,8 @@ end
 local function catchword()
     local v = R.cur and views[R.cur.view]
     if not (v and v.host and v.host:IsShown()) then return nil end
-    local sf = K.MainScroll(v.host, false)
+    -- (on two pages: the right one; its next leaf begins the next spread)
+    local sf = K.RightScroll(v.host) or K.MainScroll(v.host, false)
     if not (sf and sf.paged and sf.page) then return nil end
     local pages = sf:Pages()
     local nxt = pages[sf.page + 1]

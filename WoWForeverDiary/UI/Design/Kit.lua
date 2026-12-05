@@ -834,6 +834,21 @@ end
 
 -- the area the keys and the dog-ears turn: the innermost one under the mouse (mouse = true), else the one of most
 -- pages (on equal pages the biggest) inside host
+-- the leafed area on the right page under host (for the catchword: on two pages the right one shows the leaf before
+-- the next spread); nil if none is shown
+function K.RightScroll(host)
+    local best, bestL
+    for sf in pairs(scrolls) do
+        if sf.paged and sf:IsVisible() and sf.content:IsShown() then
+            local p = sf
+            while p and p ~= host do p = p:GetParent() end
+            local l = p and (sf:GetLeft() or 0)
+            if l and (not best or l > bestL + 1) then best, bestL = sf, l end
+        end
+    end
+    return best
+end
+
 function K.MainScroll(host, mouse)
     local best, bestN, area, under, underArea
     for sf in pairs(scrolls) do

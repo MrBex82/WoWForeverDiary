@@ -314,3 +314,38 @@ function UI:ShowStop(tag)
         for _, s in ipairs(stops()) do if s[1] == tag then pcall(s[2]) end end
     end)
 end
+
+-- /wfd pages: the leaves of the open place as the game measures them (height of the page, of the content, where the
+-- leaves begin, what lies near the foot of the first leaf), to compare with the load test
+function UI:PagesReport()
+    local K, R = UI.Kit, UI.Router
+    local p = "|cffffd100WoW Forever Diary:|r "
+    local v = R.cur and UI.ViewInstance(R.cur.view)
+    if not (v and v.host and v.host:IsShown()) then print(p .. "Kein Teil offen.") return end
+    local sf = K.MainScroll(v.host, false)
+    local list = {}
+    if sf then list[1] = sf end
+    local r = K.RightScroll(v.host)
+    if r and r ~= sf then list[#list + 1] = r end
+    if #list == 0 then print(p .. R.cur.view .. ": nur ein Blatt.") return end
+    for _, s in ipairs(list) do
+        local H = s.slot and s.slot:GetHeight() or 0
+        local pages = s:Pages()
+        local cut = {}
+        for i = 1, math.min(6, #pages) do cut[#cut + 1] = format("%d-%d", floor(pages[i][1]), floor(pages[i][2])) end
+        local br = {}
+        for i = 1, math.min(12, #(s.breaks or {})) do br[#br + 1] = floor(s.breaks[i]) end
+        print(p .. format("%s: Seite %d hoch, Inhalt %d, %d Blätter (%s), Blatt %d", R.cur.view, floor(H),
+            floor(s.contentH or 0), #pages, table.concat(cut, " "), s.page or 1))
+        print("  Umbruchstellen: " .. (#br > 0 and table.concat(br, " ") or "aus der Lage"))
+        for _, msg in ipairs(K.PageAudit(s)) do print("  Fund: " .. msg) end
+    end
+    if R.cur.view == "settings" and v.panes and v.panes[v.section] then
+        for i, c in ipairs(v.panes[v.section].controls) do
+            local f = c.frames and c.frames[1]
+            local top = f and f.GetTop and f:GetTop()
+            local base = sf and sf.content and sf.content:GetTop()
+            print(format("  Schalter %d: oben %s", i, (top and base) and floor(base - top) or "?"))
+        end
+    end
+end
