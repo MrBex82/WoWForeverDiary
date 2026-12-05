@@ -1,5 +1,5 @@
 -- The endpaper: the first spread behind the cover. Left the marbled paper with the bookplate (Ex libris: the crest,
--- the name, the realm), right the title page (the name, the portrait, the day it was begun, the saying of the day,
+-- the name), right the title page (the name, the portrait, the day it was begun, the saying of the day,
 -- the way to the contents). Turning on leads to Start.
 local ADDON, WFD = ...
 local UI = WFD.UI
@@ -149,8 +149,6 @@ UI:RegisterView({
         rule:SetColorTexture(SEPIA[1], SEPIA[2], SEPIA[3], 0.8)
         rule:SetSize(120, 1)
         rule:SetPoint("TOP", v.owner, "BOTTOM", 0, -10)
-        v.realm = plateText(11, SEPIA, UI.FONT)
-        v.realm:SetPoint("TOP", rule, "BOTTOM", 0, -9)
         v.plate = plate
 
         ---------------------------------------------------------------- right: the title page
@@ -225,7 +223,6 @@ UI:RegisterView({
             self.from:SetText(L["FROM THE LIBRARY OF"])
             self.owner:SetText(name)
             UI.FitText(self.owner, 210, 24, 14)
-            self.realm:SetText(UI.RealmName and UI.RealmName() or "")
 
             self.kicker:SetText(L["THE TRAVEL DIARY OF"])
             self.name:SetText(name)

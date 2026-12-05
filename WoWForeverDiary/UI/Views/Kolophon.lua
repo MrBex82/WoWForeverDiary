@@ -1,5 +1,5 @@
 -- The colophon: the last spread of the book, as old prints close. Left the closing word, set as a narrowing
--- column (who kept the book, of which folk and realm, begun when and where, how many days on the road), under
+-- column (who kept the book, of which folk, begun when and where, how many days on the road), under
 -- it the crest as the printer's mark; right the marbled rear endpaper. At the highest level, or for a hardcore
 -- character who fell, the closing word becomes an end (Finis) instead of "for now".
 local ADDON, WFD = ...
@@ -10,27 +10,6 @@ local R = UI.Router
 local floor, max, min, format = math.floor, math.max, math.min, string.format
 
 local MARBLE = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\marble"
-
--- the realm as the diary kept it at its start, else as the game names it now ("" when unknown). The game is asked
--- last and guarded: in this client GetRealmName and GetNormalizedRealmName gave nothing (5.12.2026)
-local function plain(r)
-    local ok, yes = pcall(function() return type(r) == "string" and r:find("%S") ~= nil end)
-    return ok and yes and r or nil
-end
-function UI.RealmName()
-    local C = WFD.C or {}
-    local r = plain(C.realm) or plain(WFDiaryChar and WFDiaryChar.realm)
-    if r then return r end
-    for _, fn in ipairs({ "GetRealmName", "GetNormalizedRealmName" }) do
-        local f = _G[fn]
-        if f then
-            local ok, v = pcall(f)
-            v = ok and plain(v)
-            if v then return v end
-        end
-    end
-    return ""
-end
 
 -- the last part of the last book (Liber VII): turning on from its last leaf leads here
 function UI.AtBookEnd(view)
@@ -82,7 +61,6 @@ UI:RegisterView({
         v.of = line("body", "ink")             -- the travel diary of
         v.name = line("display", "rubric")
         v.who = line("small", "muted")         -- race - class
-        v.realm = line("body", "ink")          -- of the realm ...
         v.begun = line("body", "ink")          -- begun on ...
         v.zone = line("body", "ink")           -- in ...
         v.days = line("body", "ink")           -- n days on the road
@@ -127,8 +105,6 @@ UI:RegisterView({
             self.of:SetText(L["the travel diary of"])
             self.name:SetText(C.name or UnitName("player") or "")
             self.who:SetText(UI.Raise((C.race or "") .. "  -  " .. (C.class or "")))
-            local realm = UI.RealmName()
-            self.realm:SetText(realm ~= "" and format(L["of the realm %s"], realm) or "")
             self.begun:SetText(C.born and format(L["begun on %s"], day(C.born)) or "")
             local first = C.days and C.days[1]
             local zone = C.startZone or (first and WFD.MainZone and WFD:MainZone(first))

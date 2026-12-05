@@ -1118,14 +1118,8 @@ step("colophon", function()
     UI.TurnPage(1)
     if Rt.cur.view ~= "kolophon" then error("turning on from the last leaf of Liber VII did not lead to the colophon: " .. tostring(Rt.cur.view)) end
     local k = UI.ViewInstance("kolophon")
-    -- (the realm the diary kept at its start, even when the game names none: GetRealmName gave "" in the game)
-    local realmWas, getRealm = WFD.C.realm, env.GetRealmName
-    WFD.C.realm, env.GetRealmName = "Thunderstrike", function() return "" end
-    k:Refresh()
-    local rt = k.realm:GetText() or ""
-    WFD.C.realm, env.GetRealmName = realmWas, getRealm
-    if not rt:find("Thunderstrike", 1, true) then error("the colophon does not name the realm the diary kept: " .. rt) end
-    k:Refresh()
+    -- (no realm: the game names none here, 5.12.2026)
+    if k.realm then error("the colophon still has a line for the realm") end
     if k.kind ~= "open" or k.finis:GetText() ~= WFD.L["To be continued."] then error("the colophon of a living book is not open") end
     if (k.used or 0) > UI.FOLIO.ph - 104 then error("the colophon runs over its page: " .. tostring(k.used)) end
     WFD.C.obituary = { t = os.time(), level = 12, zone = "Elwynn" }
