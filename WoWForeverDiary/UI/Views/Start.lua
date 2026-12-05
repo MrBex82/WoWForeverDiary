@@ -762,6 +762,10 @@ UI:RegisterView({
             -- (the memory and the honour almost reached are quiet extras: where they fit on neither page of fol. 1
             -- they stay away, rather than begin a second leaf with nothing else on it; play test 5.12.)
             local extra = { [C.memory] = true, [C.almost] = true }
+            -- (where to go and the honour almost reached give way on the right page to a card of today that fits
+            -- nowhere else, as the tasks of the day at 150 %: play test 5.12.)
+            local yields = { [C.almost] = true, [C.destination] = true }
+            local onRight = {}
             local yR = pages[2].y or 20
             for i = 1, 3 do
                 local card = pages[2].list[i]
@@ -771,6 +775,7 @@ UI:RegisterView({
                         card:Hide()
                     else
                         yR = place(card, pages[2].x, yR, h)
+                        onRight[#onRight + 1] = { card, h }
                     end
                 end
             end
@@ -780,6 +785,18 @@ UI:RegisterView({
                 if card then
                     local h = card:Measure(cw)
                     local full = H > 100 and yL > 20 and yL + h > H - 4
+                    if full and not extra[card] and yR + h > H - 4 then
+                        -- (take away from the foot of the right page what may give way, until the card fits there)
+                        local y, n = yR, #onRight
+                        while n > 0 and yields[onRight[n][1]] and y + h > H - 4 do
+                            y = y - onRight[n][2] - GAP
+                            n = n - 1
+                        end
+                        if y + h <= H - 4 then
+                            for k = #onRight, n + 1, -1 do onRight[k][1]:Hide() onRight[k] = nil end
+                            yR = y
+                        end
+                    end
                     if full and yR + h <= H - 4 then
                         yR = place(card, pages[2].x, yR, h)
                     elseif full and extra[card] then

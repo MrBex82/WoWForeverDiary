@@ -1709,9 +1709,9 @@ step("start first leaf", function()
         local _, _, _, _, y = v.cards.today:GetPoint(1)
         if y and -y > pages[1][2] then error("today's card is not on fol. 1 (font " .. k .. ")") end
         -- play test 5.12.: no second leaf with only the memory on it (it stays away where it fits nowhere on fol. 1)
-        -- (at 150 % the tasks of the day themselves run over the end of fol. 1 beside a full right page: a case of its
-        -- own, left open for now; the memory alone must never make the second leaf)
-        local found = (sf and k == 1) and K.PageAudit(sf) or {}
+        -- (at 150 % the tasks of the day ran over the end of fol. 1 beside a full right page: where to go and the
+        -- honour almost reached now give way to them there)
+        local found = sf and K.PageAudit(sf) or {}
         if #found > 0 then
             local beyond = {}
             for key, c in pairs(v.cards) do
