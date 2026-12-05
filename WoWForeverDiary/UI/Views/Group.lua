@@ -136,8 +136,16 @@ local function newCard(parent)
         self.new:SetText(n > 0 and format(L["%d new"], n) or "")
     end
     -- one line for the name and the figure, one below for what the part holds and what is new
-    function c:Measure(w)
+    -- (tight: 1 smaller margins, 2 also without the line below; the tooltip shows it)
+    function c:Measure(w, tight)
+        tight = tight or 0
+        local CP = tight > 0 and 6 or CP
         self:SetWidth(w)
+        self.ring:ClearAllPoints()
+        self.ring:SetPoint("TOPLEFT", CP, -CP)
+        self.stat:ClearAllPoints()
+        self.stat:SetPoint("TOPRIGHT", -CP, -CP)
+        self.sub:SetShown(tight < 2)
         local left = CP + RING + 10
         local statW = self.stat:GetStringWidth() or 0
         local newW = ((self.new:GetText() or "") ~= "") and (self.new:GetStringWidth() or 0) or 0
@@ -147,7 +155,7 @@ local function newCard(parent)
         self.sub:ClearAllPoints()
         self.sub:SetPoint("TOPLEFT", self.name, "BOTTOMLEFT", 0, -4)
         self.sub:SetWidth(max(40, w - left - CP - (newW > 0 and (newW + 10) or 0)))
-        local h = max(RING, self.name:GetStringHeight() + 4 + self.sub:GetStringHeight(),
+        local h = max(RING, self.name:GetStringHeight() + (tight < 2 and (4 + self.sub:GetStringHeight()) or 0),
             self.stat:GetStringHeight() + (newW > 0 and (3 + self.new:GetStringHeight()) or 0))
         return CP + h + CP
     end
@@ -300,19 +308,29 @@ UI:RegisterView({
             y = y + 9 + 12
             local cols = (W >= 900) and 3 or ((W >= 560) and 2 or 1)
             local cw = (W - (cols - 1) * GAP) / cols
-            for i = 1, self.n or 0, cols do
-                local rowH = 0
-                for k = i, min(self.n, i + cols - 1) do rowH = max(rowH, self.cards[k]:Measure(cw)) end
-                for k = i, min(self.n, i + cols - 1) do
-                    local c = self.cards[k]
-                    c:ClearAllPoints()
-                    c:SetPoint("TOPLEFT", area, "TOPLEFT", x0 + (k - i) * (cw + GAP), -y)
-                    c:SetHeight(rowH)
+            -- the overview fits one leaf (as in the old book): with many parts or large writing the cards close up,
+            -- then lose their second line
+            local H = scroll:GetHeight() or 0
+            local top, used = y, y
+            for tight = 0, 2 do
+                y = top
+                local step = tight > 0 and 4 or 8
+                for i = 1, self.n or 0, cols do
+                    local rowH = 0
+                    for k = i, min(self.n, i + cols - 1) do rowH = max(rowH, self.cards[k]:Measure(cw, tight)) end
+                    for k = i, min(self.n, i + cols - 1) do
+                        local c = self.cards[k]
+                        c:ClearAllPoints()
+                        c:SetPoint("TOPLEFT", area, "TOPLEFT", x0 + (k - i) * (cw + GAP), -y)
+                        c:SetHeight(rowH)
+                    end
+                    y = y + rowH + step
                 end
-                y = y + rowH + 8
+                used = y + 6 + 14
+                self.tight = tight
+                if H < 100 or used <= H then break end
             end
-            y = y + 6
-            scroll:SetContentHeight(y + 14)
+            scroll:SetContentHeight(used)
             self:PlaceSide()
         end
         -- the group at a glance stands beside the first page; a second page of parts (big writing) stands alone
@@ -327,6 +345,8 @@ UI:RegisterView({
             if scroll:Turn(dir) then self:PlaceSide() end
         end
         scroll.turnsView = true
+        scroll.onePage = true          -- (K.PageAudit reports an overview that runs over its leaf)
+        v.scroll = scroll
 
         function v:Refresh()
             local ok, err = pcall(self.Fill, self)

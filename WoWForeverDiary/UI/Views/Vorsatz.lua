@@ -225,7 +225,7 @@ UI:RegisterView({
             self.from:SetText(L["FROM THE LIBRARY OF"])
             self.owner:SetText(name)
             UI.FitText(self.owner, 210, 24, 14)
-            self.realm:SetText(GetRealmName and GetRealmName() or "")
+            self.realm:SetText(UI.RealmName and UI.RealmName() or "")
 
             self.kicker:SetText(L["THE TRAVEL DIARY OF"])
             self.name:SetText(name)

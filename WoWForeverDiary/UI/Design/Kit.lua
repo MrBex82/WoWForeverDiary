@@ -956,6 +956,10 @@ function K.PageAudit(sf)
     local pages = sf:Pages()
     local H = (sf.slot and sf.slot:GetHeight()) or 0
     if H < 100 then return out end
+    -- (an overview that must fit one leaf: a second one holds the few lines that were left over)
+    if sf.onePage and #pages > 1 then
+        out[#out + 1] = string.format("runs over onto fol. %d (%d px on %d px leaves)", #pages, floor(pages[#pages][2]), floor(H))
+    end
     for p, pg in ipairs(pages) do
         -- (a leaf before the last one that ends in its upper half: what follows was kept off it)
         if p < #pages and pg[2] - pg[1] < H / 2 then

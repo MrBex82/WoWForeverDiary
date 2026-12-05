@@ -11,6 +11,17 @@ local floor, max, min, format = math.floor, math.max, math.min, string.format
 
 local MARBLE = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\marble"
 
+-- the realm as the diary kept it at its start, else as the game names it now ("" when unknown)
+function UI.RealmName()
+    local C = WFD.C or {}
+    local list = { C.realm, GetRealmName and GetRealmName() or nil, GetNormalizedRealmName and GetNormalizedRealmName() or nil }
+    for i = 1, 3 do
+        local r = list[i]
+        if type(r) == "string" and r:find("%S") then return r end
+    end
+    return ""
+end
+
 -- the last part of the last book (Liber VII): turning on from its last leaf leads here
 function UI.AtBookEnd(view)
     if view == "help" then return true end
@@ -96,6 +107,7 @@ UI:RegisterView({
 
         local function day(t) return t and date(WFD.loc.date, t) or "" end
 
+
         function v:Fill()
             local C = WFD.C or {}
             local kind, info = WFD:BookEnd()
@@ -105,10 +117,11 @@ UI:RegisterView({
             self.of:SetText(L["the travel diary of"])
             self.name:SetText(C.name or UnitName("player") or "")
             self.who:SetText(UI.Raise((C.race or "") .. "  -  " .. (C.class or "")))
-            self.realm:SetText(format(L["of the realm %s"], GetRealmName and GetRealmName() or ""))
+            local realm = UI.RealmName()
+            self.realm:SetText(realm ~= "" and format(L["of the realm %s"], realm) or "")
             self.begun:SetText(C.born and format(L["begun on %s"], day(C.born)) or "")
             local first = C.days and C.days[1]
-            local zone = first and WFD.MainZone and WFD:MainZone(first)
+            local zone = C.startZone or (first and WFD.MainZone and WFD:MainZone(first))
             self.zone:SetText(type(zone) == "string" and zone ~= "" and format(L["in %s,"], zone) or "")
             local days = WFD.NumDays and WFD:NumDays() or 1
             self.days:SetText(format(L["%s on the road"], WFD:Count("%d days", days)))

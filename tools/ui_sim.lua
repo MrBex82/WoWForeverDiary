@@ -1008,6 +1008,30 @@ step("book keeps its place, fight closes", function()
     fire("PLAYER_REGEN_ENABLED")
     if not UI.holder:IsShown() or Rt.cur.view ~= "help" then error("after the fight the book did not open at the same place") end
 end)
+-- F6: the overview of every book fits one leaf (Chronicle has seven parts), at 100 and 150 %
+step("book overviews on one leaf", function()
+    local Rt = UI.Router
+    UI:OpenShell({ view = "start" })
+    for _, scale in ipairs({ 1, 1.5 }) do
+        UI.SetFontScale(scale)
+        for _, g in ipairs(UI.NAV) do
+            if g.parts and g.old then          -- (the diary has no overview: Liber I opens with Start)
+                Rt.Go({ view = "group", group = g.key })
+                local v = UI.ViewInstance("group")
+                local sf = v.scroll
+                -- (the fake game has no geometry: the leaf is as tall as measured in the game, /wfd pages)
+                if sf and sf.slot then sf.slot:SetHeight(588) end
+                sf.pageList = nil
+                v:Arrange()
+                local H = sf and sf.slot and sf.slot:GetHeight() or 0
+                if H < 100 then error("the overview of " .. g.key .. " has no leaf to measure") end
+                local found = UI.Kit.PageAudit(sf)
+                if #found > 0 then error(g.key .. " at " .. scale .. ": " .. found[1]) end
+            end
+        end
+    end
+    UI.SetFontScale(1)
+end)
 -- F6: behind the last leaf of Liber VII lies the colophon; at the highest level or after a hardcore death it ends
 step("colophon", function()
     local Rt = UI.Router
