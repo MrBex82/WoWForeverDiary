@@ -1086,10 +1086,7 @@ function UI.ReportView(def)
             function v:PlaceArrows()
                 if not self.cprev then return end
                 local on = K.IsBook()
-                self.cprev:ClearAllPoints()
-                self.cprev:SetPoint("BOTTOMLEFT", self.two and book.left or book, "BOTTOMLEFT", 8, 2)
-                self.cnext:ClearAllPoints()
-                self.cnext:SetPoint("BOTTOMRIGHT", self.two and book.right or book, "BOTTOMRIGHT", -8, 2)
+                K.PlaceCornerArrows(self.cprev, self.two and book.left or book, self.cnext, self.two and book.right or book)
                 self.cprev:SetShown(on and def.step[4](self, -1))
                 self.cnext:SetShown(on and def.step[4](self, 1))
             end

@@ -605,10 +605,7 @@ function UI.CollectionView(def)
                 self.cnext:SetShown(many and book)
                 if book then
                     local page = self.book.right
-                    self.cprev:ClearAllPoints()
-                    self.cprev:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 8, 2)
-                    self.cnext:ClearAllPoints()
-                    self.cnext:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -8, 2)
+                    K.PlaceCornerArrows(self.cprev, page, self.cnext, page)
                 end
                 -- (room at the foot of the card for the arrows, which grow with the writing)
                 self.dock:SetPoint("BOTTOMRIGHT", 0, (many and book) and (K.CornerArrowSize() - 10) or 0)

@@ -394,10 +394,7 @@ UI:RegisterView({
             self.cnext:SetEnabled(at ~= nil and at < #days)
             -- (the day before at the foot of the left page, or of the only page when the index is folded away)
             local left = self.book.split and self.book.left or self.book.right
-            self.cprev:ClearAllPoints()
-            self.cprev:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 8, 2)
-            self.cnext:ClearAllPoints()
-            self.cnext:SetPoint("BOTTOMRIGHT", self.book.right, "BOTTOMRIGHT", -8, 2)
+            K.PlaceCornerArrows(self.cprev, left, self.cnext, self.book.right)
             self.mark:SetLabel(self:Marked() and L["Remove the bookmark"] or L["Set a bookmark"])
             self.where:SetText(self.day and format(L["Day %d of %d"], self.day, days[#days] or self.day) or "")
             -- the place in the diary stands at the foot of the page, as the number of a printed page

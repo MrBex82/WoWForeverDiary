@@ -545,9 +545,11 @@ end
 -- the catchword stands at the right of the type area, clear of the dog's ear, in its own size; where the line at the
 -- foot of the right page ("~ Day 9 of 9 ~") leaves it no room, it stands one line above that line instead of
 -- being squeezed (a word longer than the room is cut short)
-local CUSTOS_RIGHT, CUSTOS_Y = 64, 12
+local CUSTOS_Y = 12
 local function fitCustos()
     local c, pr = S.custos, S.pageR
+    -- (left of the arrow at the foot of the page, which stands clear of the dog's ear: K.PlaceCornerArrows)
+    local CUSTOS_RIGHT = (K.CORNER_IN or 42) + (K.CornerArrowSize and K.CornerArrowSize() or 32) + 8
     K.Recolor(c)                                     -- (back to its own size before it is measured)
     c:SetWordWrap(false)
     c:SetWidth(0)
@@ -1120,7 +1122,7 @@ function UI:BuildShell()
     fol:SetFrameLevel(content:GetFrameLevel() + 45)
     S.folio = K.Text(fol, "section", "rubric", "RIGHT")
     S.custos = K.Text(fol, "small", "muted", "RIGHT")
-    S.custos:SetPoint("BOTTOMRIGHT", S.pageR, "BOTTOMRIGHT", -64, 12)
+    S.custos:SetPoint("BOTTOMRIGHT", S.pageR, "BOTTOMRIGHT", -82, 12)
     S.custos:Hide()
     S.folio:SetWordWrap(false)
     S.folio:SetPoint("TOPRIGHT", S.pageR, "TOPRIGHT", -28, -11)

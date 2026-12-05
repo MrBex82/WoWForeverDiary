@@ -1629,9 +1629,29 @@ end
 -- contrast keep their buttons.
 -- The arrow grows with the writing (K.CornerArrowSize), or it looks lost beside big writing.
 function K.CornerArrowSize() return floor(32 * UI.FK() + 0.5) end
+-- the arrows at the foot of a page stand clear of the dog's ears (34 px in the outer corners of the book) and as far
+-- in on both sides, so the two look alike; one that cannot be used stays visible, dimmed
+K.CORNER_IN = 34 + 8
+function K.PlaceCornerArrows(prev, prevPage, nxt, nextPage)
+    if prev then
+        prev:ClearAllPoints()
+        prev:SetPoint("BOTTOMLEFT", prevPage, "BOTTOMLEFT", K.CORNER_IN, 2)
+    end
+    if nxt then
+        nxt:ClearAllPoints()
+        nxt:SetPoint("BOTTOMRIGHT", nextPage, "BOTTOMRIGHT", -K.CORNER_IN, 2)
+    end
+end
 function K.CornerArrow(parent, dir, tip, onClick)
     local b = UI.PageArrow(parent, dir < 0 and "Prev" or "Next", function() onClick() end)
     b:SetFrameLevel(parent:GetFrameLevel() + 20)
+    local setEnabled = b.SetEnabled
+    function b:SetEnabled(on)
+        setEnabled(self, on)
+        self:SetAlpha(on and 1 or 0.4)
+        local t = self.GetNormalTexture and self:GetNormalTexture()
+        if t and t.SetDesaturated then t:SetDesaturated(not on) end
+    end
     K.Tip(b, tip)
     UI.Skin.Add(b, function(s) local n = K.CornerArrowSize() s:SetSize(n, n) end)
     return b

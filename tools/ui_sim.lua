@@ -1128,6 +1128,30 @@ step("quest book: open and lost", function()
     if b ~= "lost" then error("a quest gone from the log is not lost from sight: " .. tostring(b)) end
     if lost ~= "lost" then error("the list does not show the lost quest as lost: " .. tostring(lost)) end
 end)
+-- F6: the arrows at the foot of a page (the quest book "1 of 125", the days) stand clear of the dog's ears and as far
+-- in on both sides; one that cannot be used stays visible, dimmed
+step("corner arrows clear of the dog's ears", function()
+    local Rt = UI.Router
+    local K = UI.Kit
+    UI:OpenShell({ view = "start" })
+    Rt.Go(UI.PartRoute("quests"))
+    local v = UI.ViewInstance("quests")
+    local first = v.order and v.order[1]
+    if first == nil then error("the quest book of the demo has no quest to open") end
+    v:Select(first)
+    for name, b in pairs({ prev = v.cprev, next = v.cnext }) do
+        if not b:IsShown() then error("the " .. name .. " arrow of the quest book is not shown") end
+        local pt, _, _, x = b:GetPoint(1)
+        if math.abs(x or 0) < 34 + 4 then error("the " .. name .. " arrow lies under the dog's ear: " .. tostring(x)) end
+        if math.abs(x) ~= K.CORNER_IN then error("the two arrows do not stand as far in: " .. tostring(x)) end
+    end
+    v.cnext:SetEnabled(false)
+    if not v.cnext:IsShown() or v.cnext:GetAlpha() >= 1 or v.cnext:GetAlpha() <= 0.2 then
+        error("a disabled arrow is not shown dimmed: " .. tostring(v.cnext:GetAlpha()))
+    end
+    v.cnext:SetEnabled(true)
+    if v.cnext:GetAlpha() ~= 1 then error("an arrow that can be used again stays dimmed") end
+end)
 -- F6: the overview of every book fits one leaf (Chronicle has seven parts), at 100 and 150 %
 step("book overviews on one leaf", function()
     local Rt = UI.Router
