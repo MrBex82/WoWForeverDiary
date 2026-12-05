@@ -804,6 +804,7 @@ function K.SectionHead(parent, text, right)
     end
     function f:Set(t, r)
         self.text:SetText(UI.Upper(t or "", 6))
+        self.text.plain = t                         -- (as written, for the catchword: "Als", not "ALS")
         self.right:SetText(r or "")
         self.rule:ClearAllPoints()
         self.rule:SetPoint("LEFT", self.text, "RIGHT", 8, 0)

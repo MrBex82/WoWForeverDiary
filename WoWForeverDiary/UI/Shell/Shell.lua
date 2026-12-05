@@ -504,7 +504,7 @@ local function catchword()
         for _, r in ipairs({ f:GetRegions() }) do
             if r.GetText and r:IsShown() then
                 local t, l = r:GetTop(), r:GetLeft()
-                local txt = r:GetText()
+                local txt = r.plain or r:GetText()
                 if t and l and type(txt) == "string" and txt:find("%S") then
                     local d = math.abs((top - t) - nxt[1])
                     if d < 14 and (not best or d < bestD - 2 or (math.abs(d - bestD) <= 2 and l < bestL)) then
@@ -539,38 +539,37 @@ local function keepLiberPlace()
     UI.liberPlace[li] = { route = route, page = sf and sf.page or 1, spread = v and v.ShowSpread and v.spread or nil }
 end
 
--- the catchword ends before the line at the foot of the right page ("- Day 9 of 9 -"): a little smaller first, then
--- cut short (its tooltip is the next leaf itself)
+-- the catchword stands at the right of the type area, clear of the dog's ear, in its own size; where the line at the
+-- foot of the right page ("~ Day 9 of 9 ~") leaves it no room, it stands one line above that line instead of
+-- being squeezed (a word longer than the room is cut short)
+local CUSTOS_RIGHT, CUSTOS_Y = 64, 12
 local function fitCustos()
     local c, pr = S.custos, S.pageR
     K.Recolor(c)                                     -- (back to its own size before it is measured)
-    local font, size, flags = c:GetFont()
+    c:SetWordWrap(false)
+    c:SetWidth(0)
+    local wide = (c.GetUnboundedStringWidth and c:GetUnboundedStringWidth() or c:GetStringWidth()) or 0
     local pl, right, pw = pr:GetLeft(), pr:GetRight(), pr:GetWidth() or 460
-    local room = pw / 2 - 64 - 10
+    local room, footTop = pw / 2 - CUSTOS_RIGHT - 10, nil
     if pl and right then
-        local cr = right - 64
+        local cr = right - CUSTOS_RIGHT
         for _, t in ipairs(K.FOOT_TEXTS or {}) do
             local tl, tr = t:GetLeft(), t:GetRight()
             local txt = t:GetText()
             if t:IsVisible() and tl and tr and txt and txt ~= "" and tl >= pl - 1 and tl < cr then
-                room = min(room, cr - tr - 10)
+                room = min(room, cr - tr - 12)
+                footTop = max(footTop or 0, (t:GetTop() or 0) - (pr:GetBottom() or 0))
             end
         end
     end
-    room = max(0, room)
-    c:SetWordWrap(false)
-    c:SetWidth(0)
-    local function wide() return (c.GetUnboundedStringWidth and c:GetUnboundedStringWidth() or c:GetStringWidth()) or 0 end
-    if font and size then
-        local s = size
-        while s > size - 2 and wide() > room do
-            s = s - 1
-            c:SetFont(font, s, flags or "")
-        end
+    local y = CUSTOS_Y
+    if wide > room and footTop then
+        y, room = floor(footTop + 4), pw / 2 - CUSTOS_RIGHT - 10
     end
-    if wide() > room then c:SetWidth(room) end
-    c:SetShown(room >= 24)
-    S.custosRoom = room
+    c:ClearAllPoints()
+    c:SetPoint("BOTTOMRIGHT", pr, "BOTTOMRIGHT", -CUSTOS_RIGHT, y)
+    if wide > room then c:SetWidth(max(24, room)) end
+    S.custosRoom, S.custosY = room, y
 end
 
 function UI:RefreshFolio()

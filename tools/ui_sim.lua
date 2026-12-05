@@ -1076,6 +1076,12 @@ step("no stray continued head, plain catchword", function()
     l2.sf:PageTo(n + 1, true)
     if l2.cont and l2.cont:IsShown() then error("a blank leaf past the end shows a continued heading") end
     UI.SetFontScale(1)
+    local hd = UI.Kit.SectionHead(env.UIParent, "")
+    hd:Set("Kept as a memory")
+    if hd.text.plain ~= "Kept as a memory" then error("a heading does not keep its words as written") end
+    if UI.shell.custos and UI.shell.custos:GetWidth() ~= 0 and (UI.shell.custosRoom or 0) <= 0 then
+        error("the catchword has no room")
+    end
 end)
 -- F6: the overview of every book fits one leaf (Chronicle has seven parts), at 100 and 150 %
 step("book overviews on one leaf", function()
