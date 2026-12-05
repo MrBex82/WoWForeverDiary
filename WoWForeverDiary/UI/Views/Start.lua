@@ -745,12 +745,21 @@ UI:RegisterView({
             local bottom = 0
             pages[2].y = self.rhead:Place(half + 20, 20, cw, L["The road ahead"])
             self.rhead:SetShown(true)
-            for _, pg in ipairs(pages) do
+            -- (a card that no longer fits the left page goes to the right one first, while it has room there; only
+            -- then it waits for the next leaf)
+            local H = scroll:GetHeight() or 0
+            local over = {}
+            for pi, pg in ipairs(pages) do
                 local y = pg.y or 20
-                for i = 1, 4 do
+                if pi == 2 then for k, c in ipairs(over) do pg.list[3 + k] = c end end          -- (the list may have holes)
+                for i = 1, 6 do
                     local card = pg.list[i]
+                    local h = card and card:Measure(cw)
+                    if card and pi == 1 and H > 100 and y > 20 and y + h > H - 4 then
+                        over[#over + 1] = card
+                        card = nil
+                    end
                     if card then
-                        local h = card:Measure(cw)
                         card:ClearAllPoints()
                         card:SetPoint("TOPLEFT", area, "TOPLEFT", pg.x, -y)
                         card:SetWidth(cw)
