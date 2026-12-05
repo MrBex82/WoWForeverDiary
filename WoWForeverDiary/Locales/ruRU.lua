@@ -1439,3 +1439,4 @@ L["Click to open. Right-click: its parts."] = "Щелчок - открыть. П
 L["Right-click: back"] = "Правый щелчок: назад"
 L["Right-click: forward"] = "Правый щелчок: вперед"
 L["The whole book grows or shrinks: with Ctrl + mouse wheel, or drag its corner at the bottom right."] = "Вся книга увеличивается или уменьшается: Ctrl + колесо мыши или перетаскивание ее правого нижнего угла."
+L["(continued)"] = "(продолж.)"

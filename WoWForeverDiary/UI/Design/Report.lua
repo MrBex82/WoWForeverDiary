@@ -278,7 +278,10 @@ function K.Report(parent)
     -- of the page, and not right after a heading: it stays with what it heads)
     local function mark(self, y)
         if self.head ~= "done" then return end
-        if self.keep then self.keep = nil return end
+        if self.keep then
+            self.keep = self.keep > 1 and self.keep - 1 or nil
+            return
+        end
         self.marks[#self.marks + 1] = (y or self.y) - 2
     end
     rp.Mark = mark
@@ -300,7 +303,7 @@ function K.Report(parent)
         if self.modelBox then self.modelBox:Hide() end
         self.y = PAD
         self.w = w
-        self.marks, self.keep = {}, nil
+        self.marks, self.keep, self.sections = {}, nil, {}
         -- the head of the page, as in the old book: what stands first (a small word above, the title, one line
         -- below it) is centred, and the ornament closes it before the first other thing (see flushHead)
         self.head, self.headKicker = "open", nil
@@ -733,8 +736,16 @@ function K.Report(parent)
         for _, s in pairs(st) do s:Done() end
         local list, last = {}, -1e9
         table.sort(self.marks)
+        -- a short section (a heading and about four lines) stays together on one page
+        local secs = self.sections
+        local function inShort(y)
+            for i, top in ipairs(secs) do
+                local bottom = secs[i + 1] or self.y
+                if y > top + 1 and y < bottom - 1 and bottom - top <= 130 then return true end
+            end
+        end
         for _, y in ipairs(self.marks) do
-            if y - last > 1 then list[#list + 1] = y last = y end
+            if y - last > 1 and not inShort(y) then list[#list + 1] = y last = y end
         end
         self.scroll.breaks = list
         self.scroll:SetContentHeight(self.y + PAD)
@@ -756,11 +767,15 @@ function K.Report(parent)
         local heads = name == "Head" or name == "Title" or name == "Kicker"
         rp[name] = function(self, ...)
             depth = depth + 1
-            if depth == 1 then mark(self) end
+            if depth == 1 then
+                mark(self)
+                if heads and self.head == "done" then self.sections[#self.sections + 1] = self.y end
+            end
             local ok, a, b = pcall(fn, self, ...)
             depth = depth - 1
             if not ok then error(a, 0) end
-            if depth == 0 and heads and self.head == "done" then self.keep = true end
+            -- (a heading takes the two pieces after it along to the next page: never alone at the foot of a page)
+            if depth == 0 and heads and self.head == "done" then self.keep = 2 end
             return a, b
         end
     end

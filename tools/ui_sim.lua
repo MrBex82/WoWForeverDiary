@@ -1046,6 +1046,58 @@ step("page flow", function()
     if y0 and row < 3 then error("only " .. row .. " cards to a row in the bestiary with big writing") end
     if not b.list.sf.paged or not b.list.sf.breaks then error("the bestiary list is not leafed") end
     UI.SetFontScale(1)
+    -- the list runs over both pages: at a glance only beside the first page, then left page n, right page n + 1
+    Rt.Go(UI.PartRoute("bestiary"))
+    b = UI.ViewInstance("bestiary")
+    if b:Flowing() then
+        local four = { { 0, 100 }, { 100, 200 }, { 200, 300 }, { 300, 400 } }
+        b.list.sf.pageList, b.list2.sf.pageList = four, four
+        b:ShowSpread(1)
+        if b.glance and (not b.side:IsShown() or b.list2.sf:IsShown()) then error("the first spread does not show the part at a glance") end
+        UI.TurnPage(1)
+        local left = b.list.sf.page
+        if b.spread ~= 2 or b.side:IsShown() or not b.list2.sf:IsShown() or b.list2.sf.page ~= left + 1 then
+            error("the second spread is not the list on both pages: left " .. tostring(left) .. ", right " .. tostring(b.list2.sf.page))
+        end
+        UI:RefreshFolio()
+        if UI.shell.folio:GetText() ~= "fol. 2" then error("the second spread of a list says " .. tostring(UI.shell.folio:GetText())) end
+    end
+    -- a page that begins inside a group carries the group's heading again
+    local box3 = env.CreateFrame("Frame", nil, env.UIParent)
+    box3:SetSize(300, 200)
+    local vl = K.Virtual(box3)
+    vl.sf:SetAllPoints(box3)
+    vl:SetKinds({ head = { make = function(p) local f = env.CreateFrame("Frame", nil, p) f.t = "" return f end,
+        fill = function(f, it) f.t = it.title end },
+        row = { make = function(p) return env.CreateFrame("Frame", nil, p) end, fill = function() end } })
+    local items = { { kind = "head", x = 0, y = 10, w = 280, h = 36, title = "Dun Morogh" } }
+    for i = 0, 9 do items[#items + 1] = { kind = "row", x = 0, y = 56 + i * 40, w = 280, h = 40 } end
+    vl:SetItems(items, 460)
+    if vl.sf:NumPages() < 2 then error("ten rows of 40 in a page of 200 gave one page") end
+    vl.sf:PageTo(2)
+    if (vl.sf.pageOff or 0) <= 0 or not (vl.cont and vl.cont:IsShown()) or not vl.cont.t:find("Dun Morogh") then
+        error("the second page does not carry the heading of its group again")
+    end
+    -- a short section (a heading and three lines) stays together; a heading is never alone at the foot of a page
+    rp:Begin()
+    rp:Title("Title")
+    rp:Paragraph("Some words.")
+    rp:Head("Tasks of the day")
+    rp:Line({ name = "one" })
+    rp:Line({ name = "two" })
+    rp:Line({ name = "three" })
+    rp:End()
+    local top = rp.sections[1]
+    for _, y in ipairs(rp.scroll.breaks) do
+        if y > top + 1 then error("a short section may part at " .. y .. " (it begins at " .. top .. ")") end
+    end
+    -- the overview of a Liber: its parts are compact, six fit one page beside the head
+    Rt.Go(UI.GroupRoute(UI.NAV_GROUP.hunt))
+    local gv = UI.ViewInstance("group")
+    for i = 1, gv.n or 0 do
+        local h = gv.cards[i]:Measure(400)
+        if h > 70 then error("the card of a part is " .. h .. " high") end
+    end
 end)
 -- every place can be bookmarked from the red ribbon, with what was chosen in it; undo takes it away again
 step("bookmark any view", function()

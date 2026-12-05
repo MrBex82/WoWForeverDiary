@@ -1425,3 +1425,4 @@ L["Click to open. Right-click: its parts."] = "클릭하여 열기. 오른쪽 �
 L["Right-click: back"] = "오른쪽 클릭: 뒤로"
 L["Right-click: forward"] = "오른쪽 클릭: 앞으로"
 L["The whole book grows or shrinks: with Ctrl + mouse wheel, or drag its corner at the bottom right."] = "책 전체가 커지거나 작아집니다: Ctrl + 마우스 휠, 또는 오른쪽 아래 모서리를 끌어서."
+L["(continued)"] = "(계속)"

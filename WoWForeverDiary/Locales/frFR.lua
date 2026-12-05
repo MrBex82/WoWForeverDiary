@@ -1432,3 +1432,4 @@ L["Click to open. Right-click: its parts."] = "Clic pour ouvrir. Clic droit : se
 L["Right-click: back"] = "Clic droit : retour"
 L["Right-click: forward"] = "Clic droit : suivant"
 L["The whole book grows or shrinks: with Ctrl + mouse wheel, or drag its corner at the bottom right."] = "Le livre entier grandit ou rétrécit : avec Ctrl + molette, ou en tirant son coin en bas à droite."
+L["(continued)"] = "(suite)"

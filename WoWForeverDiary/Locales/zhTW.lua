@@ -1428,3 +1428,4 @@ L["Click to open. Right-click: its parts."] = "點擊開啟。右鍵：其中的
 L["Right-click: back"] = "右鍵：返回"
 L["Right-click: forward"] = "右鍵：前進"
 L["The whole book grows or shrinks: with Ctrl + mouse wheel, or drag its corner at the bottom right."] = "整本書放大或縮小：按住 Ctrl 滾動滑鼠滾輪，或拖曳右下角。"
+L["(continued)"] = "(續)"

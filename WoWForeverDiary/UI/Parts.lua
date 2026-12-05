@@ -277,7 +277,11 @@ local NAME_W = CARD_W - 20
 local function fitName(fs, text, k, w, lines)
     local NAME_W = (w or NAME_W) * (k or 1)
     lines = lines or 2
-    local function px(s) return UI.FS and UI.FS(s) or s end
+    -- (the writing of the name grows with the card, and may go below the smallest size of the book: a name of
+    -- three words keeps both its lines rather than being cut; a list that keeps its cards smaller than the
+    -- writing, so that three fit a row, makes their names smaller with them)
+    local shrink = math.min(1, (k or 1) / UI.FK())
+    local function px(s) return math.max(8, math.floor(s * (UI.FONT_SCALE or 1) * shrink + 0.5)) end
     local function fits(s, t)
         for w in t:gmatch("[^%s]+") do
             if UI.MeasureWidth(w, px(s), UI.FONT) > NAME_W then return false end
@@ -288,7 +292,7 @@ local function fitName(fs, text, k, w, lines)
         fs:SetFont(UI.FONT, px(s), "")
         fs:SetText(t)
     end
-    for s = 10, 8, -1 do
+    for s = 11, 8, -1 do
         if fits(s, text) then return set(s, text) end
     end
     local long, lw = nil, 0
@@ -318,7 +322,7 @@ local function fitName(fs, text, k, w, lines)
     end
     local i = text:find(long, 1, true)
     text = text:sub(1, i - 1) .. a .. "\n" .. b .. text:sub(i + #long)
-    for s = 10, 8, -1 do
+    for s = 11, 8, -1 do
         if fits(s, text) or s == 8 then return set(s, text) end
     end
 end

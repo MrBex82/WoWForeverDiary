@@ -896,14 +896,16 @@ local function breaksOf(spans, H)
 end
 
 -- the pages: { top, bottom } each, at most H tall, each ending where the next may begin
-local function cutPages(breaks, total, H)
+-- (reserve(top): room kept free at the top of a page that begins there, for the heading it goes on under)
+local function cutPages(breaks, total, H, reserve)
     local pages, start = {}, 0
     while #pages < 500 do
-        if total - start <= H + 1 then
+        local room = H - ((reserve and start > 0) and reserve(start) or 0)
+        if total - start <= room + 1 then
             pages[#pages + 1] = { start, max(start + 1, total) }
             break
         end
-        local limit, best = start + H, nil
+        local limit, best = start + room, nil
         for _, b in ipairs(breaks) do
             if b > limit + 0.5 then break end
             if b > start + 8 then best = b end
@@ -945,7 +947,7 @@ local function makePager(sf, parent)
                 self.stale = #spans == 0 and total > H
                 breaks = breaksOf(spans, H)
             end
-            self.pageList = cutPages(breaks, total, H)
+            self.pageList = cutPages(breaks, total, H, self.reserveAt)
             if hidden then self.content:Hide() end
         end
         return self.pageList
@@ -960,9 +962,17 @@ local function makePager(sf, parent)
         self.page, self.blank = p, empty
         local pg = pages[p]
         local H = slot:GetHeight() or 0
+        -- (room kept free at the top for the heading the page goes on under, see sf.reserveAt)
+        local off = (self.reserveAt and pg[1] > 0) and self.reserveAt(pg[1]) or 0
+        if off ~= (self.pageOff or 0) then
+            base.ClearAllPoints(self)
+            base.SetPoint(self, "TOPLEFT", slot, "TOPLEFT", 0, -off)
+            base.SetPoint(self, "TOPRIGHT", slot, "TOPRIGHT", 0, -off)
+        end
+        self.pageOff = off
         -- (a page with a next one ends where that one begins; the last one keeps the whole height of the area, so
         -- nothing is cut away when a view tells less height than it fills)
-        local cutH = (p < n and H >= 40) and min(H, pg[2] - pg[1]) or H
+        local cutH = (p < n and H >= 40) and min(H - off, pg[2] - pg[1]) or (H - off)
         base.SetHeight(self, max(1, cutH))
         self.content:SetHeight(max(1, self.contentH or 0, pg[1] + cutH))
         if self.UpdateScrollChildRect then self:UpdateScrollChildRect() end

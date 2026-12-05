@@ -122,8 +122,9 @@ local function flip(dir)
         local cur = UI.Router and UI.Router.cur
         local v = cur and UI.ViewInstance and UI.ViewInstance(cur.view)
         if not (v and v.host and v.host:IsShown()) then return end
-        if v.Turn then v:Turn(dir)
-        elseif v.Step and v.selected ~= nil and v.detail and v.detail:IsShown() then v:Step(dir)
+        -- (beside a list with a card open the arrows step through the cards)
+        if v.Step and v.selected ~= nil and v.detail and v.detail:IsShown() then v:Step(dir)
+        elseif v.Turn then v:Turn(dir)
         elseif UI.TurnPage then UI.TurnPage(dir) end
     end
 end

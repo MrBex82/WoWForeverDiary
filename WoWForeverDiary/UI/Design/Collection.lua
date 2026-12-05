@@ -105,7 +105,42 @@ function K.Virtual(parent)
         end
     end
 
-    sf.onScroll = function() v:Update() end
+    -- a page that begins inside a group carries its heading again on top ("Dun Morogh (continued)"): the room for
+    -- it is kept free when the pages are cut (sf.reserveAt, see K.Scroll)
+    local HEAD_ROOM = 46
+    local function headAbove(y)
+        local h
+        for _, item in ipairs(v.items) do
+            if item.y > y + 6 then break end
+            if item.kind == "head" then h = item end
+        end
+        return h
+    end
+    sf.reserveAt = function(y)
+        local h = headAbove(y)
+        if not h or h.y >= y then return 0 end          -- (no group above, or its heading begins the page)
+        return HEAD_ROOM
+    end
+    function v:PlaceContinued()
+        local off = sf.pageOff or 0
+        local h = off > 0 and self.kinds.head and headAbove(sf:GetVerticalScroll() or 0)
+        if not h then
+            if self.cont then self.cont:Hide() end
+            return
+        end
+        if not self.cont then self.cont = self.kinds.head.make(sf.slot) end
+        local c = self.cont
+        c:ClearAllPoints()
+        c:SetPoint("TOPLEFT", sf.slot, "TOPLEFT", h.x, -(off - HEAD_ROOM + 2))
+        c:SetSize(h.w, h.h)
+        c:Show()
+        self.kinds.head.fill(c, { title = (h.title or "") .. " " .. L["(continued)"], right = h.right, frac = h.frac, w = h.w })
+    end
+    sf.onScroll = function()
+        v:Update()
+        v:PlaceContinued()
+    end
+    sf:HookScript("OnHide", function() if v.cont then v.cont:Hide() end end)
     return v
 end
 
@@ -409,6 +444,11 @@ function UI.CollectionView(def)
             if def.cell then kinds.cell = { make = def.cell.make, fill = marked(def.cell.fill) } end
             if def.row then kinds.row = { make = def.row.make, fill = marked(def.row.fill) } end
             V.list:SetKinds(kinds)
+            -- the same list goes on on the right page while nothing is chosen (the next page of it)
+            V.list2 = K.Virtual(host)
+            V.list2:SetKinds(kinds)
+            V.list2.sf:Hide()
+            V.list.sf.turnsView, V.list2.sf.turnsView = true, true          -- (the wheel turns both pages)
             V.empty = K.Text(host, "body", "soft", "CENTER")
             V.empty:SetSpacing(3)
             V.emptyPlace = K.Empty(host)
@@ -556,6 +596,50 @@ function UI.CollectionView(def)
                 -- (room at the foot of the card for the arrows, which grow with the writing)
                 self.dock:SetPoint("BOTTOMRIGHT", 0, (many and book) and (K.CornerArrowSize() - 10) or 0)
                 self.list:Reveal(function(item) return item.entry and def.keyOf and def.keyOf(item.entry) == key end)
+            end
+
+            -- leafing: while nothing is chosen the list runs over both pages (left fol. n, right n + 1), the part
+            -- at a glance stands only on the right page of the first spread; beside a card the list keeps the left
+            -- page and turns a page at a time
+            function V:Flowing()
+                return K.TwoPages() and not self.detail:IsShown() and self.anyEntries and true or false
+            end
+            function V:SpreadOf(p)
+                if self.glance then return p <= 1 and 1 or (floor(p / 2) + 1) end
+                return math.ceil(p / 2)
+            end
+            function V:NumSpreads()
+                local n = self.list.sf:NumPages()
+                if not self:Flowing() then return n end
+                if self.glance then return 1 + math.ceil((n - 1) / 2) end
+                return math.ceil(n / 2)
+            end
+            function V:ShowSpread(k)
+                local sf, sf2 = self.list.sf, self.list2.sf
+                if not self:Flowing() then
+                    sf2:Hide()
+                    return
+                end
+                k = max(1, min(self:NumSpreads(), k or 1))
+                self.spread = k
+                local left = self.glance and (k == 1 and 1 or 2 * k - 2) or (2 * k - 1)
+                sf:PageTo(left)
+                local glanceHere = self.glance and k == 1
+                self.side:SetShown(glanceHere)
+                sf2:SetShown(not glanceHere)
+                if not glanceHere then sf2:PageTo(left + 1, true) end
+            end
+            function V:Turn(dir)
+                if self:Flowing() then
+                    local to = (self.spread or 1) + dir
+                    if to >= 1 and to <= self:NumSpreads() then self:ShowSpread(to) end
+                    return
+                end
+                if self.list.sf:Turn(dir) then return end
+                if self.selected ~= nil and self.detail:IsShown() then self:Step(dir) end
+            end
+            function V:Folio()
+                return tostring(self:Flowing() and (self.spread or 1) or (self.list.sf.page or 1))
             end
 
             function V:PlaceTop(w)
@@ -749,6 +833,12 @@ function UI.CollectionView(def)
                             -- far as three still fit)
                             local three = (inner - 2 * gap) / (3 * def.cell.w)
                             if three >= 1 then gk = min(gk, three) end
+                            -- (a page filled with rows: when one whole row more fits with the cards a little
+                            -- smaller, they are made so; room kept for the heading of a group going on)
+                            local pageH = (self.h or H) - 46 - 16
+                            local rows = max(1, floor((pageH + gap) / (def.cell.h * gk + gap)))
+                            local fit = ((pageH + gap) / (rows + 1) - gap) / def.cell.h
+                            if fit >= gk * 0.85 then gk = fit end
                             local cw, ch = floor(def.cell.w * gk), floor(def.cell.h * gk)
                             local cols = max(1, floor((inner + gap) / (cw + gap)))
                             local off = floor((inner - (cols * cw + (cols - 1) * gap)) / 2)
@@ -774,8 +864,23 @@ function UI.CollectionView(def)
                         end
                     end
                 end
+                if not self.keepScroll then self.spread = 1 end
                 self.list:SetItems(items, y + 20, self.keepScroll)
+                local sf2 = self.list2.sf
+                sf2:ClearAllPoints()
+                sf2:SetPoint("TOPLEFT", host, "TOPLEFT", lw, 0)
+                sf2:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", lw, 0)
+                sf2:SetWidth(dw)
+                sf2.content:SetWidth(lw)
+                self.list2.viewH = H
+                self.list2:SetItems(items, y + 20, true)
                 self.keepScroll = nil
+                -- (from one page of the list beside a card to the list over both pages: the spread that holds
+                -- the page that was open)
+                local flowing = self:Flowing()
+                if flowing and not self.flowing then self.spread = self:SpreadOf(sf.page or 1) end
+                self.flowing = flowing
+                self:ShowSpread(self.spread or 1)
                 -- nothing at all: an empty place that tells how it fills (def.empty gives a table); nothing because
                 -- of a filter: the words, and the way back to everything as a button below them
                 local said = n == 0 and (def.empty and def.empty(self.state) or L["Nothing here yet."]) or nil

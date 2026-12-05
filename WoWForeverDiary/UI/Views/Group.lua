@@ -8,6 +8,7 @@ local R = UI.Router
 local floor, max, min, format = math.floor, math.max, math.min, string.format
 
 local PAD, GAP = 18, 14
+local CP, RING = 10, 32          -- (a card of a part is a compact line: up to six fit one page beside the head)
 local GROUP_EXTRA
 -- the picture of a part that has no page in the book any more, and its line
 local VIEW_ICON = { bestiary = "beast", fishbook = "fish", treasures = "loot", honour = "honour", tasks = "task",
@@ -87,22 +88,22 @@ local function newCard(parent)
     c.hl:SetTexture(UI.WHITE)
     c.hl:SetAllPoints()
     c.hl:Hide()
-    c.ring = UI.Circle(c, 44, { 1, 1, 1, 1 }, "ARTWORK", 1)
-    c.ring:SetPoint("TOPLEFT", PAD, -PAD)
+    c.ring = UI.Circle(c, RING, { 1, 1, 1, 1 }, "ARTWORK", 1)
+    c.ring:SetPoint("TOPLEFT", CP, -CP)
     c.icon = c:CreateTexture(nil, "ARTWORK", nil, 3)
-    c.icon:SetSize(36, 36)
+    c.icon:SetSize(RING - 6, RING - 6)
     c.icon:SetPoint("CENTER", c.ring, "CENTER")
     c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     UI.Round(c.icon, c)
     c.stat = K.Text(c, "value", "ink", "RIGHT")
-    c.stat:SetPoint("TOPRIGHT", -PAD, -PAD - 2)
+    c.stat:SetPoint("TOPRIGHT", -CP, -CP)
     c.new = K.Text(c, "small", "gold", "RIGHT")
     c.new:SetPoint("TOPRIGHT", c.stat, "BOTTOMRIGHT", 0, -3)
     c.name = K.Text(c, "heading", "title")
-    c.name:SetPoint("TOPLEFT", c.ring, "TOPRIGHT", 12, -2)
+    c.name:SetPoint("TOPLEFT", c.ring, "TOPRIGHT", 10, 0)
     c.name:SetWordWrap(false)
-    c.sub = K.Text(c, "body", "soft")
-    c.sub:SetSpacing(2)
+    c.sub = K.Text(c, "small", "soft")
+    c.sub:SetWordWrap(false)
     c.name.mayCut, c.sub.mayCut = true, true          -- (the tooltip of the card shows them whole)
     c:SetScript("OnEnter", function(self)
         local r, g, b = UI.Tok("gold")
@@ -134,36 +135,21 @@ local function newCard(parent)
         local n = counts[key] or 0
         self.new:SetText(n > 0 and format(L["%d new"], n) or "")
     end
+    -- one line for the name and the figure, one below for what the part holds and what is new
     function c:Measure(w)
         self:SetWidth(w)
-        local right = max(self.stat:GetStringWidth(), self.new:GetStringWidth())
-        local room = w - PAD * 2 - 56
-        -- the figure beside the name, or (a long figure in a narrow card, big writing) below it
-        local below = room - right - 10 < min(self.name:GetStringWidth(), 120)
-        self.stat:ClearAllPoints()
+        local left = CP + RING + 10
+        local statW = self.stat:GetStringWidth() or 0
+        local newW = ((self.new:GetText() or "") ~= "") and (self.new:GetStringWidth() or 0) or 0
+        self.name:SetWidth(max(40, w - left - CP - statW - 10))
         self.new:ClearAllPoints()
-        local top = PAD + 44
-        if below then
-            self.name:SetWidth(room)
-            self.stat:SetJustifyH("LEFT")
-            self.stat:SetPoint("TOPLEFT", self.name, "BOTTOMLEFT", 0, -4)
-            self.new:SetJustifyH("LEFT")
-            self.new:SetPoint("TOPLEFT", self.stat, "BOTTOMLEFT", 0, -3)
-            local h = 2 + self.name:GetStringHeight() + 4 + self.stat:GetStringHeight()
-                + (((self.new:GetText() or "") ~= "") and (3 + self.new:GetStringHeight()) or 0)
-            top = max(top, PAD + h)
-        else
-            self.name:SetWidth(max(60, room - right - 10))
-            self.stat:SetJustifyH("RIGHT")
-            self.stat:SetPoint("TOPRIGHT", -PAD, -PAD - 2)
-            self.new:SetJustifyH("RIGHT")
-            self.new:SetPoint("TOPRIGHT", self.stat, "BOTTOMRIGHT", 0, -3)
-        end
+        self.new:SetPoint("TOPRIGHT", self.stat, "BOTTOMRIGHT", 0, -3)
         self.sub:ClearAllPoints()
-        self.sub:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -(top + 12))
-        self.sub:SetWidth(w - 2 * PAD)
-        local h = top + 12 + self.sub:GetStringHeight() + PAD
-        return max(h, PAD + 44 + PAD)
+        self.sub:SetPoint("TOPLEFT", self.name, "BOTTOMLEFT", 0, -4)
+        self.sub:SetWidth(max(40, w - left - CP - (newW > 0 and (newW + 10) or 0)))
+        local h = max(RING, self.name:GetStringHeight() + 4 + self.sub:GetStringHeight(),
+            self.stat:GetStringHeight() + (newW > 0 and (3 + self.new:GetStringHeight()) or 0))
+        return CP + h + CP
     end
     return c
 end
@@ -181,10 +167,10 @@ UI:RegisterView({
         v.side:Hide()
 
         -- the head: the crest of the group, its name, how many parts and what is new
-        v.ring = UI.Circle(area, 64, { 1, 1, 1, 1 }, "ARTWORK", 0)
-        v.rim = UI.Circle(area, 70, { 1, 1, 1, 1 }, "BACKGROUND", 0)
+        v.ring = UI.Circle(area, 46, { 1, 1, 1, 1 }, "ARTWORK", 0)
+        v.rim = UI.Circle(area, 52, { 1, 1, 1, 1 }, "BACKGROUND", 0)
         v.icon = area:CreateTexture(nil, "ARTWORK", nil, 2)
-        v.icon:SetSize(52, 52)
+        v.icon:SetSize(38, 38)
         v.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         UI.Round(v.icon, area)
         v.title = K.Text(area, "display", "title")
@@ -284,7 +270,7 @@ UI:RegisterView({
             if spread and not was then pcall(self.FillSide, self) end
             local W = (spread and half or BW) - 2 * 24
             if W <= 0 then return end
-            local x0, y = 24, 22
+            local x0, y = 24, 12
             -- the head of the page, as in the old book: the crest in the middle, the name large below it, the
             -- figures in a line under the name, then the ornament
             local cx = x0 + W / 2
@@ -294,7 +280,7 @@ UI:RegisterView({
             self.ring:SetPoint("CENTER", self.rim, "CENTER")
             self.icon:ClearAllPoints()
             self.icon:SetPoint("CENTER", self.rim, "CENTER")
-            y = y + (self.rim:GetHeight() or 64) + 10
+            y = y + (self.rim:GetHeight() or 52) + 6
             K.Recolor(self.title, K.PageTitleKey(), "display")
             self.title:SetJustifyH("CENTER")
             self.title:SetWidth(W)
@@ -311,7 +297,7 @@ UI:RegisterView({
             self.pdiv:SetWidth(min(240, W))
             self.pdiv:ClearAllPoints()
             self.pdiv:SetPoint("TOP", area, "TOPLEFT", cx, -y)
-            y = y + 9 + 18
+            y = y + 9 + 12
             local cols = (W >= 900) and 3 or ((W >= 560) and 2 or 1)
             local cw = (W - (cols - 1) * GAP) / cols
             for i = 1, self.n or 0, cols do
@@ -323,11 +309,24 @@ UI:RegisterView({
                     c:SetPoint("TOPLEFT", area, "TOPLEFT", x0 + (k - i) * (cw + GAP), -y)
                     c:SetHeight(rowH)
                 end
-                y = y + rowH + GAP
+                y = y + rowH + 8
             end
             y = y + 6
             scroll:SetContentHeight(y + 14)
+            self:PlaceSide()
         end
+        -- the group at a glance stands beside the first page; a second page of parts (big writing) stands alone
+        function v:PlaceSide()
+            local spread = K.TwoPages()
+            local first = (scroll.page or 1) == 1
+            local was = self.side:IsShown()
+            self.side:SetShown(spread and first)
+            if spread and first and not was then pcall(self.FillSide, self) end
+        end
+        function v:Turn(dir)
+            if scroll:Turn(dir) then self:PlaceSide() end
+        end
+        scroll.turnsView = true
 
         function v:Refresh()
             local ok, err = pcall(self.Fill, self)
