@@ -934,7 +934,7 @@ end
 K.CutPages = cutPages          -- (for the load test)
 
 -- what is wrong with the leaves of an area (for /wfd layoutcheck and the load test): a leaf before the last one that
--- holds less than a third of the page, a heading with nothing under it at the foot of a leaf. Returns a list of texts.
+-- holds less than half the page, a heading with nothing under it at the foot of a leaf. Returns a list of texts.
 function K.PageAudit(sf)
     local out = {}
     if not (sf and sf.paged and sf.Pages) then return out end
@@ -942,7 +942,8 @@ function K.PageAudit(sf)
     local H = (sf.slot and sf.slot:GetHeight()) or 0
     if H < 100 then return out end
     for p, pg in ipairs(pages) do
-        if p < #pages and pg[2] - pg[1] < H / 3 then
+        -- (a leaf before the last one that ends in its upper half: what follows was kept off it)
+        if p < #pages and pg[2] - pg[1] < H / 2 then
             out[#out + 1] = string.format("fol. %d holds only %d of %d px", p, floor(pg[2] - pg[1]), floor(H))
         end
         if p < #pages then

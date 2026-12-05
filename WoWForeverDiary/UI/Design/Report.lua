@@ -633,19 +633,23 @@ function K.Report(parent)
             local list, sep = words(text)
             local letter = list[1] and list[1]:match("^[%z\1-\127\194-\244][\128-\191]*")
             if letter and (#letter > 1 or letter:find("%w")) then
-                local c = st.cap:Take(area)
-                c:SetText(letter)
-                local capW = c:GetStringWidth() + 4
+                -- the initial reaches over three lines, as in old prints: a large letter in red inside the frame of
+                -- Media/foliant/initial (the reading version: the letter alone, in the colour of the writing)
+                local LINES = 3
                 measure:SetSpacing(spacing)
                 measure:SetWidth(self.w)
                 measure:SetText("Ag")
                 local lineH = measure:GetStringHeight()
-                -- in a frame as high as the two lines beside it (not in the reading version)
                 local framed = UI.THEME ~= "contrast"
-                local fs = floor(lineH * 2 + spacing + 6)
-                if framed then capW = max(capW, fs) + 6 end
+                local box = floor(lineH * LINES + spacing * (LINES - 1) + 4)
+                local c = st.cap:Take(area)
+                K.Recolor(c, framed and "red" or key or "ink", "display")
+                c:SetFont(UI.PlainHeads() and UI.FONT or UI.HEAD, max(18, floor(box * (framed and 0.66 or 0.8))), "")
+                c:SetText(letter)
+                local capW = (framed and box or c:GetStringWidth()) + 8
                 local inner = self.w - capW
-                local limit = lineH * 2 + spacing + 2
+                measure:SetWidth(inner)
+                local limit = lineH * LINES + spacing * (LINES - 1) + 2
                 local first = { list[1]:sub(#letter + 1) }
                 local n = 1
                 for k = 2, #list do
@@ -657,13 +661,13 @@ function K.Report(parent)
                 c:ClearAllPoints()
                 if framed then
                     local fr = st.capFrame:Take(area)
-                    fr:SetSize(capW - 6, capW - 6)
+                    fr:SetSize(box, box)
                     fr:ClearAllPoints()
-                    fr:SetPoint("TOPLEFT", area, "TOPLEFT", PAD, -self.y + 2)
+                    fr:SetPoint("TOPLEFT", area, "TOPLEFT", PAD, -self.y + 1)
                     fr:Show()
-                    c:SetPoint("CENTER", fr, "CENTER", 0, 1)
+                    c:SetPoint("CENTER", fr, "CENTER", 0, 0)
                 else
-                    c:SetPoint("TOPLEFT", area, "TOPLEFT", PAD - 1, -self.y + 4)
+                    c:SetPoint("TOPLEFT", area, "TOPLEFT", PAD - 1, -self.y + 2)
                 end
                 local t = st.para:Take(area)
                 K.Recolor(t, key or "ink", "body")
@@ -672,12 +676,12 @@ function K.Report(parent)
                 t:SetText((table.concat(first, sep):gsub("^ ", "")))
                 t:ClearAllPoints()
                 t:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + capW, -self.y)
-                local capH = max(c:GetStringHeight() - 6, t:GetStringHeight(), framed and (capW - 6) or 0)
+                local capH = max(framed and box or (c:GetStringHeight() - 4), t:GetStringHeight())
                 if n >= #list then
                     self.y = self.y + capH + 10
                     return
                 end
-                self.y = self.y + max(t:GetStringHeight(), lineH * 2 + spacing) + spacing
+                self.y = self.y + max(t:GetStringHeight(), framed and box or 0, lineH * LINES + spacing * (LINES - 1)) + spacing
                 text = table.concat(list, sep, n + 1)
             end
         end

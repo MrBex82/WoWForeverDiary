@@ -532,10 +532,15 @@ UI:RegisterView({
             if w <= 0 then return end
             -- (the title in the middle of the whole page, the switches in a column of reading width)
             local y = p.head:Place(28, 22, ((self.w and self.w - tw) or scroll:GetWidth() or 0) - 56, p.label)
+            -- (a leaf may end before any switch, never inside one; told to the leaves, so nothing that hangs below a
+            -- switch, as an open list, can keep the next ones off a page that still has room)
+            local breaks = { 0 }
             for _, c in ipairs(p.controls) do
                 c.x = 28
+                breaks[#breaks + 1] = y - 4
                 y = y + c:Measure(w, y) + 22
             end
+            scroll.breaks = breaks
             scroll:SetContentHeight(y + 10)
         end
 

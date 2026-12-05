@@ -1069,6 +1069,10 @@ step("page flow", function()
     sf3.breaks = { 0, 160 }
     sf3:SetContentHeight(900)
     if #K.PageAudit(sf3) == 0 then error("a leaf holding 160 of 600 px was not reported") end
+    -- and one that ends halfway down while the next piece would have had room (the switches of the settings)
+    sf3.breaks = { 0, 280, 700 }
+    sf3:SetContentHeight(900)
+    if #K.PageAudit(sf3) == 0 then error("a leaf holding 280 of 600 px was not reported") end
     -- F5 reading: wider lines make the text longer, plain headings use the text font, an initial stands in its frame
     local function height(gap)
         UI.SetReading("lineGap", gap)
