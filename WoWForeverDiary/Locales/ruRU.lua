@@ -1499,3 +1499,5 @@ L["Set and kept by WoW Forever Diary"] = "Набрано и сохранено W
 L["Pressed and pasted in"] = "Засушено и вклеено"
 L["Pressed on the day it was first picked."] = "Засушено в день, когда сорвано впервые."
 L["Pasted in: the first of its kind."] = "Вклеено: первое в своём роде."
+L["Lost from sight"] = "Потеряно из виду"
+L["lost from sight"] = "потеряно из виду"

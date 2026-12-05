@@ -1491,3 +1491,5 @@ L["Set and kept by WoW Forever Diary"] = "Composto e guardado por WoW Forever Di
 L["Pressed and pasted in"] = "Prensado e colado"
 L["Pressed on the day it was first picked."] = "Prensada no dia em que foi colhida pela primeira vez."
 L["Pasted in: the first of its kind."] = "Colado: o primeiro do seu tipo."
+L["Lost from sight"] = "Perdida de vista"
+L["lost from sight"] = "perdidas de vista"

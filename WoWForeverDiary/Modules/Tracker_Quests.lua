@@ -123,6 +123,14 @@ local function scan(initial)
         end
     end
     snapshot = seen
+    WFD.questLog = seen          -- (what stands in the quest log now: the quest book calls only these open)
+end
+
+-- is the quest in the log now? Live for this character once the log was read; before that (and in a demo) the
+-- last known state the diary kept (q.open)
+function WFD:InQuestLog(id, q)
+    if self.questLog and not self.demo then return self.questLog[id] == true end
+    return q and q.open and true or false
 end
 
 WFD:OnInit(function() scan(true) end)

@@ -250,17 +250,21 @@ UI.CollectionView({
 ------------------------------------------------------------------------
 UI.PART_VIEW.quests = "quests"
 
-local function questState(q)
+-- done, given up, open (in the quest log now) or lost from sight: neither done nor given up and no longer in the
+-- log (quests from before the diary, quests that left the log without a word the diary heard)
+local function questState(q, id)
     if q.done then return "done" end
     if q.abandoned then return "gaveup" end
-    return "open"
+    if WFD:InQuestLog(id, q) then return "open" end
+    return "lost"
 end
+UI.QuestState = questState
 
 local function questData(state)
     local C = WFD.C
     local list = {}
     for id, q in pairs(C.quests or {}) do
-        local st = questState(q)
+        local st = questState(q, id)
         local giver = q.giver and C.npcs[q.giver]
         local gname = giver and not giver.obj and giver.name or nil
         if (state.chip == "all" or state.chip == st) and matches(state.q, q.title, q.zone, gname) then
@@ -300,9 +304,10 @@ local function questReport(rp, id)
     local C = WFD.C
     local q = C.quests and C.quests[id]
     if not q then return end
-    local st = questState(q)
-    rp:Kicker(st == "done" and L["Done"] or (st == "open" and L["Open"] or L["Given up"]),
-        st == "done" and "pos" or (st == "open" and "gold" or "neg"))
+    local st = questState(q, id)
+    local KICK = { done = { L["Done"], "pos" }, open = { L["Open"], "gold" }, gaveup = { L["Given up"], "neg" },
+        lost = { L["Lost from sight"], "muted" } }
+    rp:Kicker(KICK[st][1], KICK[st][2])
     rp:Title(q.title or ("#" .. tostring(id)))
     if q.zone then rp:Text(q.zone, "soft", "body") end
     if q.quote and q.quote ~= "" then rp:Paragraph('"' .. q.quote .. '"', "soft", false, true) end
@@ -336,29 +341,33 @@ local STATE_LOOK = {
     done = { mark = "check", key = "pos", name = "ink" },
     open = { mark = "right", key = "gold", name = "ink" },
     gaveup = { mark = "close", key = "neg", name = "muted" },
+    lost = { mark = "minus", key = "muted", name = "muted" },
 }
 
 UI.CollectionView({
     key = "quests", label = "Quest Book", group = "diary",
     glance = { { sort = "new" } },
-    chips = { { "all", "All" }, { "open", "Open" }, { "done", "Done" }, { "gaveup", "Given up" } },
+    chips = { { "all", "All" }, { "open", "Open" }, { "done", "Done" }, { "gaveup", "Given up" }, { "lost", "Lost from sight" } },
     sorts = { { "zone", "By area" }, { "new", "Newest first" }, { "name", "A to Z" } },
     lead = function()
         local done, open = 0, 0
-        for _, q in pairs(WFD.C.quests or {}) do
-            local st = questState(q)
+        for id, q in pairs(WFD.C.quests or {}) do
+            local st = questState(q, id)
             if st == "done" then done = done + 1 elseif st == "open" then open = open + 1 end
         end
         if done + open == 0 then return nil end
         return WFD:Count("I have finished %d {quest|quests} so far, and %d {is|are} still waiting.", done, open)
     end,
     summary = function()
-        local done, open, gaveUp = 0, 0, 0
-        for _, q in pairs(WFD.C.quests or {}) do
-            local st = questState(q)
-            if st == "done" then done = done + 1 elseif st == "open" then open = open + 1 else gaveUp = gaveUp + 1 end
+        local done, open, gaveUp, lost = 0, 0, 0, 0
+        for id, q in pairs(WFD.C.quests or {}) do
+            local st = questState(q, id)
+            if st == "done" then done = done + 1 elseif st == "open" then open = open + 1
+            elseif st == "lost" then lost = lost + 1 else gaveUp = gaveUp + 1 end
         end
-        return { { done, L["done"] }, { open, L["open"] }, { gaveUp, L["given up"] } }
+        local out = { { done, L["done"] }, { open, L["open"] }, { gaveUp, L["given up"] } }
+        if lost > 0 then out[#out + 1] = { lost, L["lost from sight"] } end
+        return out
     end,
     data = questData,
     row = {

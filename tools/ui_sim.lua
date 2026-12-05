@@ -1107,6 +1107,27 @@ step("no stray continued head, plain catchword", function()
         error("the catchword has no room")
     end
 end)
+-- F6: open is only what stands in the quest log now; neither done nor given up and gone from the log: lost from sight
+step("quest book: open and lost", function()
+    local C = WFD.C
+    local demo, log = WFD.demo, WFD.questLog
+    C.quests[990001] = { title = "Im Log", open = true }
+    C.quests[990002] = { title = "Banner der Gefallenen", open = true }
+    WFD.demo, WFD.questLog = nil, { [990001] = true }
+    local a, b = UI.QuestState(C.quests[990001], 990001), UI.QuestState(C.quests[990002], 990002)
+    UI.Router.Go(UI.PartRoute("quests"))
+    local v = UI.ViewInstance("quests")
+    local lost
+    for _, sec in ipairs(v.sections or {}) do
+        for _, e in ipairs(sec.items or {}) do if e.id == 990002 then lost = e.st end end
+    end
+    local lead = v.lead:GetText() or ""
+    WFD.demo, WFD.questLog = demo, log
+    C.quests[990001], C.quests[990002] = nil, nil
+    if a ~= "open" then error("a quest in the log is not open: " .. tostring(a)) end
+    if b ~= "lost" then error("a quest gone from the log is not lost from sight: " .. tostring(b)) end
+    if lost ~= "lost" then error("the list does not show the lost quest as lost: " .. tostring(lost)) end
+end)
 -- F6: the overview of every book fits one leaf (Chronicle has seven parts), at 100 and 150 %
 step("book overviews on one leaf", function()
     local Rt = UI.Router
