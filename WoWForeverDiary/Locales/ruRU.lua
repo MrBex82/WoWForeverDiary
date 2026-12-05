@@ -1501,3 +1501,4 @@ L["Pressed on the day it was first picked."] = "Засушено в день, к
 L["Pasted in: the first of its kind."] = "Вклеено: первое в своём роде."
 L["Lost from sight"] = "Потеряно из виду"
 L["lost from sight"] = "потеряно из виду"
+L["Back to the list"] = "Назад к списку"

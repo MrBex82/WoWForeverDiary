@@ -1914,8 +1914,25 @@ function K.Spread(parent)
     b.headBtn:SetScript("OnClick", function() if b.headRoute then UI.Router.Go(b.headRoute) end end)
     b.headBtn:SetScript("OnEnter", function() if b.headRoute then K.Recolor(b.heads[1], "title") end end)
     b.headBtn:SetScript("OnLeave", function() K.Recolor(b.heads[1], "rubric") end)
-    function b:SetHeads(l, r, route)
-        self.headL, self.headR, self.headRoute = l, r, route
+    -- the running head of the part leads back to its list (b.headList: a function that gives the way there, or
+    -- nil while the list is already in sight)
+    b.headBtn2 = CreateFrame("Button", nil, b)
+    b.headBtn2:SetFrameLevel(b:GetFrameLevel() + 32)
+    b.headBtn2:SetScript("OnClick", function()
+        local go = b.headList and b.headList()
+        if go then GameTooltip:Hide() go() end
+    end)
+    b.headBtn2:SetScript("OnEnter", function(self)
+        local go, name = nil, nil
+        if b.headList then go, name = b.headList() end
+        if go then
+            K.Recolor(b.heads[2], "title")
+            K.ShowTip(self, L["Back to the list"], name and { name } or nil, "ANCHOR_BOTTOM")
+        end
+    end)
+    b.headBtn2:SetScript("OnLeave", function() K.Recolor(b.heads[2], "rubric") GameTooltip:Hide() end)
+    function b:SetHeads(l, r, route, list)
+        self.headL, self.headR, self.headRoute, self.headList = l, r, route, list
         self:PlaceHeads()
         if self.PaintWear then self:PaintWear() end
     end
@@ -1943,6 +1960,10 @@ function K.Spread(parent)
         self.headBtn:SetPoint("CENTER", h1, "CENTER")
         self.headBtn:SetSize(max(1, h1:GetStringWidth() + 8), max(1, h1:GetStringHeight() + 8))
         self.headBtn:SetShown(self.headRoute ~= nil)
+        self.headBtn2:ClearAllPoints()
+        self.headBtn2:SetPoint("CENTER", h2, "CENTER")
+        self.headBtn2:SetSize(max(1, h2:GetStringWidth() + 8), max(1, h2:GetStringHeight() + 8))
+        self.headBtn2:SetShown(self.split ~= nil and self.headList ~= nil)
     end
     -- at the foot of each page a small flourish, as printed books have (in the styles of the book only)
     b.orn = {}

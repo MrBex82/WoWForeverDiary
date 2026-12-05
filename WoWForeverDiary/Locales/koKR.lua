@@ -1487,3 +1487,4 @@ L["Pressed on the day it was first picked."] = "처음 채집한 날 눌러 말�
 L["Pasted in: the first of its kind."] = "붙여 둠: 이런 것으로는 처음."
 L["Lost from sight"] = "시야에서 사라짐"
 L["lost from sight"] = "시야에서 사라짐"
+L["Back to the list"] = "목록으로 돌아가기"

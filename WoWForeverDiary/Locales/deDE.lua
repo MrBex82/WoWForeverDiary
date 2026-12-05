@@ -1578,3 +1578,4 @@ L["Pressed on the day it was first picked."] = "Gepresst am Tag, an dem es zum e
 L["Pasted in: the first of its kind."] = "Eingeklebt: das erste seiner Art."
 L["Lost from sight"] = "Aus den Augen verloren"
 L["lost from sight"] = "aus den Augen verloren"
+L["Back to the list"] = "Zurück zur Liste"

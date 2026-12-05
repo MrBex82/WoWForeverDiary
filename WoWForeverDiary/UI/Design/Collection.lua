@@ -582,6 +582,7 @@ function UI.CollectionView(def)
                 self.detail:Hide()
                 self.book:SetFolio(nil, nil)
                 self:Arrange()
+                if UI.PaintBack then UI.PaintBack() end
             end
             function V:Step(dir)
                 local cur = self.selected
@@ -603,6 +604,8 @@ function UI.CollectionView(def)
                 self.next:SetShown(many and not book)
                 self.cprev:SetShown(many and book)
                 self.cnext:SetShown(many and book)
+                -- (in the book the way back to the list is the reading ribbon and the running head, no cross)
+                self.close:SetShown(not book)
                 if book then
                     local page = self.book.right
                     K.PlaceCornerArrows(self.cprev, page, self.cnext, page)
@@ -610,6 +613,7 @@ function UI.CollectionView(def)
                 -- (room at the foot of the card for the arrows, which grow with the writing)
                 self.dock:SetPoint("BOTTOMRIGHT", 0, (many and book) and (K.CornerArrowSize() - 10) or 0)
                 self.list:Reveal(function(item) return item.entry and def.keyOf and def.keyOf(item.entry) == key end)
+                if UI.PaintBack then UI.PaintBack() end
             end
 
             -- leafing: while nothing is chosen the list runs over both pages (left fol. n, right n + 1), the part
@@ -1006,6 +1010,12 @@ function UI.CollectionView(def)
             function V:Hide()
                 self.selected = nil
                 self.detail:Hide()
+            end
+            -- the way back to the list while an entry is open (the reading ribbon, the running head)
+            function V:BackTarget()
+                if self.detail:IsShown() and self.selected ~= nil then
+                    return function() self:CloseDetail() end, L[def.label]
+                end
             end
             function V:Head()
                 local g = UI.NAV_GROUP[def.group]

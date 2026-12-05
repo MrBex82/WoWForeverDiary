@@ -1176,6 +1176,44 @@ step("controls: dog's ears", function()
     if ear:GetWidth() ~= 34 then error("the dog's ear stays lifted") end
     if not (UI.KEYS.LEFT and UI.KEYS.RIGHT) then error("the arrow keys do not turn the leaves") end
 end)
+-- Book controls S3: back to the list or the place before by the reading ribbon at the head of the book (its tip
+-- names the way); the running head of the part leads to the list too; no cross on the card in the book
+step("controls: reading ribbon and running head", function()
+    local Rt = UI.Router
+    UI:OpenShell({ view = "start" })
+    Rt.Go(UI.PartRoute("quests"))
+    local v = UI.ViewInstance("quests")
+    local first = v.order and v.order[1]
+    if first == nil then error("the quest book of the demo has no quest to open") end
+    local rib = UI.shell.reading
+    if not (rib and rib:IsShown()) then error("there is no reading ribbon") end
+    local pt, _, rel = rib:GetPoint(1)
+    if pt ~= "BOTTOM" or rel ~= "TOPLEFT" then error("the reading ribbon does not hang at the head of the book: " .. tostring(pt) .. " " .. tostring(rel)) end
+    v:Select(first)
+    if v.close:IsShown() then error("the cross still closes the card in the book") end
+    local go, name, list = UI.BackTarget()
+    if not (go and list) then error("the reading ribbon does not lead back to the list beside an open quest") end
+    if name ~= UI.PartLabel("quests") then error("the ribbon names a wrong list: " .. tostring(name)) end
+    if rib:GetAlpha() ~= 1 then error("the reading ribbon stays pale while it leads somewhere") end
+    local tip = rib.tip()
+    if tip ~= WFD.L["Back to the list"] then error("the tip of the ribbon does not say where it leads: " .. tostring(tip)) end
+    rib:GetScript("OnClick")(rib)
+    if v.detail:IsShown() or v.selected ~= nil then error("the reading ribbon did not lead back to the list") end
+    if Rt.cur.view ~= "quests" then error("the reading ribbon left the quest book") end
+    -- the running head (Questbuch) does the same
+    v:Select(first)
+    local book = v.host.book or v.book
+    local hb = book and book.headBtn2
+    if not (hb and hb:IsShown()) then error("the running head of the part cannot be clicked") end
+    hb:GetScript("OnClick")(hb)
+    if v.detail:IsShown() then error("the running head did not lead to the list") end
+    -- at the list itself the ribbon leads to the place before (Start), by name
+    go, name, list = UI.BackTarget()
+    if not go or list then error("at the list the ribbon does not lead to the place before") end
+    if name ~= WFD.L["Start"] then error("the ribbon names a wrong place before: " .. tostring(name)) end
+    rib:GetScript("OnClick")(rib)
+    if Rt.cur.view ~= "start" then error("the reading ribbon did not go back: " .. tostring(Rt.cur.view)) end
+end)
 -- F6: the overview of every book fits one leaf (Chronicle has seven parts), at 100 and 150 %
 step("book overviews on one leaf", function()
     local Rt = UI.Router

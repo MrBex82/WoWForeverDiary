@@ -28,7 +28,7 @@ local views = {}
 -- the biggest scale at which the whole book, with its tabs and ribbons, fits on the screen
 function UI.MaxBookScale()
     local w, h = UIParent:GetWidth() or 1600, UIParent:GetHeight() or 900
-    return max(0.6, min(1.4, w / (BW + 70), h / (BH + 80)))
+    return max(0.6, min(1.4, w / (BW + 70), h / (BH + 110)))
 end
 
 -- the book has one size (kept for the layout check, which set the smallest window before)
@@ -398,7 +398,7 @@ local function newRibbon(x, len, col)
     b:SetScript("OnEnter", function(self)
         self.hover = true
         self:Paint()
-        if self.tip then K.ShowTip(self, self.tip(), self.tipLines and self.tipLines(), "ANCHOR_BOTTOM") end
+        if self.tip then K.ShowTip(self, self.tip(), self.tipLines and self.tipLines(), self.anchor or "ANCHOR_BOTTOM") end
     end)
     b:SetScript("OnLeave", function(self) self.hover = nil self:Paint() GameTooltip:Hide() end)
     function b:Paint()
@@ -442,6 +442,63 @@ local function buildRibbons()
     S.today = newRibbon(BRD + PW + 40, 46, { 0.80, 0.60, 0.20 })
     S.today.tip = function() return L["Today"] end
     S.today:SetScript("OnClick", function() R.Go({ view = "diary", day = WFD:NumDays() }) end)
+    -- the reading ribbon at the head of the book: back to the list of the part, else to the place before
+    S.reading = newRibbon(BRD + PW - 28, 30, { 0.20, 0.34, 0.52 })
+    S.reading:ClearAllPoints()
+    S.reading:SetPoint("BOTTOM", S.frame, "TOPLEFT", BRD + PW - 28, -2)
+    S.reading.art:SetTexCoord(0, 16 / 32, 100 / 128, 0)
+    S.reading.anchor = "ANCHOR_TOP"
+    S.reading.tip = function()
+        local go, name, list = UI.BackTarget()
+        if not go then return L["Back"] end
+        return list and L["Back to the list"] or L["Back"]
+    end
+    S.reading.tipLines = function()
+        local go, name = UI.BackTarget()
+        return go and name and { name } or nil
+    end
+    S.reading:SetScript("OnClick", function()
+        local go = UI.BackTarget()
+        if go then GameTooltip:Hide() go() end
+    end)
+end
+
+-- the name of a place to go back to: the part, the group, the day of the diary
+local function placeName(route)
+    if not route then return nil end
+    if route.view == "diary" and route.day then return L["Diary"] .. ", " .. format(L["Day %d"], route.day) end
+    if route.view == "start" then return L["Start"] end
+    if route.view == "group" then
+        local g = UI.NAV_GROUP[route.group]
+        return g and L[g.label] or nil
+    end
+    local v = views[route.view]
+    if v and v.Head then
+        local title = v:Head(route)
+        if title then return (title:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    end
+    local place = UI.VIEW_PLACE and UI.VIEW_PLACE[route.view]
+    if place and place[2] then return UI.PartLabel(place[2]) end
+    return nil
+end
+
+-- the reading ribbon pales while there is no way back (also called by a view that opens or closes an entry)
+function UI.PaintBack()
+    if S and S.reading then S.reading:SetAlpha(UI.BackTarget() and 1 or 0.45) end
+end
+
+-- where the reading ribbon leads: the list of the part while an entry is open in it (the view knows), else the
+-- place before; gives the way, its name and whether it is the list
+function UI.BackTarget()
+    local cur = R.cur
+    local v = cur and views[cur.view]
+    if v and v.BackTarget and v.host and v.host:IsShown() then
+        local go, name = v:BackTarget()
+        if go then return go, name, true end
+    end
+    if R.CanBack() then
+        return R.Back, placeName(R.back[#R.back]) or L["Back"], false
+    end
 end
 
 -- a bookmark set or taken away: the ribbon and the foot of the diary follow
@@ -679,7 +736,11 @@ function UI:RefreshHead()
         local lb = group and LIBER_OF[group] and LIBRI[LIBER_OF[group]]
         local left = clean(path)
         if lb then left = UI.LiberName(lb) .. "  -  " .. (left or UI.LiberLabel(lb)) end
-        book:SetHeads(left, clean(title), pathRoute)
+        local list = v.BackTarget and function()
+            local go, name = v:BackTarget()
+            return go, name
+        end or nil
+        book:SetHeads(left, clean(title), pathRoute, list)
         -- while the line of the search lies at the head of the right page, its running head gives way
         if book.heads and book.heads[2] then book.heads[2]:SetAlpha(S.search:IsShown() and 0 or 1) end
     end
@@ -689,6 +750,8 @@ function UI:RefreshHead()
     S.mark:Paint()
     S.today.active = cur and cur.view == "diary" and cur.day == WFD:NumDays() or false
     S.today:Paint()
+    -- the reading ribbon pales while there is no way back
+    UI.PaintBack()
 end
 
 ------------------------------------------------------------------------
