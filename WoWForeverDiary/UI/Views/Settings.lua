@@ -179,6 +179,9 @@ function UI.SettingsSchema()
             { type = "choice", label = L["The cover"],
                 options = { { "never", L["Never"] }, { "once", L["Only the very first time"] }, { "session", L["After every login"] }, { "always", L["Every time"] } },
                 get = function() return S().coverMode or "once" end, set = function(v) S().coverMode = v end },
+            { type = "toggle", label = L["Close the book in a fight"],
+                get = function() return S().combatClose ~= false end, set = function(v) S().combatClose = (not v) and false or nil end,
+                hint = L["Afterwards it opens again on the same page."] },
             { type = "buttons", label = L["Keys"], buttons = {
                 { L["Show all keys and commands"], function() R.Go({ view = "help" }) end },
             }, hint = L["A key to open the book can be set in the game's key bindings, under AddOns."] },

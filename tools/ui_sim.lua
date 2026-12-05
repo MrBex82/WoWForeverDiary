@@ -986,6 +986,28 @@ step("tasks and goals", function()
     WFD.C.myGoals = nil
 end)
 -- the thumb tabs: each Liber opens, a second click (or a right-click) shows its parts; the register opens the search
+-- F6: each book opens where it was left (part and leaf); a fight closes the book, afterwards it opens there again
+step("book keeps its place, fight closes", function()
+    local Rt = UI.Router
+    UI:OpenShell({ view = "start" })
+    UI.SetFontScale(1.5)
+    Rt.Go(UI.PartRoute("bestiary"))
+    local v = UI.ViewInstance(Rt.cur.view)
+    if v.ShowSpread and v:NumSpreads() > 1 then v:ShowSpread(2) UI:RefreshFolio() end
+    local li
+    for k, p in pairs(UI.liberPlace) do if p.route.view == Rt.cur.view then li = k end end
+    if not li then error("the book of the bestiary did not keep its place") end
+    Rt.Go({ view = "start" })
+    UI.shell.tabs[li]:Click("LeftButton")
+    if Rt.cur.view ~= UI.liberPlace[li].route.view then error("the tab did not open the bestiary again") end
+    if v.ShowSpread and v:NumSpreads() > 1 and v.spread ~= 2 then error("the bestiary did not open on its leaf: " .. tostring(v.spread)) end
+    UI.SetFontScale(1)
+    Rt.Go({ view = "help" })
+    fire("PLAYER_REGEN_DISABLED")
+    if UI.holder:IsShown() then error("the book stayed open in a fight") end
+    fire("PLAYER_REGEN_ENABLED")
+    if not UI.holder:IsShown() or Rt.cur.view ~= "help" then error("after the fight the book did not open at the same place") end
+end)
 step("thumb tabs", function()
     UI:OpenShell({ view = "start" })
     local menu = env.WoWForeverDiaryMenu

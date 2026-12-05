@@ -299,7 +299,21 @@ local function buildTabs()
                 openMenu(self, items, go, part or ("@" .. (openPlace() or "")))
                 return
             end
-            R.Go(liberRoute(lb))
+            -- (each book opens where it was left: the part and the leaf, see UI.liberPlace)
+            local kept = UI.liberPlace[i]
+            if kept then
+                R.Go(kept.route)
+                local v = R.cur and views[R.cur.view]
+                if v and v.ShowSpread and kept.spread and kept.spread > 1 then
+                    v:ShowSpread(math.min(kept.spread, v.NumSpreads and v:NumSpreads() or kept.spread))
+                else
+                    local sf = v and not v.Turn and v.host and K.MainScroll(v.host, false)
+                    if sf and kept.page and kept.page > 1 then sf:PageTo(kept.page) end
+                end
+                UI:RefreshFolio()
+            else
+                R.Go(liberRoute(lb))
+            end
         end)
     end
     y = y + 18
@@ -503,8 +517,23 @@ local function catchword()
 end
 UI.Catchword = catchword
 
+-- the place each book was left at, by book (I to VII): the route and the leaf (only for this session)
+UI.liberPlace = UI.liberPlace or {}
+local function keepLiberPlace()
+    local cur = R.cur
+    local g = cur and openPlace()
+    local li = g and LIBER_OF[g]
+    if not li then return end
+    local route = {}
+    for k, val in pairs(cur) do if type(val) ~= "table" and type(val) ~= "function" then route[k] = val end end
+    local v = views[cur.view]
+    local sf = v and v.host and v.host:IsShown() and K.MainScroll(v.host, false)
+    UI.liberPlace[li] = { route = route, page = sf and sf.page or 1, spread = v and v.ShowSpread and v.spread or nil }
+end
+
 function UI:RefreshFolio()
     if not (S and S.folio) then return end
+    keepLiberPlace()
     if S.custos then
         local w = catchword()
         S.custos:SetText(w or "")
@@ -1432,6 +1461,21 @@ function UI:CloseToCover()
     K.CloseMenu()
     self:Show()
 end
+
+-- a fight closes the book (Settings: on unless switched off); afterwards it opens again where it was
+WFD:On("PLAYER_REGEN_DISABLED", function()
+    if WFD.S.combatClose == false or not (UI.holder and UI.holder:IsShown() and UI.inShell) then return end
+    UI:KeepPlace()
+    UI.closedForFight = UI.lastPlace and UI.lastPlace.route or { view = "start" }
+    UI:Hide()
+end)
+WFD:On("PLAYER_REGEN_ENABLED", function()
+    local route = UI.closedForFight
+    if not route then return end
+    UI.closedForFight = nil
+    if UI.holder and UI.holder:IsShown() then return end
+    UI:OpenShell(route)
+end)
 
 function UI:Toggle()
     self:Build()
