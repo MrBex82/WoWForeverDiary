@@ -1021,7 +1021,23 @@ step("page flow", function()
     d.read.scroll.pageList = { { 0, 100 }, { 100, 200 } }
     UI.shell.dogL:Click("LeftButton")
     if d.day == day then error("the dog-ear did not turn to the day before") end
-    if d.read.scroll.page ~= d.read.scroll:NumPages() then error("back to the day before did not open its last page") end
+    if d.spread ~= d:NumSpreads() then error("back to the day before did not open its last spread") end
+    -- a long day runs over both pages: the chapters only beside its first page, then left n, right n + 1
+    local four = { { 0, 100 }, { 100, 200 }, { 200, 300 }, { 300, 400 } }
+    d.read.scroll.pageList = four
+    d.leftDay = d.day
+    d.readL.scroll.pageList = four
+    d:ShowSpread(1)
+    if not d.index:IsShown() or d.pageL:IsShown() then error("the first spread of a day does not show the chapters") end
+    UI.TurnPage(1)
+    if d.spread ~= 2 or d.index:IsShown() or not d.pageL:IsShown() or d.readL.scroll.page ~= 2 or d.read.scroll.page ~= 3 then
+        error("the second spread of a day is not pages 2 and 3")
+    end
+    UI:RefreshFolio()
+    if not UI.shell.folio:GetText():find(" b$") then error("the second spread of a day says " .. tostring(UI.shell.folio:GetText())) end
+    -- a page never ends right below a heading of a section
+    local br = K.BreaksOf({ { 0, 20 }, { 30, 60 }, { 70, 100 } }, 200, { { 0, 20 } })
+    for _, b in ipairs(br) do if b == 30 then error("a page may begin right below a heading") end end
     -- a report over both pages: its spreads turn together
     Rt.Go({ view = "yearbook" })
     local y = UI.ViewInstance("yearbook")

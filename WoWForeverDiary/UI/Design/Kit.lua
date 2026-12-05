@@ -786,6 +786,7 @@ end
 function K.SectionHead(parent, text, right)
     local f = CreateFrame("Frame", nil, parent)
     f:SetHeight(18)
+    f.isHead = true          -- (a leafed page never ends right below it, see K.Scroll)
     -- as in the book: a small diamond, the words in capitals, a gold line running out towards the figure
     f.dia = UI.Diamond(f, 6, { 1, 1, 1, 1 }, "ARTWORK", 1)
     f.dia:SetPoint("LEFT", 2, 0)
@@ -854,8 +855,8 @@ end
 -- frame counts by what is in it, a frame of its own scale as a whole
 local function spansOf(content)
     local top = content:GetTop()
-    local spans = {}
-    if not top then return spans end
+    local spans, heads = {}, {}
+    if not top then return spans, heads end
     local function add(t, b) if t and b and t - b > 0.5 then spans[#spans + 1] = { top - t, top - b } end end
     local function walk(f, depth)
         for _, r in ipairs({ f:GetRegions() }) do
@@ -865,6 +866,10 @@ local function spansOf(content)
         for _, c in ipairs({ f:GetChildren() }) do
             if c:IsShown() then
                 local k = c:GetScale() or 1
+                if c.isHead then
+                    local t, b = c:GetTop(), c:GetBottom()
+                    if t and b then heads[#heads + 1] = { top - t, top - b } end
+                end
                 if math.abs(k - 1) > 0.001 then
                     local t, b = c:GetTop(), c:GetBottom()
                     if t and b then add(t * k, b * k) end
@@ -875,13 +880,19 @@ local function spansOf(content)
         end
     end
     walk(content, 0)
-    return spans
+    return spans, heads
 end
 
 -- where a page may begin: at the top of a thing that nothing above it reaches across (something taller than a
 -- page, a background, cannot stay whole on one page and holds no page back)
-local function breaksOf(spans, H)
+-- (and never right below a heading: what it heads goes along with it)
+local function breaksOf(spans, H, heads)
     table.sort(spans, function(a, b) return a[1] < b[1] end)
+    local function underHead(b)
+        for _, h in ipairs(heads or {}) do
+            if h[1] < b - 1 and b - h[2] <= 40 then return true end
+        end
+    end
     local list, reach, j = {}, -1e9, 1
     for _, s in ipairs(spans) do
         local b = s[1]
@@ -890,10 +901,12 @@ local function breaksOf(spans, H)
             if sp[2] - sp[1] < H * 0.9 then reach = max(reach, sp[2]) end
             j = j + 1
         end
-        if reach <= b + 1 and (#list == 0 or b - list[#list] > 1) then list[#list + 1] = b end
+        if reach <= b + 1 and (#list == 0 or b - list[#list] > 1) and not underHead(b) then list[#list + 1] = b end
     end
     return list
 end
+
+K.BreaksOf = breaksOf          -- (for the load test)
 
 -- the pages: { top, bottom } each, at most H tall, each ending where the next may begin
 -- (reserve(top): room kept free at the top of a page that begins there, for the heading it goes on under)
@@ -942,10 +955,10 @@ local function makePager(sf, parent)
             if hidden then self.content:Show() end
             local breaks = self.breaks
             if not breaks then
-                local spans = spansOf(self.content)
+                local spans, heads = spansOf(self.content)
                 -- (nothing laid out yet, while the view is still hidden: cut again once it is shown)
                 self.stale = #spans == 0 and total > H
-                breaks = breaksOf(spans, H)
+                breaks = breaksOf(spans, H, heads)
             end
             self.pageList = cutPages(breaks, total, H, self.reserveAt)
             if hidden then self.content:Hide() end

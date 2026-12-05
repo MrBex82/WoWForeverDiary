@@ -240,6 +240,16 @@ UI:RegisterView({
         v.read:SetPoint("BOTTOMRIGHT", v.page, "BOTTOMRIGHT", -14, 8)
         v.read.fill = function() v:FillPage() end
         v.read.scroll.turnsView = true          -- (the wheel on the day turns its pages, then the days)
+        -- a day longer than its page goes on over both pages of the next spreads (left fol. n, right n + 1): the
+        -- same day written once more on the left page (only when it is that long); the chapters stand on the
+        -- left page of the first spread
+        v.pageL = CreateFrame("Frame", nil, v.book)
+        v.pageL:Hide()
+        v.readL = K.Report(v.pageL)
+        v.readL:SetPoint("TOPLEFT", v.pageL, "TOPLEFT", 14, -8)
+        v.readL:SetPoint("BOTTOMRIGHT", v.pageL, "BOTTOMRIGHT", -14, 8)
+        v.readL.fill = function() v.leftDay = nil v:ShowSpread(v.spread) end
+        v.readL.scroll.turnsView = true
 
         -- below the page: the day before and after, where you are, the bookmark
         v.foot = CreateFrame("Frame", nil, v.book)
@@ -267,8 +277,31 @@ UI:RegisterView({
         end
 
         -- the next page of the day, else one day on, or back (back to the last page of the day before)
+        function v:NumSpreads()
+            local n = self.read.scroll:NumPages()
+            return 1 + math.ceil((n - 1) / 2)
+        end
+        function v:ShowSpread(k)
+            k = max(1, min(self:NumSpreads(), k or 1))
+            self.spread = k
+            local first = k == 1
+            self.index:SetShown(first)
+            self.pageL:SetShown(not first)
+            if first then
+                self.read.scroll:PageTo(1)
+                return
+            end
+            if self.leftDay ~= self.day then
+                self.leftDay = self.day
+                local ok, err = pcall(self.WriteDay, self, self.readL)
+                if not ok then WFD:Error("diary page", err) end
+            end
+            self.readL.scroll:PageTo(2 * k - 2)
+            self.read.scroll:PageTo(2 * k - 1, true)
+        end
         function v:Turn(dir)
-            if self.read.scroll:Turn(dir) then return end
+            local to = (self.spread or 1) + dir
+            if to >= 1 and to <= self:NumSpreads() then self:ShowSpread(to) return end
             local days = self:Days()
             for i, d in ipairs(days) do
                 if d == self.day then
@@ -287,7 +320,7 @@ UI:RegisterView({
         -- on with a letter (fol. 12, fol. 12 b)
         function v:Folio()
             if not self.day then return end
-            local p = self.read.scroll.page or 1
+            local p = self.spread or 1
             return p > 1 and (self.day .. " " .. string.char(96 + min(26, p))) or tostring(self.day)
         end
 
@@ -375,7 +408,11 @@ UI:RegisterView({
         -- the page of a day
         ------------------------------------------------------------------------
         function v:FillPage()
-            local rp = self.read
+            self.leftDay = nil
+            self:WriteDay(self.read)
+            self:ShowSpread(self.spread)
+        end
+        function v:WriteDay(rp)
             rp:Begin()
             local day = self.day
             local f = day and WFD:DayFacts(day)
@@ -503,7 +540,7 @@ UI:RegisterView({
             local narrow = not K.TwoPages()
             self.narrow = narrow
             -- narrow: the index lies over the page while it is open, the foot has the buttons for it
-            self.index:SetShown(not narrow or self.indexOpen)
+            self.index:SetShown((not narrow or self.indexOpen) and (self.spread or 1) == 1)
             self.indexBtn:SetShown(narrow)
             self.jumpBtn:SetShown(narrow)
             self.indexBtn:SetActive(narrow and self.indexOpen)
@@ -537,6 +574,10 @@ UI:RegisterView({
             self.page:ClearAllPoints()
             self.page:SetPoint("TOPLEFT", book.right, "TOPLEFT", floor((rw - pw) / 2), -K.PAGE_HEAD)
             self.page:SetSize(pw, max(100, BH - K.PAGE_HEAD - K.PAGE_FOOT - footH))
+            -- (the day going on on the left page: the same column, so its pages break alike)
+            self.pageL:ClearAllPoints()
+            self.pageL:SetPoint("TOPLEFT", book.left, "TOPLEFT", floor(((split or rw) - pw) / 2), -K.PAGE_HEAD)
+            self.pageL:SetSize(pw, max(100, BH - K.PAGE_HEAD - K.PAGE_FOOT - footH))
             self.foot:ClearAllPoints()
             self.foot:SetPoint("TOPLEFT", self.page, "BOTTOMLEFT", 0, -2)
             self.foot:SetSize(pw, footH - 8)
@@ -589,8 +630,7 @@ UI:RegisterView({
             self:Refresh()
             route.day = self.day          -- the way back returns to this very day
             C.readDay = self.day
-            local sf = self.read.scroll
-            sf:PageTo(self.fromBehind and sf:NumPages() or 1)
+            self:ShowSpread(self.fromBehind and self:NumSpreads() or 1)
         end
         function v:Layout(w, h)
             self.w, self.h = w, h

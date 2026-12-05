@@ -278,9 +278,11 @@ function K.Report(parent)
     -- of the page, and not right after a heading: it stays with what it heads)
     local function mark(self, y)
         if self.head ~= "done" then return end
-        if self.keep then
-            self.keep = self.keep > 1 and self.keep - 1 or nil
-            return
+        -- (a heading takes along what follows it until some 40 px of it stand below: two short lines, or one
+        -- picture; not the piece after a picture)
+        if self.keepUntil then
+            if (y or self.y) < self.keepUntil then return end
+            self.keepUntil = nil
         end
         self.marks[#self.marks + 1] = (y or self.y) - 2
     end
@@ -303,7 +305,7 @@ function K.Report(parent)
         if self.modelBox then self.modelBox:Hide() end
         self.y = PAD
         self.w = w
-        self.marks, self.keep, self.sections = {}, nil, {}
+        self.marks, self.keepUntil, self.sections = {}, nil, {}
         -- the head of the page, as in the old book: what stands first (a small word above, the title, one line
         -- below it) is centred, and the ornament closes it before the first other thing (see flushHead)
         self.head, self.headKicker = "open", nil
@@ -775,7 +777,7 @@ function K.Report(parent)
             depth = depth - 1
             if not ok then error(a, 0) end
             -- (a heading takes the two pieces after it along to the next page: never alone at the foot of a page)
-            if depth == 0 and heads and self.head == "done" then self.keep = 2 end
+            if depth == 0 and heads and self.head == "done" then self.keepUntil = self.y + 40 end
             return a, b
         end
     end
