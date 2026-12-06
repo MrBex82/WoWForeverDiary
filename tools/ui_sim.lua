@@ -1264,6 +1264,32 @@ step("turning across the parts", function()
         error("the end of Liber I does not turn on into Liber II: " .. tostring(Rt.cur.view) .. " " .. tostring(Rt.cur.group))
     end
 end)
+-- F6 Start und Tagebuch: the arrows at the foot of the days go as far as turning goes, the spreads of a long day
+-- included (the arrow after the first spread of the last day was dimmed)
+step("diary arrows follow the spreads", function()
+    local Rt = UI.Router
+    local dv = UI.ViewInstance("diary")
+    local days = dv:Days()
+    Rt.Go({ view = "diary", day = days[#days] })
+    local num = dv.NumSpreads
+    dv.NumSpreads = function() return 3 end
+    dv:ShowSpread(1)
+    dv:PaintFoot()
+    if not dv.cnext:IsEnabled() then error("the arrow on the first spread of the last day is dimmed, though the day goes on") end
+    if #days > 1 and not dv.cprev:IsEnabled() then error("the arrow back on the last day is dimmed") end
+    dv:Turn(1)
+    if dv.spread ~= 2 or not dv.cnext:IsEnabled() then error("turning on in the day: spread " .. tostring(dv.spread)) end
+    dv:Turn(1)
+    if dv.spread ~= 3 then error("the third spread is not reached: " .. tostring(dv.spread)) end
+    if dv.cnext:IsEnabled() then error("the arrow after the last spread of the last day is not dimmed") end
+    if not dv.cprev:IsEnabled() then error("the arrow back on the last spread is dimmed") end
+    dv.NumSpreads = num
+    -- the first day, first spread: nothing before it
+    Rt.Go({ view = "diary", day = days[1] })
+    dv:ShowSpread(1)
+    dv:PaintFoot()
+    if dv.cprev:IsEnabled() then error("the arrow before the first day is not dimmed") end
+end)
 -- play test 5.12.: a painted memory shows the land only from the map of a zone, not from the plan of a dungeon or
 -- a cave with names written on it
 step("painting land only from a zone", function()

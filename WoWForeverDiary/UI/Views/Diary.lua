@@ -345,9 +345,21 @@ UI:RegisterView({
             self.readL.scroll:PageTo(2 * k - 2)
             self.read.scroll:PageTo(2 * k - 1, true)
         end
+        -- whether a turn goes anywhere in the diary: another spread of the day, else a day before or after (the
+        -- arrows at the foot follow it; on the last day the arrow on the first spread of a long day was dimmed,
+        -- though the day went on)
+        function v:CanTurn(dir)
+            local to = (self.spread or 1) + dir
+            if to >= 1 and to <= self:NumSpreads() then return true end
+            local days = self:Days()
+            for i, d in ipairs(days) do
+                if d == self.day then return days[i + dir] ~= nil end
+            end
+            return false
+        end
         function v:Turn(dir)
             local to = (self.spread or 1) + dir
-            if to >= 1 and to <= self:NumSpreads() then self:ShowSpread(to) return end
+            if to >= 1 and to <= self:NumSpreads() then self:ShowSpread(to) self:PaintFoot() return end
             local days = self:Days()
             for i, d in ipairs(days) do
                 if d == self.day then
@@ -381,17 +393,16 @@ UI:RegisterView({
 
         function v:PaintFoot()
             local days = self:Days()
-            local at
-            for i, d in ipairs(days) do if d == self.day then at = i end end
             local book = K.IsBook()
             self.prev:SetShown(not book)
             self.nextB:SetShown(not book)
             self.cprev:SetShown(book)
             self.cnext:SetShown(book)
-            self.prev:SetEnabled(at ~= nil and at > 1)
-            self.nextB:SetEnabled(at ~= nil and at < #days)
-            self.cprev:SetEnabled(at ~= nil and at > 1)
-            self.cnext:SetEnabled(at ~= nil and at < #days)
+            local back, on = self:CanTurn(-1), self:CanTurn(1)
+            self.prev:SetEnabled(back)
+            self.nextB:SetEnabled(on)
+            self.cprev:SetEnabled(back)
+            self.cnext:SetEnabled(on)
             -- (the day before at the foot of the left page, or of the only page when the index is folded away)
             local left = self.book.split and self.book.left or self.book.right
             K.PlaceCornerArrows(self.cprev, left, self.cnext, self.book.right)
@@ -686,6 +697,7 @@ UI:RegisterView({
             route.day = self.day          -- the way back returns to this very day
             C.readDay = self.day
             self:ShowSpread(self.fromBehind and self:NumSpreads() or 1)
+            self:PaintFoot()
         end
         function v:Layout(w, h)
             self.w, self.h = w, h
