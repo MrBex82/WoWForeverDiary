@@ -68,3 +68,26 @@ UI.ReportView({
         line(L["Colophon"], "kolophon", { view = "kolophon" })
     end,
 })
+
+-- /wfd leafcheck: the leaves the book keeps for each part, and what each line of the contents shows (its figure,
+-- whether it is shown, how wide), to measure why a figure is missing (play test 6.12.: none after a reload)
+function UI.LeafReport()
+    local p = "|cffffd100WoW Forever Diary:|r "
+    local kept = {}
+    for k, n in pairs(WFD.C and WFD.C.leaves or {}) do kept[#kept + 1] = k .. "=" .. tostring(n) end
+    table.sort(kept)
+    print(p .. L["Leaves kept:"] .. " " .. (#kept > 0 and table.concat(kept, " ") or "-"))
+    local v = UI.ViewInstance and UI.ViewInstance("contents")
+    if not v then print(p .. L["The contents were not opened yet."]) return end
+    print(p .. format(L["Contents shown: %s"], tostring(v.host and v.host:IsVisible())))
+    local function walk(f)
+        for _, c in ipairs({ f:GetChildren() }) do
+            if c:IsShown() and c.name and c.right and c.dots then
+                print(format("  %s | %s | %s | %d/%d", c.name:GetText() or "", c.right:GetText() or "",
+                    tostring(c.right:IsVisible()), math.floor((c.right:GetStringWidth() or 0) + 0.5), math.floor((c:GetWidth() or 0) + 0.5)))
+            end
+            walk(c)
+        end
+    end
+    for _, pg in ipairs(v.pages or {}) do walk(pg) end
+end

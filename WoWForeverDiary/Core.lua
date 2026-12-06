@@ -96,18 +96,18 @@ function WFD:PerfStart() perf = {} ; self.perfSince = GetTime() end
 function WFD:PerfStop() perf = nil end
 function WFD:PerfReport()
     local p = "|cffffd100WoW Forever Diary:|r "
-    if not perf then print(p .. "perf is off: /wfd perf on") return end
+    if not perf then print(p .. L["Performance measuring is off: /wfd perf on"]) return end
     local rows = {}
     for k, e in pairs(perf) do rows[#rows + 1] = { k = k, e = e } end
     table.sort(rows, function(a, b) return a.e.ms > b.e.ms end)
-    print(format("%sperf, %.0f s", p, GetTime() - (self.perfSince or GetTime())))
+    print(p .. format(L["Measured for %.0f s"], GetTime() - (self.perfSince or GetTime())))
     for i = 1, math.min(#rows, 12) do
         local e = rows[i].e
         print(format("  %-34s %6d x  %8.2f ms  max %6.2f", rows[i].k, e.n, e.ms, e.max))
     end
     if UpdateAddOnMemoryUsage then
         UpdateAddOnMemoryUsage()
-        print(format("  memory %.0f KB", GetAddOnMemoryUsage("WoWForeverDiary")))
+        print("  " .. format(L["Memory %.0f KB"], GetAddOnMemoryUsage("WoWForeverDiary")))
     end
     local c = self.C
     if c then
@@ -120,7 +120,7 @@ function WFD:PerfReport()
             end
         end
         table.sort(parts)
-        print("  saved: " .. table.concat(parts, " "))
+        print("  " .. L["Saved:"] .. " " .. table.concat(parts, " "))
     end
 end
 
@@ -917,7 +917,7 @@ SlashCmdList["WOWFOREVERDIARY"] = function(msg)
         WFD:ShowErrors(true)
     elseif msg == "perf on" then
         WFD:PerfStart()
-        print("|cffffd100WoW Forever Diary:|r perf on, read it with /wfd perf")
+        print("|cffffd100WoW Forever Diary:|r " .. L["Performance measuring is on, read it with /wfd perf"])
     elseif msg == "perf off" then
         WFD:PerfStop()
     elseif msg == "perf" then
@@ -942,6 +942,8 @@ SlashCmdList["WOWFOREVERDIARY"] = function(msg)
         WFD.UI:TourAll()
     elseif msg == "paint" and WFD.UI.PaintReport then
         WFD.UI:PaintReport()
+    elseif (msg == "leafcheck" or msg == "blattcheck") and WFD.UI and WFD.UI.LeafReport then
+        WFD.UI.LeafReport()
     elseif msg == "questcheck" and WFD.QuestReport then
         WFD:QuestReport()
     elseif msg == "pages" and WFD.UI.PagesReport then

@@ -102,7 +102,7 @@ function WFD:IdTest()
         local secret = issecretvalue and issecretvalue(v)
         print("|cff88ccffWFD id|r", label, ok and "ok" or "error", secret and "SECRET" or tostring(v))
     end
-    if not UnitExists("target") then print("|cff88ccffWFD id|r no target") return end
+    if not UnitExists("target") then print("|cff88ccffWFD id|r " .. L["No target"]) return end
     out("in instance", true, (IsInInstance()))
     local okG, guid = pcall(UnitGUID, "target")
     out("UnitGUID", okG, guid)
@@ -148,7 +148,7 @@ function WFD:IdTest()
         out("actor file", pcall(actor.GetModelFileID, actor))
         if actor.GetModelUnitGUID then out("actor unit guid", pcall(actor.GetModelUnitGUID, actor)) end
     else
-        print("|cff88ccffWFD id|r no model scene actor")
+        print("|cff88ccffWFD id|r " .. L["No model scene actor"])
     end
     out("SetPortraitTexture", pcall(SetPortraitTexture, testModel.portrait, "target"))
     out("portrait texture", pcall(testModel.portrait.GetTexture, testModel.portrait))
@@ -355,7 +355,7 @@ else
     end
     function WFD:KillDebug()
         debug = not debug
-        print("|cffffd100WoW Forever Diary:|r kill debug " .. (debug and "on" or "off"))
+        print("|cffffd100WoW Forever Diary:|r " .. (debug and L["Kill trace on"] or L["Kill trace off"]))
     end
     -- a blow that kills at once never puts you on the threat list: a wound on your target or a name plate
     -- while you are fighting counts as engaged too

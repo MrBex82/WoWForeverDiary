@@ -1421,6 +1421,7 @@ step("quest areas and contents", function()
     C.quests[990001], C.quests[990002], C.quests[990003] = nil, nil, nil
     -- the contents: a part never opened shows no leaves; the colophon in plain letters, under the appendices
     C.leaves = {}
+    C.leaves = {}
     UI.Router.Go({ view = "contents" })
     local v = UI.ViewInstance("contents")
     local texts = {}
@@ -1436,6 +1437,57 @@ step("quest areas and contents", function()
     if seen[UI.PartLabel("gallery")] ~= "" and seen[UI.PartLabel("gallery")] ~= nil then error("a part never opened shows leaves: " .. tostring(seen[UI.PartLabel("gallery")])) end
     if not seen[L["Colophon"]] then error("the colophon is not in plain letters in the contents") end
     if not seen[L["Appendices"]] then error("the notebook, settings and help have no rubric of their own") end
+end)
+-- play test 6.12. (second): quests of day 10 came in at the moment of the login, without place and giver, with the
+-- continent as their map: after a loading screen the log is read as it is (taken earlier) until the world has
+-- settled; a quest found later in the log is noted at that time, under the heading it stands under, never with a
+-- continent; one that leaves the log for a moment is not given up
+step("quests at login and after a loading screen", function()
+    -- (the sim runs in the demo, where nothing is written: for this test it writes)
+    local demo, paused = WFD.demo, WFD.paused
+    WFD.demo, WFD.paused = nil, false
+    local C = WFD.C
+    local n, t, info, pos = env.GetNumQuestLogEntries, env.GetQuestLogTitle, env.C_Map.GetMapInfo, env.C_Map.GetPlayerMapPosition
+    local best = env.C_Map.GetBestMapForUnit
+    local log = { 990010 }
+    env.GetNumQuestLogEntries = function() return #log + 1, #log end
+    env.GetQuestLogTitle = function(i)
+        if i == 1 then return "Rotkammgebirge", 0, nil, true end
+        return "Quest " .. log[i - 1], 20, nil, false, nil, nil, nil, log[i - 1]
+    end
+    env.C_Map.GetBestMapForUnit = function() return 1415 end
+    env.C_Map.GetMapInfo = function(id) return { mapID = id, name = "Karte", mapType = id == 1415 and 2 or 3 } end
+    env.C_Map.GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.6 end } end
+    local zone = WFD.zoneName
+    WFD.zoneName = nil
+    fire("PLAYER_ENTERING_WORLD", false, false)
+    fire("QUEST_LOG_UPDATE")
+    local q = C.quests[990010]
+    if not q or q.acc or not q.open then error("a quest found in the log while the world was loading was taken as new") end
+    flushTimers()
+    WFD.zoneName = nil          -- (the place not known yet, as at the login of day 10)
+    log[2] = 990011
+    fire("QUEST_LOG_UPDATE")
+    q = C.quests[990011]
+    if not (q and q.acc and q.accFrom == "log") then error("a quest found in the log later was not noted with the time it was found") end
+    if q.zone ~= "Rotkammgebirge" then error("a quest found in the log without a known place has no area: " .. tostring(q.zone)) end
+    if q.map then error("a quest kept the continent as its map") end
+    -- out of the log for a moment and back: nothing given up
+    log[2] = nil
+    fire("QUEST_LOG_UPDATE")
+    log[2] = 990011
+    fire("QUEST_LOG_UPDATE")
+    flushTimers()
+    if q.abandoned or not q.open then error("a quest out of the log for a moment counted as given up") end
+    if not (C.qtrace and #C.qtrace > 0) then error("nothing in the quest trace") end
+    env.GetNumQuestLogEntries, env.GetQuestLogTitle, env.C_Map.GetMapInfo, env.C_Map.GetPlayerMapPosition = n, t, info, pos
+    env.C_Map.GetBestMapForUnit = best
+    WFD.zoneName = zone
+    log = {}
+    fire("QUEST_LOG_UPDATE")
+    flushTimers()
+    C.quests[990010], C.quests[990011] = nil, nil
+    WFD.demo, WFD.paused = demo, paused
 end)
 -- play test 6.12.: the strips of tape over the corners of a picture stay inside it (their tips showed at the foot
 -- of the leaf before the picture's); the notebook has no cross at the head of its page; the reading ribbon goes up
