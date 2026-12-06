@@ -153,8 +153,14 @@ end
 ------------------------------------------------------------------------
 -- Tooltips: always the game's own, with a title and lines
 ------------------------------------------------------------------------
+-- the owner of a tooltip: beside the book where the owner lies on its pages (UI.TipBeside), else as asked
+function K.TipOwner(owner, anchor, x, y)
+    if UI.TipBeside and UI.TipBeside(owner) then return end
+    GameTooltip:SetOwner(owner, anchor or "ANCHOR_BOTTOM", x, y)
+end
+
 function K.ShowTip(owner, title, lines, anchor)
-    GameTooltip:SetOwner(owner, anchor or "ANCHOR_BOTTOM")
+    K.TipOwner(owner, anchor or "ANCHOR_BOTTOM")
     GameTooltip:SetText(title or "", 1, 0.86, 0.5)
     for _, l in ipairs(lines or {}) do
         if type(l) == "table" then

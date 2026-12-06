@@ -698,6 +698,44 @@ local function catchword()
 end
 UI.Catchword = catchword
 
+-- a tooltip of something on the pages stands beside the book, at the height of what it tells about: right of the
+-- book and its thumb tabs, else left of it where the screen has no room on the right; it covers neither page (play
+-- test 6.12.: the tip of a keepsake on the right page lay over the text of the left one). Returns false for what is
+-- not on the pages, or where the screen has room on neither side: the tooltip then keeps its own place.
+local TIP_ROOM = 240
+function UI.TipBeside(owner)
+    if not (S and S.content and S.content:IsVisible() and owner) then return false end
+    local p, inside = owner, false
+    for _ = 1, 40 do
+        if not p then break end
+        if p == S.content then inside = true break end
+        p = p.GetParent and p:GetParent()
+    end
+    if not inside then return false end
+    local f = S.frame
+    local left, right, top = f:GetLeft(), f:GetRight(), owner:GetTop()
+    if not (left and right and top) then return false end
+    for _, t in ipairs(S.tabs or {}) do
+        if t:IsShown() and t:GetRight() then right = max(right, t:GetRight()) end
+    end
+    -- (in the measure of the screen: the book is scaled as a whole)
+    local ue = UIParent:GetEffectiveScale()
+    local fe, oe = f:GetEffectiveScale() / ue, owner:GetEffectiveScale() / ue
+    left, right, top = left * fe, right * fe, top * oe
+    local screenW = UIParent:GetWidth() or 0
+    local where
+    if screenW - right >= TIP_ROOM then where = "right" elseif left >= TIP_ROOM then where = "left" else return false end
+    GameTooltip:SetOwner(owner, "ANCHOR_NONE")
+    GameTooltip:ClearAllPoints()
+    local k = ue / GameTooltip:GetEffectiveScale()
+    if where == "right" then
+        GameTooltip:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (right + 6) * k, top * k)
+    else
+        GameTooltip:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", (left - 6) * k, top * k)
+    end
+    return true
+end
+
 -- the place each book was left at, by book (I to VII): the route and the leaf (only for this session)
 UI.liberPlace = UI.liberPlace or {}
 local function keepLiberPlace()

@@ -55,7 +55,7 @@ local function makeLine(parent)
     r:SetScript("OnEnter", function(self)
         if self.go then self.hl:Show() end
         if self.link then
-            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+            UI.Kit.TipOwner(self, "ANCHOR_LEFT")
             pcall(GameTooltip.SetHyperlink, GameTooltip, self.link)
             GameTooltip:Show()
         elseif self.tip then
@@ -160,7 +160,7 @@ local function makeIcon(parent)
     b.tex:SetPoint("BOTTOMRIGHT", -2, 2)
     b.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     b:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        UI.Kit.TipOwner(self, "ANCHOR_LEFT")
         if self.link then pcall(GameTooltip.SetHyperlink, GameTooltip, self.link)
         elseif self.tip then GameTooltip:SetText(self.tip, 1, 0.86, 0.5) end
         GameTooltip:Show()
@@ -237,7 +237,7 @@ local function makePressed(parent)
     b.name:SetJustifyV("TOP")
     if b.name.SetMaxLines then b.name:SetMaxLines(2) end
     b:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        UI.Kit.TipOwner(self, "ANCHOR_RIGHT")
         if self.link then pcall(GameTooltip.SetHyperlink, GameTooltip, self.link)
         else GameTooltip:SetText(self.tip or "", 1, 0.86, 0.5) end
         if self.note then GameTooltip:AddLine(self.note, 0.7, 0.7, 0.7) end

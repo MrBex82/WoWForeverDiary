@@ -299,9 +299,9 @@ UI:RegisterView({
 
         -- below the page: the day before and after, where you are, the bookmark
         v.foot = CreateFrame("Frame", nil, v.book)
-        v.prev = K.Button(v.foot, L["Day before"], "secondary", function() v:Turn(-1) end)
+        v.prev = K.Button(v.foot, L["Day before"], "secondary", function() v:Turn(-1, true) end)
         v.prev:AddArrow("left")
-        v.nextB = K.Button(v.foot, L["Day after"], "secondary", function() v:Turn(1) end)
+        v.nextB = K.Button(v.foot, L["Day after"], "secondary", function() v:Turn(1, true) end)
         v.nextB:AddArrow("right")
         v.mark = K.Button(v.foot, L["Bookmark"], "secondary", function() v:ToggleMark() end)     -- (a deed: a button)
         v.where = K.Text(v.foot, "small", "muted", "CENTER")
@@ -314,8 +314,8 @@ UI:RegisterView({
         v.jumpBtn = K.IconButton(v.foot, "text:#", { L["Go to day"] }, function() v.jump:Click() end)
         -- in the styles of the book the day before and after are the arrows in the outer corners of the open book,
         -- as in the old book; Modern and Strong contrast keep the two buttons in the foot
-        v.cprev = K.CornerArrow(v.book, -1, L["Day before"], function() v:Turn(-1) end)
-        v.cnext = K.CornerArrow(v.book, 1, L["Day after"], function() v:Turn(1) end)
+        v.cprev = K.CornerArrow(v.book, -1, L["Day before"], function() v:Turn(-1, true) end)
+        v.cnext = K.CornerArrow(v.book, 1, L["Day after"], function() v:Turn(1, true) end)
 
         function v:Days()
             self.days = self.days or dayList()
@@ -357,7 +357,9 @@ UI:RegisterView({
             end
             return false
         end
-        function v:Turn(dir)
+        -- (atStart: the arrows "Day before" and "Day after" open the other day at its beginning, its date and
+        -- story; the dog's ear turning back opens it at its last leaf, as a book is turned)
+        function v:Turn(dir, atStart)
             local to = (self.spread or 1) + dir
             if to >= 1 and to <= self:NumSpreads() then self:ShowSpread(to) self:PaintFoot() return end
             local days = self:Days()
@@ -365,7 +367,7 @@ UI:RegisterView({
                 if d == self.day then
                     local to = days[i + dir]
                     if to then
-                        self.fromBehind = dir < 0
+                        self.fromBehind = dir < 0 and not atStart
                         R.Go({ view = "diary", day = to }, { noHistory = true, dir = dir })
                         self.fromBehind = nil
                     end
@@ -564,8 +566,8 @@ UI:RegisterView({
                 for _, ev in ipairs(moments) do
                     local path, col = UI.MomentIcon(ev)
                     local tip = { ev.s, date("%H:%M", ev.t) }
-                    if ev.shot then tip[#tip + 1] = L["Screenshot:"] .. " " .. ev.shot end
-                    tip[#tip + 1] = { L["Click to open."], 0.5, 0.8, 1 }
+                    -- (not the name of the file: a screenshot is told, the click opens the moment with it)
+                    tip[#tip + 1] = { ev.shot and L["Screenshot - click to open."] or L["Click to open."], 0.5, 0.8, 1 }
                     rp:Line({ name = momentSubject(ev), wrap = true, icon = path, col = { col[1], col[2], col[3] },
                         sub = UI.Upper(L[UI.SEAL_LABEL[ev.k] or "Moment"]), subKey = "gold", right = date("%H:%M", ev.t),
                         go = momentGo(ev, day), tip = tip })

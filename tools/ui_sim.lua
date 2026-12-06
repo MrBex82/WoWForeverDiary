@@ -1289,6 +1289,50 @@ step("diary arrows follow the spreads", function()
     dv:ShowSpread(1)
     dv:PaintFoot()
     if dv.cprev:IsEnabled() then error("the arrow before the first day is not dimmed") end
+    -- play test 6.12.: "Day before" opens the day before at its beginning, not at its last leaf (the dog's ear
+    -- still turns back to the last leaf, see "reading order")
+    if #days > 1 then
+        Rt.Go({ view = "diary", day = days[#days] })
+        dv.NumSpreads = function() return 3 end
+        dv:ShowSpread(1)
+        dv.cprev:Click()
+        if Rt.cur.day ~= days[#days - 1] then error("the arrow back does not open the day before: " .. tostring(Rt.cur.day)) end
+        if dv.spread ~= 1 then error("the arrow back opens the day before at spread " .. tostring(dv.spread) .. ", not at its beginning") end
+        dv.NumSpreads = num
+    end
+end)
+-- play test 6.12.: a tooltip of something on the pages stands beside the book, not over the other page
+step("tooltips beside the book", function()
+    local S = UI.shell
+    local f = S.frame
+    local gl, gr = f.GetLeft, f.GetRight
+    local uw = env.UIParent.GetWidth
+    f.GetLeft = function() return 300 end
+    f.GetRight = function() return 1220 end
+    local dv = UI.ViewInstance("diary")
+    UI.Router.Go({ view = "diary" })
+    local owner = dv.read.scroll.content
+    local function tipAt()
+        local pt, rel, rp, x = env.GameTooltip:GetPoint(1)
+        return pt, x
+    end
+    env.UIParent.GetWidth = function() return 1920 end
+    UI.Kit.ShowTip(owner, "x", nil, "ANCHOR_LEFT")
+    local pt, x = tipAt()
+    local tabsR = 1220
+    for _, t in ipairs(S.tabs or {}) do if t:IsShown() and t:GetRight() then tabsR = math.max(tabsR, t:GetRight()) end end
+    -- (in the measure of the tooltip: the book is scaled as a whole)
+    local ue = env.UIParent:GetEffectiveScale()
+    local sc = (f:GetEffectiveScale() / ue) * (ue / env.GameTooltip:GetEffectiveScale())
+    if pt ~= "TOPLEFT" or not x or x < tabsR * sc then error("a tooltip on the page is not right of the book: " .. tostring(pt) .. " " .. tostring(x)) end
+    -- no room on the right: left of the book
+    env.UIParent.GetWidth = function() return tabsR * f:GetEffectiveScale() / ue + 100 end
+    UI.Kit.ShowTip(owner, "x", nil, "ANCHOR_LEFT")
+    pt, x = tipAt()
+    if pt ~= "TOPRIGHT" or not x or x > 300 * sc then error("without room on the right the tooltip is not left of the book: " .. tostring(pt) .. " " .. tostring(x)) end
+    -- something outside the pages keeps its own anchor
+    if UI.TipBeside(S.dogR) then error("the dog's ear tooltip is moved beside the book") end
+    f.GetLeft, f.GetRight, env.UIParent.GetWidth = gl, gr, uw
 end)
 -- play test 5.12.: a painted memory shows the land only from the map of a zone, not from the plan of a dungeon or
 -- a cave with names written on it

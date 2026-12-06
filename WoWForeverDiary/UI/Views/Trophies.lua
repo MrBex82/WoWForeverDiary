@@ -44,7 +44,7 @@ local function makeItemRow(parent)
     r:SetScript("OnEnter", function(self)
         self:SetSurface("hover")
         if self.link then
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            UI.Kit.TipOwner(self, "ANCHOR_RIGHT")
             if not pcall(GameTooltip.SetHyperlink, GameTooltip, self.link) then GameTooltip:SetText(self.name:GetText() or "?") end
             GameTooltip:AddLine(" ")
             GameTooltip:AddLine(L["Click: the report. Right-click: the day."], 0.5, 0.8, 1)

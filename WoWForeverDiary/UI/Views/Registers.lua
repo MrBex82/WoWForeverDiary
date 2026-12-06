@@ -390,7 +390,7 @@ UI.CollectionView({
                     if v then v:Select(e.id) end
                 end,
                 tip = function(self)
-                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                    UI.Kit.TipOwner(self, "ANCHOR_RIGHT")
                     if q.reward and pcall(GameTooltip.SetHyperlink, GameTooltip, q.reward) then
                         GameTooltip:AddLine(" ")
                     else

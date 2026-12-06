@@ -430,7 +430,7 @@ local function newCard(parent)
             local fill = self.spot
             if not fill then return end
             self.hl:Show()
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            UI.Kit.TipOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(L["Not yet discovered"], 1, 0.86, 0.5)
             GameTooltip:AddLine(format(L["I have been %s of this area least of all. Something may still be waiting there."],
                 L[fill.dir]), 0.9, 0.9, 0.9, true)
@@ -441,7 +441,7 @@ local function newCard(parent)
         self.hl:Show()
         if self.entry.hint then
             local h = self.entry.h
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            UI.Kit.TipOwner(self, "ANCHOR_RIGHT")
             if self.entry.sighted then
                 GameTooltip:SetText(L["Sighted, not yet slain"], 1, 0.86, 0.5)
                 if h.n then GameTooltip:AddLine(h.n, 1, 1, 1) end
@@ -466,7 +466,7 @@ local function newCard(parent)
             return
         end
         local m = self.entry.m
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        UI.Kit.TipOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(m.name or "?", 1, 0.86, 0.5)
         local kind = m.ctype and (m.fam and (m.ctype .. "  -  " .. m.fam) or m.ctype)
         if kind then GameTooltip:AddLine(kind, 0.75, 0.75, 0.75) end

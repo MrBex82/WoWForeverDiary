@@ -284,11 +284,11 @@ function Pool:Hot(lines, onClick, link)
             if s.onClick then s.hl:Show() end
             -- beside the mouse, not at the edge of a wide spot: from there it would lie across the next page
             if s.link then
-                GameTooltip:SetOwner(s, "ANCHOR_CURSOR_RIGHT", 8, -4)
+                UI.Kit.TipOwner(s, "ANCHOR_CURSOR_RIGHT", 8, -4)
                 GameTooltip:SetHyperlink(s.link)
                 GameTooltip:Show()
             elseif s.lines then
-                GameTooltip:SetOwner(s, "ANCHOR_CURSOR_RIGHT", 8, -4)
+                UI.Kit.TipOwner(s, "ANCHOR_CURSOR_RIGHT", 8, -4)
                 GameTooltip:SetText(s.lines[1], 1, 0.86, 0.5, 1, true)
                 local hinted = false
                 for i = 2, #s.lines do
@@ -637,7 +637,7 @@ function UI.MapSketch(parent, w, h)
             p.label:SetPoint("LEFT", p, "RIGHT", 1, 0)
             p:SetScript("OnEnter", function(s)
                 if not s.info then return end
-                GameTooltip:SetOwner(s, "ANCHOR_RIGHT")
+                UI.Kit.TipOwner(s, "ANCHOR_RIGHT")
                 GameTooltip:SetText(s.info[1], 1, 0.86, 0.5)
                 for k = 2, #s.info do
                     if UI.IsClickHint(s.info[k]) then GameTooltip:AddLine(s.info[k], 0.5, 0.8, 1, true)

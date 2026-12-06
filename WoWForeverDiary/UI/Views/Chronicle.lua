@@ -123,7 +123,7 @@ UI.CollectionView({
             local ev = item.entry
             local path, col = UI.MomentIcon(ev)
             local lines = { ev.s, date(WFD.loc.date .. " %H:%M", ev.t) }
-            if ev.shot then lines[#lines + 1] = L["Screenshot:"] .. " " .. ev.shot end
+            if ev.shot then lines[#lines + 1] = L["Screenshot - click to open."] end          -- (the file: in the report)
             lines[#lines + 1] = { L["Click: the report. Right-click: the day."], 0.5, 0.8, 1 }
             local day = dayGo(ev.day)
             row:Set({ icon = path, ring = { col[1], col[2], col[3] }, name = ev.s or "?",
