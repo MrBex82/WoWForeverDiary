@@ -1306,6 +1306,25 @@ step("painting land only from a zone", function()
     local all = table.concat(said, " | ")
     if not (all:find("Typ") and all:find("not a zone", 1, true)) then error("/wfd paint does not name the map type and why: " .. all) end
 end)
+-- play test 6.12.: the running head of the right page keeps clear of "fol. 10" and takes a shorter form where the
+-- whole one does not fit ("Day 10 - IV. Under the sky over Storm..." cut against the leaf number)
+step("running head clear of the leaf number", function()
+    local K = UI.Kit
+    UI:OpenShell({ view = "diary", day = 1 })
+    local book = UI.ViewInstance("diary").book
+    if not book.split then error("the diary lies not open on two pages: the head is not checked") end
+    local long = "Tag 10  -  IV. " .. string.rep("Unter dem Himmel ", 6)
+    book:SetHeads("Liber I", long, nil, nil, { "IV. " .. string.rep("Unter dem Himmel ", 6), "Tag 10  -  IV." })
+    local h2 = book.heads[2]
+    local pw = (book:GetWidth() or 0) - book.split
+    if h2:GetWidth() > pw - 2 * K.HeadClear() + 0.5 then error("the right running head reaches to the leaf number: " .. h2:GetWidth() .. " of " .. pw) end
+    local tw = h2:GetStringWidth()
+    if tw > h2:GetWidth() then error("the right running head is cut though a shorter form was there: " .. tostring(h2:GetText())) end
+    if h2:GetText() ~= UI.Upper("Tag 10  -  IV.") then error("the shortest form that fits was not taken: " .. tostring(h2:GetText())) end
+    -- a head that fits stays whole
+    book:SetHeads("Liber I", "Tag 3", nil, nil, { "x" })
+    if h2:GetText() ~= UI.Upper("Tag 3") then error("a head that fits was shortened: " .. tostring(h2:GetText())) end
+end)
 -- Book controls S3: back to the list or the place before by the reading ribbon at the head of the book (its tip
 -- names the way); the running head of the part leads to the list too; no cross on the card in the book
 step("controls: reading ribbon and running head", function()

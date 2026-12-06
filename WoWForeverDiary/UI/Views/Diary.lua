@@ -697,8 +697,14 @@ UI:RegisterView({
             local ch = self.day and chapterOf(self.chapters or {}, self.day)
             local g = UI.NAV_GROUP.diary
             local title = self.day and format(L["Day %d"], self.day) or L["Diary"]
-            if ch then title = title .. "  -  " .. ch.roman .. ". " .. ch.title end
-            return title, L[g.label], UI.GroupRoute(g)
+            local shorts
+            if ch then
+                local day = title
+                title = day .. "  -  " .. ch.roman .. ". " .. ch.title
+                -- (where the whole does not fit beside the leaf number: the chapter alone, else day and number)
+                shorts = { ch.roman .. ". " .. ch.title, day .. "  -  " .. ch.roman .. "." }
+            end
+            return title, L[g.label], UI.GroupRoute(g), shorts
         end
         return v
     end,

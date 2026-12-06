@@ -1659,6 +1659,10 @@ end
 -- left and "Next >" right of the leaf's number, clear of the dog's ears (34 px in the outer corners) and as far in
 -- on both sides. One that leads nowhere stays, dimmed. (Book controls S2: they replace the yellow arrow buttons.)
 K.CORNER_IN = 34 + 8
+-- room kept free at each side of the running head of the right page: its leaf number ("fol. 12 b", some 78 px at the
+-- size of the writing, 28 from the edge) and a clear gap of 14 before it
+function K.HeadClear() return floor(28 + 78 * UI.FK() + 14 + 0.5) end
+
 function K.CornerArrowSize() return floor(18 * UI.FK() + 0.5) end          -- (the height of the line they take)
 function K.PlaceCornerArrows(prev, prevPage, nxt, nextPage)
     if prev then
@@ -1970,8 +1974,9 @@ function K.Spread(parent)
         end
     end)
     b.headBtn2:SetScript("OnLeave", function() K.Recolor(b.heads[2], "rubric") GameTooltip:Hide() end)
-    function b:SetHeads(l, r, route, list)
-        self.headL, self.headR, self.headRoute, self.headList = l, r, route, list
+    -- shorts: shorter forms of the right head, tried in turn where the whole one does not fit
+    function b:SetHeads(l, r, route, list, shorts)
+        self.headL, self.headR, self.headRoute, self.headList, self.headShorts = l, r, route, list, shorts
         self:PlaceHeads()
         if self.PaintWear then self:PaintWear() end
     end
@@ -1984,9 +1989,18 @@ function K.Spread(parent)
             h1:SetPoint("TOP", self.left, "TOP", 0, -11)
             h1:SetWidth(max(40, self.split - 40))
             h2:SetPoint("TOP", self.right, "TOP", 0, -11)
-            h2:SetWidth(max(40, (self:GetWidth() or 400) - self.split - 150))          -- (room for "fol. 12 b")
+            -- (centred on the page and clear of "fol. 12 b" at its right on both sides: play test 6.12.)
+            local hw = max(40, (self:GetWidth() or 400) - self.split - 2 * K.HeadClear())
+            h2:SetWidth(hw)
             h1:SetText(l and UI.Upper(l) or "")
-            h2:SetText(r and UI.Upper(r) or "")
+            -- the whole head, else the first shorter form that fits, else the shortest (cut)
+            local tries = { r }
+            for _, t in ipairs(self.headShorts or {}) do tries[#tries + 1] = t end
+            for i, t in ipairs(tries) do
+                h2:SetText(t and UI.Upper(t) or "")
+                local tw = (h2.GetUnboundedStringWidth and h2:GetUnboundedStringWidth()) or h2:GetStringWidth() or 0
+                if tw <= hw or i == #tries then break end
+            end
             h2:Show()
         else
             h1:SetPoint("TOP", self, "TOP", 0, -11)

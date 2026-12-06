@@ -869,7 +869,8 @@ function UI:RefreshHead()
     local cur = R.cur
     local v = cur and views[cur.view]
     local title, path, pathRoute
-    if v and v.Head then title, path, pathRoute = v:Head(cur) end
+    local shorts
+    if v and v.Head then title, path, pathRoute, shorts = v:Head(cur) end
     -- the running heads of the open book: the book and its group on the left page, the part on the right
     local book = v and v.host and v.host.book
     if book and book.SetHeads then
@@ -882,7 +883,9 @@ function UI:RefreshHead()
             local go, name = v:BackTarget()
             return go, name
         end or nil
-        book:SetHeads(left, clean(title), pathRoute, list)
+        local short = {}
+        for i, t in ipairs(shorts or {}) do short[i] = clean(t) end
+        book:SetHeads(left, clean(title), pathRoute, list, short)
         -- while the line of the search lies at the head of the right page, its running head gives way
         if book.heads and book.heads[2] then book.heads[2]:SetAlpha(S.search:IsShown() and 0 or 1) end
     end
