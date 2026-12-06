@@ -151,7 +151,7 @@ UI.PaintBook = paintBook
 ------------------------------------------------------------------------
 -- the seven books of the book, each one or more groups of the register (UI.NAV)
 local LIBRI = {
-    { roman = "I", groups = { "start", "diary", "notebook" }, col = "diary" },
+    { roman = "I", groups = { "start", "diary" }, col = "diary" },          -- (the notebook has a tab of its own)
     { roman = "II", groups = { "goals" } },
     { roman = "III", groups = { "chronicle" } },
     { roman = "IV", groups = { "world" } },
@@ -357,6 +357,19 @@ local function buildTabs()
         R.Go({ view = "settings" })
     end)
     S.gear = gear
+    -- the notebook of the whole account, with the quill (play test 6.12.: hidden in Liber I it was hard to find)
+    y = y + TAB_STEP
+    local quill = newTab(#LIBRI + 3)
+    quill.icon = quill:CreateTexture(nil, "OVERLAY")
+    quill.icon:SetSize(16, 16)
+    quill.icon:SetPoint("CENTER", 5, 0)
+    quill.icon:SetTexture(UI.Icon("quill"))
+    quill.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    placeTab(quill, y)
+    quill.tip = function() return L["Notebook"] end
+    quill.tipLines = function() return { L["Pages of my own, for all my characters"] } end
+    quill:SetScript("OnClick", function() R.Go({ view = "notebook" }) end)
+    S.quill = quill
 end
 
 -- the tabs show which book lies open
@@ -370,6 +383,8 @@ function UI:RefreshTabs()
             b.active = (i == open)
         elseif b == S.gear then
             b.active = (view == "settings" or view == "help")
+        elseif b == S.quill then
+            b.active = (view == "notebook")
         elseif b == S.register then
             b.active = S.search and S.search:IsShown() or false
         end

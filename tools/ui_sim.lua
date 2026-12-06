@@ -1279,10 +1279,12 @@ step("turning across the parts", function()
         error("turning back from the quest book does not lead to the last day: " .. tostring(Rt.cur.view) .. " " .. tostring(Rt.cur.day))
     end
     if dv.spread ~= dv:NumSpreads() then error("turning back into the days does not open the last leaf of the last day") end
-    -- at the end of Liber I on into Liber II
-    Rt.Go({ view = "notebook" })
-    for _ = 1, 30 do
-        if Rt.cur.view ~= "notebook" then break end
+    -- at the end of Liber I (its last part; the notebook has a tab of its own now) on into Liber II
+    local p1 = UI.PartsOf(UI.NAV_GROUP.diary)
+    Rt.Go(UI.PartRoute(p1[#p1]))
+    local lastView = Rt.cur.view
+    for _ = 1, 60 do
+        if Rt.cur.view ~= lastView then break end
         UI.TurnPage(1)
     end
     local first2 = UI.LIBRI[2].groups[1]
@@ -1359,6 +1361,39 @@ step("tooltips beside the book", function()
     -- something outside the pages keeps its own anchor
     if UI.TipBeside(S.dogR) then error("the dog's ear tooltip is moved beside the book") end
     f.GetLeft, f.GetRight, env.UIParent.GetWidth = gl, gr, uw
+end)
+-- play test 6.12.: one notebook for the account; each character brings its pages along once, with its name; empty
+-- pages of the default name stay behind; a moving code carries the pages its character wrote
+step("notebook of the account", function()
+    local S, C = WFD.S, WFD.C
+    local saved, savedFrom, savedNb, savedNotes = S.notebook, S.notebookFrom, C.notebook, C.notes
+    S.notebook, S.notebookFrom = nil, nil
+    C.notebook = { pages = { { id = 1, title = "Reise", text = "Nach Westfall", t = 100 },
+        { id = 2, title = WFD.L["Untitled"], text = "  ", t = 200 }, { id = 3, title = "Leer", text = "", t = 300 } }, next = 4 }
+    C.notes = { ["group:hunt"] = "Wolfsfelle" }
+    local nb = UI.Notebook()
+    local titles = {}
+    for _, p in ipairs(nb.pages) do titles[p.title] = p end
+    if not titles["Reise"] or titles["Reise"].by ~= C.name then error("a page of the character did not come along with its name") end
+    if not titles["Leer"] then error("a page with a title of its own but no text was lost") end
+    if titles[WFD.L["Untitled"]] then error("an empty page without a name came along") end
+    if not titles[WFD.L[UI.NAV_GROUP.hunt.label]] then error("the old note of a group did not come along") end
+    local n = #nb.pages
+    UI.Notebook()
+    if #UI.Notebook().pages ~= n then error("the pages of the character came along twice") end
+    if C.notebook.pages[1].title ~= "Reise" then error("the character's own copy of its pages is gone") end
+    -- the moving code: the pages this character wrote, taken in elsewhere once
+    local mine = UI.NotebookPagesOf(WFD:FamilyKey())
+    if #mine ~= n then error("the moving code would carry " .. #mine .. " of " .. n .. " pages") end
+    S.notebook = nil
+    UI.NotebookTakeIn(mine)
+    UI.NotebookTakeIn(mine)
+    if #UI.Notebook().pages ~= n then error("pages of a moving code are taken in twice or not at all") end
+    -- the page says who wrote it
+    UI.Router.Go({ view = "notebook", page = UI.Notebook().pages[1].id })
+    local v = UI.ViewInstance("notebook")
+    if not (v.byline:GetText() or ""):find(C.name, 1, true) then error("the page does not say who wrote it: " .. tostring(v.byline:GetText())) end
+    S.notebook, S.notebookFrom, C.notebook, C.notes = saved, savedFrom, savedNb, savedNotes
 end)
 -- play test 6.12.: the strips of tape over the corners of a picture stay inside it (their tips showed at the foot
 -- of the leaf before the picture's); the notebook has no cross at the head of its page; the reading ribbon goes up
@@ -1658,14 +1693,23 @@ step("thumb tabs", function()
     local before = UI.Router.cur
     UI.shell.dogR:Click("RightButton")
     if UI.Router.cur ~= before then error("the right button on a dog's ear turns the leaf") end
-    -- Liber I has no overview: its running head shows the menu of its parts, the notebook among them
+    -- Liber I has no overview: its running head shows the menu of its parts (the notebook no longer among them)
     UI:OpenShell({ view = "diary" })
     local dbook = UI.ViewInstance("diary").book
     if not (dbook.headMenu and dbook.headBtn:IsShown()) then error("the running head of Liber I shows no menu") end
     dbook.headBtn:Click()
     local hasNotebook = false
     for _, it in ipairs(menu.items or {}) do if it[1] == "@notebook" then hasNotebook = true end end
-    if not (menu:IsShown() and hasNotebook) then error("the menu of the running head of Liber I has no notebook") end
+    if not menu:IsShown() then error("the running head of Liber I opened no menu") end
+    if hasNotebook then error("the menu of Liber I still holds the notebook, which has a tab of its own") end
+    -- play test 6.12.: the notebook has a tab of its own, with the quill, below the settings
+    local q = UI.shell.quill
+    if not q then error("the notebook has no tab of its own") end
+    local _, _, _, _, qy = q:GetPoint(1)
+    local _, _, _, _, gy = UI.shell.gear:GetPoint(1)
+    if not (qy < gy) then error("the tab of the notebook is not below the settings") end
+    q:Click()
+    if UI.Router.cur.view ~= "notebook" or not q.active then error("the tab of the notebook does not open it, lit") end
     UI.Kit.CloseMenu()
     if UI.ViewInstance("tasks").book and UI.ViewInstance("tasks").book.headMenu then error("a book with an overview shows a menu in its running head") end
     -- the words of /wfd: the notebook, and the settings no longer under "notes"

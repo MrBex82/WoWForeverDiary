@@ -273,8 +273,10 @@ function WFD:MovingCode()
     for _, e in pairs(creatures) do
         for k in pairs(type(e.by) == "table" and e.by or {}) do names[k] = S.charNames and S.charNames[k] end
     end
+    -- the pages of the notebook of the account this character wrote
+    local pages = self.UI and self.UI.NotebookPagesOf and self.UI.NotebookPagesOf(self:FamilyKey()) or nil
     local ok, raw = pcall(self.Serialize, self, { v = 1, addon = self.version, char = C, family = fam, creatures = creatures,
-        names = names })
+        names = names, notebook = pages })
     C.previous, C.backup = previous, backup
     if not ok then error(raw, 0) end
     local packed = self:Pack(raw)
@@ -293,6 +295,7 @@ function WFD:ReadMovingCode(code)
     local data = self:Deserialize(raw)
     if type(data) ~= "table" or not looksLikeDiary(data.char) then return nil, "damaged" end
     if not isT(data.family) or not isT(data.creatures) or not isT(data.names) then return nil, "damaged" end
+    if data.notebook ~= nil and type(data.notebook) ~= "table" then data.notebook = nil end
     -- only entries the account's list can use: a number as id, a table as entry (anything else broke every later
     -- kill of that kind)
     for id, e in pairs(data.creatures or {}) do
@@ -328,5 +331,7 @@ function WFD:ApplyMovingCode(data)
         for k, n in pairs(data.names or {}) do
             if type(k) == "string" and type(n) == "string" and not S.charNames[k] then S.charNames[k] = n end
         end
+        -- the pages of the notebook from the code, where they are not in the notebook of this account yet
+        if data.notebook and self.UI and self.UI.NotebookTakeIn then pcall(self.UI.NotebookTakeIn, data.notebook) end
     end
 end

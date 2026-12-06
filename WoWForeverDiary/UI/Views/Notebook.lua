@@ -1,4 +1,5 @@
--- The notebook: pages of one's own, each with a title and as much text as one likes, kept per character.
+-- The notebook: pages of one's own, each with a title and as much text as one likes, one notebook for all characters
+-- of the account (each page says who wrote it). It has a thumb tab of its own, below the settings.
 -- On the open book the pages are listed on the left (newest change first, a new page, the open one marked), the
 -- open page is written on the right: its title, then the text with the numbers of its lines at the margin, as in
 -- an editor. The old notes of the groups (C.notes) became pages of their own here.
@@ -9,20 +10,63 @@ local K = UI.Kit
 local R = UI.Router
 local floor, max, min, format = math.floor, math.max, math.min, string.format
 
-local MAX_PAGES, MAX_LETTERS = 100, 20000
+local MAX_PAGES, MAX_LETTERS = 300, 20000
 local PAD = 18
 
 ------------------------------------------------------------------------
--- The pages (WFD.C.notebook = { pages = { { id, title, text, t } }, next = id, open = id })
+-- The pages, one notebook for the whole account (WFDiaryDB.notebook = { pages = { { id, title, text, t, by, byKey,
+-- made } }, next = id, open = id }): each page keeps who wrote it and when it was begun. Each character brings its
+-- own pages of before (C.notebook, the old notes of the groups C.notes) along the first time it is played with this
+-- version (WFDiaryDB.notebookFrom[realm-name]); its own copy stays where it was, so nothing is lost. Empty pages
+-- with the name a new page gets are left behind.
 ------------------------------------------------------------------------
-function UI.Notebook()
-    local C = WFD.C
-    if not C then return { pages = {}, next = 1 } end
-    local nb = C.notebook
-    if not nb then
-        nb = { pages = {}, next = 1 }
-        C.notebook = nb
+local function isBlank(p)
+    local title = p.title or ""
+    return not (p.text or ""):find("%S") and (title == "" or title == L["Untitled"] or title == "Untitled")
+end
+
+local function bringAlong(nb, S, C)
+    local key = WFD.FamilyKey and WFD:FamilyKey() or ((C.realm or "?") .. "-" .. (C.name or "?"))
+    S.notebookFrom = S.notebookFrom or {}
+    if S.notebookFrom[key] then return end
+    local function add(title, text, t)
+        local p = { id = nb.next, title = title, text = text or "", t = t or time(), by = C.name, byKey = key, made = t or time() }
+        if isBlank(p) then return end
+        nb.pages[#nb.pages + 1] = p
+        nb.next = nb.next + 1
     end
+    -- the pages of the notebook of the character, the gaps of a list lost on the way closed up
+    local old = C.notebook
+    if type(old) == "table" and type(old.pages) == "table" then
+        local maxN = 0
+        for k in pairs(old.pages) do if type(k) == "number" and k > maxN then maxN = k end end
+        for i = 1, maxN do
+            local p = old.pages[i]
+            if type(p) == "table" then add(p.title or "", p.text, p.t) end
+        end
+    end
+    -- the notes the groups had before: each a page named after its group
+    for gkey, text in pairs(type(C.notes) == "table" and C.notes or {}) do
+        if type(text) == "string" and text:find("%S") then
+            local gk = tostring(gkey):match("^group:(.+)$")
+            if gk == "back" then gk = "keep" end          -- (the keepsakes kept the old key of their notes)
+            local g = gk and UI.NAV_GROUP[gk]
+            add(g and L[g.label] or tostring(gkey), text)
+        end
+    end
+    S.notebookFrom[key] = time()
+end
+UI.NotebookBringAlong = bringAlong          -- (for the load test)
+
+function UI.Notebook()
+    local S, C = WFD.S, WFD.C
+    if not S then return { pages = {}, next = 1 } end
+    local nb = S.notebook
+    if type(nb) ~= "table" or type(nb.pages) ~= "table" then
+        nb = { pages = {}, next = 1 }
+        S.notebook = nb
+    end
+    nb.next = nb.next or 1
     -- a list with a gap (a page lost on the way) is closed up again
     local maxN, count = 0, 0
     for k, p in pairs(nb.pages) do
@@ -34,20 +78,31 @@ function UI.Notebook()
         for i = 1, maxN do if type(nb.pages[i]) == "table" then list[#list + 1] = nb.pages[i] end end
         nb.pages = list
     end
-    -- the notes the groups had before: each becomes a page named after its group
-    if C.notes then
-        for key, text in pairs(C.notes) do
-            if type(text) == "string" and text:find("%S") then
-                local gk = key:match("^group:(.+)$")
-                if gk == "back" then gk = "keep" end          -- (the keepsakes kept the old key of their notes)
-                local g = gk and UI.NAV_GROUP[gk]
-                nb.pages[#nb.pages + 1] = { id = nb.next, title = g and L[g.label] or key, text = text, t = time() }
+    if C and C.born then bringAlong(nb, S, C) end
+    return nb
+end
+
+-- the pages this character wrote, for its moving code; and those of a code taken in where not there yet
+function UI.NotebookPagesOf(key)
+    local out = {}
+    for _, p in ipairs(UI.Notebook().pages) do if p.byKey == key then out[#out + 1] = p end end
+    return out
+end
+function UI.NotebookTakeIn(pages)
+    local nb = UI.Notebook()
+    local have = {}
+    for _, p in ipairs(nb.pages) do have[(p.byKey or "") .. "|" .. tostring(p.made or p.t) .. "|" .. (p.title or "")] = true end
+    for _, p in ipairs(type(pages) == "table" and pages or {}) do
+        if type(p) == "table" and type(p.text) == "string" then
+            local k = (p.byKey or "") .. "|" .. tostring(p.made or p.t) .. "|" .. (p.title or "")
+            if not have[k] and #nb.pages < MAX_PAGES then
+                nb.pages[#nb.pages + 1] = { id = nb.next, title = tostring(p.title or ""), text = p.text, t = tonumber(p.t) or time(),
+                    by = p.by, byKey = p.byKey, made = tonumber(p.made) }
                 nb.next = nb.next + 1
+                have[k] = true
             end
         end
-        C.notes = nil
     end
-    return nb
 end
 
 local function pageById(nb, id)
@@ -56,7 +111,9 @@ end
 
 local function newPage(nb)
     if #nb.pages >= MAX_PAGES then return end
-    local p = { id = nb.next, title = L["Untitled"], text = "", t = time() }
+    local C = WFD.C or {}
+    local p = { id = nb.next, title = L["Untitled"], text = "", t = time(), by = C.name, made = time(),
+        byKey = WFD.FamilyKey and WFD:FamilyKey() or nil }
     nb.next = nb.next + 1
     table.insert(nb.pages, 1, p)
     return p
@@ -174,8 +231,11 @@ UI:RegisterView({
         -- to close, play test 6.12.)
         v.del = K.Button(left, L["Remove this page"], "ghost", function() v:Remove() end)
         v.del:SetPoint("LEFT", v.add, "RIGHT", 8, 0)
+        -- who wrote the page and when it was begun, small under its title
+        v.byline = K.Text(right, "small", "muted")
+        v.byline:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -1)
         v.rule = K.GoldRule(right)
-        v.rule:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
+        v.rule:SetPoint("TOPLEFT", v.byline, "BOTTOMLEFT", 0, -4)
         v.rule:SetPoint("RIGHT", right, "RIGHT", -PAD, 0)
 
         -- the sheet to write on: a well with the numbers of the lines at its left
@@ -349,6 +409,7 @@ UI:RegisterView({
         function v:FillPage()
             local p = self:Page()
             self.title:SetText(p and p.title or "")
+            self.byline:SetText((p and p.by) and format(L["by %s, %s"], p.by, date(WFD.loc and WFD.loc.date or "%d.%m.%Y", p.made or p.t or time())) or "")
             self.title:SetCursorPosition(0)
             self.edit:SetText(p and p.text or "")
             self.edit:SetCursorPosition(0)
