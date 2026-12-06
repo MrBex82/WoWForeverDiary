@@ -81,6 +81,8 @@ local function scan(initial)
     elseif C_QuestLog and C_QuestLog.GetNumQuestLogEntries then
         num = C_QuestLog.GetNumQuestLogEntries()
     end
+    -- (the heading a quest stands under in the log: in this game the area it belongs to, or a kind like a class)
+    local header
     for i = 1, num do
         -- "_" must stay local: writing the global "_" taints Blizzard's own code and gets the addon blocked
         local title, level, isHeader, qid, _
@@ -90,6 +92,7 @@ local function scan(initial)
             local info = C_QuestLog.GetInfo(i)
             if info then title, level, isHeader, qid = info.title, info.level, info.isHeader, info.questID end
         end
+        if isHeader then header = title end
         if not isHeader and qid and qid > 0 then
             seen[qid] = true
             titles[qid] = title
@@ -101,6 +104,10 @@ local function scan(initial)
                     accepted(qid, title)
                 end
             end
+            -- a quest without an area (taken in before the place was known, or found in the log at login) takes
+            -- the heading it stands under (play test 6.12.: quests of day 10 stood under "Before the diary")
+            local q = WFD.C.quests[qid]
+            if q and not q.zone and header and header ~= "" then q.zone, q.zoneFrom = header, "log" end
         end
     end
     -- removed from log: turned in or abandoned
@@ -197,3 +204,19 @@ WFD:On("QUEST_TURNED_IN", function(_, id, xp, money)
     end
     WFD:Touch()
 end)
+
+-- /wfd questcheck: what the diary keeps of each quest in the log (to measure, not to guess: area, taken, done)
+function WFD:QuestReport()
+    local C = self.C
+    if not C then return end
+    local n = 0
+    for id, q in pairs(C.quests or {}) do
+        if self:InQuestLog(id, q) or not q.zone then
+            n = n + 1
+            print(format("|cffffd100%d|r %s  zone=%s%s  acc=%s  done=%s  open=%s  map=%s  giver=%s", id, tostring(q.title),
+                tostring(q.zone), q.zoneFrom and ("(" .. q.zoneFrom .. ")") or "", q.acc and date("%d.%m. %H:%M", q.acc) or "-",
+                q.done and date("%d.%m. %H:%M", q.done) or "-", tostring(q.open), tostring(q.map), tostring(q.giver)))
+        end
+    end
+    print(format("WoW Forever Diary: %d quests in the log or without an area", n))
+end

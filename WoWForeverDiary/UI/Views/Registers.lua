@@ -281,7 +281,10 @@ local function questData(state)
     end
     -- by area, the areas in the order of their first quest; a quest from before the diary has no area
     table.sort(list, function(a, b) return (a.q.acc or a.q.done or 0) < (b.q.acc or b.q.done or 0) end)
-    local out = groupBy(list, function(e) return e.q.zone or L["Before the diary"] end)
+    -- (a quest the diary saw taken or done but without an area: under "Without an area", not before the diary)
+    local out = groupBy(list, function(e)
+        return e.q.zone or ((e.q.acc or e.q.done) and L["Without an area"]) or L["Before the diary"]
+    end)
     for _, g in ipairs(out) do
         local done = 0
         for _, e in ipairs(g.items) do if e.st == "done" then done = done + 1 end end
@@ -290,6 +293,7 @@ local function questData(state)
     end
     return out
 end
+UI.QuestGroups = questData          -- (for the load test)
 
 -- a person of the register as a link to their card
 local function personLink(rp, key, label)

@@ -8,12 +8,13 @@ local L = WFD.L
 local format = string.format
 
 -- the leaves of a part, as far as known: the days of the diary, else counted when the part was last open
--- (UI.PART_LEAVES, see UI:RefreshFolio)
+-- (WFD.C.leaves, see UI:RefreshFolio); unknown: nothing, rather than a wrong "fol. 1" (play test 6.12.)
 local function leaves(key)
     local n
     if key == "diary" then n = WFD.NumDays and WFD:NumDays() or 1
-    else n = UI.PART_LEAVES and UI.PART_LEAVES[key] end
-    if n and n > 1 then return format("fol. 1-%d", n) end
+    else n = WFD.C and WFD.C.leaves and WFD.C.leaves[key] end
+    if not n then return nil end
+    if n > 1 then return format("fol. 1-%d", n) end
     return "fol. 1"
 end
 
@@ -27,8 +28,8 @@ UI.ReportView({
         local function line(name, key, route, n, rubric)
             n = n or (key and counts[key]) or 0
             rp:Line({ name = name .. (n > 0 and ("  |cffd04a30" .. format(L["%d new"], n) .. "|r") or ""),
-                right = (not rubric) and leaves(key) or nil, bare = true, tight = true, indent = rubric and 0 or 16,
-                nameKey = rubric and "rubric" or nil, go = function() UI.Router.Go(route) end })
+                right = (not rubric) and key and leaves(key) or nil, bare = true, tight = true, indent = rubric and 0 or 16,
+                nameKey = rubric and "rubric" or nil, go = route and function() UI.Router.Go(route) end or nil })
         end
         rp:Title(L["Contents"], "display")
         for i, lb in ipairs(UI.LIBRI) do
@@ -55,14 +56,15 @@ UI.ReportView({
                 end
             end
         end
-        -- behind the seven books: what is not one of them
-        rp:Gap(4)
+        -- behind the seven books, under a rubric of their own after an ornament: what is not one of them (they looked
+        -- like parts of Liber VII, play test 6.12.)
+        rp:Flourish()
+        line(L["Appendices"], nil, nil, 0, true)
         local inBooks = {}
         for _, lb in ipairs(UI.LIBRI) do for _, gk in ipairs(lb.groups) do inBooks[gk] = true end end
         if not inBooks.notebook then line(L["Notebook"], "notebook", { view = "notebook" }) end
         line(L["Settings"], "settings", { view = "settings" })
         line(L["Help"], "help", { view = "help" })
-        line(L["COLOPHON"], "kolophon", { view = "kolophon" })
-        rp:Flourish()
+        line(L["Colophon"], "kolophon", { view = "kolophon" })
     end,
 })

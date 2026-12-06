@@ -855,8 +855,11 @@ function UI:RefreshFolio()
         local place = UI.VIEW_PLACE and UI.VIEW_PLACE[cur.view]
         local key = (place and place[2]) or cur.view
         local sf = K.MainScroll(v.host, false)
-        UI.PART_LEAVES = UI.PART_LEAVES or {}
-        UI.PART_LEAVES[key] = (v.NumSpreads and v:NumSpreads()) or (sf and sf.paged and sf:NumPages()) or 1
+        -- (kept with the character, so the contents know them after a reload too)
+        if WFD.C then
+            WFD.C.leaves = WFD.C.leaves or {}
+            WFD.C.leaves[key] = (v.NumSpreads and v:NumSpreads()) or (sf and sf.paged and sf:NumPages()) or 1
+        end
     end
     S.folio:SetText(n and ("fol. " .. n) or "")          -- (Latin, as "Liber": the same in every language)
     S.folio:SetShown(n ~= nil and not S.search:IsShown())

@@ -1395,6 +1395,48 @@ step("notebook of the account", function()
     if not (v.byline:GetText() or ""):find(C.name, 1, true) then error("the page does not say who wrote it: " .. tostring(v.byline:GetText())) end
     S.notebook, S.notebookFrom, C.notebook, C.notes = saved, savedFrom, savedNb, savedNotes
 end)
+-- play test 6.12.: a quest seen taken but without an area takes the heading it stands under in the quest log, and
+-- never stands under "Before the diary"; the contents show no wrong leaves, Kolophon in plain letters, the rest
+-- under a rubric of its own
+step("quest areas and contents", function()
+    local C, L = WFD.C, WFD.L
+    C.quests[990001] = { title = "Das Gesetz des Solomon", acc = 1700000000 }
+    C.quests[990002] = { title = "Ohne alles" }
+    C.quests[990003] = { title = "Genommen ohne Ort", acc = 1700000000 }
+    local n, t = env.GetNumQuestLogEntries, env.GetQuestLogTitle
+    env.GetNumQuestLogEntries = function() return 2, 1 end
+    env.GetQuestLogTitle = function(i)
+        if i == 1 then return "Rotkammgebirge", 0, nil, true end
+        return "Das Gesetz des Solomon", 20, nil, false, nil, nil, nil, 990001
+    end
+    fire("QUEST_LOG_UPDATE")
+    env.GetNumQuestLogEntries, env.GetQuestLogTitle = n, t
+    if C.quests[990001].zone ~= "Rotkammgebirge" then error("a quest without an area did not take the heading of the log: " .. tostring(C.quests[990001].zone)) end
+    local where = {}
+    for _, g in ipairs(UI.QuestGroups({ chip = "all", sort = "area" })) do
+        for _, e in ipairs(g.items) do where[e.id] = g.title or g.name or g.label end
+    end
+    if where[990003] ~= L["Without an area"] then error("a quest taken without an area stands under " .. tostring(where[990003])) end
+    if where[990002] ~= L["Before the diary"] then error("a quest from before the diary stands under " .. tostring(where[990002])) end
+    C.quests[990001], C.quests[990002], C.quests[990003] = nil, nil, nil
+    -- the contents: a part never opened shows no leaves; the colophon in plain letters, under the appendices
+    C.leaves = {}
+    UI.Router.Go({ view = "contents" })
+    local v = UI.ViewInstance("contents")
+    local texts = {}
+    local function walk(f)
+        for _, c in ipairs({ f:GetChildren() }) do
+            if c:IsShown() and c.name and c.name.GetText then texts[#texts + 1] = { c.name:GetText() or "", c.right and c.right:IsShown() and c.right:GetText() or "" } end
+            walk(c)
+        end
+    end
+    for _, p in ipairs(v.pages) do walk(p) end
+    local seen = {}
+    for _, tx in ipairs(texts) do seen[tx[1]] = tx[2] end
+    if seen[UI.PartLabel("gallery")] ~= "" and seen[UI.PartLabel("gallery")] ~= nil then error("a part never opened shows leaves: " .. tostring(seen[UI.PartLabel("gallery")])) end
+    if not seen[L["Colophon"]] then error("the colophon is not in plain letters in the contents") end
+    if not seen[L["Appendices"]] then error("the notebook, settings and help have no rubric of their own") end
+end)
 -- play test 6.12.: the strips of tape over the corners of a picture stay inside it (their tips showed at the foot
 -- of the leaf before the picture's); the notebook has no cross at the head of its page; the reading ribbon goes up
 step("tapes, notebook, reading ribbon", function()
