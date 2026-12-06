@@ -1838,10 +1838,28 @@ step("page flow", function()
     if y.spread ~= 1 then error("a report did not open on its first spread") end
     UI:RefreshFolio()
     if UI.shell.folio:GetText() ~= "fol. 1" then error("the report leaf says " .. tostring(UI.shell.folio:GetText())) end
+    -- F6 Chronik: a report too long for its page runs as one text over both pages (left fol. n, right n + 1), with
+    -- no right page left empty beside a full left one; its catchword names the next leaf
+    if not y.flow then error("the year book, longer than its leaf, does not run over both pages") end
+    y:ShowSpread(1)
+    if y.pages[1].scroll.page ~= 1 or y.pages[2].scroll.page ~= 2 or not y.pages[2].scroll.content:IsShown() then
+        error("the first spread of a report in flow is not leaves 1 and 2")
+    end
+    local nl = y:Leaves()
+    if y:NumSpreads() ~= math.ceil(nl / 2) then error("a report of " .. nl .. " leaves has " .. y:NumSpreads() .. " spreads") end
+    -- (the catchword is taken from the leaf after the right page: in flow the next leaf of the text; the fake game
+    -- has no places to find its word at)
+    local rs = K.RightScroll(y.host)
+    if nl > 2 and not (rs == y.pages[2].scroll and rs:Pages()[rs.page + 1]) then error("the catchword of a report in flow does not look at its next leaf") end
     y.pages[1].scroll.pageList = { { 0, 100 }, { 100, 200 }, { 200, 300 } }
+    y.pages[2].scroll.pageList = { { 0, 100 }, { 100, 200 }, { 200, 300 } }
     UI.TurnPage(1)
-    if y.spread ~= 2 or y.pages[1].scroll.page ~= 2 then error("the report did not turn to its second spread") end
-    if y.pages[2].scroll.content:IsShown() and y.pages[2].scroll:NumPages() < 2 then error("the right page of a shorter part is not empty on the second spread") end
+    if y.spread ~= 2 or y.pages[1].scroll.page ~= 3 then error("the report did not turn to its second spread") end
+    if y.pages[2].scroll.content:IsShown() then error("the right page after the last leaf of a report is not empty") end
+    -- a report that fits its pages keeps its two parts, one on each page
+    Rt.Go({ view = "records" })
+    if UI.ViewInstance("records").flow then error("the records, short enough for their pages, run as one text") end
+    Rt.Go({ view = "yearbook" })
     -- the bestiary: three cards to a row on the page, also with the biggest writing
     UI.SetFontScale(1.5)
     Rt.Go(UI.PartRoute("bestiary"))

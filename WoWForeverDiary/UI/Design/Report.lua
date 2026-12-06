@@ -1075,11 +1075,21 @@ function UI.ReportView(def)
                 return function(_, ...) return fn(v.cur, ...) end
             end })
             -- the right page begins: on the open book the other page, on one page an ornament between the two
+            -- (flow: one page of the two runs over its leaf; then the report runs as one text over both pages, left
+            -- fol. n, right n + 1, as the diary does, and the right part begins after an ornament: the left page alone
+            -- went on on the next spread before, a scrap on it and the right page empty, 6.12.2026)
             rawset(pen, "Turn", function()
-                if v.two then v.cur = v.pages[2] else v.cur:Flourish() end
+                if v.two and not v.flow then v.cur = v.pages[2] else v.cur:Flourish() end
             end)
+            local function write(page)
+                v.cur = page
+                page:Begin()
+                local ok, err = pcall(def.fill, pen, v)
+                if not ok then WFD:Error("view " .. def.key, err) end
+            end
             function v:Fill()
                 local two = self.two
+                self.flow = nil
                 self.pages[1]:Begin()
                 if two then self.pages[2]:Begin() end
                 self.cur = self.pages[1]
@@ -1087,6 +1097,14 @@ function UI.ReportView(def)
                 if not ok then WFD:Error("view " .. def.key, err) end
                 self.pages[1]:End()
                 if two then self.pages[2]:End() end
+                if two and (self.pages[1].scroll:NumPages() > 1 or self.pages[2].scroll:NumPages() > 1) then
+                    -- (the same text on both pages, each showing its leaves of it)
+                    self.flow = true
+                    write(self.pages[1])
+                    self.pages[1]:End()
+                    write(self.pages[2])
+                    self.pages[2]:End()
+                end
                 self:ShowSpread(self.spread or 1)
             end
             for _, p in ipairs(v.pages) do
@@ -1097,12 +1115,18 @@ function UI.ReportView(def)
             -- stays empty there when it has nothing more
             function v:NumSpreads()
                 local n = self.pages[1].scroll:NumPages()
+                if self.flow then return math.ceil(n / 2) end
                 if self.two then n = max(n, self.pages[2].scroll:NumPages()) end
                 return n
             end
             function v:ShowSpread(k)
                 k = max(1, min(self:NumSpreads(), k or 1))
                 self.spread = k
+                if self.flow then
+                    self.pages[1].scroll:PageTo(2 * k - 1)
+                    self.pages[2].scroll:PageTo(2 * k, true)
+                    return
+                end
                 self.pages[1].scroll:PageTo(k, true)
                 if self.two then self.pages[2].scroll:PageTo(k, true) end
             end
@@ -1114,6 +1138,8 @@ function UI.ReportView(def)
                 return false
             end
             function v:Folio() return tostring(self.spread or 1) end
+            -- (the whole text, for the load test: the leaves of the left page, or of both in flow)
+            function v:Leaves() return self.pages[1].scroll:NumPages() end
             -- def.step = { before label, after label, function(view, dir), function(view, dir) -> possible }: in the
             -- styles of the book an arrow at the foot of each page, as in the old book
             if def.step then
