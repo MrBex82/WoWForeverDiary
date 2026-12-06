@@ -1207,8 +1207,14 @@ step("controls: dog's ears", function()
     if UI.TurnTarget(1) ~= "fol. 2" then error("the right ear does not lead to fol. 2: " .. tostring(UI.TurnTarget(1))) end
     -- (before fol. 1 of a part lies the place before it in the book: here the overview of Hunt and loot)
     local hunt = WFD.L[UI.NAV_GROUP.hunt.label]
-    if UI.TurnTarget(-1) ~= hunt then error("the left ear of fol. 1 does not name the place before: " .. tostring(UI.TurnTarget(-1))) end
+    if UI.TurnTarget(-1) ~= hunt .. ", fol. 1" then error("the left ear of fol. 1 does not name the place before: " .. tostring(UI.TurnTarget(-1))) end
+    -- play test 6.12.: one line, the guillemet on the side it turns to ("fol. 2 >", "< Hunt and loot"), no right-click
+    if UI.DogearTip(1) ~= "fol. 2 \194\187" then error("the right ear says " .. tostring(UI.DogearTip(1))) end
+    if UI.DogearTip(-1) ~= "\194\171 " .. hunt .. ", fol. 1" then error("the left ear says " .. tostring(UI.DogearTip(-1))) end
     local ear = UI.shell.dogR
+    ear:GetScript("OnClick")(ear, "RightButton")
+    if Rt.cur.view ~= "bestiary" or v.spread ~= 2 then error("a click on the right ear does not turn the leaf (or goes back): " .. tostring(Rt.cur.view) .. " " .. tostring(v.spread)) end
+    v:ShowSpread(1)
     ear:GetScript("OnEnter")(ear)
     if ear:GetWidth() <= 34 then error("the dog's ear does not lift on the mouse") end
     ear:GetScript("OnLeave")(ear)
@@ -1232,7 +1238,7 @@ step("turning across the parts", function()
     local dv = UI.ViewInstance("diary")
     local days = dv:Days()
     if Rt.cur.day ~= days[1] then error("turning on into the days does not open the first day: " .. tostring(Rt.cur.day)) end
-    if UI.TurnTarget(-1) ~= L["Start"] then error("the ear before the first day does not name Start: " .. tostring(UI.TurnTarget(-1))) end
+    if not tostring(UI.TurnTarget(-1)):find("^" .. L["Start"] .. ", fol%. %d+$") then error("the ear before the first day does not name the last leaf of Start: " .. tostring(UI.TurnTarget(-1))) end
     UI.TurnPage(-1)
     if Rt.cur.view ~= "start" then error("turning back from the first day does not lead to Start: " .. tostring(Rt.cur.view)) end
     -- back from the first leaf of the quest book: the last day, at its last leaf

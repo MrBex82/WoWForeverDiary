@@ -19,7 +19,7 @@ local function sections()
             { L["Escape"], L["closes what lies on top, then the window"] },
         } },
         { L["Mouse"], {
-            { L["Dog's ears at the lower corners"], L["turn the leaf (right-click: back)"] },
+            { L["Dog's ears at the lower corners"], L["turn the leaf"] },
             { L["Mouse wheel on the pages"], L["turn the leaf"] },
             { L["Links at the foot of a page"], L["to the entry before or after"] },
             { L["Reading ribbon at the head of the book"], L["back to the list or the place before"] },

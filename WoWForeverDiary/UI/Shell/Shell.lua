@@ -227,7 +227,7 @@ local function newTab(i)
     local b = CreateFrame("Button", nil, S.frame)
     b:SetSize(TAB_W, TAB_H)
     b:SetFrameLevel(S.frame:GetFrameLevel() + 3)
-    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:RegisterForClicks("LeftButtonUp")          -- (only the left button turns: play test 6.12.)
     b.shadow = b:CreateTexture(nil, "BACKGROUND")
     b.shadow:SetTexture(MEDIA .. "tab")
     b.shadow:SetTexCoord(0, 48 / 64, 0, 40 / 64)
@@ -559,7 +559,20 @@ local function neighbourName(pl, dir)
         local g = UI.NAV_GROUP[pl.group]
         name = g and L[g.label] or "?"
     end
-    return dir > 0 and (name .. ", fol. 1") or name
+    if dir > 0 then return name .. ", fol. 1" end
+    -- back: the last leaf of that place, where it is known (the last day of the diary; a view laid out once that
+    -- counts its leaves), else its name alone
+    local view = pl.route.view
+    if view == "diary" then
+        local dv = views.diary
+        local days = dv and dv.Days and dv:Days()
+        local last = days and days[#days] or (WFD.NumDays and WFD:NumDays())
+        return last and (name .. ", fol. " .. last) or name
+    end
+    local v = views[view]
+    local sf = v and v.scroll
+    if sf and sf.paged and sf.NumPages and (sf.contentH or 0) > 0 then return name .. ", fol. " .. sf:NumPages() end
+    return name
 end
 
 -- opens a place of the book: going on at its first leaf, going back at its last
@@ -815,6 +828,12 @@ UI.TurnTarget = function(dir)
     return pl and neighbourName(pl, dir) or nil
 end
 
+-- the one line of a dog's ear: where it leads, with the guillemet on the side it turns to
+function UI.DogearTip(dir)
+    local to = UI.TurnTarget(dir) or (dir > 0 and L["Next"] or L["Previous"])
+    return dir < 0 and ("\194\171 " .. to) or (to .. " \194\187")
+end
+
 local function newDogear(page, dir)
     local b = CreateFrame("Button", nil, S.frame)
     b:SetSize(34, 34)
@@ -830,23 +849,13 @@ local function newDogear(page, dir)
         b:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
         b.art:SetTexCoord(1, 24 / 64, 24 / 64, 1)
     end
-    b:SetScript("OnClick", function(_, button)
-        if button == "RightButton" then
-            if dir > 0 then R.Forward() else R.Back() end
-        else
-            turnPage(dir)
-        end
-    end)
-    -- (on the mouse the corner lifts a little and says where it leads)
+    b:SetScript("OnClick", function() turnPage(dir) end)
+    -- (on the mouse the corner lifts a little and says in one line where it leads: "< fol. 9 c", "Days, fol. 1 >")
     b:SetScript("OnEnter", function(self)
         self.hover = true
         self:SetSize(40, 40)
         paintBook()
-        local lines = {}
-        local to = UI.TurnTarget(dir)
-        if to then lines[1] = to end
-        lines[#lines + 1] = dir > 0 and L["Right-click: forward"] or L["Right-click: back"]
-        K.ShowTip(self, dir > 0 and L["Next"] or L["Previous"], lines, "ANCHOR_BOTTOM")
+        K.ShowTip(self, UI.DogearTip(dir), nil, "ANCHOR_BOTTOM")
     end)
     b:SetScript("OnLeave", function(self) self.hover = nil self:SetSize(34, 34) paintBook() GameTooltip:Hide() end)
     return b
