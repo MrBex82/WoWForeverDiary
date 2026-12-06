@@ -1409,7 +1409,10 @@ function UI.Painting(parent, w, h)
 
     -- the land around (x, y) of the map; false when the map or its art is not known
     function f:Land(map, x, y, tint)
-        for _, t in ipairs(self.landTiles) do t:Hide() end
+        -- (pairs: only the tiles that reached into a picture were made, the list has gaps, and ipairs stopped at the
+        -- first one; a picture painted again for another moment kept the land of the one before, Westfall with
+        -- "SEN" of Sentinel Hill under a boss without a place; play test 6.12.)
+        for _, t in pairs(self.landTiles) do t:Hide() end
         -- what was found and used, for /wfd paint (measured, not guessed)
         local li = { map = map, x = x, y = y, used = false, tiles = {} }
         self.landInfo = li

@@ -1269,6 +1269,19 @@ step("painting land only from a zone", function()
     local zone = p:Land(1429, 0.5, 0.5, { 1, 1, 1 })
     CM.GetMapInfo = function(id) return { mapID = id, name = "Dungeon", mapType = 4 } end
     local dungeon = p:Land(999, 0.5, 0.5, { 1, 1, 1 })
+    -- play test 6.12.: a picture painted again for a moment without a place keeps nothing of the land before (the
+    -- tiles of a corner of the map, the first ones never made: the list has gaps)
+    CM.GetMapInfo = info
+    p:Land(1429, 0.95, 0.95, { 1, 1, 1 })
+    local any = false
+    for _, t in pairs(p.landTiles) do if t:IsShown() then any = true end end
+    if not any or p.landTiles[1] then error("the corner of the map was not painted from its own tiles only: the case is not checked") end
+    p:Land(nil, nil, nil, { 1, 1, 1 })
+    for idx, t in pairs(p.landTiles) do
+        if t:IsShown() then error("tile " .. idx .. " of the land before stays in a picture without a place") end
+    end
+    CM.GetMapInfo = function(id) return { mapID = id, name = "Dungeon", mapType = 4 } end
+    dungeon = p:Land(999, 0.5, 0.5, { 1, 1, 1 }) or dungeon
     CM.GetMapInfo, CM.GetMapArtLayers, CM.GetMapArtLayerTextures = info, layers, texs
     p:Hide()
     if not zone then error("a painted memory no longer shows the land of a zone") end

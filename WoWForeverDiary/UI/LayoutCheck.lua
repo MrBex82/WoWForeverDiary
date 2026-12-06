@@ -349,6 +349,10 @@ function UI:PaintReport()
             else
                 print("  Land: nein (" .. tostring(li.why) .. ")")
             end
+            -- (what is really shown: tiles left from a moment painted before would show here)
+            local shown = {}
+            for idx, t in pairs(f.landTiles or {}) do if t:IsShown() then shown[#shown + 1] = tostring(idx) end end
+            print("  Sichtbare Kacheln: " .. (#shown > 0 and table.concat(shown, ", ") or "keine"))
         end
     end
     local here = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
