@@ -467,6 +467,7 @@ function K.Report(parent)
         self.y = PAD
         self.w = w
         self.marks, self.keepUntil, self.sections, self.headList = {}, nil, {}, {}
+        self.flourishAt, self.flourishEnd = nil, nil
         -- the head of the page, as in the old book: what stands first (a small word above, the title, one line
         -- below it) is centred, and the ornament closes it before the first other thing (see flushHead)
         self.head, self.headKicker = "open", nil
@@ -933,13 +934,27 @@ function K.Report(parent)
         local f = st.flourish:Take(area)
         f:ClearAllPoints()
         f:SetPoint("TOP", area, "TOPLEFT", PAD + self.w / 2, -self.y)
+        -- (where it closes the report it is no content of its own: see End)
+        self.flourishAt = self.y
         self.y = self.y + 28
+        self.flourishEnd = self.y
     end
 
     function rp:End()
         for _, s in pairs(st) do s:Done() end
         local list, last = {}, -1e9
         table.sort(self.marks)
+        -- the closing ornament and the margin after it are no content: no leaf begins before it, and it may reach
+        -- into the foot of the last leaf (else a leaf of its own held only it and a "(continued)" head; play test
+        -- 6.12., day 10)
+        local tail = 0
+        if self.flourishAt and self.flourishEnd == self.y then
+            tail = self.y + PAD - self.flourishAt
+            local keep = {}
+            for _, y in ipairs(self.marks) do if y < self.flourishAt - 3 then keep[#keep + 1] = y end end
+            self.marks = keep
+        end
+        self.flourishAt, self.flourishEnd = nil, nil
         -- a short section (a heading and about four lines) stays together on one page
         local secs = self.sections
         local function inShort(y)
@@ -957,6 +972,7 @@ function K.Report(parent)
         self.scroll.breaks = list
         self.scroll.headTops = self.sections          -- (where headings begin, for K.PageAudit)
         self.scroll.contHeads = self.headList
+        self.scroll.tail = tail
         self.scroll:SetContentHeight(self.y + PAD)
         self.busy = false
     end

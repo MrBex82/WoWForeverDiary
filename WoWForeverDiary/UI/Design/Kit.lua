@@ -926,11 +926,12 @@ K.BreaksOf = breaksOf          -- (for the load test)
 
 -- the pages: { top, bottom } each, at most H tall, each ending where the next may begin
 -- (reserve(top): room kept free at the top of a page that begins there, for the heading it goes on under)
-local function cutPages(breaks, total, H, reserve)
+-- (tail: what closes the content and may reach into the foot of the last page, the closing ornament of a report)
+local function cutPages(breaks, total, H, reserve, tail)
     local pages, start = {}, 0
     while #pages < 500 do
         local room = H - ((reserve and start > 0) and reserve(start) or 0)
-        if total - start <= room + 1 then
+        if total - start <= room + 1 + (tail or 0) then
             pages[#pages + 1] = { start, max(start + 1, total) }
             break
         end
@@ -960,6 +961,10 @@ function K.PageAudit(sf)
     -- (an overview that must fit one leaf: a second one holds the few lines that were left over)
     if sf.onePage and #pages > 1 then
         out[#out + 1] = string.format("runs over onto fol. %d (%d px on %d px leaves)", #pages, floor(pages[#pages][2]), floor(H))
+    end
+    -- (a last leaf that holds no more than the closing ornament, with a "(continued)" head over it)
+    if #pages > 1 and (sf.tail or 0) > 0 and pages[#pages][1] >= (sf.contentH or 0) - sf.tail - 4 then
+        out[#out + 1] = string.format("fol. %d holds only the closing ornament", #pages)
     end
     -- (a leaf with nothing on it at all: by what lies on it where the game tells places, else a last leaf of no more
     -- than a margin; play test 5.12., fol. 2 of Start empty on both pages)
@@ -1039,7 +1044,7 @@ local function makePager(sf, parent)
                 self.stale = #spans == 0 and total > H
                 breaks = breaksOf(spans, H, heads)
             end
-            self.pageList = cutPages(breaks, total, H, self.reserveAt)
+            self.pageList = cutPages(breaks, total, H, self.reserveAt, self.tail)
             if hidden then self.content:Hide() end
         end
         return self.pageList

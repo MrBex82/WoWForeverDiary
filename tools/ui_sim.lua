@@ -1586,6 +1586,31 @@ step("page flow", function()
         error(string.format("the leaf ends under the story (%d of 620 px) though more fits: breaks %s", pg[1][2], table.concat(rp.scroll.breaks, ", ")))
     end
     if #K.PageAudit(rp.scroll) > 0 then error("day 10 case: " .. K.PageAudit(rp.scroll)[1]) end
+    -- play test 6.12. (day 10, /wfd pages): the closing ornament after a section that ends just above the foot makes
+    -- no leaf of its own with a "(continued)" head over it; it may reach into the foot of the last leaf
+    do
+        local sf = rp.scroll
+        local orn = (sf.contentH or 0) - (sf.tail or 0)          -- (where the ornament begins)
+        if (sf.tail or 0) <= 0 then error("the closing ornament of a report is not marked as its tail") end
+        for _, b in ipairs(sf.breaks) do if b >= orn - 3 then error("a leaf may begin before the closing ornament: " .. b) end end
+        local H = orn + 4          -- (everything up to the ornament fits, the ornament does not)
+        sf.slot:SetHeight(H)
+        sf.pageList = nil
+        local pages = sf:Pages()
+        local last = pages[#pages]
+        if last[1] >= orn - 3 then error(string.format("the closing ornament makes a leaf of its own (%d-%d on %d px leaves)", last[1], last[2], H)) end
+        for _, m in ipairs(K.PageAudit(sf)) do if m:find("ornament") then error("day 10 case: " .. m) end end
+        -- the audit names such a leaf where one was cut (as before: a break right before the ornament, no tail)
+        local breaks = {}
+        for _, b in ipairs(sf.breaks) do breaks[#breaks + 1] = b end
+        breaks[#breaks + 1] = orn - 2
+        sf.pageList = K.CutPages(breaks, sf.contentH, H, nil, 0)
+        local named = false
+        for _, m in ipairs(K.PageAudit(sf)) do if m:find("ornament") then named = true end end
+        if not named then error("a leaf with only the closing ornament is not reported") end
+        sf.slot:SetHeight(620)
+        sf.pageList = nil
+    end
     -- a cut made for leaves of another height (a size changed unseen) is cut again
     rp.scroll.cutH = 400
     rp.scroll:Pages()
