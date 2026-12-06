@@ -1805,6 +1805,29 @@ step("thumb tabs", function()
     q:Click()
     if UI.Router.cur.view ~= "notebook" or not q.active then error("the tab of the notebook does not open it, lit") end
     UI.Kit.CloseMenu()
+    -- wish of the player 6.12.: the contents have a tab of their own at the top, above Liber I; no tab lies on
+    -- another, and all stay on the edge of the book (at 150 % too: the tabs do not grow with the writing)
+    UI.SetFontScale(1.5)
+    local toc = UI.shell.contentsTab
+    if not (toc and toc:IsShown()) then error("the contents have no tab of their own") end
+    local _, _, _, _, ty = toc:GetPoint(1)
+    local _, _, _, _, ly = UI.shell.tabs[1]:GetPoint(1)
+    if not (ty > ly) then error("the tab of the contents is not above Liber I") end
+    local tops = {}
+    for _, b in ipairs(UI.shell.tabs) do
+        local _, _, _, _, y = b:GetPoint(1)
+        tops[#tops + 1] = { -y, b }
+    end
+    table.sort(tops, function(x, y) return x[1] < y[1] end)
+    local F = UI.FOLIO
+    for k, t in ipairs(tops) do
+        if k > 1 and t[1] < tops[k - 1][1] + tops[k - 1][2]:GetHeight() then error("two tabs lie on each other at " .. t[1]) end
+        if t[1] < F.border or t[1] + t[2]:GetHeight() > F.h - F.border then error("a tab stands beyond the edge of the book: " .. t[1]) end
+    end
+    toc:Click("LeftButton")
+    if UI.Router.cur.view ~= "contents" or not toc.active then error("the tab of the contents does not open them, lit") end
+    if toc.tip() ~= WFD.L["Contents"] then error("the tab of the contents is not called Contents") end
+    UI.SetFontScale(1)
     if UI.ViewInstance("tasks").book and UI.ViewInstance("tasks").book.headMenu then error("a book with an overview shows a menu in its running head") end
     -- the words of /wfd: the notebook, and the settings no longer under "notes"
     for _, w in ipairs({ "notizbuch", "notes", "notebook" }) do

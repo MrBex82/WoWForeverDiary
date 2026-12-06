@@ -270,7 +270,9 @@ end
 
 local function buildTabs()
     S.tabs = {}
-    local y = BRD + 30
+    -- the contents first, above the seven books, set off from them by a little gap (S.contentsTab, built at the end
+    -- so the tabs of the books keep their numbers)
+    local y = BRD + 30 + TAB_STEP + 10
     for i, lb in ipairs(LIBRI) do
         local b = newTab(i)
         b.liber = lb
@@ -370,6 +372,19 @@ local function buildTabs()
     quill.tipLines = function() return { L["Pages of my own, for all my characters"] } end
     quill:SetScript("OnClick", function() R.Go({ view = "notebook" }) end)
     S.quill = quill
+    -- the contents, with a book, at the top (wish of the player, 6.12.: the spread behind the title page was only
+    -- reached by leafing or the reading ribbon)
+    local toc = newTab(#LIBRI + 4)
+    toc.icon = toc:CreateTexture(nil, "OVERLAY")
+    toc.icon:SetSize(16, 16)
+    toc.icon:SetPoint("CENTER", 5, 0)
+    toc.icon:SetTexture(UI.Icon("journal"))
+    toc.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    placeTab(toc, BRD + 30)
+    toc.tip = function() return L["Contents"] end
+    toc.tipLines = function() return { L["The seven books and their parts, with their leaves"] } end
+    toc:SetScript("OnClick", function() R.Go({ view = "contents" }) end)
+    S.contentsTab = toc
 end
 
 -- the tabs show which book lies open
@@ -385,6 +400,8 @@ function UI:RefreshTabs()
             b.active = (view == "settings" or view == "help")
         elseif b == S.quill then
             b.active = (view == "notebook")
+        elseif b == S.contentsTab then
+            b.active = (view == "contents")
         elseif b == S.register then
             b.active = S.search and S.search:IsShown() or false
         end
