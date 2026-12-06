@@ -443,7 +443,10 @@ local function buildRibbons()
     S.today.tip = function() return L["Today"] end
     S.today:SetScript("OnClick", function() R.Go({ view = "diary", day = WFD:NumDays() }) end)
     -- the reading ribbon at the head of the book: back to the list of the part, else to the place before
-    S.reading = newRibbon(BRD + PW - 28, 30, { 0.20, 0.34, 0.52 })
+    -- (longer and wider than the others, with a larger place to click: a stub of it was hard to hit, play test 6.12.)
+    S.reading = newRibbon(BRD + PW - 28, 56, { 0.20, 0.34, 0.52 })
+    S.reading:SetWidth(22)
+    S.reading:SetHitRectInsets(-8, -8, -6, 0)
     S.reading:ClearAllPoints()
     S.reading:SetPoint("BOTTOM", S.frame, "TOPLEFT", BRD + PW - 28, -2)
     S.reading.art:SetTexCoord(0, 16 / 32, 100 / 128, 0)
@@ -451,11 +454,12 @@ local function buildRibbons()
     S.reading.tip = function()
         local go, name, list = UI.BackTarget()
         if not go then return L["Back"] end
-        return list and L["Back to the list"] or L["Back"]
+        if list then return L["Back to the list"] end
+        return name and format(L["Back to %s"], name) or L["Back"]
     end
     S.reading.tipLines = function()
-        local go, name = UI.BackTarget()
-        return go and name and { name } or nil
+        local go, name, list = UI.BackTarget()
+        return go and list and name and { name } or nil
     end
     S.reading:SetScript("OnClick", function()
         local go = UI.BackTarget()
@@ -487,14 +491,24 @@ function UI.PaintBack()
     if S and S.reading then S.reading:SetAlpha(UI.BackTarget() and 1 or 0.45) end
 end
 
--- where the reading ribbon leads: the list of the part while an entry is open in it (the view knows), else the
--- place before; gives the way, its name and whether it is the list
+-- where the reading ribbon leads, one step up in the book: the list of the part while an entry is open in it (the
+-- view knows), else the overview of the book of a part, from an overview (and from Liber I, which has none) the
+-- contents; elsewhere the place before. Gives the way, its name and whether it is the list (play test 6.12.: in the
+-- list of a part it did nothing)
 function UI.BackTarget()
     local cur = R.cur
     local v = cur and views[cur.view]
     if v and v.BackTarget and v.host and v.host:IsShown() then
         local go, name = v:BackTarget()
         if go then return go, name, true end
+    end
+    local group = cur and openPlace()
+    local g = group and UI.NAV_GROUP[group]
+    if g and cur.view ~= "group" and g.old then
+        return function() R.Go({ view = "group", group = group }) end, L[g.label], false
+    end
+    if g and views.contents and cur.view ~= "contents" then
+        return function() R.Go({ view = "contents" }) end, L["Contents"], false
     end
     if R.CanBack() then
         return R.Back, placeName(R.back[#R.back]) or L["Back"], false

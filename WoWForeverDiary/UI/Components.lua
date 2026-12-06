@@ -1492,7 +1492,9 @@ function UI.Painting(parent, w, h)
         local t = tape:CreateTexture(nil, "OVERLAY", nil, 3)
         t:SetTexture(UI.WHITE)
         t:SetSize(28, 9)
-        t:SetPoint("CENTER", f, corner[1], corner[3], -6)
+        -- (turned, the strip reaches 12 px above and below its middle: from 12 px down it stays inside the picture, so
+        -- no tips show at the foot of the leaf before the one the picture stands on; play test 6.12., gallery)
+        t:SetPoint("CENTER", f, corner[1], corner[3], -12)
         if t.SetRotation then t:SetRotation(corner[2]) end
         f.tape[i] = t
     end

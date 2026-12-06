@@ -293,13 +293,16 @@ function cards.tasks(parent)
     function c:Measure(w)
         self:SetWidth(w)
         local iw = w - 2 * PAD
-        local y = PAD + 18 + 10
+        -- (tight: the same, closer together, so that the way to all tasks stays under the card at the foot of fol. 1;
+        -- play test 6.12.: left away, it was missed)
+        local t = self.tight or self.short
+        local y = PAD + 18 + (t and 6 or 10)
         for i = 1, self.count or 0 do
             local r = self.rows[i]
             local h = r:Measure(iw)
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-            y = y + h + 6
+            y = y + h + (t and 2 or 6)
         end
         if (self.count or 0) == 0 then
             self.none:SetWidth(iw)
@@ -308,30 +311,30 @@ function cards.tasks(parent)
             y = y + self.none:GetStringHeight() + 8
         end
         if self.hasWeek then
-            y = y + 4
+            y = y + (t and 2 or 4)
             self.rule:ClearAllPoints()
             self.rule:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
             self.rule:SetPoint("RIGHT", self, "RIGHT", -PAD, 0)
-            y = y + 10
+            y = y + (t and 6 or 10)
             self.week:SetWidth(iw)
             self.week:ClearAllPoints()
             self.week:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-            y = y + self.week:GetStringHeight() + 8
+            y = y + self.week:GetStringHeight() + (t and 5 or 8)
             local vw = self.weekValue:GetStringWidth() + 10
             self.weekBar:ClearAllPoints()
             self.weekBar:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y - 3)
             self.weekBar:SetWidth(max(20, iw - vw))
             self.weekValue:ClearAllPoints()
             self.weekValue:SetPoint("TOPRIGHT", self, "TOPRIGHT", -PAD, -y)
-            y = y + 20
+            y = y + (t and 16 or 20)
         end
         -- (short: without the way to all tasks, where only so the card fits the foot of fol. 1; the link alone
         -- began a second leaf with nothing else on it, play test 6.12.)
         self.all:SetShown(not self.short)
-        if self.short then return y + PAD - 6 end
+        if self.short then return y + PAD - 8 end
         self.all:ClearAllPoints()
-        self.all:SetPoint("TOPLEFT", self, "TOPLEFT", PAD - 10, -y)
-        return y + self.all:GetHeight() + PAD - 6
+        self.all:SetPoint("TOPLEFT", self, "TOPLEFT", PAD - 10, -(y - (t and 4 or 0)))
+        return y + self.all:GetHeight() + PAD - (t and 12 or 6)
     end
     return c
 end
@@ -784,17 +787,22 @@ UI:RegisterView({
                 end
             end
             local yL = pages[1].y or 20
-            C.tasks.short = nil
+            C.tasks.short, C.tasks.tight = nil, nil
             for i = 1, 4 do
                 local card = pages[1].list[i]
                 if card then
                     local h = card:Measure(cw)
                     local full = H > 100 and yL > 20 and yL + h > H - 4
                     -- (the tasks without their link, where only so they fit the foot of the left page)
+                    -- (closer together first, with the link; without it only where even so there is no room)
                     if full and card == C.tasks then
-                        card.short = true
-                        local hs = card:Measure(cw)
-                        if yL + hs <= H - 4 then h, full = hs, false else card.short = nil h = card:Measure(cw) end
+                        for _, how in ipairs({ "tight", "short" }) do
+                            card[how] = true
+                            local hs = card:Measure(cw)
+                            if yL + hs <= H - 4 then h, full = hs, false break end
+                            card[how] = nil
+                        end
+                        if full then h = card:Measure(cw) end
                     end
                     if full and not extra[card] and yR + h > H - 4 then
                         -- (take away from the foot of the right page what may give way, until the card fits there)
@@ -826,7 +834,7 @@ UI:RegisterView({
         -- rows of cards: { card, span } or a stack of cards in one column
         function v:Arrange()
             local BW = self.w or scroll:GetWidth() or 0
-            C.tasks.short = nil
+            C.tasks.short, C.tasks.tight = nil, nil
             if K.TwoPages() then return self:ArrangeSpread(BW) end
             book:Lay(nil)
             self.rhead:SetShown(false)

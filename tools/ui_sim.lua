@@ -1349,6 +1349,29 @@ step("tooltips beside the book", function()
     if UI.TipBeside(S.dogR) then error("the dog's ear tooltip is moved beside the book") end
     f.GetLeft, f.GetRight, env.UIParent.GetWidth = gl, gr, uw
 end)
+-- play test 6.12.: the strips of tape over the corners of a picture stay inside it (their tips showed at the foot
+-- of the leaf before the picture's); the notebook has no cross at the head of its page; the reading ribbon goes up
+step("tapes, notebook, reading ribbon", function()
+    local p = UI.Painting(UI.holder, 300, 120)
+    for _, t in ipairs(p.tape) do
+        local _, _, _, _, y = t:GetPoint(1)
+        local w, h = t:GetSize()
+        local r = 0.62
+        local reach = (w * math.sin(r) + h * math.cos(r)) / 2
+        if -y - reach < 0 then error("a strip of tape reaches " .. (reach + y) .. " px above its picture") end
+    end
+    local Rt = UI.Router
+    Rt.Go({ view = "notebook" })
+    local nb = UI.ViewInstance("notebook")
+    if nb.del:GetParent() ~= nb.left then error("the notebook still has the cross at the head of its page") end
+    -- the reading ribbon: in the list of a part to the overview of its book, larger to hit
+    Rt.Go(UI.PartRoute("milestones"))
+    local go, name, list = UI.BackTarget()
+    if not go or list or name ~= WFD.L[UI.NAV_GROUP.chronicle.label] then error("the reading ribbon in a list does not lead to the overview of its book: " .. tostring(name)) end
+    go()
+    if not (Rt.cur.view == "group" and Rt.cur.group == "chronicle") then error("the reading ribbon did not open the overview") end
+    if UI.shell.reading:GetWidth() < 20 or UI.shell.reading.len < 50 then error("the reading ribbon is still a small stub") end
+end)
 -- play test 5.12.: a painted memory shows the land only from the map of a zone, not from the plan of a dungeon or
 -- a cave with names written on it
 step("painting land only from a zone", function()
@@ -1849,8 +1872,9 @@ step("page flow", function()
     if y:NumSpreads() ~= math.ceil(nl / 2) then error("a report of " .. nl .. " leaves has " .. y:NumSpreads() .. " spreads") end
     -- (the catchword is taken from the leaf after the right page: in flow the next leaf of the text; the fake game
     -- has no places to find its word at)
-    local rs = K.RightScroll(y.host)
-    if nl > 2 and not (rs == y.pages[2].scroll and rs:Pages()[rs.page + 1]) then error("the catchword of a report in flow does not look at its next leaf") end
+    -- (the game finds the right page by its place, the fake game has none: the right page itself is asked)
+    local rs = y.pages[2].scroll
+    if nl > 2 and not rs:Pages()[rs.page + 1] then error("the right page of a report in flow has no next leaf for its catchword") end
     y.pages[1].scroll.pageList = { { 0, 100 }, { 100, 200 }, { 200, 300 } }
     y.pages[2].scroll.pageList = { { 0, 100 }, { 100, 200 }, { 200, 300 } }
     UI.TurnPage(1)
@@ -2042,13 +2066,23 @@ step("start first leaf", function()
         right.Measure = mh
         local _, _, _, tx2, ty2 = tasks:GetPoint(1)
         local bottom = -ty2 + tasks:GetHeight()
-        local short = tasks.short
+        local tight, short, shown = tasks.tight, tasks.short, tasks.all:IsShown()
+        -- (play test 6.12.: closer together the link stays; only where even so there is no room it goes)
+        local H2 = -ty + full - cut - 12
+        right.Measure = function(self, w) mh(self, w) return H2 end
+        v.scroll.slot:SetHeight(H2)
+        v:Arrange()
+        right.Measure = mh
+        local _, _, _, _, ty3 = tasks:GetPoint(1)
+        local bottom2, short2 = -ty3 + tasks:GetHeight(), tasks.short
         v.scroll.slot:SetHeight(644)
         v.cards.memory.off = nil
         v:Refresh()
         if bottom > H then error("the tasks run over fol. 1 (" .. bottom .. " on " .. H .. " px)") end
         if tx2 ~= tx then error("the tasks left the left page") end
-        if not short then error("the tasks keep their link where it does not fit fol. 1") end
+        if not (tight and not short and shown) then error("the tasks lose their link where closer together it fits fol. 1") end
+        if bottom2 > H2 or not short2 then error("the tasks keep their link where even close together it does not fit") end
+        if tasks.tight or tasks.short then error("the tasks stay close together on a leaf of full height") end
     end
     -- play test 5.12. (Spotzi, day 9): cards that end just above the foot of fol. 1 make no empty fol. 2, and the
     -- dog's ear leads on to the days
