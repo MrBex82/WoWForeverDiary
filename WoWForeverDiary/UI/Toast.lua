@@ -26,7 +26,7 @@ end
 
 -- the words that open a part with "/wfd <word>": the key of the part, in English and German
 local PART_WORDS = {
-    today = "today", heute = "today", diary = "diary", tagebuch = "diary", contents = "toc", inhalt = "toc",
+    today = "today", heute = "today", diary = "diary", tagebuch = "diary", contents = "contents", inhalt = "contents",
     tasks = "tasks", aufgaben = "tasks", collection = "collection", sammelalbum = "collection", honour = "honour",
     honor = "honour", ehrenbuch = "honour", ehren = "honour", milestones = "milestones", meilensteine = "milestones",
     firsts = "firsts", erstes = "firsts", records = "records", rekorde = "records", levels = "levels", stufen = "levels",

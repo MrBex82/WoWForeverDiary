@@ -79,7 +79,8 @@ local function makeLine(parent)
         self.disc:SetPoint("TOPLEFT", 4 + ind, -6)
         self.disc:SetShown(not o.bare)
         self.name:ClearAllPoints()
-        self.name:SetPoint("TOPLEFT", 32 + ind, -6)
+        -- (tight: a line of a register, as the contents, as tall as its writing; the disc and the room for it go)
+        self.name:SetPoint("TOPLEFT", (o.tight and 8 or 32) + ind, o.tight and -3 or -6)
         self.icon:SetShown(o.icon ~= nil)
         if o.icon then
             self.icon:SetTexture(o.icon)
@@ -120,7 +121,7 @@ local function makeLine(parent)
             self.bar:SetFill(nil, o.barCol or col)
             h = h + 8
         end
-        h = max(32, h + 7)
+        if o.tight then h = max(18, h) else h = max(32, h + 7) end
         self:SetHeight(h)
         return h
     end

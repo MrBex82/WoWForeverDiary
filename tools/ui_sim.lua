@@ -627,14 +627,25 @@ step("cover and endpaper", function()
     -- the title page stays inside its frame: the link to the contents above the line at the foot
     local room = UI.FOLIO.ph - 80 - 40
     if not v.used or v.used > room then error("title page runs into its foot: " .. tostring(v.used) .. " / " .. room) end
+    -- play test 6.12.: behind the title page lie the contents, behind them Start
     UI.TurnPage(1)
-    if Rt.cur.view ~= "start" then error("turning on from the endpaper did not lead to Start") end
+    if Rt.cur.view ~= "contents" then error("turning on from the endpaper did not lead to the contents: " .. tostring(Rt.cur.view)) end
+    if UI.TurnTarget(1) ~= WFD.L["Start"] .. ", fol. 1" then error("the ear of the contents names " .. tostring(UI.TurnTarget(1))) end
+    UI.TurnPage(1)
+    if Rt.cur.view ~= "start" then error("turning on from the contents did not lead to Start") end
+    if UI.TurnTarget(-1) ~= WFD.L["Contents"] then error("the ear before Start names " .. tostring(UI.TurnTarget(-1))) end
+    UI.TurnPage(-1)
+    if Rt.cur.view ~= "contents" then error("turning back from Start did not lead to the contents") end
     Rt.Back()
-    if Rt.cur.view ~= "vorsatz" then error("back did not lead to the endpaper") end
+    if Rt.cur.view ~= "start" then error("back did not lead to Start") end
+    Rt.Go({ view = "contents" })
+    UI.TurnPage(-1)
+    if Rt.cur.view ~= "vorsatz" then error("turning back from the contents did not lead to the endpaper") end
     -- turning back from the first leaf of Start leads to the title page
     Rt.Go({ view = "start" })
     UI.TurnPage(-1)
-    if Rt.cur.view ~= "vorsatz" then error("turning back from fol. 1 of Start did not lead to the endpaper") end
+    UI.TurnPage(-1)
+    if Rt.cur.view ~= "vorsatz" then error("turning back from fol. 1 of Start over the contents did not lead to the endpaper") end
     -- the clasp closes the book: the window goes away, not onto the cover (the user's choice)
     UI.shell.clasp:Click()
     if UI.holder:IsShown() then error("the clasp did not close the window") end
@@ -1372,6 +1383,62 @@ step("tapes, notebook, reading ribbon", function()
     if not (Rt.cur.view == "group" and Rt.cur.group == "chronicle") then error("the reading ribbon did not open the overview") end
     if UI.shell.reading:GetWidth() < 20 or UI.shell.reading.len < 50 then error("the reading ribbon is still a small stub") end
 end)
+-- play test 6.12.: the contents behind the title page: every book and part a way there, on one spread at 100 %;
+-- /wfd inhalt opens them, the reading ribbon on the overview of a book leads there
+step("contents", function()
+    local Rt = UI.Router
+    local K = UI.Kit
+    UI.SetFontScale(1)
+    for _, w in ipairs({ "inhalt", "contents" }) do
+        UI:OpenPart(w)
+        if Rt.cur.view ~= "contents" then error("/wfd " .. w .. " does not open the contents: " .. tostring(Rt.cur.view)) end
+    end
+    local v = UI.ViewInstance("contents")
+    if v:NumSpreads() ~= 1 then error("the contents take " .. v:NumSpreads() .. " spreads at 100 %") end
+    for _, p in ipairs(v.pages) do
+        local found = K.PageAudit(p.scroll)
+        if #found > 0 then error("contents: " .. found[1]) end
+    end
+    -- every part of every book stands there as a line that leads to it
+    local names = {}
+    local function walk(f)
+        for _, c in ipairs({ f:GetChildren() }) do
+            if c:IsShown() and c.go and c.name and c.name.GetText then names[#names + 1] = { c.name:GetText() or "", c } end
+            walk(c)
+        end
+    end
+    for _, p in ipairs(v.pages) do walk(p) end
+    local function lineOf(label)
+        for _, n in ipairs(names) do if n[1]:find(label, 1, true) == 1 then return n[2] end end
+    end
+    for _, lb in ipairs(UI.LIBRI) do
+        for _, gk in ipairs(lb.groups) do
+            for _, key in ipairs(UI.PartsOf(UI.NAV_GROUP[gk])) do
+                if not lineOf(UI.PartLabel(key)) then error("the contents have no line for " .. key) end
+            end
+        end
+        if not lineOf(UI.LiberName(lb)) then error("the contents have no rubric for " .. UI.LiberName(lb)) end
+    end
+    for _, label in ipairs({ WFD.L["Settings"], WFD.L["Help"] }) do
+        if not lineOf(label) then error("the contents have no line for " .. label) end
+    end
+    local q = lineOf(UI.PartLabel("quests"))
+    q:Click()
+    if Rt.cur.view ~= "quests" then error("a line of the contents does not open its part: " .. tostring(Rt.cur.view)) end
+    -- the reading ribbon on the overview of a book: the contents
+    Rt.Go({ view = "group", group = "chronicle" })
+    local go, name = UI.BackTarget()
+    if name ~= WFD.L["Contents"] then error("the reading ribbon on an overview leads to " .. tostring(name)) end
+    go()
+    if Rt.cur.view ~= "contents" then error("the reading ribbon did not open the contents") end
+    -- at 150 % the contents may go on on a second spread, but never run over their leaves
+    UI.SetFontScale(1.5)
+    Rt.Go({ view = "start" })
+    Rt.Go({ view = "contents" })
+    v = UI.ViewInstance("contents")
+    if v:NumSpreads() > 2 then error("the contents take " .. v:NumSpreads() .. " spreads at 150 %") end
+    UI.SetFontScale(1)
+end)
 -- play test 5.12.: a painted memory shows the land only from the map of a zone, not from the plan of a dungeon or
 -- a cave with names written on it
 step("painting land only from a zone", function()
@@ -1464,12 +1531,12 @@ step("controls: reading ribbon and running head", function()
     if not (hb and hb:IsShown()) then error("the running head of the part cannot be clicked") end
     hb:GetScript("OnClick")(hb)
     if v.detail:IsShown() then error("the running head did not lead to the list") end
-    -- at the list itself the ribbon leads to the place before (Start), by name
+    -- at the list itself the ribbon goes up: Liber I has no overview, so to the contents (play test 6.12.)
     go, name, list = UI.BackTarget()
-    if not go or list then error("at the list the ribbon does not lead to the place before") end
-    if name ~= WFD.L["Start"] then error("the ribbon names a wrong place before: " .. tostring(name)) end
+    if not go or list then error("at the list the ribbon does not lead up") end
+    if name ~= WFD.L["Contents"] then error("the ribbon names a wrong place above: " .. tostring(name)) end
     rib:GetScript("OnClick")(rib)
-    if Rt.cur.view ~= "start" then error("the reading ribbon did not go back: " .. tostring(Rt.cur.view)) end
+    if Rt.cur.view ~= "contents" then error("the reading ribbon did not go up to the contents: " .. tostring(Rt.cur.view)) end
 end)
 -- Book controls S5: on every change of place the controls of the place before go; what is visible belongs to the
 -- view in sight and stands clear of the dog's ears, above the foot of the page

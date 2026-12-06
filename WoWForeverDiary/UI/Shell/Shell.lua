@@ -643,7 +643,9 @@ local function turnPage(dir)
     end
     if R.cur.view ~= view or sightOf(v) ~= before then return end
     if dir > 0 and UI.AtBookEnd and UI.AtBookEnd(view) then R.Go({ view = "kolophon" }) return end
-    if dir < 0 and view == "start" then R.Go({ view = "vorsatz" }) return end
+    -- (the contents lie between the title page and Start)
+    if dir < 0 and view == "start" then R.Go({ view = "contents" }) return end
+    if view == "contents" then R.Go({ view = dir > 0 and "start" or "vorsatz" }) return end
     local pl = neighbourPlace(dir)
     if pl then enterPlace(pl, dir) end
 end
@@ -831,6 +833,16 @@ function UI:RefreshFolio()
         if w then fitCustos() end
     end
     local n = folioOf()
+    -- (how many leaves the open part has, for the contents: the days of the diary are counted there)
+    local cur = R.cur
+    local v = cur and views[cur.view]
+    if v and v.host and v.host:IsShown() and cur.view ~= "diary" then
+        local place = UI.VIEW_PLACE and UI.VIEW_PLACE[cur.view]
+        local key = (place and place[2]) or cur.view
+        local sf = K.MainScroll(v.host, false)
+        UI.PART_LEAVES = UI.PART_LEAVES or {}
+        UI.PART_LEAVES[key] = (v.NumSpreads and v:NumSpreads()) or (sf and sf.paged and sf:NumPages()) or 1
+    end
     S.folio:SetText(n and ("fol. " .. n) or "")          -- (Latin, as "Liber": the same in every language)
     S.folio:SetShown(n ~= nil and not S.search:IsShown())
 end
@@ -880,7 +892,8 @@ UI.TurnTarget = function(dir)
     end
     local view = R.cur and R.cur.view
     if dir > 0 and UI.AtBookEnd and UI.AtBookEnd(view) then return nil end
-    if dir < 0 and view == "start" then return nil end
+    if dir < 0 and view == "start" then return L["Contents"] end
+    if view == "contents" then return dir > 0 and (L["Start"] .. ", fol. 1") or nil end
     local pl = neighbourPlace(dir)
     return pl and neighbourName(pl, dir) or nil
 end

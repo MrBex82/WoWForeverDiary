@@ -192,7 +192,7 @@ UI:RegisterView({
         v.zone = K.Text(box, "small", "muted", "CENTER")
         v.sayHead = K.Text(box, "section", "gold", "CENTER")
         v.saying = K.Text(box, "body", "muted", "CENTER")
-        v.toc = K.Button(box, "", "ghost", function() R.Go({ view = "start" }) end)
+        v.toc = K.Button(box, "", "ghost", function() R.Go({ view = "contents" }) end)
         v.foot = K.Text(box, "small", "muted", "CENTER")
         v.foot:SetPoint("BOTTOM", box, "BOTTOM", 0, 18)
 
@@ -281,7 +281,7 @@ UI:RegisterView({
         UI.OnRestyle(function() if host:IsVisible() then v:Arrange() end end)
         -- turning on leads to the contents; there is nothing before the endpaper
         function v:Turn(dir)
-            if dir and dir > 0 then R.Go({ view = "start" }) end
+            if dir and dir > 0 then R.Go({ view = "contents" }) end
         end
         function v:Folio() return nil end
         function v:Head() return L["Travel Diary"] end
