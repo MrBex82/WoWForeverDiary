@@ -129,7 +129,13 @@ end
 
 -- lays cards out in one or two columns; rows = { { card, card }, { card } ... } (a single card spans the row)
 -- (head, title: the head of the page above the cards, see K.PageHead)
-local function arrange(scroll, rows, W, head, title, book, pages)
+-- (alt: the cards of both pages another way, taken where the first way runs over the height of the leaf: larger
+-- writing; a second leaf with one card on it and nothing beside it is no page of a book)
+local function leafHeight(scroll)
+    local H = scroll.slot and scroll.slot:GetHeight() or 0
+    return H >= 100 and H or nil
+end
+local function arrange(scroll, rows, W, head, title, book, pages, alt)
     local area = scroll.content
     -- the open book, wide enough: the cards of the left page and of the right page side by side
     if book and pages and K.TwoPages() then
@@ -137,6 +143,13 @@ local function arrange(scroll, rows, W, head, title, book, pages)
         book:Lay(half)
         local cw = min(half, W - half) - 40
         local bottom = 0
+        local H = leafHeight(scroll)
+        if alt and H then
+            -- (measured first: the first way only where it fits)
+            local y = head and head:Place(20, 20, cw, title) or 20
+            for _, cd in ipairs(pages[1]) do y = y + cd:Measure(cw) + GAP end
+            if y - GAP > H then pages = alt end
+        end
         for i, list in ipairs(pages) do
             local x = (i == 1) and 20 or (half + 20)
             local y = (i == 1 and head) and head:Place(x, 20, cw, title) or 20
@@ -395,11 +408,14 @@ UI:RegisterView({
         end
 
         local cards = { day, long, own }
+        v.cards = { day = day, long = long, own = own }          -- (for the load test)
         local pageHead = K.PageHead(scroll.content)
         function v:Arrange()
             local W = self.w or scroll:GetWidth() or 0
             if W <= 0 then return end
-            arrange(scroll, { { day, long }, { own } }, W, pageHead, UI.PartLabel("tasks"), book, { { day, long }, { own } })
+            arrange(scroll, { { day, long }, { own } }, W, pageHead, UI.PartLabel("tasks"), book, { { day, long }, { own } },
+                { { day }, { long, own } })
+            scroll.onePage = true          -- (K.PageAudit: the tasks fit one leaf)
         end
         function v:Refresh()
             for _, cd in ipairs(cards) do
@@ -442,11 +458,13 @@ UI:RegisterView({
         v.side:Hide()
         -- the right page: the next steps in the albums that have them (the honours closest to their next tier, the
         -- creatures closest to their next card), each a way to it
-        function v:FillSide()
+        -- (cut: how many of each list to leave away, so that it fits under the albums that went on to this page)
+        function v:FillSide(cut)
             local rp = self.side
+            cut = cut or 0
             rp:Begin()
             rp:Title(L["At a glance"], "display")
-            for _, x in ipairs({ { "honour", { sort = "next" }, 4 }, { "bestiary", { sort = "next" }, 3 } }) do
+            for _, x in ipairs({ { "honour", { sort = "next" }, max(1, 4 - cut) }, { "bestiary", { sort = "next" }, max(1, 3 - cut) } }) do
                 local def = UI.COLLECTION and UI.COLLECTION[x[1]]
                 if def then
                     local head, list = UI.GlanceList(def, x[2], x[3])
@@ -468,6 +486,15 @@ UI:RegisterView({
                 end
             end
             rp:End()
+        end
+        -- the next steps as long as they fit on the right page: shorter lists where albums stand above them
+        function v:FitSide()
+            for cut = 0, 3 do
+                local ok, err = pcall(self.FillSide, self, cut)
+                if not ok then WFD:Error("collection", err) return end
+                local sc = self.side.scroll
+                if not (sc and sc.NumPages) or sc:NumPages() <= 1 then return end
+            end
         end
 
         local function makeRow()
@@ -545,36 +572,49 @@ UI:RegisterView({
             scroll:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
             scroll:SetPoint("BOTTOMRIGHT", host, spread and "BOTTOMLEFT" or "BOTTOMRIGHT", spread and half or 0, 0)
             local was = self.side:IsShown()
-            self.side:ClearAllPoints()
-            self.side:SetPoint("TOPLEFT", host, "TOPLEFT", half + 12, 0)
-            self.side:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -12, 0)
-            self.side:SetShown(spread)
-            if spread and not was then pcall(self.FillSide, self) end
             local PW = spread and half or W
             local w = min(PW - 40, 820)
             self.head = self.head or K.PageHead(area)
             local y = self.head:Place(20, 20, PW - 40, UI.PartLabel("collection"))
+            -- the albums on the left page; those the leaf has no room for go on at the top of the right page,
+            -- above the next steps (no second leaf with one album on it; 6.12.2026)
+            local H = spread and scroll.slot and scroll.slot:GetHeight() or 0
+            local onRight, yR = false, 20
             for i, r in ipairs(self.rows) do
-                r:ClearAllPoints()
-                r:SetPoint("TOPLEFT", area, "TOPLEFT", 20, -y)
                 r:SetWidth(w)
                 r.name:SetWidth(w - 80 - r.count:GetStringWidth() - 30)
                 r.sub:SetWidth(w - 80 - 30)
                 -- as tall as the writing needs (the name, the line below it, the bar), at least as before
                 local h = max(72, 12 + r.name:GetStringHeight() + 3 + r.sub:GetStringHeight() + 6 + 6 + 12)
                 r:SetHeight(h)
-                y = y + h + 10
+                -- (the leaf ends 6 px under the last album: so much is kept as the foot of the content)
+                if H >= 100 and not onRight and y + h + 6 > H then onRight = true end
+                r:ClearAllPoints()
+                if onRight then
+                    r:SetParent(host)
+                    r:SetPoint("TOPLEFT", host, "TOPLEFT", half + 20, -yR)
+                    yR = yR + h + 10
+                else
+                    r:SetParent(area)
+                    r:SetPoint("TOPLEFT", area, "TOPLEFT", 20, -y)
+                    y = y + h + 10
+                end
             end
-            scroll:SetContentHeight(y + 10)
+            scroll:SetContentHeight(y - 10 + 6)
+            scroll.onePage = spread or nil          -- (K.PageAudit: the albums fit one leaf)
+            local top = onRight and yR or 0
+            self.side:ClearAllPoints()
+            self.side:SetPoint("TOPLEFT", host, "TOPLEFT", half + 12, -top)
+            self.side:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -12, 0)
+            self.side:SetShown(spread)
+            if spread and (not was or top ~= self.sideTop) then self:FitSide() end
+            self.sideTop = top
         end
         function v:Refresh()
             local ok, err = pcall(self.Fill, self)
             if not ok then WFD:Error("collection", err) end
             self:Arrange()
-            if self.side:IsShown() then
-                ok, err = pcall(self.FillSide, self)
-                if not ok then WFD:Error("collection", err) end
-            end
+            if self.side:IsShown() then self:FitSide() end
         end
         function v:Show() self:Refresh() end
         function v:Layout(w, h) self.w = w - K.BOOK_W self:Arrange() end

@@ -2004,6 +2004,59 @@ step("toasts", function()
     UI:ShowRecap(true)
     UI.Router.Go({ view = "recap", week = 2 })
 end)
+-- F6 Ziele: the albums of the collection and the tasks fit one leaf, at 100 and 150 % (seven albums ran onto a
+-- second leaf with one of them on it, the right page unchanged)
+step("goals on one leaf", function()
+    local K = UI.Kit
+    for _, k in ipairs({ 1, 1.5 }) do
+        UI.SetFontScale(k)
+        UI.Router.Go({ view = "collection" })
+        local v = UI.ViewInstance("collection")
+        v:Arrange()
+        local scroll
+        for _, r in ipairs(v.rows) do if r:GetParent() ~= v.side:GetParent() then scroll = r:GetParent():GetParent() break end end
+        if not scroll then error("no album on the left page (font " .. k .. ")") end
+        scroll.pageList = nil
+        if scroll:NumPages() > 1 then error("the albums run onto fol. " .. scroll:NumPages() .. " (font " .. k .. ")") end
+        local found = K.PageAudit(scroll)
+        if #found > 0 then error("collection (font " .. k .. "): " .. found[1]) end
+        -- what went on to the right page stands above the next steps, which fit their page
+        local low = 0
+        for _, r in ipairs(v.rows) do
+            if r:GetParent() == v.side:GetParent() then
+                local _, _, _, _, ry = r:GetPoint(1)
+                low = math.max(low, -ry + r:GetHeight())
+            end
+        end
+        local _, _, _, _, sy = v.side:GetPoint(1)
+        if low > 0 and -sy < low then error("the next steps lie over an album on the right page (font " .. k .. ")") end
+        if v.side.scroll:NumPages() > 1 then error("the next steps run onto a second leaf (font " .. k .. ")") end
+        if k == 1.5 and low == 0 then error("at 150 % no album goes on to the right page: the case is not checked") end
+    end
+    -- the tasks: a leaf too short for the day, the week and the month on the left page puts the week and the
+    -- month on the right one, over my own goals
+    UI.SetFontScale(1)
+    UI.Router.Go(UI.PartRoute("tasks"))
+    local tv = UI.ViewInstance("tasks")
+    local sc
+    local function find(f)
+        if sc then return end
+        if f.paged and f.slot then sc = f return end
+        for _, c in ipairs({ f:GetChildren() }) do find(c) end
+    end
+    find(tv.host)
+    if not sc then error("the tasks have no leafed area") end
+    local h = sc.slot:GetHeight()
+    local function xOf(c) local _, _, _, x = c:GetPoint(1) return x or 0 end
+    if xOf(tv.cards.long) > xOf(tv.cards.day) then error("the week and the month are on the right page on a leaf of full height") end
+    sc.slot:SetHeight(260)
+    tv:Arrange()
+    local moved = xOf(tv.cards.long) > xOf(tv.cards.day)
+    sc.slot:SetHeight(h)
+    tv:Arrange()
+    if not moved then error("on a short leaf the week and the month stay under the day on the left page") end
+    UI.SetFontScale(1)
+end)
 step("collection at a glance", function()
     UI.Router.Go({ view = "collection" })
     local v = UI.ViewInstance("collection")
