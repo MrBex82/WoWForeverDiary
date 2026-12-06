@@ -370,6 +370,11 @@ function UI:PagesReport()
     if sf then list[1] = sf end
     local r = K.RightScroll(v.host)
     if r and r ~= sf then list[#list + 1] = r end
+    -- (the diary writes a day twice, for the left and the right page: both cuts must agree)
+    for _, rp in ipairs({ v.readL, v.read }) do
+        local s = rp and rp.scroll
+        if s and s.paged and s ~= sf and s ~= r then list[#list + 1] = s end
+    end
     if #list == 0 then print(p .. R.cur.view .. ": nur ein Blatt.") return end
     for _, s in ipairs(list) do
         local H = s.slot and s.slot:GetHeight() or 0
@@ -377,10 +382,11 @@ function UI:PagesReport()
         local cut = {}
         for i = 1, math.min(6, #pages) do cut[#cut + 1] = format("%d-%d", floor(pages[i][1]), floor(pages[i][2])) end
         local br = {}
-        for i = 1, math.min(12, #(s.breaks or {})) do br[#br + 1] = floor(s.breaks[i]) end
+        for i = 1, math.min(24, #(s.breaks or {})) do br[#br + 1] = floor(s.breaks[i]) end
         print(p .. format("%s: Seite %d hoch, Inhalt %d, %d Blätter (%s), Blatt %d", R.cur.view, floor(H),
             floor(s.contentH or 0), #pages, table.concat(cut, " "), s.page or 1))
-        print("  Umbruchstellen: " .. (#br > 0 and table.concat(br, " ") or "aus der Lage"))
+        print("  Umbruchstellen: " .. (#br > 0 and table.concat(br, " ") or "aus der Lage")
+            .. format(", geschnitten bei %d, sichtbar %s", floor(s.cutH or 0), s:IsVisible() and "ja" or "nein"))
         for _, msg in ipairs(K.PageAudit(s)) do print("  Fund: " .. msg) end
     end
     local ini = UI.lastInitial

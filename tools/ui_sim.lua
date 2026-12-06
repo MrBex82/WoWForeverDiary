@@ -1546,6 +1546,33 @@ step("page flow", function()
         for _, b in ipairs(rp.scroll.breaks) do if math.abs(b - (y + 2)) <= 4 or math.abs(b - y) <= 4 then ok = true end end
         if not ok then error("no page may begin before short section " .. i .. " (at " .. y .. "): " .. table.concat(rp.scroll.breaks, ", ")) end
     end
+    -- play test 6.12. (day 10): under the story the note button, pasted finds and the tasks follow on the same leaf
+    -- where they fit, not all on the next one
+    rp:Begin()
+    rp:Title("Day 10")
+    rp:Paragraph(string.rep("word ", 120), "ink", true)
+    local storyEnd = rp.y
+    rp:Button("+ note", function() end, "ghost")
+    rp:Head("Pressed and pasted in", "2")
+    rp:Pressed({ { icon = 1, name = "Linen Cloth", col = { 0.1, 0.5, 0.1 } }, { icon = 2, name = "Copper Ore", col = { 0.1, 0.5, 0.1 } } })
+    rp:Head("Tasks of the day", "0 / 3")
+    for i = 1, 3 do rp:Line({ name = "task " .. i, wrap = true }) end
+    rp:Flourish()
+    rp:End()
+    -- (a leaf of 620 px: the note, the finds and the first task fit under the story)
+    rp.scroll.slot:SetHeight(620)
+    rp.scroll.pageList = nil
+    local pg = rp.scroll:Pages()
+    if pg[1][2] <= storyEnd + 40 then
+        error(string.format("the leaf ends under the story (%d of 620 px) though more fits: breaks %s", pg[1][2], table.concat(rp.scroll.breaks, ", ")))
+    end
+    if #K.PageAudit(rp.scroll) > 0 then error("day 10 case: " .. K.PageAudit(rp.scroll)[1]) end
+    -- a cut made for leaves of another height (a size changed unseen) is cut again
+    rp.scroll.cutH = 400
+    rp.scroll:Pages()
+    if rp.scroll.cutH ~= 620 then error("a cut for leaves of another height is not cut again") end
+    rp.scroll.slot:SetHeight(200)
+    rp.scroll.pageList = nil
     -- the audit of the leaves notices a leaf that ends far too early
     local box3 = env.CreateFrame("Frame", nil, env.UIParent)
     box3:SetSize(200, 600)

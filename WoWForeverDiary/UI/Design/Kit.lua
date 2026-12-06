@@ -1019,8 +1019,12 @@ local function makePager(sf, parent)
     base.SetHeight(sf, 10)
 
     function sf:Pages()
-        if self.pageList then return self.pageList end
         local H = slot:GetHeight() or 0
+        -- (cut again when the leaf is no longer as tall as when it was cut: a size changed while hidden is not
+        -- always told; play test 6.12., day 10 cut short with half a page left empty)
+        if self.pageList and math.abs((self.cutH or H) - H) > 1 then self.pageList = nil end
+        if self.pageList then return self.pageList end
+        self.cutH = H
         local total = self.contentH or 0
         if H < 40 then
             self.pageList = { { 0, max(1, total) } }
