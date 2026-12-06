@@ -197,7 +197,18 @@ end
 local B = inherit("Button", "Frame")
 function B:SetText(t) self._text = t end
 function B:GetText() return self._text end
-function B:Click(button) if self._scripts.OnClick and self:IsEnabled() then self._scripts.OnClick(self, button or "LeftButton") end end
+-- (as in the game: a button reacts to the buttons it is registered for, without a registration to the left one;
+-- play test 6.12.: the thumb tabs took only the left button, the menu of the parts never opened)
+function B:RegisterForClicks(...)
+    self._clicks = {}
+    for i = 1, select("#", ...) do self._clicks[(select(i, ...))] = true end
+end
+function B:Click(button)
+    button = button or "LeftButton"
+    local reg = self._clicks or { LeftButtonUp = true }
+    if not (reg[button .. "Up"] or reg[button .. "Down"] or reg.AnyUp or reg.AnyDown) then return end
+    if self._scripts.OnClick and self:IsEnabled() then self._scripts.OnClick(self, button) end
+end
 function B:IsEnabled() return self._enabled ~= false end
 function B:Enable() local was = self:IsEnabled() self._enabled = true if not was and self._scripts.OnEnable then self._scripts.OnEnable(self) end end
 function B:Disable() local was = self:IsEnabled() self._enabled = false if was and self._scripts.OnDisable then self._scripts.OnDisable(self) end end
@@ -1192,6 +1203,10 @@ step("corner arrows clear of the dog's ears", function()
     -- a number or a sign is no catchword ("291" of "291 kills")
     if UI.CatchwordOf("291 Kills") ~= "Kills" then error("the catchword of '291 Kills' is " .. tostring(UI.CatchwordOf("291 Kills"))) end
     if UI.CatchwordOf("12 / 30") ~= nil then error("a line without a word gives a catchword") end
+    -- play test 6.12.: abbreviations and units are no catchword ("5 Std. 16 Min." gave "Std")
+    if UI.CatchwordOf("5 Std. 16 Min. unterwegs") ~= "unterwegs" then error("the catchword of '5 Std. 16 Min. unterwegs' is " .. tostring(UI.CatchwordOf("5 Std. 16 Min. unterwegs"))) end
+    if UI.CatchwordOf("5 Std. 16 Min.") ~= nil then error("a line of times only gives a catchword") end
+    if UI.CatchwordOf("12 km gewandert") ~= "gewandert" then error("a unit is taken as catchword") end
     if UI.CatchwordOf('"Rotkammgebirge",') ~= "Rotkammgebirge" then error("the catchword keeps the signs around the word") end
 end)
 -- Book controls S1: turning only by the dog's ears (wheel, arrow keys); no < > under the book any more; the ear
@@ -1544,6 +1559,31 @@ step("thumb tabs", function()
             menu.rows[#menu.items > 1 and 2 or 1]:Click()
         end
     end
+    -- play test 6.12.: the right button on a thumb tab shows the menu and it stays; on a dog's ear it turns nothing
+    UI.Kit.CloseMenu()
+    UI.shell.tabs[1]:Click("RightButton")
+    flushTimers()
+    if not (menu and menu:IsShown()) then error("the menu of Liber I does not stay open") end
+    UI.Kit.CloseMenu()
+    local before = UI.Router.cur
+    UI.shell.dogR:Click("RightButton")
+    if UI.Router.cur ~= before then error("the right button on a dog's ear turns the leaf") end
+    -- Liber I has no overview: its running head shows the menu of its parts, the notebook among them
+    UI:OpenShell({ view = "diary" })
+    local dbook = UI.ViewInstance("diary").book
+    if not (dbook.headMenu and dbook.headBtn:IsShown()) then error("the running head of Liber I shows no menu") end
+    dbook.headBtn:Click()
+    local hasNotebook = false
+    for _, it in ipairs(menu.items or {}) do if it[1] == "@notebook" then hasNotebook = true end end
+    if not (menu:IsShown() and hasNotebook) then error("the menu of the running head of Liber I has no notebook") end
+    UI.Kit.CloseMenu()
+    if UI.ViewInstance("tasks").book and UI.ViewInstance("tasks").book.headMenu then error("a book with an overview shows a menu in its running head") end
+    -- the words of /wfd: the notebook, and the settings no longer under "notes"
+    for _, w in ipairs({ "notizbuch", "notes", "notebook" }) do
+        UI:OpenPart(w)
+        if UI.Router.cur.view ~= "notebook" then error("/wfd " .. w .. " does not open the notebook: " .. tostring(UI.Router.cur.view)) end
+    end
+    UI:OpenShell({ view = "start" })
     -- Liber V: its parts, one of them chosen
     local hunt = UI.shell.tabs[5]
     UI.Kit.CloseMenu()
@@ -1715,6 +1755,34 @@ step("page flow", function()
     local empty = false
     for _, m in ipairs(K.PageAudit(sf3)) do if m:find("empty") then empty = true end end
     if not empty then error("an empty last leaf was not reported") end
+    -- play test 6.12.: a last leaf with only one line on it (Start fol. 2, a lone link) is reported, by what lies on it
+    do
+        local c = sf3.content
+        local gt = c.GetTop
+        c.GetTop = function() return 1000 end
+        local function piece(t, b)
+            local x = c:CreateTexture()
+            x.GetTop, x.GetBottom = function() return t end, function() return b end
+            x:Show()
+            return x
+        end
+        local a, l = piece(1000, 420), piece(400, 374)
+        sf3.breaks = { 0, 600 }
+        sf3:SetContentHeight(630)
+        sf3.pageList = nil
+        local one = false
+        for _, m in ipairs(K.PageAudit(sf3)) do if m:find("one line") then one = true end end
+        -- and not where the last leaf holds more
+        local b2 = piece(360, 300)
+        sf3:SetContentHeight(700)
+        sf3.pageList = nil
+        local more = false
+        for _, m in ipairs(K.PageAudit(sf3)) do if m:find("one line") then more = true end end
+        a:Hide() l:Hide() b2:Hide()
+        c.GetTop = gt
+        if not one then error("a last leaf with a lone link on it was not reported") end
+        if more then error("a last leaf with more than one line is reported as one line") end
+    end
     -- F5 reading: wider lines make the text longer, plain headings use the text font, an initial stands in its frame
     local function height(gap)
         UI.SetReading("lineGap", gap)
@@ -1935,6 +2003,35 @@ step("start first leaf", function()
     else
         error("the memory of the demo is not shown on Start: the case is not checked")
     end
+    -- play test 6.12. (day 10): a leaf just too short for the tasks with their link: the link stays away, rather than
+    -- stand alone on fol. 2
+    do
+        local tasks = v.cards.tasks
+        v.cards.memory.off = true
+        v.cards.memory:Hide()
+        v.scroll.slot:SetHeight(644)
+        v:Arrange()
+        local _, _, _, tx, ty = tasks:GetPoint(1)
+        local full = tasks:GetHeight()
+        local cut = tasks.all:GetHeight()
+        -- (the leaf ends in the middle of the link; the right page full)
+        local H = -ty + full - cut / 2
+        local right = v.cards.destination
+        local mh = right.Measure
+        right.Measure = function(self, w) mh(self, w) return H end
+        v.scroll.slot:SetHeight(H)
+        v:Arrange()
+        right.Measure = mh
+        local _, _, _, tx2, ty2 = tasks:GetPoint(1)
+        local bottom = -ty2 + tasks:GetHeight()
+        local short = tasks.short
+        v.scroll.slot:SetHeight(644)
+        v.cards.memory.off = nil
+        v:Refresh()
+        if bottom > H then error("the tasks run over fol. 1 (" .. bottom .. " on " .. H .. " px)") end
+        if tx2 ~= tx then error("the tasks left the left page") end
+        if not short then error("the tasks keep their link where it does not fit fol. 1") end
+    end
     -- play test 5.12. (Spotzi, day 9): cards that end just above the foot of fol. 1 make no empty fol. 2, and the
     -- dog's ear leads on to the days
     do
@@ -2008,31 +2105,47 @@ end)
 -- second leaf with one of them on it, the right page unchanged)
 step("goals on one leaf", function()
     local K = UI.Kit
+    local function check(v, tag)
+        local scroll
+        for _, r in ipairs(v.rows) do if r:GetParent() ~= v.side:GetParent() then scroll = r:GetParent():GetParent() break end end
+        if not scroll then error("no album on the left page (" .. tag .. ")") end
+        scroll.pageList = nil
+        if scroll:NumPages() > 1 then error("the albums run onto fol. " .. scroll:NumPages() .. " (" .. tag .. ")") end
+        local found = K.PageAudit(scroll)
+        if #found > 0 then error("collection (" .. tag .. "): " .. found[1]) end
+        -- play test 6.12.: what went on to the right page stands under the next steps, never above them
+        local glance = v.side.scroll.contentH or 0
+        for _, r in ipairs(v.rows) do
+            if r:GetParent() == v.side:GetParent() then
+                local _, _, _, _, ry = r:GetPoint(1)
+                if -ry < glance then error("an album stands over the next steps (" .. tag .. ")") end
+            end
+        end
+        if v.side.scroll:NumPages() > 1 then error("the next steps run onto a second leaf (" .. tag .. ")") end
+        return scroll
+    end
+    local scroll
     for _, k in ipairs({ 1, 1.5 }) do
         UI.SetFontScale(k)
         UI.Router.Go({ view = "collection" })
         local v = UI.ViewInstance("collection")
-        v:Arrange()
-        local scroll
-        for _, r in ipairs(v.rows) do if r:GetParent() ~= v.side:GetParent() then scroll = r:GetParent():GetParent() break end end
-        if not scroll then error("no album on the left page (font " .. k .. ")") end
-        scroll.pageList = nil
-        if scroll:NumPages() > 1 then error("the albums run onto fol. " .. scroll:NumPages() .. " (font " .. k .. ")") end
-        local found = K.PageAudit(scroll)
-        if #found > 0 then error("collection (font " .. k .. "): " .. found[1]) end
-        -- what went on to the right page stands above the next steps, which fit their page
-        local low = 0
-        for _, r in ipairs(v.rows) do
-            if r:GetParent() == v.side:GetParent() then
-                local _, _, _, _, ry = r:GetPoint(1)
-                low = math.max(low, -ry + r:GetHeight())
-            end
-        end
-        local _, _, _, _, sy = v.side:GetPoint(1)
-        if low > 0 and -sy < low then error("the next steps lie over an album on the right page (font " .. k .. ")") end
-        if v.side.scroll:NumPages() > 1 then error("the next steps run onto a second leaf (font " .. k .. ")") end
-        if k == 1.5 and low == 0 then error("at 150 % no album goes on to the right page: the case is not checked") end
+        v:Refresh()
+        scroll = check(v, "font " .. k)
+        -- at 100 % the seven albums stay together on the left page, closer where needed
+        if k == 1 and #(v.below or {}) > 0 then error("at 100 % an album goes on to the right page") end
     end
+    -- a leaf too short even for the albums close together: the rest under the next steps
+    UI.SetFontScale(1)
+    local v = UI.ViewInstance("collection")
+    local h = scroll.slot:GetHeight()
+    scroll.slot:SetHeight(420)
+    v:Refresh()
+    local moved = #(v.below or {})
+    local ok, err = pcall(check, v, "short leaf")
+    scroll.slot:SetHeight(h)
+    v:Refresh()
+    if not ok then error(err) end
+    if moved == 0 then error("on a short leaf no album goes on to the right page: the case is not checked") end
     -- the tasks: a leaf too short for the day, the week and the month on the left page puts the week and the
     -- month on the right one, over my own goals
     UI.SetFontScale(1)

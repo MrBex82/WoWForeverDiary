@@ -990,6 +990,18 @@ function K.PageAudit(sf)
             if (#spans > 0 and not any) or (#spans == 0 and p == #pages and pg[2] - pg[1] < 24) then
                 out[#out + 1] = string.format("fol. %d is empty", p)
             end
+            -- (a last leaf with no more than one line on it, as a single link: play test 6.12., Start fol. 2 with
+            -- only "All tasks and own goals")
+            if any and p == #pages then
+                local lo, hi
+                for _, sp in ipairs(spans) do
+                    if sp[1] < pg[2] - 1 and sp[2] > pg[1] + 1 then
+                        local a, b = max(sp[1], pg[1]), min(sp[2], pg[2])
+                        lo, hi = min(lo or a, a), max(hi or b, b)
+                    end
+                end
+                if lo and hi - lo < 36 then out[#out + 1] = string.format("fol. %d holds only one line", p) end
+            end
         end
         -- (a leaf before the last one that holds less than 60 % of its height: what follows was kept off it; half a
         -- page left empty under a picture was missed at 50 %, 5.12.2026)
@@ -1965,9 +1977,15 @@ function K.Spread(parent)
     -- the running head of the group leads to its overview (b.headRoute, set by the shell)
     b.headBtn = CreateFrame("Button", nil, b)
     b.headBtn:SetFrameLevel(b:GetFrameLevel() + 32)
-    b.headBtn:SetScript("OnClick", function() if b.headRoute then UI.Router.Go(b.headRoute) end end)
-    b.headBtn:SetScript("OnEnter", function() if b.headRoute then K.Recolor(b.heads[1], "title") end end)
-    b.headBtn:SetScript("OnLeave", function() K.Recolor(b.heads[1], "rubric") end)
+    -- (b.headMenu: a book without an overview, Liber I, shows the menu of its parts instead)
+    b.headBtn:SetScript("OnClick", function(self)
+        if b.headMenu then b.headMenu(self) elseif b.headRoute then UI.Router.Go(b.headRoute) end
+    end)
+    b.headBtn:SetScript("OnEnter", function(self)
+        if b.headRoute or b.headMenu then K.Recolor(b.heads[1], "title") end
+        if b.headMenu then K.ShowTip(self, b.headL or "", { { L["Click: its parts."], 0.5, 0.8, 1 } }, "ANCHOR_BOTTOM") end
+    end)
+    b.headBtn:SetScript("OnLeave", function() K.Recolor(b.heads[1], "rubric") GameTooltip:Hide() end)
     -- the running head of the part leads back to its list (b.headList: a function that gives the way there, or
     -- nil while the list is already in sight)
     b.headBtn2 = CreateFrame("Button", nil, b)
@@ -1986,8 +2004,9 @@ function K.Spread(parent)
     end)
     b.headBtn2:SetScript("OnLeave", function() K.Recolor(b.heads[2], "rubric") GameTooltip:Hide() end)
     -- shorts: shorter forms of the right head, tried in turn where the whole one does not fit
-    function b:SetHeads(l, r, route, list, shorts)
+    function b:SetHeads(l, r, route, list, shorts, menu)
         self.headL, self.headR, self.headRoute, self.headList, self.headShorts = l, r, route, list, shorts
+        self.headMenu = menu
         self:PlaceHeads()
         if self.PaintWear then self:PaintWear() end
     end
@@ -2023,7 +2042,7 @@ function K.Spread(parent)
         self.headBtn:ClearAllPoints()
         self.headBtn:SetPoint("CENTER", h1, "CENTER")
         self.headBtn:SetSize(max(1, h1:GetStringWidth() + 8), max(1, h1:GetStringHeight() + 8))
-        self.headBtn:SetShown(self.headRoute ~= nil)
+        self.headBtn:SetShown(self.headRoute ~= nil or self.headMenu ~= nil)
         self.headBtn2:ClearAllPoints()
         self.headBtn2:SetPoint("CENTER", h2, "CENTER")
         self.headBtn2:SetSize(max(1, h2:GetStringWidth() + 8), max(1, h2:GetStringHeight() + 8))

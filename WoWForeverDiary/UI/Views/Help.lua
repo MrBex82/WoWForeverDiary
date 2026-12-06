@@ -24,7 +24,7 @@ local function sections()
             { L["Links at the foot of a page"], L["to the entry before or after"] },
             { L["Reading ribbon at the head of the book"], L["back to the list or the place before"] },
             { L["Running head of a part"], L["back to its list"] },
-            { L["Running head of a book"], L["the overview of the book"] },
+            { L["Running head of a book"], L["its overview; in Liber I the menu of its parts"] },
             { L["Clasp"], L["closes the book"] },
             { L["Mouse buttons 4 and 5"], L["back and forward"] },
             { L["Ctrl + mouse wheel"], L["size of the window"] },

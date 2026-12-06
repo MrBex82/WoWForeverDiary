@@ -11,7 +11,9 @@ local floor, max, min, format = math.floor, math.max, math.min, string.format
 function UI:OpenAt(target)
     -- today and the settings have views of their own on the travel desk
     if target == "today" and self.OpenStart then return self:OpenStart() end
-    if target == "notes" then return self:OpenSettings() end
+    if target == "settings" then return self:OpenSettings() end
+    -- the notebook is no part of a group: a place of its own in Liber I
+    if target == "notebook" then return self:OpenShell({ view = "notebook" }) end
     if type(target) == "string" and UI.PART_VIEW and UI.PART_VIEW[target] then
         return self:OpenShell(UI.PartRoute(target))
     end
@@ -38,7 +40,8 @@ local PART_WORDS = {
     gefaehrten = "companions", ["gefährten"] = "companions", ledger = "ledger", kassenbuch = "ledger",
     quests = "quests", questbuch = "quests", family = "family", familie = "family", capsule = "capsule",
     zeitkapsel = "capsule", library = "library", bibliothek = "library", books = "library", buecher = "library",
-    ["bücher"] = "library", settings = "notes", einstellungen = "notes", options = "notes",
+    ["bücher"] = "library", settings = "settings", einstellungen = "settings", options = "settings",
+    notebook = "notebook", notes = "notebook", notizbuch = "notebook", notizen = "notebook",
 }
 
 -- opens the book at a part by one of its words, or at a diary day by its number; false if the word is unknown

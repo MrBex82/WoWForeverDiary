@@ -227,7 +227,7 @@ local function newTab(i)
     local b = CreateFrame("Button", nil, S.frame)
     b:SetSize(TAB_W, TAB_H)
     b:SetFrameLevel(S.frame:GetFrameLevel() + 3)
-    b:RegisterForClicks("LeftButtonUp")          -- (only the left button turns: play test 6.12.)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")          -- (the right button: the menu of the parts)
     b.shadow = b:CreateTexture(nil, "BACKGROUND")
     b.shadow:SetTexture(MEDIA .. "tab")
     b.shadow:SetTexCoord(0, 48 / 64, 0, 40 / 64)
@@ -647,13 +647,18 @@ end
 -- the catchword (custos) at the foot of the right page: the first word of the next leaf, as in old prints
 -- the word a catchword takes from the first line of the next leaf: the first one that is a word, not a number or a
 -- sign ("291 kills" gives "kills", play test 5.12.); nil when the line has no word
+-- (short units and abbreviations are no word for it: "5 Std. 16 Min." gave "Std", play test 6.12.; a word of up
+-- to four letters with a full stop, or a unit of measure)
+local UNITS = { km = true, m = true, mi = true, yd = true, kg = true, g = true, h = true, s = true, min = true,
+    sek = true, sec = true, std = true, hr = true, hrs = true, ms = true }
 function UI.CatchwordOf(line)
     for tok in tostring(line or ""):gmatch("[^%s]+") do
         -- (a letter: a Latin one, or any other script, written in more than one byte)
         if tok:find("%a") or tok:find("[\128-\255]") then
             -- (without the signs around it: quotes, brackets, a colon)
             local w = tok:gsub("^[%p]+", ""):gsub("[%p]+$", "")
-            if w ~= "" and (w:find("%a") or w:find("[\128-\255]")) then return w end
+            local abbr = (tok:find("%.[%)\"']*$") and #w <= 4) or UNITS[w:lower()]
+            if w ~= "" and not abbr and (w:find("%a") or w:find("[\128-\255]")) then return w end
         end
     end
     return nil
@@ -876,7 +881,7 @@ local function newDogear(page, dir)
     local b = CreateFrame("Button", nil, S.frame)
     b:SetSize(34, 34)
     b:SetFrameLevel(S.content:GetFrameLevel() + 40)
-    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:RegisterForClicks("LeftButtonUp")          -- (only the left button turns: play test 6.12.)
     b.art = b:CreateTexture(nil, "ARTWORK")
     b.art:SetTexture(MEDIA .. "dogear")
     b.art:SetAllPoints()
@@ -923,7 +928,14 @@ function UI:RefreshHead()
         end or nil
         local short = {}
         for i, t in ipairs(shorts or {}) do short[i] = clean(t) end
-        book:SetHeads(left, clean(title), pathRoute, list, short)
+        -- (a book of several groups has no overview, Liber I: its running head shows the menu of its parts, so the
+        -- notebook and the quest book are reached as the parts of the other books are by their overview)
+        local menu = lb and #lb.groups > 1 and function(owner)
+            local _, part = openPlace()
+            local items, go = liberItems(lb)
+            openMenu(owner, items, go, part or ("@" .. (openPlace() or "")))
+        end or nil
+        book:SetHeads(left, clean(title), pathRoute, list, short, menu)
         -- while the line of the search lies at the head of the right page, its running head gives way
         if book.heads and book.heads[2] then book.heads[2]:SetAlpha(S.search:IsShown() and 0 or 1) end
     end

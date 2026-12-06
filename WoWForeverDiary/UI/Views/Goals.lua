@@ -576,45 +576,74 @@ UI:RegisterView({
             local w = min(PW - 40, 820)
             self.head = self.head or K.PageHead(area)
             local y = self.head:Place(20, 20, PW - 40, UI.PartLabel("collection"))
-            -- the albums on the left page; those the leaf has no room for go on at the top of the right page,
-            -- above the next steps (no second leaf with one album on it; 6.12.2026)
+            -- the albums on the left page, closer together where they would not fit it so; where even so the leaf has
+            -- no room, the rest stands on the right page under the next steps (an overview never between the
+            -- albums, no second leaf with one album on it; play test 6.12.)
             local H = spread and scroll.slot and scroll.slot:GetHeight() or 0
-            local onRight, yR = false, 20
-            for i, r in ipairs(self.rows) do
+            local function measure(r, close)
+                local pad = close and 8 or 12
                 r:SetWidth(w)
                 r.name:SetWidth(w - 80 - r.count:GetStringWidth() - 30)
                 r.sub:SetWidth(w - 80 - 30)
-                -- as tall as the writing needs (the name, the line below it, the bar), at least as before
-                local h = max(72, 12 + r.name:GetStringHeight() + 3 + r.sub:GetStringHeight() + 6 + 6 + 12)
+                r.name:ClearAllPoints()
+                r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 14 + 40 + 14, -pad)
+                r.count:ClearAllPoints()
+                r.count:SetPoint("TOPRIGHT", -16, -pad)
+                -- as tall as the writing needs (the name, the line below it, the bar), at least as the ring
+                local h = pad + r.name:GetStringHeight() + 3 + r.sub:GetStringHeight() + 6 + 6 + pad
+                return max(close and 52 or 72, h)
+            end
+            local function total(close)
+                local t, gap = y, close and 6 or 10
+                for _, r in ipairs(self.rows) do t = t + measure(r, close) + gap end
+                return t - gap + 6
+            end
+            local close = H >= 100 and total(false) > H
+            local gap = close and 6 or 10
+            local left, right = {}, {}
+            local yL = y
+            for _, r in ipairs(self.rows) do
+                local h = measure(r, close)
                 r:SetHeight(h)
                 -- (the leaf ends 6 px under the last album: so much is kept as the foot of the content)
-                if H >= 100 and not onRight and y + h + 6 > H then onRight = true end
-                r:ClearAllPoints()
-                if onRight then
-                    r:SetParent(host)
-                    r:SetPoint("TOPLEFT", host, "TOPLEFT", half + 20, -yR)
-                    yR = yR + h + 10
+                if H >= 100 and (#right > 0 or yL + h + 6 > H) then
+                    right[#right + 1] = { r, h }
                 else
                     r:SetParent(area)
-                    r:SetPoint("TOPLEFT", area, "TOPLEFT", 20, -y)
-                    y = y + h + 10
+                    r:ClearAllPoints()
+                    r:SetPoint("TOPLEFT", area, "TOPLEFT", 20, -yL)
+                    yL = yL + h + gap
                 end
             end
-            scroll:SetContentHeight(y - 10 + 6)
+            scroll:SetContentHeight(yL - gap + 6)
             scroll.onePage = spread or nil          -- (K.PageAudit: the albums fit one leaf)
-            local top = onRight and yR or 0
+            -- the right page: the next steps first, as long as they leave room for the albums that went on
+            local below = 0
+            for _, it in ipairs(right) do below = below + it[2] + gap end
             self.side:ClearAllPoints()
-            self.side:SetPoint("TOPLEFT", host, "TOPLEFT", half + 12, -top)
-            self.side:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -12, 0)
+            self.side:SetPoint("TOPLEFT", host, "TOPLEFT", half + 12, 0)
+            self.side:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -12, below)
             self.side:SetShown(spread)
-            if spread and (not was or top ~= self.sideTop) then self:FitSide() end
-            self.sideTop = top
+            if spread and (not was or below ~= self.sideBelow) then self:FitSide() end
+            self.sideBelow = below
+            local yR = ((self.side.scroll and self.side.scroll.contentH) or 0) + 4
+            for _, it in ipairs(right) do
+                local r = it[1]
+                r:SetParent(host)
+                r:ClearAllPoints()
+                r:SetPoint("TOPLEFT", host, "TOPLEFT", half + 20, -yR)
+                yR = yR + it[2] + gap
+            end
+            self.below = right          -- (for the load test)
         end
         function v:Refresh()
             local ok, err = pcall(self.Fill, self)
             if not ok then WFD:Error("collection", err) end
             self:Arrange()
-            if self.side:IsShown() then self:FitSide() end
+            if self.side:IsShown() then
+                self:FitSide()
+                self:Arrange()          -- (the albums that went on under the next steps, as tall as these are now)
+            end
         end
         function v:Show() self:Refresh() end
         function v:Layout(w, h) self.w = w - K.BOOK_W self:Arrange() end
