@@ -1436,7 +1436,7 @@ step("quest areas and contents", function()
     for _, tx in ipairs(texts) do seen[tx[1]] = tx[2] end
     if seen[UI.PartLabel("gallery")] ~= "" and seen[UI.PartLabel("gallery")] ~= nil then error("a part never opened shows leaves: " .. tostring(seen[UI.PartLabel("gallery")])) end
     if not seen[L["Colophon"]] then error("the colophon is not in plain letters in the contents") end
-    if not seen[L["Appendices"]] then error("the notebook, settings and help have no rubric of their own") end
+    if not seen[L["Appendix"]] then error("the notebook, settings and help have no rubric of their own") end
 end)
 -- play test 6.12. (second): quests of day 10 came in at the moment of the login, without place and giver, with the
 -- continent as their map: after a loading screen the log is read as it is (taken earlier) until the world has

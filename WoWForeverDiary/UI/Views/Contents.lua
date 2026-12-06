@@ -56,10 +56,10 @@ UI.ReportView({
                 end
             end
         end
-        -- behind the seven books, under a rubric of their own after an ornament: what is not one of them (they looked
+        -- behind the seven books, under a rubric of their own after an ornament (the appendix): what is not one of them (they looked
         -- like parts of Liber VII, play test 6.12.)
         rp:Flourish()
-        line(L["Appendices"], nil, nil, 0, true)
+        line(L["Appendix"], nil, nil, 0, true)
         local inBooks = {}
         for _, lb in ipairs(UI.LIBRI) do for _, gk in ipairs(lb.groups) do inBooks[gk] = true end end
         if not inBooks.notebook then line(L["Notebook"], "notebook", { view = "notebook" }) end
