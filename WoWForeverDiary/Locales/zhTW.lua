@@ -1057,7 +1057,7 @@ L["Stubborn"] = "不屈"
 L["Defeat a foe that has defeated me three times."] = "擊敗一個曾三次擊敗我的敵人。"
 
 -- the journey replayed on the atlas
-L["Watch the journey grow"] = "看旅程一天天延伸"
+L["My journey, day by day"] = "我的旅程，一天一天"
 L["Day by day, from the first step to today."] = "一天又一天，從第一步到今天。"
 L["Pause"] = "暫停"
 L["Keep the picture"] = "留下這張圖"

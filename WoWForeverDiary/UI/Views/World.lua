@@ -225,9 +225,6 @@ UI:RegisterView({
         -- the bar above the map
         v.bar = CreateFrame("Frame", nil, v.plate)
         v.contItems = {}
-        v.cont = K.Dropdown(v.bar, v.contItems, function() return v.contID end, function(id)
-            R.Go({ view = "world", cont = id })
-        end, 210)
         -- words written on the page instead of gold buttons (play test 8.12.: "viel zu gross, sehen schrecklich aus"):
         -- a word that is on is in gold ink with a fine rule under it, one that is off is faded
         local function inkWord(parent, text, onClick)
@@ -259,10 +256,35 @@ UI:RegisterView({
         v.up.label:ClearAllPoints()
         v.up.label:SetPoint("LEFT", 16, 0)
         function v.up:Paint() self.label:SetTextColor(unpack(UI.c.inkSoft)) end
-        v.replay = K.Button(v.bar, L["Watch the journey grow"], "secondary", function()
+        -- the continents as words too, the one shown in gold (a box with a list looked like a form, play test 8.12.)
+        v.contWords = {}
+        function v:ContWord(i)
+            local b = self.contWords[i]
+            if not b then
+                b = inkWord(self.bar, "", function(w) R.Go({ view = "world", cont = w.cid }) end)
+                function b:Paint()
+                    local on = self.cid == v.contID
+                    self.label:SetTextColor(unpack(on and UI.c.redInk or UI.c.inkSoft))
+                    self.label:SetAlpha(on and 1 or 0.75)
+                    self.rule:SetVertexColor(UI.c.redInk[1], UI.c.redInk[2], UI.c.redInk[3], 0.6)
+                    self.rule:SetShown(on)
+                end
+                self.contWords[i] = b
+            end
+            return b
+        end
+        v.replay = inkWord(v.bar, L["My journey, day by day"], function()
             if v.map then v.map:StartReplay() end
         end)
-        K.Tip(v.replay, L["Watch the journey grow"], { L["Day by day, from the first step to today."] })
+        v.replay.indent = 16
+        v.replay.glyph = K.Glyph(v.replay, "right", 11, "soft")
+        v.replay.glyph:SetPoint("LEFT", 0, 0)
+        v.replay.label:ClearAllPoints()
+        v.replay.label:SetPoint("LEFT", 16, 0)
+        function v.replay:Paint() self.label:SetTextColor(unpack(UI.c.inkSoft)) end
+        v.replay:Paint()
+        v.replay:Fit()
+        K.Tip(v.replay, L["My journey, day by day"], { L["Day by day, from the first step to today."] })
         v.chips = {}
         for _, l in ipairs(LAYERS) do
             local b = inkWord(v.bar, L[l.label], function(self)
@@ -396,8 +418,13 @@ UI:RegisterView({
             wipe(self.contItems)
             for _, e in ipairs(conts) do self.contItems[#self.contItems + 1] = { e.id, e.name } end
             if #other.zones > 0 then self.contItems[#self.contItems + 1] = { OTHER, L["Other places"] } end
-            self.cont:Refresh()
-            self.cont:SetShown(#self.contItems > 0)
+            for i, it in ipairs(self.contItems) do
+                local b = self:ContWord(i)
+                b.cid = it[1]
+                b:SetLabel(it[2])
+                b:Paint()
+            end
+            for i = #self.contItems + 1, #self.contWords do self.contWords[i]:Hide() end
         end
 
         function v:Continent(id)
@@ -689,8 +716,12 @@ UI:RegisterView({
                 low = max(low, -y + rowH)
             end
             -- in a region the way back names the continent: the choice of continents would name it twice (play test 8.12.)
-            self.cont:SetShown(not zone and #self.contItems > 0)
-            if self.cont:IsShown() then put(self.cont) end
+            for i, b in ipairs(self.contWords) do
+                b:SetShown(not zone and i <= #self.contItems)
+                if b:IsShown() then b:Paint() put(b, 16) end
+            end
+            -- the replay on a line of its own below the continents
+            if self.replay:IsShown() and x > x0 then x, y, rowH = x0, y - rowH - 6, 0 end
             if self.up:IsShown() then put(self.up) end
             if self.replay:IsShown() then put(self.replay) end
             for _, b in ipairs(self.chips) do b:SetShown(zone) end

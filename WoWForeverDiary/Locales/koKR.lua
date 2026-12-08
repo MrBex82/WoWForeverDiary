@@ -1054,7 +1054,7 @@ L["Stubborn"] = "끈기"
 L["Defeat a foe that has defeated me three times."] = "나를 세 번 쓰러뜨린 적을 처치하기."
 
 -- the journey replayed on the atlas
-L["Watch the journey grow"] = "여정이 자라는 모습 보기"
+L["My journey, day by day"] = "나의 여정, 하루하루"
 L["Day by day, from the first step to today."] = "첫걸음부터 오늘까지, 하루하루."
 L["Pause"] = "일시정지"
 L["Keep the picture"] = "그림 남기기"

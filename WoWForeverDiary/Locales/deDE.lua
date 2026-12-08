@@ -1147,7 +1147,7 @@ L["Stubborn"] = "Hartnäckig"
 L["Defeat a foe that has defeated me three times."] = "Besiege einen Gegner, der mich dreimal besiegt hat."
 
 -- the journey replayed on the atlas
-L["Watch the journey grow"] = "Die Reise wachsen sehen"
+L["My journey, day by day"] = "Meine Reise, Tag für Tag"
 L["Day by day, from the first step to today."] = "Tag für Tag, vom ersten Schritt bis heute."
 L["Pause"] = "Pause"
 L["Keep the picture"] = "Bild festhalten"

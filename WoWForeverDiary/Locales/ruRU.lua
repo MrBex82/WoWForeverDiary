@@ -1068,7 +1068,7 @@ L["Stubborn"] = "Упорство"
 L["Defeat a foe that has defeated me three times."] = "Победить противника, который трижды побеждал меня."
 
 -- the journey replayed on the atlas
-L["Watch the journey grow"] = "Смотреть, как растёт путь"
+L["My journey, day by day"] = "Моё путешествие, день за днём"
 L["Day by day, from the first step to today."] = "День за днём, от первого шага до сегодня."
 L["Pause"] = "Пауза"
 L["Keep the picture"] = "Сохранить картинку"
