@@ -180,6 +180,12 @@ UI:RegisterView({
             R.Go({ view = "world", cont = v.contID })
         end)
         v.up:AddArrow("left")
+        -- (the arrow points back: it stands before the name, "‹ Eastern Kingdoms")
+        v.up.glyph:ClearAllPoints()
+        v.up.glyph:SetPoint("LEFT", 10, 0)
+        v.up.label:ClearAllPoints()
+        v.up.label:SetPoint("LEFT", 26, 0)
+        v.up.label:SetPoint("RIGHT", -12, 0)
         v.replay = K.Button(v.bar, L["Watch the journey grow"], "secondary", function()
             if v.map then v.map:StartReplay() end
         end)
@@ -557,6 +563,8 @@ UI:RegisterView({
                 x = x + fw + (gap or 8)
                 rowH = max(rowH, fh)
             end
+            -- in a region the way back names the continent: the choice of continents would name it twice (play test 8.12.)
+            self.cont:SetShown(not zone and #self.contItems > 0)
             if self.cont:IsShown() then put(self.cont) end
             if self.up:IsShown() then put(self.up) end
             if self.replay:IsShown() then put(self.replay) end

@@ -2,7 +2,7 @@
 -- (folded-up headings hide their factions), so a rise is noted when it is seen, not backdated.
 -- The standing a faction had when it was first seen is kept apart, as where it began.
 local ADDON, WFD = ...
-local time, date = time, date
+local time, date, format = time, date, string.format
 
 local pending
 local function scan()
@@ -72,4 +72,27 @@ function WFD:RepSteps(year)
         end
     end
     return n
+end
+
+-- /wfd repcheck: which reputation functions this client has and what the first lines of the list say (play test
+-- 8.12.: no character had a single faction saved; measured here instead of guessed)
+function WFD:RepReport()
+    local CR = C_Reputation
+    print(format("|cffffd100WoW Forever Diary:|r GetNumFactions=%s GetFactionInfo=%s C_Reputation=%s GetFactionDataByIndex=%s C_Reputation.GetNumFactions=%s saved=%d",
+        tostring(GetNumFactions ~= nil), tostring(GetFactionInfo ~= nil), tostring(CR ~= nil),
+        tostring(CR and CR.GetFactionDataByIndex ~= nil), tostring(CR and CR.GetNumFactions ~= nil),
+        #self:Factions()))
+    local n = GetNumFactions and GetNumFactions() or (CR and CR.GetNumFactions and CR.GetNumFactions()) or 0
+    print("  n=" .. tostring(n))
+    for i = 1, math.min(n, 8) do
+        if GetFactionInfo then
+            local name, _, standing, _, _, _, _, _, isHeader, _, hasRep = GetFactionInfo(i)
+            print(format("  %d %s st=%s (%s) header=%s hasRep=%s", i, tostring(name), tostring(standing), type(standing),
+                tostring(isHeader), tostring(hasRep)))
+        elseif CR and CR.GetFactionDataByIndex then
+            local d = CR.GetFactionDataByIndex(i)
+            print(format("  %d %s reaction=%s header=%s hasRep=%s", i, tostring(d and d.name), tostring(d and d.reaction),
+                tostring(d and d.isHeader), tostring(d and d.isHeaderWithRep)))
+        end
+    end
 end

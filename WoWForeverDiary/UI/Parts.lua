@@ -66,7 +66,8 @@ local STAT = {
     companions = function(C) return countOf(C.companions) end,
     stable = function(C) return countOf(C.mounts) end,
     standing = function(C) return countOf(C.rep) end,
-    ledger = function() local t = WFD:Totals() return WFD:CoinText(t.income - t.spend) end,
+    -- (with the coins of the game, as on the pages of the ledger; play test 8.12.)
+    ledger = function() local t = WFD:Totals() local n = t.income - t.spend return (n < 0 and "-" or "") .. UI.CoinIcons(n, 14) end,
     family = function() return #WFD:Family() end,
     capsule = function(C) return #(C.capsules or {}) end,
     library = function() return #WFD:Library() end,

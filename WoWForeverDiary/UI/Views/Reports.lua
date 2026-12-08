@@ -165,6 +165,9 @@ UI.CollectionView({
         if #runs == 0 then return nil end
         local seen, nd = {}, 0
         for _, r in ipairs(runs) do if r.name and not seen[r.name] then seen[r.name] = true nd = nd + 1 end end
+        -- (each one once, or always the same one: said plainly, not "into 1 different one"; play test 8.12.)
+        if nd == #runs then return WFD:Count("I went into %d {dungeon|dungeons}.", nd) end
+        if nd == 1 then return WFD:Count("I went into the same dungeon %d times.", #runs) end
         return WFD:Count("I went into dungeons %d {time|times}, into %d different {one|ones}.", #runs, nd)
     end,
     summary = function()
@@ -176,8 +179,12 @@ UI.CollectionView({
             bosses = bosses + #(r.bosses or {})
             secs = secs + runDur(r)
         end
-        return { { #runs, L["Dungeon reports"] }, { nd, L["Dungeons"] }, { bosses, L["Bosses"] },
-            { WFD:DurationText(secs), L["Time spent"] } }
+        -- (as many dungeons as reports: one figure, not the same twice)
+        local out = { { #runs, L["Dungeon reports"] } }
+        if nd ~= #runs then out[#out + 1] = { nd, L["Dungeons"] } end
+        out[#out + 1] = { bosses, L["Bosses"] }
+        out[#out + 1] = { WFD:DurationText(secs), L["Time spent"] }
+        return out
     end,
     data = runData,
     row = {

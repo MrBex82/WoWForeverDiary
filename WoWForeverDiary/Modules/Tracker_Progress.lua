@@ -226,7 +226,14 @@ WFD:OnInit(function()
     C.announced = C.announced or {}
     for name in pairs(C.zones or {}) do C.announced[name] = true end
     if C.startZone then C.announced[C.startZone] = true end
-    if C.fresh and not C.levelTimes[st.level] then C.levelTimes[st.level] = C.born end
+    -- the first level begins with the diary; only that one. (C.fresh stays true for good: a later level that had
+    -- no time was given the first day at every login, Spotzi had levels 13 and 20 on day 1 and chapter I read
+    -- "Level 1-20"; measured in the saved file, 8.12.) Such times are taken away again.
+    local first = C.startLevel or 1
+    for l, t in pairs(C.levelTimes) do
+        if l > first and t == C.born then C.levelTimes[l] = nil end
+    end
+    if C.fresh and st.level == first and not C.levelTimes[st.level] then C.levelTimes[st.level] = C.born end
     refreshZone()
 end)
 
@@ -236,6 +243,10 @@ WFD:On("PLAYER_XP_UPDATE", function()
     local delta
     if level ~= st.level then
         delta = (st.max - st.xp) + xp
+        -- a level whose PLAYER_LEVEL_UP did not reach the diary still gets its time (levels 13, 19 and 20 of
+        -- Spotzi had none; the event itself may come later and sets it again)
+        local lt = WFD.C.levelTimes
+        if lt and level > st.level and not lt[level] then lt[level] = time() end
     else
         delta = xp - st.xp
     end

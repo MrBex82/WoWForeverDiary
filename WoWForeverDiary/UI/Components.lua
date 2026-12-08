@@ -1368,7 +1368,10 @@ local PAINT_LIGHT = {
     epic = { { 0.44, 0.26, 0.50 }, { 0.14, 0.10, 0.22 }, { 0.90, 0.78, 1.00 } },
 }
 local PAINT_DEFAULT = { { 0.55, 0.45, 0.30 }, { 0.22, 0.24, 0.32 }, { 1.00, 0.88, 0.66 } }
-local LAND_ZOOM = 2.4          -- the map is this many times as wide as the picture: a piece of land, not the zone
+-- the map is this many times as wide as the picture: a piece of land, not the zone. (The names of the neighbouring
+-- zones are painted into the map art near its edges, Dun Morogh has "SENGENDE SCHLUCHT" at its foot; at 2.4 the
+-- piece around Coldridge reached it and showed "SEN", measured with /wfd paint and the world map, 8.12.)
+local LAND_ZOOM = 4
 
 function UI.Painting(parent, w, h)
     local f = UI.Frame(parent, w, h)
