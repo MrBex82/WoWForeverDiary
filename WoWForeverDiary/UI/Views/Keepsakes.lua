@@ -258,18 +258,24 @@ UI.ReportView({
             local e = f.e
             local path, coords = UI.ClassCrest(e.classFile)
             local col = UI.ClassColor(e.classFile)
+            -- under the name only the character (race and class, and the cross of the fallen); the title and the day
+            -- last seen in the tooltip (8.12.)
             local bits = { (((e.race or "") .. " " .. (e.class or "")):gsub("^%s+", "")) }
+            if e.dead then bits[#bits + 1] = L["In memoriam"] end
+            local more = {}
             local title = e.titleKey and WFD:HonourDef(e.titleKey)
-            if title then bits[#bits + 1] = L[title.name] end
-            if e.dead then bits[#bits + 1] = L["In memoriam"]
-            elseif not f.me and e.last then bits[#bits + 1] = format(L["Last seen %s"], date(WFD.loc.date, e.last)) end
+            if title then more[#more + 1] = L[title.name] end
+            if not f.me and not e.dead and e.last then more[#more + 1] = format(L["Last seen %s"], date(WFD.loc.date, e.last)) end
+            local tip = { e.name or "?" }
+            if #more > 0 then tip[#tip + 1] = table.concat(more, ", ") end
+            tip[#tip + 1] = WFD:Count("%d days of life, %d creatures slain, %d quests completed", e.days or 0, e.kills or 0, e.quests or 0)
+            tip[#tip + 1] = L["Deaths"] .. ": " .. (e.deaths or 0) .. "   " .. L["On foot"] .. ": " .. WFD:Dec(e.km or 0) .. " km"
+            tip[#tip + 1] = L["Time online"] .. ": " .. WFD:DurationText(e.online or 0)
+            tip[#tip + 1] = format(L["%d honour points"], e.points or 0)
             rp:Line({ name = (e.name or "?") .. (f.me and ("  (" .. L["me"] .. ")") or ""), nameKey = e.dead and "muted" or "ink",
                 icon = path, coords = coords, col = e.dead and { 0.46, 0.39, 0.30 } or { col[1], col[2], col[3] },
-                sub = table.concat(filled(bits), ", "), wrap = true, right = format(L["Level %d"], e.level or 0),
-                tip = { e.name or "?",
-                    WFD:Count("%d days of life, %d creatures slain, %d quests completed", e.days or 0, e.kills or 0, e.quests or 0),
-                    L["Deaths"] .. ": " .. (e.deaths or 0) .. "   " .. L["On foot"] .. ": " .. WFD:Dec(e.km or 0) .. " km",
-                    L["Time online"] .. ": " .. WFD:DurationText(e.online or 0), format(L["%d honour points"], e.points or 0) } })
+                sub = table.concat(filled(bits), ", "), right = format(L["Level %d"], e.level or 0),
+                tip = tip })
         end
         -- the races between them on the right page
         rp:Turn()
