@@ -347,6 +347,9 @@ local function buttonRow(parent, list)
             btn:SetShown(shown)
             if shown then
                 if btn.labelFn then btn:SetLabel(btn.labelFn()) end
+                -- (measured in the writing of the moment: at 150 % a link kept its old width and ran 49 px over the
+                -- edge, layoutcheck 8.12.)
+                K.Repaint(btn)
                 local bw = btn:GetWidth()
                 if x > 0 and x + bw > w then x, y = 0, y + h + 8 end
                 btn:ClearAllPoints()

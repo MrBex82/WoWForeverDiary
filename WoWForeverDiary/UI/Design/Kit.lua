@@ -2038,7 +2038,7 @@ function K.Spread(parent)
             h:SetFont(font, size, flags or "")
             h:SetText(plain)
             tw = (h.GetUnboundedStringWidth and h:GetUnboundedStringWidth()) or h:GetStringWidth() or 0
-            if tw > w and tw > 0 then h:SetFont(font, max(floor(size * 0.8), floor(size * w / tw)), flags or "") end
+            if tw > w and tw > 0 then h:SetFont(font, max(floor(size * 0.7), floor(size * w / tw)), flags or "") end
         end
     end
     function b:PlaceHeads()
@@ -2317,9 +2317,9 @@ function K.CheckBox(parent)
     return b
 end
 
--- the styles of the book (Leather and gold, Parchment) dress their controls as parts of the book: tabs instead of
--- buttons, figures without boxes; Modern and Strong contrast keep plain controls
-function K.IsBook() return CLASSIC[UI.THEME or "codex"] and true or false end
+-- every style is a book (Einheit-Plan 8.12.): links, tabs and switches instead of boxed buttons, figures without
+-- boxes, the same double page. The styles differ only in paper, ink and writing (CLASSIC: the textured materials)
+function K.IsBook() return true end
 
 -- A section of a page (Start, the overviews): in the styles of the book it is writing on the page itself, set apart
 -- by its heading; in Modern and Strong contrast it lies on the page as a card. The card is a sibling below the
