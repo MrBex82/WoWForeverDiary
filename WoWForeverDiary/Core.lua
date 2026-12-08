@@ -5,7 +5,7 @@ _G.WoWForeverDiary = WFD
 local floor, min, format = math.floor, math.min, string.format
 local time, date = time, date
 
-WFD.version = "0.4.1"
+WFD.version = "0.4.2"
 -- The number of the way the diary is stored. Raise it only when an update converts old data (and must be able to
 -- put the old state back): then, and only then, the first start keeps one copy for 30 days.
 WFD.SCHEMA = 1
