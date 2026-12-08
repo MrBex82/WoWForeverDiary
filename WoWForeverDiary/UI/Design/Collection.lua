@@ -518,10 +518,13 @@ function UI.CollectionView(def)
                 rp:Title(L[def.label], "display")
                 local ok0, lead = pcall(function() return def.lead and def.lead() end)
                 if ok0 and lead then rp:Paragraph(lead, "ink") end
-                rp:Head(L["At a glance"])
                 self.glanceShown = {}
                 local tiles = def.summary and def.summary() or {}
-                if #tiles > 0 then rp:Tiles(tiles, 2, tiles.say) end
+                -- (no heading over nothing: where the lead already says the figures, the lists follow it, 8.12.)
+                if #tiles > 0 then
+                    rp:Head(L["At a glance"])
+                    rp:Tiles(tiles, 2, tiles.say)
+                end
                 for _, g in ipairs(def.glance or {}) do
                     local ok, err = pcall(self.GlanceAt, self, rp, g)
                     if not ok then WFD:Error("view " .. def.key, err) end
