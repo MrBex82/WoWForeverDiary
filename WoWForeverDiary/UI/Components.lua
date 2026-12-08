@@ -658,6 +658,7 @@ function UI.MapSketch(parent, w, h)
         self.playButton:Hide()
         for _, t in ipairs(self.tiles) do t:Hide() end
         for _, t in ipairs(self.cells) do t:Hide() end
+        for _, t in ipairs(rawget(self, "fogTex") or {}) do t:Hide() end
         for _, p in ipairs(self.pins) do
             if p.skull then p.skull:Hide() end
             p:Hide()
@@ -864,6 +865,57 @@ function UI.MapSketch(parent, w, h)
         me:Show()
     end
 
+    -- the mist over the map: a grid of soft patches, each as thick as it is far from the nearest seen cell
+    -- (seen: keys cx * 100 + cy of the footstep grid, 0..99 each way)
+    local FOG_X, FOG_Y = 36, 24
+    local FOG_TEX = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\fog"
+    local FOG_ALPHA = { [1] = 0.30, [2] = 0.62 }
+    local FOG_FAR = 0.90
+    local FOG_COL = { 0.80, 0.70, 0.52 }
+    function box:Fog(seen, mw, mh)
+        self.fogTex = self.fogTex or {}
+        local pool = self.fogTex
+        for _, t in ipairs(pool) do t:Hide() end
+        if #seen == 0 then return end
+        local grid = {}
+        for _, key in ipairs(seen) do
+            local gx = floor(floor(key / 100) * FOG_X / 100)
+            local gy = floor((key % 100) * FOG_Y / 100)
+            grid[gy * FOG_X + gx] = true
+        end
+        local cw, ch = mw / FOG_X, mh / FOG_Y
+        local n = 0
+        for gy = 0, FOG_Y - 1 do
+            for gx = 0, FOG_X - 1 do
+                -- the distance to the nearest seen cell, up to 3
+                local d = 3
+                for r = 0, 2 do
+                    for y = max(0, gy - r), min(FOG_Y - 1, gy + r) do
+                        for x = max(0, gx - r), min(FOG_X - 1, gx + r) do
+                            if grid[y * FOG_X + x] then d = r break end
+                        end
+                        if d == r then break end
+                    end
+                    if d == r then break end
+                end
+                if d > 0 then
+                    n = n + 1
+                    local t = pool[n]
+                    if not t then
+                        t = mf:CreateTexture(nil, "BORDER")
+                        t:SetTexture(FOG_TEX)
+                        pool[n] = t
+                    end
+                    t:ClearAllPoints()
+                    t:SetPoint("CENTER", mf, "TOPLEFT", (gx + 0.5) * cw, -(gy + 0.5) * ch)
+                    t:SetSize(cw * 2.4, ch * 2.4)
+                    t:SetVertexColor(FOG_COL[1], FOG_COL[2], FOG_COL[3], FOG_ALPHA[d] or FOG_FAR)
+                    t:Show()
+                end
+            end
+        end
+    end
+
     -- the map of an area with the route, the kill sites, people, graves and resting places;
     -- opts = { route, kills, people, graves, rests } (each false leaves that layer out)
     function box:Draw(mapID, opts)
@@ -879,6 +931,13 @@ function UI.MapSketch(parent, w, h)
             local kc = WFD:PathCells(d.kcells[mapID])
             if kc then for k, v in pairs(kc) do kills[k] = (kills[k] or 0) + v end end
         end
+        -- the map uncovers itself where you went: patches of mist over what was not yet walked, thinner near the
+        -- way, gone on it (idea of the user, 8.12.). Seen is every cell of the footsteps and of the fights; a map
+        -- without any footsteps (older days, only flown over) stays uncovered.
+        local seen = {}
+        for key in pairs(steps) do seen[#seen + 1] = key end
+        for key in pairs(kills) do seen[#seen + 1] = key end
+        self:Fog(o.fog ~= false and seen or {}, mw, mh)
         local cw, ch = mw / 100, mh / 100
         local used = 0
         local function paint(tbl, col, aBase, aScale, grow, rot)

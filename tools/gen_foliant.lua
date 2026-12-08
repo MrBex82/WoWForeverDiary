@@ -463,6 +463,23 @@ local function renderEdge()
     return img
 end
 
+-- a patch of mist for the world map: 64x64 white, alpha falling off softly from the middle with a ragged, washed
+-- edge (overlapping patches cover what was not yet walked; the map is uncovered where they are missing)
+local function renderFog()
+    local img = newImage(64, 64)
+    for y = 0, 63 do
+        for x = 0, 63 do
+            local u, v = (x - 31.5) / 32, (y - 31.5) / 32
+            local d = math.sqrt(u * u + v * v)
+            local n = fbm(x / 64 * 4, y / 64 * 4, 7, 3, 4) - 0.5
+            local a = 1 - smooth(math.max(0, math.min(1, (d + n * 0.35 - 0.35) / 0.65)))
+            local p = img[y][x]
+            p[1], p[2], p[3], p[4] = 1, 1, 1, a
+        end
+    end
+    return img
+end
+
 ---------------------------------------------------------------- run
 local JOBS = {
     cover_leder = function() return renderCover("leder") end,
@@ -473,10 +490,10 @@ local JOBS = {
     binding_horde = function() return renderBinding("horde") end,
     page_dark = function() return renderPage("dark") end,
     page_light = function() return renderPage("light") end,
-    tab = renderTab, ribbon = renderRibbon, initial = renderInitial, dogear = renderDogear, edge = renderEdge,
+    tab = renderTab, ribbon = renderRibbon, initial = renderInitial, dogear = renderDogear, edge = renderEdge, fog = renderFog,
 }
 local ORDER = { "cover_leder", "cover_allianz", "cover_horde", "binding_leder", "binding_allianz", "binding_horde",
-    "page_dark", "page_light", "tab", "ribbon", "initial", "dogear", "edge" }
+    "page_dark", "page_light", "tab", "ribbon", "initial", "dogear", "edge", "fog" }
 local list = {}
 for i = 2, #arg do list[#list + 1] = arg[i] end
 if #list == 0 then list = ORDER end
