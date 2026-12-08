@@ -207,7 +207,7 @@ local function bestiaryData(state)
         local mine = 0
         for _, e in ipairs(g.items) do if not e.hint then mine = mine + 1 end end
         local hidden = hiddenIn[g.title] or 0
-        g.right = UI.KindsText(mine) .. (hidden > 0 and ("  -  " .. format(L["%d to discover"], hidden)) or "")
+        g.right = UI.KindsText(mine) .. (hidden > 0 and (", " .. format(L["%d to discover"], hidden)) or "")
         g.frac = (mine + hidden > 0) and mine / (mine + hidden) or nil
     end
     return out
@@ -245,8 +245,11 @@ UI.CollectionView({
             if rk == "rare" or rk == "boss" then rare = rare + 1 end
         end
         local _, hidden = WFD:CreatureHints()
-        return { { kinds, L["Kinds"] }, { WFD:Int(kills), L["Slain"] }, { masters, L["Connoisseur"] },
+        local out = { { kinds, L["Kinds"] }, { WFD:Int(kills), L["Slain"], n = kills }, { masters, L["Connoisseur"] },
             { rare, L["Rare and bosses"] }, { hidden or 0, L["To discover"] } }
+        -- (the lead already tells the kills and kinds; a sentence, not captions in capitals, 8.12.)
+        out.say = L["I know {3} {3:kind|kinds} well, {4} rare ones and bosses, and {5} still to discover."]
+        return out
     end,
     data = bestiaryData,
     cell = {
@@ -384,7 +387,7 @@ local function fishData(state)
         local mine = 0
         for _, a in ipairs(g.items) do if not a.hint then mine = mine + 1 end end
         local hidden = hiddenIn[g.title] or 0
-        g.right = UI.KindsText(mine) .. (hidden > 0 and ("  -  " .. format(L["%d to discover"], hidden)) or "")
+        g.right = UI.KindsText(mine) .. (hidden > 0 and (", " .. format(L["%d to discover"], hidden)) or "")
         g.frac = (mine + hidden > 0) and mine / (mine + hidden) or nil
     end
     return out
@@ -408,8 +411,10 @@ UI.CollectionView({
     summary = function()
         local s = WFD:CatchSummary()
         local _, hidden = WFD:CatchHints()
-        return { { s.species, L["Kinds"] }, { WFD:Int(s.total), L["Caught"] }, { WFD:Int(s.casts), L["Casts"] },
+        local out = { { s.species, L["Kinds"] }, { WFD:Int(s.total), L["Caught"], n = s.total }, { WFD:Int(s.casts), L["Casts"], n = s.casts },
             { hidden or 0, L["To discover"] } }
+        out.say = L["{3} {3:cast|casts}, and {4} still to discover."]
+        return out
     end,
     data = fishData,
     cell = {

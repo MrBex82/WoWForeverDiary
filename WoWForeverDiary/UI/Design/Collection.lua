@@ -835,7 +835,7 @@ function UI.CollectionView(def)
                 for _, sec in ipairs(self.sections or {}) do if #(sec.items or {}) > 0 then any = true end end
                 self.anyEntries = any
                 self.glance = any and (not self.detail:IsShown()) and K.TwoPages()
-                    and (def.overview ~= nil or (def.summary ~= nil and #def.summary() > 0)) or false
+                    and (def.overview ~= nil or def.glance ~= nil or (def.summary ~= nil and #def.summary() > 0)) or false
                 self.side:SetShown(self.glance)
                 -- the list on the left page, the entry on the right one; the part at a glance on the left page
                 dw = W - K.Fold(W)

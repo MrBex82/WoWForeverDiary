@@ -56,7 +56,15 @@ local function factChips(f)
     if type(map) == "number" then
         chip(icon("map") .. f.mainZone, "ink", { view = "world", map = map }, L["Show on the world map"])
     end
-    for _, lv in ipairs(d.levels or {}) do chip(icon("level") .. format(L["Level %d!"], lv), "gold", UI.PartRoute("levels")) end
+    -- (many levels on one day are one chip, "Level 2 to 12!", not eleven of them, 8.12.)
+    local lvs = d.levels or {}
+    if #lvs >= 3 then
+        local lo, hi = lvs[1], lvs[1]
+        for _, lv in ipairs(lvs) do lo, hi = min(lo, lv), max(hi, lv) end
+        chip(icon("level") .. format(L["Level %d to %d!"], lo, hi), "gold", UI.PartRoute("levels"))
+    else
+        for _, lv in ipairs(lvs) do chip(icon("level") .. format(L["Level %d!"], lv), "gold", UI.PartRoute("levels")) end
+    end
     if (d.killTotal or 0) > 0 then
         chip(icon("bestiary") .. WFD:Count("%d kills", d.killTotal), "ink", { view = "bestiary", sort = "last" }, L["Bestiary"])
     end
@@ -220,7 +228,7 @@ local function chapterSummary(rp, ch)
     table.sort(regions)
     rp:Tiles({ { #ch.days, L["Days"] }, { WFD:Dec(km), L["Kilometres"] }, { kills, L["Kills"] }, { quests, L["Quests"] } })
     if best then
-        rp:Line({ name = L["Best day"], sub = format(L["Day %d"], best.day) .. "  -  " .. WFD:Count("%d kills", best.k),
+        rp:Line({ name = L["Best day"], sub = format(L["Day %d"], best.day) .. ", " .. WFD:Count("%d kills", best.k),
             icon = UI.Icon("bestiary"), col = { 0.62, 0.10, 0.06 }, go = UI.DayGo(best.day) })
     end
     if #regions > 1 then rp:Text(L["Regions explored"] .. ": " .. table.concat(regions, ", "), "soft", "small", 10) end
@@ -503,7 +511,7 @@ UI:RegisterView({
                 local r, g, b = UI.Tok("red")
                 where = format("|cff%02x%02x%02x%s|r", floor(r * 255 + 0.5), floor(g * 255 + 0.5), floor(b * 255 + 0.5), where)
             end
-            rp:Text(format(L["Day %d"], day) .. (where ~= "" and ("  -  " .. where) or "") .. (tl and ("  -  " .. tl) or ""), "soft", "small", way and 2 or 10)
+            rp:Text(format(L["Day %d"], day) .. (where ~= "" and (", " .. where) or "") .. (tl and (", " .. tl) or ""), "soft", "small", way and 2 or 10)
             -- the way of the day, for days from this version on
             if way then rp:Text(way, "soft", "small", 10) end
             rp:Chips(factChips(f))
@@ -602,6 +610,9 @@ UI:RegisterView({
         function v:Arrange()
             local W, H = self.w or host:GetWidth() or 0, self.h or host:GetHeight() or 0
             if W <= 0 or H <= 0 then return end
+            -- (in the book "Go to day" is a link in ink, 8.12.)
+            local js = K.IsBook() and "ghost" or "secondary"
+            if self.jump.style ~= js then self.jump.style = js K.Repaint(self.jump) end
             local k = max(1, UI.FONT_SCALE or 1)
             local iw = floor(max(INDEX_MIN, min(INDEX_MAX, W * 0.26)) * k + 0.5)          -- wider with bigger writing
             -- (the folio always lies open on two pages: the index on the left one, the day on the right one)

@@ -114,7 +114,7 @@ function cards.today(parent)
         local C = WFD.C
         local day = WFD:NumDays()
         local d = C.days[day] or {}
-        self.dateText = WFD:LongDate(day) .. "  -  " .. format(L["Day %d"], day)
+        self.dateText = WFD:LongDate(day) .. ", " .. format(L["Day %d"], day)
         local mood = WFD.DayMood and WFD:DayMood(d)
         self.mood.text:SetText(mood and L[mood] or "")
         self.mood:SetShown(mood ~= nil)
@@ -131,6 +131,11 @@ function cards.today(parent)
         self.margin:SetText(table.concat(line, "   |   "))
         -- the way to the day: a link in ink in the book, a gilded button elsewhere
         local book = K.IsBook()
+        -- in the book the day in one sentence, the figures in gold, and its mood as a line of the writing, not
+        -- in a box (8.12.)
+        self.sentence = book and UI.SayText(L["{1} {1:kill|kills}, {2} {2:quest|quests}, {3} on foot and {4} today."],
+            { { vals[1][1] }, { vals[2][1] }, { vals[3][1] }, { vals[4][1] } }) or nil
+        self.mood:SetSurface(not book and "inset" or nil, not book and "line" or nil)
         self.read.style = book and "ghost" or "primary"
         self.resume.style = book and "ghost" or "secondary"
         K.Repaint(self.read)
@@ -172,20 +177,8 @@ function cards.today(parent)
         for _, t in ipairs(self.tiles) do t:SetShown(not book) end
         if book then
             self.margin:SetWidth(w - 2 * PAD)
-            -- the figures break only between them, never inside one ("-1 98 Gold today" stays whole)
-            local font, size = UI.TypeFont("small")
-            local rows, cur = {}, nil
-            for _, it in ipairs(self.marginItems or {}) do
-                local try = cur and (cur .. "   |   " .. it) or it
-                if cur and UI.MeasureWidth(try, size, font) > w - 2 * PAD - 4 then
-                    rows[#rows + 1] = cur
-                    cur = it
-                else
-                    cur = try
-                end
-            end
-            if cur then rows[#rows + 1] = cur end
-            if #rows > 0 then self.margin:SetText(table.concat(rows, "\n")) end
+            K.Recolor(self.margin, "soft", "small")
+            self.margin:SetText(self.sentence or "")
             self.margin:ClearAllPoints()
             self.margin:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y + 4)
             y = y + self.margin:GetStringHeight() + 10
@@ -469,10 +462,10 @@ function cards.destination(parent)
         if dest then
             self.icon:SetTexture(dest.icon)
             self.name:SetText(dest.name)
-            self.kind:SetText(dest.group .. "  -  " .. L["I have not seen this place yet."])
+            self.kind:SetText(dest.group .. ", " .. L["I have not seen this place yet."])
             self.go:SetLabel(dest.go and L["Set a waypoint"] or L["All landmarks"])
             -- something done here is a button, a way to another page a link
-            self.go.style = dest.go and "secondary" or "ghost"
+            self.go.style = (dest.go and not K.IsBook()) and "secondary" or "ghost"
             K.Repaint(self.go)
             self.go.onClick = function()
                 if not (dest.go and dest.go()) then R.Go(UI.PartRoute("landmarks")) end

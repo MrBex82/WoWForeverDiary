@@ -80,7 +80,7 @@ local function runReport(rp, key)
     local dur = runDur(r)
     rp:Title(r.name or "?")
     local go = UI.DayGo(r.day)
-    rp:Line({ name = format(L["Day %d"], r.day or 1) .. "  -  " .. date(WFD.loc.date, r.t0 or time()),
+    rp:Line({ name = format(L["Day %d"], r.day or 1) .. ", " .. date(WFD.loc.date, r.t0 or time()),
         sub = r.level and format(L["Level %d"], r.level) or nil, mark = go and "right" or nil, markKey = "white",
         col = go and { 0.55, 0.40, 0.16 } or nil, go = go, tip = go and { L["Dungeon reports"], L["Click to read this day."] } or nil })
     rp:Gap(6)
@@ -114,8 +114,8 @@ local function runReport(rp, key)
         if p.class then bits[#bits + 1] = p.class end
         -- a fellow adventurer leads to their place among the companions
         local ckey = not p.me and companionKey(p.name)
-        rp:Line({ name = p.me and (L["Me"] .. "  -  " .. (p.name or "")) or p.name, icon = path, coords = coords,
-            col = { col[1], col[2], col[3] }, sub = #bits > 0 and table.concat(bits, "  -  ") or nil,
+        rp:Line({ name = p.me and (L["Me"] .. ", " .. (p.name or "")) or p.name, icon = path, coords = coords,
+            col = { col[1], col[2], col[3] }, sub = #bits > 0 and table.concat(bits, ", ") or nil,
             go = ckey and function() R.Go({ view = "companions", key = ckey }) end or nil,
             tip = ckey and { p.name, { L["Click: the report."], 0.5, 0.8, 1 } } or nil })
     end
@@ -200,8 +200,8 @@ UI.CollectionView({
                 icon = UI.Icon("runs"),
                 ring = #(r.bosses or {}) > 0 and { 0.93, 0.73, 0.22 } or { 0.55, 0.42, 0.24 },
                 name = r.name or "?",
-                sub = format(L["Day %d"], r.day or 1) .. "  -  " .. WFD:Count("%d bosses", #(r.bosses or {}))
-                    .. (fallen > 0 and ("  -  " .. WFD:Count("%d fallen", fallen)) or ""),
+                sub = format(L["Day %d"], r.day or 1) .. ", " .. WFD:Count("%d bosses", #(r.bosses or {}))
+                    .. (fallen > 0 and (", " .. WFD:Count("%d fallen", fallen)) or ""),
                 right = WFD:DurationText(runDur(r)), right2 = r.level and format(L["Level %d"], r.level) or nil,
                 go = function() select("runs", e.i) end,
             })
@@ -307,7 +307,7 @@ local function fateReport(rp, key)
         for j = #mine, 1, -1 do
             local f = mine[j].f
             local go = UI.DayGo(f.day)
-            rp:Line({ name = (f.zone or "?"), sub = format(L["Day %d"], f.day or 1) .. (f.level and ("  -  " .. format(L["Level %d"], f.level)) or ""),
+            rp:Line({ name = (f.zone or "?"), sub = format(L["Day %d"], f.day or 1) .. (f.level and (", " .. format(L["Level %d"], f.level)) or ""),
                 icon = UI.Icon("skull"), col = { 0.62, 0.06, 0.04 }, go = go,
                 tip = go and { f.zone or "?", L["Click to read this day."] } or nil })
         end
@@ -321,8 +321,8 @@ local function fateReport(rp, key)
     local bits = {}
     if f.level then bits[#bits + 1] = format(L["Level %d"], f.level) end
     if f.group then bits[#bits + 1] = format(L["Group: %d"], f.group) end
-    rp:Line({ name = format(L["Day %d"], f.day or 1) .. (f.t and ("  -  " .. date(WFD.loc.date, f.t) .. " " .. date("%H:%M", f.t)) or ""),
-        sub = #bits > 0 and table.concat(bits, "  -  ") or nil, icon = UI.Icon("skull"), col = { 0.62, 0.06, 0.04 }, go = go,
+    rp:Line({ name = format(L["Day %d"], f.day or 1) .. (f.t and (", " .. date(WFD.loc.date, f.t) .. " " .. date("%H:%M", f.t)) or ""),
+        sub = #bits > 0 and table.concat(bits, ", ") or nil, icon = UI.Icon("skull"), col = { 0.62, 0.06, 0.04 }, go = go,
         tip = go and { L["Fate"], L["Click to read this day."] } or nil })
     if f.map then
         local map = f.map
@@ -363,8 +363,10 @@ UI.CollectionView({
         end
         local top = nemeses()[1]
         local last = fates[#fates]
-        return { { #fates, L["Deaths"] }, { nz, L["Places of death"] }, { top and top.name or "-", L["Nemesis number one"] },
+        local out = { { #fates, L["Deaths"] }, { nz, L["Places of death"] }, { top and top.name or "-", L["Nemesis number one"] },
             { last and format(L["Day %d"], last.day or 1) or "-", L["Last death"] } }
+        if last then out.say = L["I died in {2} {2:place|places}, the last time on {4}."] end
+        return out
     end,
     data = fateData,
     row = {
@@ -379,7 +381,7 @@ UI.CollectionView({
                 row:Set({
                     icon = UI.Icon("nemesis"), ring = { 0.75, 0.16, 0.10 },
                     name = e.nem.name, nameKey = "neg",
-                    sub = WFD:Count("Killed me %d times", e.nem.n.n or 0) .. (e.nem.n.zone and ("  -  " .. e.nem.n.zone) or ""),
+                    sub = WFD:Count("Killed me %d times", e.nem.n.n or 0) .. (e.nem.n.zone and (", " .. e.nem.n.zone) or ""),
                     right = took and L["Revenge taken"] or L["Score unsettled"], right2 = lastDay and format(L["Day %d"], lastDay) or nil,
                     go = function() select("fates", nkey) end,
                 })
@@ -391,7 +393,7 @@ UI.CollectionView({
             row:Set({
                 icon = UI.Icon("skull"), ring = { 0.62, 0.06, 0.04 },
                 name = f.by and format(L["Killed by %s"], f.by) or L["Cause unknown"], nameKey = f.by and "ink" or "soft",
-                sub = table.concat(bits, "  -  "),
+                sub = table.concat(bits, ", "),
                 right = f.level and format(L["Level %d"], f.level) or nil,
                 go = function() select("fates", e.i) end,
             })

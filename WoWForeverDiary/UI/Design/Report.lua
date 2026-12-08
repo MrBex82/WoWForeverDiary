@@ -34,6 +34,10 @@ local function makeLine(parent)
     r.icon = r:CreateTexture(nil, "ARTWORK", nil, 2)
     r.icon:SetSize(18, 18)
     r.icon:SetPoint("CENTER", r.disc, "CENTER")
+    -- (a line with nothing to show in its disc: in the book a small diamond in the ink of the headings, not an
+    -- empty grey disc, 8.12.)
+    r.dia = UI.Diamond(r, 6, { 1, 1, 1, 1 }, "ARTWORK", 2)
+    r.dia:SetPoint("CENTER", r.disc, "CENTER")
     r.num = K.Text(r, "small", "white", "CENTER")
     r.num:SetPoint("CENTER", r.disc, "CENTER", 0, 0)
     r.mark = K.Glyph(r, "check", 12, "pos")
@@ -77,7 +81,10 @@ local function makeLine(parent)
         local ind = o.indent or 0
         self.disc:ClearAllPoints()
         self.disc:SetPoint("TOPLEFT", 4 + ind, -6)
-        self.disc:SetShown(not o.bare)
+        local plain = K.IsBook() and not (o.col or o.icon or o.num or o.mark)
+        self.disc:SetShown(not o.bare and not plain)
+        self.dia:SetShown(not o.bare and plain)
+        if plain then self.dia:SetVertexColor(UI.Tok("rubric")) end
         self.name:ClearAllPoints()
         -- (tight: a line of a register, as the contents, as tall as its writing; the disc and the room for it go)
         self.name:SetPoint("TOPLEFT", (o.tight and 8 or 32) + ind, o.tight and -3 or -6)
@@ -1087,7 +1094,7 @@ function K.Report(parent)
     function rp:DayLink(day, t, label)
         if not day then return end
         local go = UI.DayGo(day)
-        local when = format(L["Day %d"], day) .. (t and ("  -  " .. date(WFD.loc.date, t)) or "")
+        local when = format(L["Day %d"], day) .. (t and (", " .. date(WFD.loc.date, t)) or "")
         if label then return self:Link(label, when, go, go and L["Click to read this day."]) end
         return self:Link(when, nil, go, go and L["Click to read this day."])
     end

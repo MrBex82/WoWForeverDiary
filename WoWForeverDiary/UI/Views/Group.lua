@@ -284,7 +284,7 @@ UI:RegisterView({
             UI.HideRest(other, 0)
             self.list = pool
             self.n = #parts
-            self.sub:SetText(format(L["%d parts"], #parts) .. (new > 0 and ("  -  " .. format(L["%d new since I last read"], new)) or ""))
+            self.sub:SetText(format(L["%d parts"], #parts) .. (new > 0 and (", " .. format(L["%d new since I last read"], new)) or ""))
             self.parts, self.counts, self.col = parts, counts, col
         end
 

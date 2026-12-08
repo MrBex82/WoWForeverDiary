@@ -423,6 +423,9 @@ UI:RegisterView({
         -- the layout: the pages on the left page, the open page on the right
         --------------------------------------------------------------------
         function v:Arrange()
+            -- (in the book "New page" is a link in ink, as "Remove this page" beside it, 8.12.)
+            local as = K.IsBook() and "ghost" or "secondary"
+            if self.add.style ~= as then self.add.style = as K.Repaint(self.add) end
             local W, H = self.w or host:GetWidth() or 0, self.h or host:GetHeight() or 0
             if W <= 0 or H <= 0 then return end
             local lw = K.Fold(W)          -- the pages on the left page of the folio, the open page on the right one

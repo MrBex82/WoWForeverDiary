@@ -39,7 +39,7 @@ local function milestoneData(state)
     for _, ev in ipairs(list) do
         local day = ev.day or WFD:DayIndex(ev.t)
         if not cur or cur.day ~= day then
-            cur = { day = day, title = format(L["Day %d"], day) .. "  -  " .. WFD:LongDate(day), items = {} }
+            cur = { day = day, title = format(L["Day %d"], day) .. ", " .. WFD:LongDate(day), items = {} }
             out[#out + 1] = cur
         end
         cur.items[#cur.items + 1] = ev
@@ -113,6 +113,8 @@ UI.CollectionView({
                 if ev.day and not days[ev.day] then days[ev.day] = true nd = nd + 1 end
             end
         end
+        -- (the lead says both figures already: no second line of them, 8.12.)
+        if K.IsBook() then return {} end
         return { { n, L["Milestones"] }, { nd, L["Days"] } }
     end,
     data = milestoneData,
@@ -161,6 +163,7 @@ UI.CollectionView({
     summary = function()
         local got = 0
         for _, def in ipairs(WFD.FIRSTS or {}) do if WFD.C.firsts and WFD.C.firsts[def.key] then got = got + 1 end end
+        if K.IsBook() then return {} end
         return { { got .. " / " .. #(WFD.FIRSTS or {}), L["First times"] } }
     end,
     data = function(state)
@@ -210,7 +213,7 @@ UI.CollectionView({
             if f.s and f.s ~= "" then parts[#parts + 1] = f.s end
             if f.zone and f.zone ~= f.s then parts[#parts + 1] = f.zone end
             row:Set({ icon = UI.IconPath(e.def.icon, "first"), ring = { 0.86, 0.62, 0.18 }, name = L[e.def.label],
-                sub = table.concat(parts, "  -  "), right = format(L["Day %d"], f.day or 1),
+                sub = table.concat(parts, ", "), right = format(L["Day %d"], f.day or 1),
                 right2 = f.t and date(WFD.loc.date, f.t) or nil, go = function(button)
                     if button == "RightButton" then local g = dayGo(f.day) if g then g() end return end
                     UI.SelectIn("firsts", e.def.key)
@@ -314,9 +317,9 @@ local function records()
         { "places", "INV_Misc_Spyglass_02", L["Most places discovered in a day"], function(b) return tostring(b.v) end },
         { "people", "Ability_Warrior_RallyingCry", L["Most new faces in a day"], function(b) return tostring(b.v) end },
         { "fast", "Spell_Nature_Swiftness", L["Fastest level"], function(b)
-            return format(L["Level %d"], b.level) .. "  -  " .. WFD:DurationText(b.v) end },
+            return format(L["Level %d"], b.level) .. ", " .. WFD:DurationText(b.v) end },
         { "slow", "Spell_Nature_TimeStop", L["Slowest level"], function(b)
-            return format(L["Level %d"], b.level) .. "  -  " .. WFD:DurationText(b.v) end },
+            return format(L["Level %d"], b.level) .. ", " .. WFD:DurationText(b.v) end },
         { "streak", "Spell_Holy_DivineIntervention", L["Longest run without dying"], function(b)
             return WFD:Count("%d days", b.v) end },
         { "deaths", "INV_Misc_Bone_HumanSkull_01", L["Darkest day"], function(b) return WFD:Count("died %dx", b.v) end, true },
@@ -339,7 +342,7 @@ UI.ReportView({
             if i == 9 then rp:Turn() end
             local go = r.day and dayGo(r.day)
             rp:Line({ name = r.value or L["Not set yet"], nameKey = r.value and (r.dark and "neg" or "ink") or "muted",
-                sub = UI.Upper(r.label), subKey = r.dark and "neg" or "gold",
+                sub = r.label, subKey = r.dark and "neg" or "gold",          -- (in plain case: in capitals only some were, 8.12.)
                 icon = UI.IconPath({ r.icon }, "records"), col = r.dark and { 0.75, 0.16, 0.10 } or { 0.86, 0.62, 0.18 },
                 right = r.day and format(L["Day %d"], r.day) or nil, go = go,
                 tip = go and { r.label, r.value, WFD:DateStr(r.day), L["Click to read this day."] } or nil })
@@ -375,7 +378,7 @@ UI.ReportView({
         for _, s in ipairs(slow == fast and { fast } or { fast, slow }) do
             local isFast = s == fast
             rp:Line({ name = isFast and L["Fastest level"] or L["Slowest level"],
-                sub = format(L["Level %d"], s.level) .. "  -  " .. WFD:DurationText(s.secs),
+                sub = format(L["Level %d"], s.level) .. ", " .. WFD:DurationText(s.secs),
                 col = isFast and { 0.30, 0.66, 0.30 } or { 0.75, 0.24, 0.16 }, num = s.level, go = s.day and dayGo(s.day) })
         end
         rp:Turn()
@@ -539,7 +542,7 @@ UI.CollectionView({
     glanceLine = function(ev)
         local path, col = UI.MomentIcon(ev)
         return { name = (ev.k ~= "level" and ev.s and ev.s:match(":%s*(.+)$")) or ev.s or "?", icon = path, col = col,
-            sub = format(L["Day %d"], ev.day or 1) .. (ev.t and ("  -  " .. date(WFD.loc.date, ev.t)) or "") }
+            sub = format(L["Day %d"], ev.day or 1) .. (ev.t and (", " .. date(WFD.loc.date, ev.t)) or "") }
     end,
     chips = { { "all", "All" }, { "level", "Levels" }, { "fight", "Bosses and rares" }, { "place", "Places" } },
     sorts = { { "new", "Newest first" }, { "old", "Oldest first" } },
@@ -548,7 +551,7 @@ UI.CollectionView({
         if n == 0 then return nil end
         return WFD:Count("%d great {moment hangs|moments hang} in my gallery.", n)
     end,
-    summary = function() return { { #galleryList(), L["Gallery"] } } end,
+    summary = function() if K.IsBook() then return {} end return { { #galleryList(), L["Pictures"] } } end,
     data = function(state)
         local list = {}
         for _, ev in ipairs(galleryList()) do
@@ -590,7 +593,7 @@ UI.CollectionView({
             f.pic:Paint(ev)
             f.pic.plaque:Hide()
             f.title:SetText(ev.k == "level" and ev.s or (ev.s and ev.s:match(":%s*(.+)$")) or ev.s or "?")
-            f.sub:SetText(UI.Upper(format(L["Day %d"], ev.day or 0) .. "  -  " .. date(WFD.loc.date, ev.t)))
+            f.sub:SetText(UI.Upper(format(L["Day %d"], ev.day or 0) .. ", " .. date(WFD.loc.date, ev.t)))
             f.go = dayGo(ev.day)
         end,
     },
@@ -626,13 +629,16 @@ UI.ReportView({
             { s.deaths, L["Deaths"], nil, s.deaths > 0 and "neg" or nil },
         }, 3, L["{1} {1:creature|creatures} slain, {2} {2:quest|quests}, {3} {3:level|levels}, {4} km, {5} new {5:place|places} and {6} {6:death|deaths}."])
         if s.best then
-            rp:Line({ name = L["Best day"], sub = format(L["Day %d"], s.best) .. "  -  " .. WFD:Count("%d kills", s.bestK),
+            rp:Line({ name = L["Best day"], sub = format(L["Day %d"], s.best) .. ", " .. WFD:Count("%d kills", s.bestK),
                 icon = UI.Icon("bestiary"), col = { 0.62, 0.10, 0.06 }, go = UI.DayGo(s.best) })
         end
         rp:Gap(10)
-        rp:Button(L["Week before"], function() R.Go({ view = "recap", week = week + 1 }, { noHistory = true }) end, "ghost")
-        if week > 0 then
-            rp:Button(L["Week after"], function() R.Go({ view = "recap", week = week - 1 }, { noHistory = true }) end, "ghost")
+        -- (in the book the foot of the page leads to the week before and after: not twice, 8.12.)
+        if not K.IsBook() then
+            rp:Button(L["Week before"], function() R.Go({ view = "recap", week = week + 1 }, { noHistory = true }) end, "ghost")
+            if week > 0 then
+                rp:Button(L["Week after"], function() R.Go({ view = "recap", week = week - 1 }, { noHistory = true }) end, "ghost")
+            end
         end
         -- the week as one line in the chat's input field: it is only sent when you press Enter yourself
         if ChatFrame_OpenChat then

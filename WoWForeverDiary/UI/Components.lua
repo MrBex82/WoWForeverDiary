@@ -1408,7 +1408,7 @@ function UI.MapSketch(parent, w, h)
         local idx = rp.days[rp.i]
         local b = bar
         if idx then
-            b.head.day:SetText(format(L["Day %d"], idx) .. "  -  " .. WFD:DateStr(idx) .. "  -  "
+            b.head.day:SetText(format(L["Day %d"], idx) .. ", " .. WFD:DateStr(idx) .. ", "
                 .. format(L["Level %d"], WFD:LevelAt(WFD:DayTime(idx) + 43000)))
             b.head.what:SetText(moment(idx) or "")
             -- long dates and moments get smaller letters rather than being cut (the compass rose sits right)

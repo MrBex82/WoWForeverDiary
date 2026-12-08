@@ -403,6 +403,19 @@ UI:RegisterView({
                 if not map then map = self:BestFor(route.layer) end
             end
             local cont = route.cont
+            -- nothing asked for: the region I stand in (wish 8.12.: the map opens where I am); a part of a region,
+            -- a cave or a dungeon leads up to its region
+            if not map and not cont and not route.layer then
+                local id, seen = hereMap(), 0
+                while id and seen < 8 do
+                    seen = seen + 1
+                    local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(id)
+                    if not info or info.mapType == nil or info.mapType <= 2 then id = nil break end
+                    if info.mapType == 3 then break end
+                    id = info.parentMapID
+                end
+                map = id
+            end
             if map then cont = continentOf(map, contOf) or cont end
             if not cont then
                 local here = hereMap()
@@ -517,7 +530,7 @@ UI:RegisterView({
             for _, z in ipairs(e.zones) do
                 local info
                 if z.visited then
-                    info = { z.name, format(L["Day %d"], z.day or 1) .. "  -  " .. format(L["%s spent here"], WFD:DurationText(z.secs)) }
+                    info = { z.name, format(L["Day %d"], z.day or 1) .. ", " .. format(L["%s spent here"], WFD:DurationText(z.secs)) }
                 else
                     info = { z.name, L["Not yet explored"] }
                 end
@@ -554,7 +567,7 @@ UI:RegisterView({
             local ch = chronicle(self.mapID, self.stats[self.mapID])
             local st = ch.stat
             rp:Title(ch.name)
-            rp:Text(st and (format(L["Day %d"], st.first) .. "  -  " .. format(L["%s spent here"], WFD:DurationText(st.sec)))
+            rp:Text(st and (format(L["Day %d"], st.first) .. ", " .. format(L["%s spent here"], WFD:DurationText(st.sec)))
                 or L["Not yet explored"], "soft", "small", 12)
             -- the region in eight figures; a figure with something behind it opens the list of it, filtered by the region
             local q = (ch.name or ""):lower()
@@ -596,7 +609,7 @@ UI:RegisterView({
                             tip = { it.name, L["Click for the portrait."] } })
                     else
                         local go = UI.DayGo(it.day)
-                        rp:Line({ name = L["Grave"] .. "  -  " .. format(L["Day %d"], it.day or 0), num = it.num,
+                        rp:Line({ name = L["Grave"] .. ", " .. format(L["Day %d"], it.day or 0), num = it.num,
                             col = { 0.55, 0.04, 0.04 }, nameKey = "neg",
                             sub = it.by and format(L["Killed by %s"], it.by) or L["I died here"], go = go,
                             tip = go and { L["I died here"], L["Click to read this day."] } or nil })
@@ -626,7 +639,7 @@ UI:RegisterView({
                     if ch.kinds[k.key] then parts[#parts + 1] = kindName(k) .. ": " .. ch.kinds[k.key] end
                 end
                 rp:Head(L["Gatherer's map"])
-                rp:Text(table.concat(parts, "  -  "), "soft", "body")
+                rp:Text(table.concat(parts, ", "), "soft", "body")
                 for i = 1, min(5, #ch.finds) do
                     local f = ch.finds[i]
                     rp:Line({ name = f.name, right = f.n .. "x", col = { 0.36, 0.72, 0.30 }, num = i })
@@ -672,7 +685,7 @@ UI:RegisterView({
                 local zid = z.id
                 rp:Line({
                     name = z.name, nameKey = z.visited and "ink" or "muted",
-                    sub = z.visited and (format(L["Day %d"], z.day or 1) .. "  -  " .. WFD:DurationText(z.secs)) or L["Not yet explored"],
+                    sub = z.visited and (format(L["Day %d"], z.day or 1) .. ", " .. WFD:DurationText(z.secs)) or L["Not yet explored"],
                     col = z.visited and { 0.90, 0.66, 0.16 } or nil, mark = z.visited and "check" or nil, markKey = "white",
                     go = function() R.Go({ view = "world", cont = e.id, map = zid }) end,
                     tip = { z.name, L["Click for the map of this region."] },

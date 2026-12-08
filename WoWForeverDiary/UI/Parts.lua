@@ -136,7 +136,7 @@ function UI.Chapters()
         local l2 = WFD:LevelAt(WFD:DayTime(d2) + 43200)
         local lv = (l1 == l2) and format(L["Level %d"], l1) or format(L["Level %d-%d"], l1, l2)
         local dy = (d1 == d2) and format(L["Day %d"], d1) or format(L["Days %d-%d"], d1, d2)
-        ch.sub = lv .. "   |   " .. dy
+        ch.sub = lv .. ", " .. dy
     end
     return list
 end
@@ -452,7 +452,7 @@ local function newCard(parent)
             end
             local where = self.entry.zone
             local dir = WFD:Direction(h.x, h.y)
-            if dir then where = where .. "  -  " .. L[dir] end
+            if dir then where = where .. ", " .. L[dir] end
             GameTooltip:AddLine(where, 0.9, 0.9, 0.9, true)
             if h.lv then GameTooltip:AddLine(format(L["Level %s"], h.lv == -1 and "??" or tostring(h.lv)), 0.8, 0.8, 0.8) end
             local kind = (h.boss and L["Boss"]) or (h.rare and L["Rare"]) or ((h.cls == "elite" or h.cls == "rareelite") and L["Elite"])
@@ -470,7 +470,7 @@ local function newCard(parent)
         local m = self.entry.m
         UI.Kit.TipOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(m.name or "?", 1, 0.86, 0.5)
-        local kind = m.ctype and (m.fam and (m.ctype .. "  -  " .. m.fam) or m.ctype)
+        local kind = m.ctype and (m.fam and (m.ctype .. ", " .. m.fam) or m.ctype)
         if kind then GameTooltip:AddLine(kind, 0.75, 0.75, 0.75) end
         GameTooltip:AddLine(WFD:Quote(WFD:MarginNote(self.entry.id, m)), 0.95, 0.85, 0.65, true)
         GameTooltip:AddLine(" ")
@@ -487,8 +487,8 @@ local function newCard(parent)
             local day = WFD:DayIndex(m.first)
             local line = format(L["First slain on day %d"], day)
             local where = m.fz or m.zone
-            if where then line = line .. "  -  " .. where end
-            if m.fpl then line = line .. "  -  " .. format(L["at level %d"], m.fpl) end
+            if where then line = line .. ", " .. where end
+            if m.fpl then line = line .. ", " .. format(L["at level %d"], m.fpl) end
             GameTooltip:AddLine(line, 0.7, 0.7, 0.7, true)
         end
         if m.best then GameTooltip:AddLine(L["Best loot"] .. ": " .. m.best, 0.7, 0.7, 0.7) end
@@ -1378,7 +1378,7 @@ function UI.CreatureReport(rp, id)
             type(map) == "number" and L["Click for the map of this region."] or nil)
     end
     local fd = m.first and WFD:DayIndex(m.first)
-    rp:DayLink(fd, m.first, L["First kill"] .. (m.fpl and ("  -  " .. format(L["Level %s"], tostring(m.fpl))) or ""))
+    rp:DayLink(fd, m.first, L["First kill"] .. (m.fpl and (", " .. format(L["Level %s"], tostring(m.fpl))) or ""))
     if m.last and m.last ~= m.first then rp:DayLink(WFD:DayIndex(m.last), m.last, L["Last kill"]) end
     if m.best then
         rp:Head(L["Best loot"])
@@ -1438,7 +1438,7 @@ function UI.BookReport(rp, id)
     local b = WFD:Book(id)
     if not b then return end
     local kind = b.kind == "plaque" and L["Plaque"] or (b.kind == "note" and L["Note"] or L["Book"])
-    rp:Kicker(kind .. (b.zone and ("  -  " .. b.zone) or ""))
+    rp:Kicker(kind .. (b.zone and (", " .. b.zone) or ""))
     rp:Title(b.title or "?")
     rp:Text(format(L["Read by %s on %s"], b.who or "?", b.t and date(WFD.loc.date, b.t) or "?"), "muted", "small", 8)
     if not WFD:BookComplete(b) then rp:Text(L["Pages are missing: read the rest to complete this book."], "neg", "small", 8) end

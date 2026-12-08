@@ -482,7 +482,7 @@ local function makeChart(parent)
                 b:SetPoint("TOPLEFT", self, "TOPLEFT", x0, 0)
                 b:SetSize(max(2, x1 - x0), h)
                 b.day = r.day
-                b.title = format(L["Day %d"], r.day) .. "  -  " .. WFD:DateStr(r.day)
+                b.title = format(L["Day %d"], r.day) .. ", " .. WFD:DateStr(r.day)
                 b.lines = { L["Balance"] .. ": " .. money(r.saldo), L["Click to read this day."] }
             end
             -- the highest purse, and the days at the foot
@@ -861,7 +861,7 @@ UI:RegisterView({
                     if b and b > 0 then lines[#lines + 1] = "-" .. UI.CoinIcons(b, 11) .. "  " .. WFD:CatName(cat) end
                 end
                 lines[#lines + 1] = L["Click to read this day."]
-                r.title = format(L["Day %d"], d.day) .. "  -  " .. WFD:DateStr(d.day)
+                r.title = format(L["Day %d"], d.day) .. ", " .. WFD:DateStr(d.day)
                 r.lines, r.dayIndex = lines, d.day
                 r:Show()
             end

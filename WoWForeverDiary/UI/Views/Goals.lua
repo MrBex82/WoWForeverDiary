@@ -102,13 +102,27 @@ local function tilesRow(parent, n)
         t.label:SetPoint("TOPLEFT", t.value, "BOTTOMLEFT", 0, -3)
         f.tiles[i] = t
     end
-    function f:Set(list)
+    -- (in the book the figures are one sentence, not boxes, 8.12.)
+    f.say = K.Text(f, "body", "ink")
+    f.say:SetJustifyH("LEFT")
+    f.say:SetPoint("TOPLEFT", 0, 0)
+    function f:Set(list, say)
+        self.book = K.IsBook() and say ~= nil
         for i, t in ipairs(self.tiles) do
             t.value:SetText(list[i] and list[i][1] or "")
             t.label:SetText(list[i] and list[i][2] or "")
+            t:SetShown(not self.book)
         end
+        self.say:SetShown(self.book)
+        if self.book then self.say:SetText(UI.SayText(say, list)) end
     end
     function f:Measure(w)
+        if self.book then
+            self.say:SetWidth(w)
+            local h = self.say:GetStringHeight()
+            self:SetSize(w, h)
+            return h
+        end
         local n = #self.tiles
         local tw = (w - (n - 1) * 10) / n
         local th = 0
@@ -223,7 +237,8 @@ UI:RegisterView({
             for i in ipairs(list) do if tasks.done[i] then doneN = doneN + 1 end end
             self.head:Set(L["Tasks of the day"], #list > 0 and (doneN .. " / " .. #list) or nil)
             local full, total, best = WFD:ChallengeStats()
-            self.tiles:Set({ { full, L["Perfect days"] }, { best, L["Longest run"] }, { total, L["Tasks done"] } })
+            self.tiles:Set({ { full, L["Perfect days"] }, { best, L["Longest run"] }, { total, L["Tasks done"] } },
+                L["{3} {3:task|tasks} done, {1} perfect {1:day|days}, the longest run {2} {2:day|days}."])
         end
         function day:Measure(w)
             self:SetWidth(w)
@@ -268,7 +283,8 @@ UI:RegisterView({
             self.month:SetShown(self.hasMonth)
             local months = 0
             for _, e in pairs(WFD.C and WFD.C.monthly or {}) do if e.done then months = months + 1 end end
-            self.tiles:Set({ { WFD:WeeksDone(), L["Weeks done"] }, { months, L["Months done"] } })
+            self.tiles:Set({ { WFD:WeeksDone(), L["Weeks done"] }, { months, L["Months done"] } },
+                L["{1} {1:week|weeks} and {2} {2:month|months} done."])
         end
         function long:Measure(w)
             self:SetWidth(w)
@@ -469,7 +485,7 @@ UI:RegisterView({
                 if def then
                     local head, list = UI.GlanceList(def, x[2], x[3])
                     if head and list and #list > 0 then
-                        rp:Head(UI.PartLabel(x[1]) .. "  -  " .. head)
+                        rp:Head(UI.PartLabel(x[1]) .. ", " .. head)
                         for _, it in ipairs(list) do
                             local o = it.o
                             if o and o.name then

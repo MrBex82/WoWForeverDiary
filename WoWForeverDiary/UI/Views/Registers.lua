@@ -175,7 +175,7 @@ local function personReport(rp, key)
     local firstDay = n.first and WFD:DayIndex(n.first)
     rp:Tiles({ { n.talks or 0, L["Conversations"], nil, (n.talks or 0) >= REGULAR and "gold" or nil }, { #quests, L["Quests"] },
         { firstDay and format(L["Day %d"], firstDay) or "-", L["First met"] } }, 3)
-    if n.zone then rp:Text(n.zone .. ((n.sub and n.sub ~= "") and ("  -  " .. n.sub) or ""), "soft", "body") end
+    if n.zone then rp:Text(n.zone .. ((n.sub and n.sub ~= "") and (", " .. n.sub) or ""), "soft", "body") end
     rp:DayLink(firstDay, n.first, L["First met"])
     if n.last and n.last ~= n.first then rp:DayLink(WFD:DayIndex(n.last), n.last, L["Last met"]) end
     if n.map then rp:Link(L["Show on the world map"], n.zone, function() R.Go({ view = "world", map = n.map }) end) end
@@ -233,7 +233,7 @@ UI.CollectionView({
             local regular = (n.talks or 0) >= REGULAR
             local day = dayOf(n.first)
             local sub = rolesText(n)
-            if n.zone then sub = sub ~= "" and (sub .. "  -  " .. n.zone) or n.zone end
+            if n.zone then sub = sub ~= "" and (sub .. ", " .. n.zone) or n.zone end
             r:Set({
                 icon = UI.IconPath(UI.ROLE_ICONS[role]),
                 ring = regular and { 0.93, 0.73, 0.22 } or { 0.55, 0.42, 0.24 },
@@ -376,8 +376,9 @@ UI.CollectionView({
             if st == "done" then done = done + 1 elseif st == "open" then open = open + 1
             elseif st == "lost" then lost = lost + 1 else gaveUp = gaveUp + 1 end
         end
-        local out = { { done, L["done"] }, { open, L["open"] }, { gaveUp, L["given up"] } }
-        if lost > 0 then out[#out + 1] = { lost, L["lost from sight"] } end
+        local out = { { done, L["done"] }, { open, L["open"] }, { gaveUp, L["given up"] }, { lost, L["lost from sight"] } }
+        -- (the lead tells the done and the open ones)
+        out.say = lost > 0 and L["I gave up {3} {3:quest|quests} and lost {4} from sight."] or L["I gave up {3} {3:quest|quests}."]
         return out
     end,
     data = questData,

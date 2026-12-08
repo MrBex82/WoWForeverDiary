@@ -67,7 +67,7 @@ local function treasureReport(rp, id)
     if not a then return end
     local q = min(5, a.q)
     local ink = UI.TreasureInk(q) or { 1, 1, 1 }
-    rp:Kicker(UI.QualityName(q) .. (a.gname and ("  -  " .. a.gname) or ""))
+    rp:Kicker(UI.QualityName(q) .. (a.gname and (", " .. a.gname) or ""))
     rp:Title("|cff" .. UI.Hex(ink) .. WFD:ItemName(a.link) .. "|r")
     rp:Icons({ { WFD:ItemIcon(a.link) or UI.Icon("loot"), ink, a.link } })
     if UI.WornNow()[a.id] then rp:Text(L["worn right now"], "pos", "body") end
@@ -153,7 +153,7 @@ UI.CollectionView({
     glanceLine = function(a)
         local ink = UI.TreasureInk(min(5, a.q or 1)) or { 1, 1, 1 }
         return { name = "|cff" .. UI.Hex(ink) .. WFD:ItemName(a.link) .. "|r", icon = WFD:ItemIcon(a.link), link = a.link,
-            sub = format(L["Day %d"], a.day or 1) .. (a.src and ("  -  " .. a.src) or "") }
+            sub = format(L["Day %d"], a.day or 1) .. (a.src and (", " .. a.src) or "") }
     end,
     chips = { { "all", "All" }, { "best", "Best per slot" }, { "worn", "Worn now" }, { "2", "Uncommon" }, { "3", "Rare" },
         { "4", "Epic" }, { "5", "Legendary" } },
@@ -196,7 +196,7 @@ UI.CollectionView({
             r.sub:SetWidth(max(40, room))
             local ink = UI.TreasureInk(q) or { 1, 1, 1 }
             r.name:SetText("|cff" .. UI.Hex(ink) .. WFD:ItemName(a.link) .. "|r")
-            r.sub:SetText(format(L["Day %d"], a.day) .. (a.src and ("  -  " .. a.src) or "") .. (a.worn and ("  -  " .. L["worn right now"]) or ""))
+            r.sub:SetText(format(L["Day %d"], a.day) .. (a.src and (", " .. a.src) or "") .. (a.worn and (", " .. L["worn right now"]) or ""))
             r.link, r.day, r.id = a.link, a.day, a.id
         end,
     },
