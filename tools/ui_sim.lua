@@ -702,8 +702,10 @@ for _, theme in ipairs({ "parchment", "modern", "contrast", "codex" }) do
         UI.Router.Go({ view = "help" })
         UI.Router.Go(UI.PartRoute("treasures"))
         local v = UI.ViewInstance("treasures")
-        if not v.filter:IsShown() then error("seven chips in a small window with big writing did not fold") end
-        v.filter:Click()
+        -- (in the book the folded chips are one word in gold, v.bk.filter)
+        local f = (v.bk and v.bk.filter:IsShown()) and v.bk.filter or v.filter
+        if not f:IsShown() then error("seven chips in a small window with big writing did not fold") end
+        f:Click()
         UI.Kit.CloseMenu()
     end)
 end
@@ -804,10 +806,11 @@ step("route keeps the state", function()
     if mark.chip then error("the route given was changed") end
     -- with a filter the button to reset it shows, and takes it all back
     v.search:SetText("zzqx")
-    if not v.clear:IsShown() then error("no button to reset the filter") end
+    local function clearShown() return v.clear:IsShown() or (v.bk and v.bk.clear:IsShown()) end
+    if not clearShown() then error("no button to reset the filter") end
     v.emptyClear:Click()
     if v.state.chip ~= v.chips[1].key or v.state.q ~= "" or Rt.cur.chip or Rt.cur.q then error("resetting the filter left something") end
-    if v.clear:IsShown() then error("the reset button stays without a filter") end
+    if clearShown() then error("the reset button stays without a filter") end
 end)
 -- the place where the window was left survives closing and a reload (here: the session's copy forgotten)
 step("last place", function()

@@ -7,6 +7,34 @@ local L = WFD.L
 local K = UI.Kit
 local floor, max, min = math.floor, math.max, math.min
 
+-- A word written in gold ink that leads somewhere: small, no box and no arrow, a fine line under it that darkens
+-- under the mouse (the tools above a list in the book, 8.12.: "Filter: All" and "Order and search" as links in the
+-- writing of the body, with arrows, looked thrown together).
+local function inkWord(parent, onClick, key)
+    local b = CreateFrame("Button", nil, parent)
+    b.fs = K.Text(b, "small", key or "gold")
+    b.fs:SetPoint("LEFT", 0, 0)
+    b.fs:SetWordWrap(false)
+    b.line = b:CreateTexture(nil, "ARTWORK")
+    b.line:SetHeight(1)
+    b.line:SetPoint("TOPLEFT", b.fs, "BOTTOMLEFT", 0, -1)
+    b.line:SetPoint("TOPRIGHT", b.fs, "BOTTOMRIGHT", 0, -1)
+    local function paint(a)
+        local r, g, bl = UI.Tok(key or "gold")
+        b.line:SetColorTexture(r, g, bl, a)
+    end
+    paint(0.3)
+    function b:SetLabel(t)
+        self.fs:SetText(t)
+        self:SetSize(math.ceil(self.fs:GetStringWidth()) + 2, math.ceil(self.fs:GetStringHeight()) + 6)
+    end
+    b:SetScript("OnEnter", function() paint(0.9) end)
+    b:SetScript("OnLeave", function() paint(0.3) end)
+    b:SetScript("OnClick", function(self) onClick(self) end)
+    UI.Skin.Add(b, function() paint(0.3) end)
+    return b
+end
+
 ------------------------------------------------------------------------
 -- The scrolling area that builds only what is in view
 ------------------------------------------------------------------------
@@ -379,10 +407,13 @@ function UI.CollectionView(def)
                         V:Refresh()
                     end
                 end)
-                e:SetScript("OnEditFocusGained", function(s) s.hint:Hide() s:SetSurface("inset", "gold") end)
+                e:SetScript("OnEditFocusGained", function(s)
+                    s.hint:Hide()
+                    if K.IsBook() then s:SetSurface(nil, nil) else s:SetSurface("inset", "gold") end
+                end)
                 e:SetScript("OnEditFocusLost", function(s)
                     s.hint:SetShown((s:GetText() or "") == "")
-                    s:SetSurface("inset", "line")
+                    if K.IsBook() then s:SetSurface(nil, nil) else s:SetSurface("inset", "line") end
                 end)
                 e:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
                 e:SetScript("OnEnterPressed", function(s) s:ClearFocus() end)
@@ -429,6 +460,45 @@ function UI.CollectionView(def)
             V.extra = {}
             for _, x in ipairs(def.extra or {}) do
                 V.extra[#V.extra + 1] = K.Button(V.top, L[x[1]], "ghost", function() x[2]() end)
+            end
+            -- in the book: two quiet lines of small writing instead of buttons. Above, the chips and on the right
+            -- "See also:" with the ways to the related parts (a cross reference, as in old books); below, "Sorted:"
+            -- with the order as a word in gold, and the search as a line to write on (8.12.)
+            V.bk = {}
+            V.bk.sortPre = K.Text(V.top, "small", "muted")
+            V.bk.sortPre:SetText(L["Sorted:"])
+            V.bk.sort = inkWord(V.top, function(self)
+                local items = {}
+                for _, so in ipairs(def.sorts or {}) do items[#items + 1] = { so[1], L[so[2]] } end
+                K.Menu(self, items, V.state.sort, function(key)
+                    V.state.sort = key
+                    note("sort", key, SORT0)
+                    V:Refresh()
+                end)
+            end)
+            V.bk.filter = inkWord(V.top, function(self)
+                local items = {}
+                for _, b in ipairs(V.chips) do items[#items + 1] = { b.key, b.label:GetText() } end
+                K.Menu(self, items, V.state.chip, function(key)
+                    for _, b in ipairs(V.chips) do if b.key == key then b:Click() end end
+                end)
+            end)
+            V.bk.clear = inkWord(V.top, function() V:ClearFilter() end, "rubric")
+            V.bk.clear:SetLabel(L["Reset filter"])
+            V.bk.seePre = K.Text(V.top, "small", "muted")
+            V.bk.seePre:SetText(L["See also:"])
+            V.bk.see = {}
+            for _, x in ipairs(def.extra or {}) do
+                local wd = inkWord(V.top, function() x[2]() end, "rubric")
+                wd:SetLabel(L[x[1]])
+                V.bk.see[#V.bk.see + 1] = wd
+            end
+            if V.search then
+                V.search.under = V.search:CreateTexture(nil, "ARTWORK")
+                V.search.under:SetHeight(1)
+                V.search.under:SetPoint("BOTTOMLEFT", 0, 2)
+                V.search.under:SetPoint("BOTTOMRIGHT", 0, 2)
+                V.search.under:Hide()
             end
             V.rule = K.Rule(host, "line")
 
@@ -767,6 +837,10 @@ function UI.CollectionView(def)
                 if #tiles > 0 then y = y - rowH - 12 end
                 -- chips, then search, order and the extra buttons; a line breaks where the room ends
                 x, rowH = PAD, 0
+                if K.IsBook() then return self:BookTools(w, y) end
+                for _, f in pairs({ self.bk.sortPre, self.bk.sort, self.bk.filter, self.bk.clear, self.bk.seePre }) do f:Hide() end
+                for _, f in ipairs(self.bk.see) do f:Hide() end
+                if self.search then self.search.under:Hide() if not self.search:HasFocus() then self.search:SetSurface("inset", "line") end end
                 local function put(f, gapAfter)
                     local fw, fh = f:GetWidth(), f:GetHeight()
                     if x > PAD and x + fw > w - PAD then x, y = PAD, y - rowH - 8 rowH = 0 end
@@ -821,6 +895,120 @@ function UI.CollectionView(def)
                 end
                 for _, b in ipairs(self.extra) do put(b) end
                 y = y - rowH - 12
+                self.top:SetHeight(-y)
+                return -y
+            end
+
+            -- the tools in the book (see V.bk): two lines of small writing, the rule below them
+            function V:BookTools(w, y)
+                local bk = self.bk
+                local book = true
+                for _, f in ipairs({ self.filter, self.tools, self.clear }) do f:Hide() end
+                if self.sort then self.sort:Hide() end
+                for _, b in ipairs(self.extra) do b:Hide() end
+                local inUse = (self.state.q or "") ~= "" or (self.state.sort ~= SORT0)
+                local bare = self.anyEntries == false and not inUse
+                -- line 1: the chips (folded into one word where they would need two lines), "See also:" on the right
+                local x, rowH = PAD, 0
+                local need = 0
+                for _, b in ipairs(self.chips) do need = need + b:GetWidth() + 4 end
+                local fold = #self.chips > 3 and need > w - 2 * PAD
+                for _, b in ipairs(self.chips) do
+                    local on = b.key == self.state.chip
+                    b.style = on and "tabOn" or "tab"
+                    K.Repaint(b)
+                    b:SetShown(not fold)
+                    if not fold then
+                        b:ClearAllPoints()
+                        b:SetPoint("TOPLEFT", self.top, "TOPLEFT", x, y)
+                        x = x + b:GetWidth() + 4
+                        rowH = max(rowH, b:GetHeight())
+                    end
+                end
+                bk.filter:SetShown(fold)
+                if fold then
+                    local label
+                    for _, b in ipairs(self.chips) do if b.key == self.state.chip then label = b.label:GetText() end end
+                    bk.filter:SetLabel(label or "")
+                    bk.filter:ClearAllPoints()
+                    bk.filter:SetPoint("TOPLEFT", self.top, "TOPLEFT", x, y - 4)
+                    x = x + bk.filter:GetWidth()
+                    rowH = max(rowH, bk.filter:GetHeight() + 4)
+                end
+                -- the cross reference: on the right of the chips where there is room, else on a line of its own
+                local sw = 0
+                for _, wd in ipairs(bk.see) do sw = sw + wd:GetWidth() + 10 end
+                local hasSee = #bk.see > 0
+                bk.seePre:SetShown(hasSee)
+                for _, wd in ipairs(bk.see) do wd:Show() end
+                if hasSee then
+                    sw = sw + bk.seePre:GetStringWidth() + 6
+                    local sy = y - 4
+                    if x > PAD and x + 16 + sw > w - PAD then
+                        y = y - rowH - 6
+                        rowH, sy = 0, y
+                    end
+                    local sx = w - PAD - sw + 10
+                    bk.seePre:ClearAllPoints()
+                    bk.seePre:SetPoint("TOPLEFT", self.top, "TOPLEFT", sx, sy - 3)
+                    sx = sx + bk.seePre:GetStringWidth() + 6
+                    for _, wd in ipairs(bk.see) do
+                        wd:ClearAllPoints()
+                        wd:SetPoint("TOPLEFT", self.top, "TOPLEFT", sx, sy)
+                        sx = sx + wd:GetWidth() + 10
+                    end
+                    rowH = max(rowH, bk.seePre:GetStringHeight() + 8)
+                end
+                if rowH > 0 then y = y - rowH - 6 end
+                -- line 2: "Sorted:" with the order in gold, the reset where a filter is set, the search on the right
+                local any2 = not bare and (self.sort ~= nil or self.search ~= nil)
+                bk.sortPre:SetShown(any2 and self.sort ~= nil)
+                bk.sort:SetShown(any2 and self.sort ~= nil)
+                x = PAD
+                local h2 = 0
+                if any2 and self.sort then
+                    local label
+                    for _, so in ipairs(def.sorts or {}) do if so[1] == self.state.sort then label = L[so[2]] end end
+                    bk.sort:SetLabel(label or "")
+                    bk.sortPre:ClearAllPoints()
+                    bk.sortPre:SetPoint("TOPLEFT", self.top, "TOPLEFT", x, y - 3)
+                    x = x + bk.sortPre:GetStringWidth() + 5
+                    bk.sort:ClearAllPoints()
+                    bk.sort:SetPoint("TOPLEFT", self.top, "TOPLEFT", x, y)
+                    x = x + bk.sort:GetWidth() + 14
+                    h2 = bk.sort:GetHeight()
+                end
+                bk.clear:SetShown(self:Filtered())
+                if self:Filtered() then
+                    bk.clear:ClearAllPoints()
+                    bk.clear:SetPoint("TOPLEFT", self.top, "TOPLEFT", x, y)
+                    x = x + bk.clear:GetWidth() + 14
+                    h2 = max(h2, bk.clear:GetHeight())
+                end
+                if self.search then
+                    self.search:SetShown(any2)
+                    self.search.under:SetShown(any2)
+                    if any2 then
+                        local r, g, b = UI.Tok("muted")
+                        self.search.under:SetColorTexture(r, g, b, 0.6)
+                        self.search:SetSurface(nil, nil)
+                        local sw2 = floor(150 * UI.FK() + 0.5)
+                        local _, fsz = UI.TypeFont("body")
+                        local sh = max(22, fsz + 8)
+                        self.search:SetSize(sw2, sh)
+                        self.search:ClearAllPoints()
+                        if x + sw2 > w - PAD then
+                            y = y - h2 - 4
+                            h2 = 0
+                            self.search:SetPoint("TOPLEFT", self.top, "TOPLEFT", PAD, y + 3)
+                        else
+                            self.search:SetPoint("TOPRIGHT", self.top, "TOPLEFT", w - PAD, y + 3)
+                        end
+                        h2 = max(h2, sh - 4)
+                    end
+                end
+                if h2 > 0 then y = y - h2 - 6 end
+                y = y - 6
                 self.top:SetHeight(-y)
                 return -y
             end

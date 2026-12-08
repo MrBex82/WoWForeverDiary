@@ -1555,3 +1555,5 @@ L["{1} {1:kill|kills}, {2} {2:quest|quests}, {3} on foot and {4} today."] = "{1}
 L["{1} {1:week|weeks} and {2} {2:month|months} done."] = "{1} {1:semana|semanas} e {2} {2:mês|meses} concluídos."
 L["{3} {3:cast|casts}, and {4} still to discover."] = "{3} {3:lançamento|lançamentos}, e {4} ainda por descobrir."
 L["{3} {3:task|tasks} done, {1} perfect {1:day|days}, the longest run {2} {2:day|days}."] = "{3} {3:tarefa|tarefas} feitas, {1} {1:dia perfeito|dias perfeitos}, a maior sequência {2} {2:dia|dias}."
+L["Sorted:"] = "Ordem:"
+L["See also:"] = "Veja também:"

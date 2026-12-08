@@ -1549,3 +1549,5 @@ L["{1} {1:kill|kills}, {2} {2:quest|quests}, {3} on foot and {4} today."] = "처
 L["{1} {1:week|weeks} and {2} {2:month|months} done."] = "주간 {1}회, 월간 {2}회 달성."
 L["{3} {3:cast|casts}, and {4} still to discover."] = "던지기 {3}회, 아직 발견할 것 {4}."
 L["{3} {3:task|tasks} done, {1} perfect {1:day|days}, the longest run {2} {2:day|days}."] = "과제 {3}개 완료, 완벽한 날 {1}일, 최장 연속 {2}일."
+L["Sorted:"] = "정렬:"
+L["See also:"] = "함께 보기:"

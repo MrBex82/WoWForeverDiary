@@ -1552,3 +1552,5 @@ L["{1} {1:kill|kills}, {2} {2:quest|quests}, {3} on foot and {4} today."] = "擊
 L["{1} {1:week|weeks} and {2} {2:month|months} done."] = "完成 {1} 週與 {2} 個月。"
 L["{3} {3:cast|casts}, and {4} still to discover."] = "拋竿 {3} 次，還有 {4} 待發現。"
 L["{3} {3:task|tasks} done, {1} perfect {1:day|days}, the longest run {2} {2:day|days}."] = "完成 {3} 項任務，完美的日子 {1} 天，最長連續 {2} 天。"
+L["Sorted:"] = "排序："
+L["See also:"] = "另見："
