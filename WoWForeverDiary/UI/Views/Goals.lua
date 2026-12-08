@@ -533,8 +533,27 @@ UI:RegisterView({
             r.bar:SetPoint("TOPLEFT", r.sub, "BOTTOMLEFT", 0, -6)
             r.bar:SetPoint("RIGHT", r, "RIGHT", -16, 0)
             r:SetHeight(72)
-            r:SetScript("OnEnter", function(self) self:SetSurface("hover", "gold") end)
-            r:SetScript("OnLeave", function(self) self:SetSurface("card", "line") end)
+            -- in the book an album is written on the page, not boxed: a hairline under it, a faint wash under the
+            -- mouse, and a fine ruled line of ink for how far it has come (8.12.: boxed cards with bars)
+            r.rule = r:CreateTexture(nil, "ARTWORK")
+            r.rule:SetHeight(1)
+            r.rule:SetPoint("BOTTOMLEFT", 14, 0)
+            r.rule:SetPoint("BOTTOMRIGHT", -14, 0)
+            function r:Paint(hover)
+                if K.IsBook() then
+                    self:SetSurface(hover and "hover" or nil, nil)
+                    local cr, cg, cb = UI.Tok("muted")
+                    self.rule:SetColorTexture(cr, cg, cb, 0.35)
+                    self.rule:Show()
+                    self.bar:SetHeight(2)
+                else
+                    self:SetSurface(hover and "hover" or "card", hover and "gold" or "line")
+                    self.rule:Hide()
+                    self.bar:SetHeight(6)
+                end
+            end
+            r:SetScript("OnEnter", function(self) self:Paint(true) end)
+            r:SetScript("OnLeave", function(self) self:Paint(false) end)
             r:SetScript("OnClick", function(self)
                 if type(self.key) == "table" then R.Go(self.key) elseif self.key then R.Go(UI.PartRoute(self.key)) end
             end)
@@ -574,6 +593,7 @@ UI:RegisterView({
                 r.bar:SetValue(frac)
                 r.bar:SetFill(nil, it[5])
                 r.key = it[7]
+                r:Paint(false)
                 r:Show()
             end
         end
@@ -598,6 +618,7 @@ UI:RegisterView({
             local H = spread and scroll.slot and scroll.slot:GetHeight() or 0
             local function measure(r, close)
                 local pad = close and 8 or 12
+                r:Paint(false)
                 r:SetWidth(w)
                 r.name:SetWidth(w - 80 - r.count:GetStringWidth() - 30)
                 r.sub:SetWidth(w - 80 - 30)

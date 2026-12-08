@@ -331,6 +331,8 @@ UI:RegisterView({
             local text = eb:GetText() or ""
             local w = eb:GetWidth() or 0
             if w <= 1 then return end
+            -- (in the book the page has no line numbers, as an editor would: only the red margin rule)
+            if K.IsBook() then UI.HideRest(self.nums, 0) return end
             measure:SetWidth(w)
             local y, n = 0, 0
             for line in (text .. "\n"):gmatch("([^\n]*)\n") do
@@ -446,6 +448,20 @@ UI:RegisterView({
             measure:SetWidth(0)
             measure:SetText(string.rep("8", max(2, self.digits or 2)))
             self.gw = floor((measure:GetStringWidth() or 16) + 16)
+            -- in the book: the sheet is the page itself, a red margin rule instead of the numbers (8.12.: the line
+            -- numbers looked like an editor)
+            local bk = K.IsBook()
+            if bk then
+                self.gw = 14
+                well:SetSurface(nil, nil)
+                local rr, rg, rb = UI.Tok("rubric")
+                self.gutterLine:SetVertexColor(rr, rg, rb, 0.45)
+            else
+                well:SetSurface("inset", "line")
+                local lr, lg, lb, la = UI.Tok("line")
+                self.gutterLine:SetVertexColor(lr, lg, lb, la or 0.3)
+            end
+            self.gutter:SetShown(not bk)
             self.gutter:SetWidth(self.gw)
             local ew = max(60, W - lw - 2 * PAD - 2 - self.gw - 12 - 16)
             eb:ClearAllPoints()

@@ -479,15 +479,27 @@ UI:RegisterView({
             b.sub:SetWidth(200 - 20 - 20)
             b.sub:SetText(sec.sub)
             if b.sub.SetMaxLines then b.sub:SetMaxLines(2) end
-            b:SetScript("OnEnter", function(self) if v.section ~= i then self:SetSurface("hover") end end)
+            -- in the book the chosen section is marked by a fine gold rule at its left, as a thumb index, not a
+            -- filled box (8.12.)
+            b.mark = b:CreateTexture(nil, "ARTWORK")
+            b.mark:SetWidth(2)
+            b.mark:SetPoint("TOPLEFT", 0, -8)
+            b.mark:SetPoint("BOTTOMLEFT", 0, 8)
+            b:SetScript("OnEnter", function(self)
+                if v.section == i then return end
+                if K.IsBook() then K.Recolor(self.title, "gold") else self:SetSurface("hover") end
+            end)
             b:SetScript("OnLeave", function(self) v:PaintTabs() end)
             b:SetScript("OnClick", function() R.Go({ view = "settings", section = i }, { noHistory = true }) end)
             v.tabs[i] = b
         end
         function v:PaintTabs()
             for i, b in ipairs(self.tabs) do
-                b:SetSurface(i == self.section and "hover" or nil)
-                K.Recolor(b.title, i == self.section and "title" or "ink")
+                local on, bk = i == self.section, K.IsBook()
+                b:SetSurface((on and not bk) and "hover" or nil)
+                K.Recolor(b.title, on and "title" or "ink")
+                b.mark:SetShown(on and bk)
+                if on and bk then b.mark:SetColorTexture(UI.Tok("gold")) end
             end
         end
 

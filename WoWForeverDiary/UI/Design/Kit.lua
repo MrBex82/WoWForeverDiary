@@ -2010,6 +2010,14 @@ function K.Spread(parent)
         self:PlaceHeads()
         if self.PaintWear then self:PaintWear() end
     end
+    -- a head that still does not fit is set a little smaller (down to four fifths), before it would be cut
+    local function fitHead(h, w)
+        local font, size = UI.TypeFont("section")
+        local _, _, flags = h:GetFont()
+        h:SetFont(font, size, flags or "")
+        local tw = (h.GetUnboundedStringWidth and h:GetUnboundedStringWidth()) or h:GetStringWidth() or 0
+        if tw > w and tw > 0 then h:SetFont(font, max(floor(size * 0.8), floor(size * w / tw)), flags or "") end
+    end
     function b:PlaceHeads()
         local l, r = self.headL, self.headR
         local h1, h2 = self.heads[1], self.heads[2]
@@ -2022,7 +2030,12 @@ function K.Spread(parent)
             -- (centred on the page and clear of "fol. 12 b" at its right on both sides: play test 6.12.)
             local hw = max(40, (self:GetWidth() or 400) - self.split - 2 * K.HeadClear())
             h2:SetWidth(hw)
+            -- the left head whole, else without "Liber V" before it, so a long name is not cut (8.12.:
+            -- "Gewässer und Angelze...")
             h1:SetText(l and UI.Upper(l) or "")
+            local lw1 = (h1.GetUnboundedStringWidth and h1:GetUnboundedStringWidth()) or h1:GetStringWidth() or 0
+            local rest = l and l:match("^.-  %-  (.+)$")
+            if rest and lw1 > max(40, self.split - 40) then h1:SetText(UI.Upper(rest)) end
             -- the whole head, else the first shorter form that fits, else the shortest (cut)
             local tries = { r }
             for _, t in ipairs(self.headShorts or {}) do tries[#tries + 1] = t end
@@ -2031,12 +2044,15 @@ function K.Spread(parent)
                 local tw = (h2.GetUnboundedStringWidth and h2:GetUnboundedStringWidth()) or h2:GetStringWidth() or 0
                 if tw <= hw or i == #tries then break end
             end
+            fitHead(h1, max(40, self.split - 40))
+            fitHead(h2, hw)
             h2:Show()
         else
             h1:SetPoint("TOP", self, "TOP", 0, -11)
             h1:SetWidth(max(40, (self:GetWidth() or 400) - 60))
             local both = (l and r and l ~= r) and (l .. "  -  " .. r) or (r or l)
             h1:SetText(both and UI.Upper(both) or "")
+            fitHead(h1, max(40, (self:GetWidth() or 400) - 60))
             h2:Hide()
         end
         self.headBtn:ClearAllPoints()

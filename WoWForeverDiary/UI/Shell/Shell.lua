@@ -678,6 +678,9 @@ local function turnPage(dir)
     -- (the contents lie between the title page and Start)
     if dir < 0 and view == "start" then R.Go({ view = "contents" }) return end
     if view == "contents" then R.Go({ view = dir > 0 and "start" or "vorsatz" }) return end
+    -- before the endpaper lies the cover: turning back from it closes the book to its binding (8.12.: the cover was
+    -- only seen after a login)
+    if dir < 0 and view == "vorsatz" then GameTooltip:Hide() K.CloseMenu() UI:Show() return end
     local pl = neighbourPlace(dir)
     if pl then enterPlace(pl, dir) end
 end
@@ -1147,7 +1150,9 @@ paintChips = function()
     local res = S.results
     local x, y, rowH = 8, -8, 0
     for _, ch in ipairs(res.chips) do
-        ch.style = (ch.kind == res.kind) and "primary" or "secondary"
+        -- (in the book the kinds are tabs of writing, as the chips above a list; 8.12.)
+        local on = ch.kind == res.kind
+        if K.IsBook() then ch.style = on and "tabOn" or "tab" else ch.style = on and "primary" or "secondary" end
         K.Repaint(ch)
         local w, h = ch:GetWidth(), ch:GetHeight()
         if x > 8 and x + w > res:GetWidth() - 8 then
@@ -1182,17 +1187,35 @@ local function buildSearch(top)
     box.hint:SetPoint("RIGHT", -8, 0)
     box.hint:SetWordWrap(false)
     box.hint:SetText(L["Search the diary"] .. "  (" .. L["Ctrl + F"] .. ")")
+    -- in the book the field is a line to write on, not a box (8.12.: the search lay as a box over the head)
+    box.under = box:CreateTexture(nil, "ARTWORK")
+    box.under:SetHeight(1)
+    box.under:SetPoint("BOTTOMLEFT", 0, 1)
+    box.under:SetPoint("BOTTOMRIGHT", 0, 1)
+    function box:Paint(focus)
+        if K.IsBook() then
+            self:SetSurface(nil, nil)
+            local r, g, b = UI.Tok(focus and "gold" or "muted")
+            self.under:SetColorTexture(r, g, b, focus and 0.9 or 0.6)
+            self.under:Show()
+        else
+            self:SetSurface("inset", focus and "gold" or "line")
+            self.under:Hide()
+        end
+    end
+    box:Paint(false)
+    UI.Skin.Add(box, function(e) e:Paint(e:HasFocus()) end)
     -- the keys also in a tooltip: in a narrow field the hint keeps only its words (see layout)
     K.Tip(box, L["Search the diary"], { L["Ctrl + F"] })
     box:SetScript("OnEditFocusGained", function(s)
         s.hint:Hide()
-        s:SetSurface("inset", "gold")
+        s:Paint(true)
         -- back in the field with words in it: the results are there again
         if (s:GetText() or "") ~= "" and not S.results:IsShown() then showResults() end
     end)
     box:SetScript("OnEditFocusLost", function(s)
         s.hint:SetShown((s:GetText() or "") == "")
-        s:SetSurface("inset", "line")
+        s:Paint(false)
         -- nothing written and no results: the line goes away
         if (s:GetText() or "") == "" and not S.results:IsShown() then UI:CloseSearch() end
     end)
@@ -1277,6 +1300,8 @@ local function buildSearch(top)
     res:Hide()
     res:SetScript("OnShow", function(self)
         self:SetScale(box:GetEffectiveScale() / UIParent:GetEffectiveScale())
+        -- in the book a leaf laid on the page with a fine edge, not a golden frame
+        self:SetSurface("panel", K.IsBook() and "line" or "gold")
         local rw = floor(460 * UI.FK() + 0.5)
         self:SetWidth(rw)
         self.none:SetWidth(rw - 28)
