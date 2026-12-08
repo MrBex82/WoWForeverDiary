@@ -788,7 +788,9 @@ function UI.CollectionView(def)
                 if fold then
                     local label
                     for _, b in ipairs(self.chips) do if b.key == self.state.chip then label = b.label:GetText() end end
-                    self.filter.style = self.state.chip ~= CHIP0 and "primary" or "secondary"
+                    -- (in the book a link in ink, not a box, 8.12.)
+                    self.filter.style = book and "ghost" or (self.state.chip ~= CHIP0 and "primary" or "secondary")
+                    K.Repaint(self.filter)
                     self.filter:SetLabel(L["Filter"] .. ": " .. (label or ""))
                     put(self.filter, 4)
                 end

@@ -1538,3 +1538,4 @@ L["My best day was day %d with {1}, my worst day %d with {2}."] = "가장 좋은
 L["{1} {1:mount|mounts}, {2} {2:ride|rides}, the first on {3}."] = "탈것 {1}, 탑승 {2}, 첫 탑승: {3}."
 L["{2} of them {2:sees|see} me as %s or better."] = "그중 {2}곳이 나를 %s 이상으로 본다."
 L["since %s"] = "%s부터"
+L["{2} of them {2:waits|wait} to be read later."] = "그중 {2}개는 나중에 읽으려고 남겨 두었다."

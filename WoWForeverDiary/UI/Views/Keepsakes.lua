@@ -180,7 +180,9 @@ UI.CollectionView({
         local list = WFD:Library()
         local later = 0
         for _, e in ipairs(list) do if e.b.later then later = later + 1 end end
-        return { { #list, L["Library"] }, { later, L["To read later"] } }
+        local out = { { #list, L["Library"] }, { later, L["To read later"] } }
+        out.say = L["{2} of them {2:waits|wait} to be read later."]
+        return out
     end,
     data = function(state)
         local list = {}
@@ -210,7 +212,7 @@ UI.CollectionView({
             local b = e.b
             local missing = not WFD:BookComplete(b)
             row:Set({ icon = UI.Icon("journal"), ring = spine(e.id, b), name = b.title or "?",
-                sub = kindWord(b) .. (b.zone and ("  -  " .. b.zone) or "") .. (b.t and ("  -  " .. date(WFD.loc.date, b.t)) or ""),
+                sub = kindWord(b) .. (b.zone and (", " .. b.zone) or "") .. (b.t and (", " .. date(WFD.loc.date, b.t)) or ""),
                 right = b.later and L["To read later"] or nil, right2 = missing and L["Pages are missing"] or nil,
                 go = function() UI.SelectIn("library", e.id) end })
         end,
@@ -257,14 +259,15 @@ UI.ReportView({
             local path, coords = UI.ClassCrest(e.classFile)
             local col = UI.ClassColor(e.classFile)
             local bits = { (((e.race or "") .. " " .. (e.class or "")):gsub("^%s+", "")) }
-            if e.realm then bits[#bits + 1] = e.realm end
+            -- (the realm only where it is not my own: on every line it said the same, 8.12.)
+            if e.realm and e.realm ~= (WFD.C.realm or (GetRealmName and GetRealmName())) then bits[#bits + 1] = e.realm end
             local title = e.titleKey and WFD:HonourDef(e.titleKey)
             if title then bits[#bits + 1] = L[title.name] end
             if e.dead then bits[#bits + 1] = L["In memoriam"]
             elseif not f.me and e.last then bits[#bits + 1] = format(L["Last seen %s"], date(WFD.loc.date, e.last)) end
             rp:Line({ name = (e.name or "?") .. (f.me and ("  (" .. L["me"] .. ")") or ""), nameKey = e.dead and "muted" or "ink",
                 icon = path, coords = coords, col = e.dead and { 0.46, 0.39, 0.30 } or { col[1], col[2], col[3] },
-                sub = table.concat(filled(bits), "  -  "), wrap = true, right = format(L["Level %d"], e.level or 0),
+                sub = table.concat(filled(bits), ", "), wrap = true, right = format(L["Level %d"], e.level or 0),
                 tip = { e.name or "?",
                     WFD:Count("%d days of life, %d creatures slain, %d quests completed", e.days or 0, e.kills or 0, e.quests or 0),
                     L["Deaths"] .. ": " .. (e.deaths or 0) .. "   " .. L["On foot"] .. ": " .. WFD:Dec(e.km or 0) .. " km",
@@ -282,14 +285,18 @@ UI.ReportView({
             local best
             for _, f in ipairs(fam) do
                 local d = r.level and f.e.levels and f.e.levels[r.level] or (r.first and f.e.firsts and f.e.firsts[r.first])
-                if d and (not best or d < best.day) then best = { name = f.e.name, day = d } end
+                if d and (not best or d < best.day) then best = { name = f.e.name, day = d, cls = f.e.classFile } end
             end
             if best then races[#races + 1] = { r = r, best = best } end
         end
         if #races > 0 then
             rp:Head(L["Who got there first?"])
             for _, x in ipairs(races) do
-                rp:Line({ name = raceLabel(x.r), right = x.best.name .. "  -  " .. format(L["Day %d"], x.best.day) })
+                -- (the crest of the winner, where an empty grey disc stood, 8.12.)
+                local path, coords = UI.ClassCrest(x.best.cls)
+                local col = UI.ClassColor(x.best.cls)
+                rp:Line({ name = raceLabel(x.r), right = x.best.name .. ", " .. format(L["Day %d"], x.best.day),
+                    icon = path, coords = coords, col = { col[1], col[2], col[3] } })
             end
         end
         -- the quickest to every tenth level, by time in the world
@@ -302,7 +309,7 @@ UI.ReportView({
                     if secs then
                         n = n + 1
                         if f.me then mine = secs end
-                        if not best or secs < best.secs then best = { name = f.e.name, secs = secs } end
+                        if not best or secs < best.secs then best = { name = f.e.name, secs = secs, cls = f.e.classFile } end
                     end
                 end
                 if best and n >= 2 then pace[#pace + 1] = { r = r, best = best, mine = mine } end
@@ -311,7 +318,10 @@ UI.ReportView({
         if #pace > 0 then
             rp:Head(L["Quickest to the level"])
             for _, x in ipairs(pace) do
-                rp:Line({ name = raceLabel(x.r), right = x.best.name .. "  -  " .. WFD:DurationText(x.best.secs),
+                local path, coords = UI.ClassCrest(x.best.cls)
+                local col = UI.ClassColor(x.best.cls)
+                rp:Line({ name = raceLabel(x.r), right = x.best.name .. ", " .. WFD:DurationText(x.best.secs),
+                    icon = path, coords = coords, col = { col[1], col[2], col[3] },
                     sub = (x.mine and x.mine > x.best.secs) and (L["me"] .. ": " .. WFD:DurationText(x.mine)) or nil })
             end
         end
@@ -330,7 +340,7 @@ UI.ReportView({
             for i = 1, min(10, #top) do
                 local h = WFD:HonourDef(top[i].key)
                 local metal = WFD:MetalOf(top[i].tier, #h.tiers)
-                rp:Line({ name = L[h.name], sub = L[metal.name] .. "  -  " .. (top[i].who or "?"), icon = UI.IconPath(h.icon, "honour"),
+                rp:Line({ name = L[h.name], sub = L[metal.name] .. ", " .. (top[i].who or "?"), icon = UI.IconPath(h.icon, "honour"),
                     col = { metal.col[1], metal.col[2], metal.col[3] } })
             end
         end
@@ -370,6 +380,8 @@ UI.ReportView({
     key = "capsule", label = "Time capsule", group = "keep", spread = true,
     fill = function(rp)
         local C = WFD.C
+        -- (in the book the ways on are links in ink, not golden buttons, 8.12.)
+        local act = UI.Kit.IsBook() and "ghost" or "primary"
         rp:Title(L["Time capsule"], "display")
         rp:Text(L["Letters to my future self"], "soft", "small", 12)
         -- the letter being written
@@ -379,16 +391,16 @@ UI.ReportView({
             rp:Paragraph(draft, "soft", false, true)
             rp:Button(L["Change the letter"], writeLetter, "ghost")
             rp:Kicker(L["Seal the letter and open it ..."])
-            rp:Button(L["in a week"], function() seal("days", 7) end, "primary")
-            rp:Button(L["in a month"], function() seal("days", 30) end, "primary")
+            rp:Button(L["in a week"], function() seal("days", 7) end, act)
+            rp:Button(L["in a month"], function() seal("days", 30) end, act)
             local lvl, cap = UnitLevel("player") or 1, (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
             if lvl < cap then
                 local goal = min(cap, (floor(lvl / 10) + 1) * 10)
-                rp:Button(format(L["at level %d"], goal), function() seal("level", goal) end, "primary")
+                rp:Button(format(L["at level %d"], goal), function() seal("level", goal) end, act)
             end
             rp:Text(L["Until then the letter stays sealed. Not even I can read it."], "muted", "small")
         else
-            rp:Button(L["Write a letter"], writeLetter, "primary")
+            rp:Button(L["Write a letter"], writeLetter, act)
         end
         rp:Turn()
         -- the letters on the right page: sealed ones first (soonest to open on top), then the opened ones, newest first

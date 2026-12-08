@@ -1557,3 +1557,4 @@ L["My best day was day %d with {1}, my worst day %d with {2}."] = "Mi mejor día
 L["{1} {1:mount|mounts}, {2} {2:ride|rides}, the first on {3}."] = "{1} {1:montura|monturas}, {2} {2:paseo|paseos}, el primero: {3}."
 L["{2} of them {2:sees|see} me as %s or better."] = "{2} de ellas me {2:ve|ven} como %s o mejor."
 L["since %s"] = "desde %s"
+L["{2} of them {2:waits|wait} to be read later."] = "{2} de ellos {2:espera|esperan} a ser leídos más tarde."
