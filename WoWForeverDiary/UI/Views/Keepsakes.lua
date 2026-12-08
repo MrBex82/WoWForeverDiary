@@ -344,7 +344,8 @@ UI.ReportView({
             for i = 1, min(5, #top) do
                 local h = WFD:HonourDef(top[i].key)
                 local metal = WFD:MetalOf(top[i].tier, #h.tiers)
-                rp:Line({ name = L[h.name], sub = L[metal.name] .. ", " .. (top[i].who or "?"), icon = UI.IconPath(h.icon, "honour"),
+                -- (one line, as the races above it: the right page held no more, 8.12.)
+                rp:Line({ name = L[h.name], right = L[metal.name] .. ", " .. (top[i].who or "?"), icon = UI.IconPath(h.icon, "honour"),
                     col = { metal.col[1], metal.col[2], metal.col[3] } })
             end
         end
