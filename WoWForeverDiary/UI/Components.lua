@@ -614,6 +614,17 @@ function UI.MapSketch(parent, w, h)
         end
         return t
     end
+    -- strokes of ink on the map (the route, the swords of the kill sites); nil where the client draws no lines
+    box.lines = {}
+    local function line(i)
+        local l = box.lines[i]
+        if not l then
+            if not mf.CreateLine then return nil end
+            l = mf:CreateLine(nil, "ARTWORK", nil, 2)
+            box.lines[i] = l
+        end
+        return l
+    end
     local function pin(i)
         local p = box.pins[i]
         if not p then
@@ -658,8 +669,10 @@ function UI.MapSketch(parent, w, h)
         self.playButton:Hide()
         for _, t in ipairs(self.tiles) do t:Hide() end
         for _, t in ipairs(self.cells) do t:Hide() end
+        for _, l in ipairs(self.lines) do l:Hide() end
         for _, t in ipairs(rawget(self, "fogTex") or {}) do t:Hide() end
         for _, t in ipairs(rawget(self, "exTex") or {}) do t:Hide() end
+        for _, t in ipairs(rawget(self, "hatchTex") or {}) do t:Hide() end
         if rawget(self, "paper") then self.paper:Hide() end
         for _, p in ipairs(self.pins) do
             if p.skull then p.skull:Hide() end
@@ -667,6 +680,8 @@ function UI.MapSketch(parent, w, h)
             p.label:SetText("")
             p.onClick = nil
             p.rim:SetVertexColor(0.08, 0.04, 0.02, 1)
+            p.num:SetTextColor(1, 1, 1, 1)
+            p.num:SetShadowColor(0, 0, 0, 1)
         end
         local me0 = rawget(self, "me")
         if me0 then me0:Hide() end
@@ -876,7 +891,9 @@ function UI.MapSketch(parent, w, h)
     -- colour, in graphite and sepia. The pieces are cut in tiles of the size of the map's own tiles; a last tile is
     -- stored in a file of the next power of two. Returns false where the game has no such data for this map.
     local PAPER = { 0.86, 0.76, 0.58, 0.42 }
-    local PENCIL = { 0.70, 0.61, 0.48, 1 }
+    local PENCIL = { 0.86, 0.78, 0.63, 1 }        -- (darker read as grey felt, not pencil: play test 8.12.)
+    local HATCH = { 0.30, 0.25, 0.19, 0.30 }      -- graphite strokes over what was explored
+    local HATCH_TEX = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\hatch"
     function box:Explored(mapID)
         local ME = C_MapExplorationInfo
         local art = rawget(self, "art")
@@ -933,6 +950,27 @@ function UI.MapSketch(parent, w, h)
                             t:SetDesaturated(true)
                             t:SetVertexColor(PENCIL[1], PENCIL[2], PENCIL[3], PENCIL[4])
                             t:Show()
+                            -- the hatching, cut to the shape of the piece (the piece's own alpha as the mask)
+                            if mf.CreateMaskTexture then
+                                self.hatchTex = self.hatchTex or {}
+                                local h = self.hatchTex[n]
+                                if not h then
+                                    h = mf:CreateTexture(nil, "BACKGROUND", nil, 3)
+                                    h:SetTexture(HATCH_TEX, "REPEAT", "REPEAT")
+                                    h.mask = mf:CreateMaskTexture()
+                                    h:AddMaskTexture(h.mask)
+                                    self.hatchTex[n] = h
+                                end
+                                h:ClearAllPoints()
+                                h:SetAllPoints(t)
+                                h:SetTexCoord(0, pw * sc / 64, 0, ph * sc / 64)
+                                h:SetVertexColor(HATCH[1], HATCH[2], HATCH[3], HATCH[4])
+                                h.mask:SetTexture(file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+                                h.mask:ClearAllPoints()
+                                h.mask:SetPoint("TOPLEFT", t, "TOPLEFT")
+                                h.mask:SetSize(fileSize(pw, TW) * sc, fileSize(ph, TH) * sc)
+                                h:Show()
+                            end
                         end
                     end
                 end
@@ -1034,11 +1072,66 @@ function UI.MapSketch(parent, w, h)
                 t:Show()
             end
         end
-        if o.route ~= false then
-            paint(flown, { 0.55, 0.08, 0.05 }, 0.20, 0.02, 0.45, pi / 4)       -- flights: paler, below the steps
-            paint(steps, { 0.55, 0.08, 0.05 }, 0.45, 0.08, 0.8, pi / 4)
+        -- in ink, not in beads (play test 8.12.: the route a band of red crosses, the fights blue blots): the way a thin
+        -- line from each footstep cell to the ones beside it, flights faint dots, fights small crossed swords
+        local nl = 0
+        local function stroke(x1, y1, x2, y2, col, a, th)
+            local l = line(nl + 1)
+            if not l or nl >= 6000 then return end
+            nl = nl + 1
+            l:SetColorTexture(col[1], col[2], col[3], a)
+            l:SetThickness(th)
+            l:SetStartPoint("TOPLEFT", mf, x1, -y1)
+            l:SetEndPoint("TOPLEFT", mf, x2, -y2)
+            l:Show()
         end
-        if o.kills ~= false then paint(kills, { 0.16, 0.24, 0.62 }, 0.60, 0.12, 1.3, pi / 4) end
+        local ROUTE_INK = { 0.40, 0.12, 0.06 }
+        if o.route ~= false then
+            paint(flown, ROUTE_INK, 0.18, 0.02, 0.22, pi / 4)
+            if mf.CreateLine then
+                for key, v in pairs(steps) do
+                    local cx, cy = floor(key / 100), key % 100
+                    local x, y = (cx + 0.5) * cw, (cy + 0.5) * ch
+                    local a = min(0.9, 0.50 + 0.06 * sqrt(v))
+                    local right, down = steps[key + 100], steps[key + 1]
+                    if right then stroke(x, y, x + cw, y, ROUTE_INK, a, 1.3) end
+                    if down then stroke(x, y, x, y + ch, ROUTE_INK, a, 1.3) end
+                    -- diagonals only where no straight step joins the two cells already
+                    if steps[key + 101] and not right and not down then stroke(x, y, x + cw, y + ch, ROUTE_INK, a, 1.3) end
+                    if steps[key - 99] and not right and not steps[key - 1] then stroke(x, y, x + cw, y - ch, ROUTE_INK, a, 1.3) end
+                end
+            else
+                paint(steps, ROUTE_INK, 0.45, 0.08, 0.5, pi / 4)
+            end
+        end
+        if o.kills ~= false then
+            -- the fights of a stretch of land in one sign: 20 stretches across, the sign as big as the fights were many
+            local SWORD_INK = { 0.14, 0.17, 0.32 }
+            local groups = {}
+            for key, v in pairs(kills) do
+                local cx, cy = floor(key / 100), key % 100
+                local g = floor(cx / 5) * 100 + floor(cy / 5)
+                local e = groups[g]
+                if not e then e = { x = 0, y = 0, n = 0 } groups[g] = e end
+                e.x, e.y, e.n = e.x + (cx + 0.5) * v, e.y + (cy + 0.5) * v, e.n + v
+            end
+            for _, e in pairs(groups) do
+                local x, y = e.x / e.n * cw, e.y / e.n * ch
+                local r = min(8, 3.5 + 0.9 * sqrt(e.n))
+                if mf.CreateLine then
+                    -- two blades crossed, each with a short guard near its hilt
+                    stroke(x - r, y + r, x + r, y - r, SWORD_INK, 0.85, 1.4)
+                    stroke(x + r, y + r, x - r, y - r, SWORD_INK, 0.85, 1.4)
+                    local g = r * 0.45
+                    local hx, hy = x - r * 0.5, y + r * 0.5
+                    stroke(hx - g * 0.7, hy - g * 0.7, hx + g * 0.7, hy + g * 0.7, SWORD_INK, 0.85, 1.4)
+                    hx = x + r * 0.5
+                    stroke(hx - g * 0.7, hy + g * 0.7, hx + g * 0.7, hy - g * 0.7, SWORD_INK, 0.85, 1.4)
+                else
+                    paint({ [floor(x / cw) * 100 + floor(y / ch)] = e.n }, SWORD_INK, 0.6, 0.1, 1.3, pi / 4)
+                end
+            end
+        end
 
         -- pins: the most important places get a number that matches the legend on the page
         local k = UI.CanRound() and 1 or 0.74
@@ -1069,7 +1162,17 @@ function UI.MapSketch(parent, w, h)
             p:SetSize(size + 2, size + 2)
             p.rim:SetSize(size * k, size * k)
             p.dot:SetSize((size - 3) * k, (size - 3) * k)
-            p.dot:SetVertexColor(col4(col))
+            -- ink on the paper: a numbered place is a ring of its ink with the number written in it, a plain one
+            -- a dot of its ink with a fine rim
+            if numbered then
+                p.rim:SetVertexColor(col4(col))
+                p.dot:SetVertexColor(0.90, 0.82, 0.64, 1)
+                p.num:SetTextColor(0.24, 0.12, 0.04, 1)
+                p.num:SetShadowColor(0, 0, 0, 0)
+            else
+                p.rim:SetVertexColor(0.16, 0.09, 0.04, 0.6)
+                p.dot:SetVertexColor(col4(col))
+            end
             p.num:SetFont(UI.FONT, 11, "")
             p.info = infoLines
             if numbered then
@@ -1106,7 +1209,7 @@ function UI.MapSketch(parent, w, h)
         table.sort(people, function(a, b) return (a.n.talks or 0) > (b.n.talks or 0) end)
         for i = #people, 1, -1 do       -- small ones first, numbered ones on top
             local e = people[i]
-            local p = addPin(e.n.x, e.n.y, { 0.80, 0.55, 0.12, 1 }, { e.n.name, WFD:Count("Spoken to %d times", e.n.talks or 0) },
+            local p = addPin(e.n.x, e.n.y, { 0.52, 0.32, 0.08, 1 }, { e.n.name, WFD:Count("Spoken to %d times", e.n.talks or 0) },
                 (i <= 6) and { kind = "npc", key = e.key, name = e.n.name, num = i } or nil)
             if p and o.onPerson then
                 p.onClick = function() o.onPerson(e.key) end
@@ -1121,7 +1224,7 @@ function UI.MapSketch(parent, w, h)
                 if pos[1] == mapID then
                     graves = graves + 1
                     local by = pos[4] or (#pos < 4 and aligned and d.deathBy[j]) or nil
-                    local p = addPin(pos[2], pos[3], { 0.55, 0.04, 0.04, 1 }, {
+                    local p = addPin(pos[2], pos[3], { 0.45, 0.08, 0.05, 1 }, {
                         L["I died here"], by and format(L["Killed by %s"], by) or "", format(L["Day %d"], i),
                     }, (graves <= 2) and { kind = "grave", day = i, by = by, num = math.min(6, #people) + graves } or nil, true)
                     if p and o.onDay then
@@ -1135,7 +1238,7 @@ function UI.MapSketch(parent, w, h)
         -- resting places
         for _, r in ipairs(o.rests ~= false and C.rests or {}) do
             if r.map == mapID and r.x then
-                addPin(r.x, r.y, { 1, 0.55, 0.15, 1 }, {
+                addPin(r.x, r.y, { 0.62, 0.36, 0.10, 1 }, {
                     L["Rested here"], r.sub ~= "" and r.sub or r.zone or "", r.dur and WFD:DurationText(r.dur) or "",
                 })
             end

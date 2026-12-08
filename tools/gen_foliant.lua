@@ -480,6 +480,24 @@ local function renderFog()
     return img
 end
 
+-- pencil hatching for the explored parts of the world map: 64x64 white, fine strokes at 45 degrees every 4 pixels,
+-- the pressure of the pencil wandering and the strokes broken now and then; tiles without a seam
+local function renderHatch()
+    local img = newImage(64, 64)
+    for y = 0, 63 do
+        for x = 0, 63 do
+            local t = (x + y) % 4
+            local a = (t == 0) and 1 or ((t == 1 or t == 3) and 0.30 or 0)
+            local press = 0.45 + 0.55 * fbm(x / 64 * 4, y / 64 * 4, 11, 3, 4)
+            local gap = fbm(x / 64 * 8, y / 64 * 8, 23, 2, 8)
+            if gap < 0.38 then press = press * 0.25 end
+            local p = img[y][x]
+            p[1], p[2], p[3], p[4] = 1, 1, 1, a * press
+        end
+    end
+    return img
+end
+
 ---------------------------------------------------------------- run
 local JOBS = {
     cover_leder = function() return renderCover("leder") end,
@@ -491,9 +509,10 @@ local JOBS = {
     page_dark = function() return renderPage("dark") end,
     page_light = function() return renderPage("light") end,
     tab = renderTab, ribbon = renderRibbon, initial = renderInitial, dogear = renderDogear, edge = renderEdge, fog = renderFog,
+    hatch = renderHatch,
 }
 local ORDER = { "cover_leder", "cover_allianz", "cover_horde", "binding_leder", "binding_allianz", "binding_horde",
-    "page_dark", "page_light", "tab", "ribbon", "initial", "dogear", "edge", "fog" }
+    "page_dark", "page_light", "tab", "ribbon", "initial", "dogear", "edge", "fog", "hatch" }
 local list = {}
 for i = 2, #arg do list[#list + 1] = arg[i] end
 if #list == 0 then list = ORDER end

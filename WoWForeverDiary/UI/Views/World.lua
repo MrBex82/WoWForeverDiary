@@ -33,10 +33,10 @@ local LAYERS = {
     { key = "hunt", label = "Creatures", col = { 0.97, 0.95, 0.90 }, on = false },
 }
 
--- pin colours of the creatures: clear apart from each other and from the sepia map
+-- pin colours of the creatures: inks apart from each other on the sepia map (bright beads glared, play test 8.12.)
 local PIN_COL = {
-    normal = { 0.97, 0.95, 0.90, 1 }, elite = { 1.00, 0.78, 0.20, 1 },
-    rare = { 0.45, 0.70, 1.00, 1 }, boss = { 0.92, 0.22, 0.12, 1 },
+    normal = { 0.30, 0.25, 0.20, 1 }, elite = { 0.66, 0.46, 0.10, 1 },
+    rare = { 0.18, 0.32, 0.56, 1 }, boss = { 0.56, 0.12, 0.08, 1 },
 }
 local SIGHTED_COL = { 0.22, 0.13, 0.06, 1 }
 
