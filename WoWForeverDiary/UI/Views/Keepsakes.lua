@@ -341,7 +341,7 @@ UI.ReportView({
         table.sort(top, function(a, b) if a.tier ~= b.tier then return a.tier > b.tier end return a.key < b.key end)
         if #top > 0 then
             rp:Head(L["Hall of fame"])
-            for i = 1, min(10, #top) do
+            for i = 1, min(5, #top) do
                 local h = WFD:HonourDef(top[i].key)
                 local metal = WFD:MetalOf(top[i].tier, #h.tiers)
                 rp:Line({ name = L[h.name], sub = L[metal.name] .. ", " .. (top[i].who or "?"), icon = UI.IconPath(h.icon, "honour"),
