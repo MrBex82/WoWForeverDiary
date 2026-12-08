@@ -12,7 +12,7 @@ function WFD:ExportText()
     local out = {}
     local function add(s) out[#out + 1] = s end
     add(format("=== %s ===", format(L["Travel Diary of %s"], C.name or "?")))
-    add(format("%s %s  |  %s", C.race or "", C.class or "", C.realm or ""))
+    add(format("%s %s", C.race or "", C.class or ""))
     add(L["Born:"] .. " " .. date(WFD.loc.date .. " %H:%M", C.born))
     add("")
     for idx = 1, self:NumDays() do
@@ -204,7 +204,7 @@ function WFD:ExportMarkdown()
     local out = {}
     local function add(s) out[#out + 1] = s end
     add("# " .. format(L["Travel Diary of %s"], C.name or "?"))
-    add("*" .. (C.race or "") .. " " .. (C.class or "") .. " - " .. (C.realm or "") .. "*  ")
+    add("*" .. (C.race or "") .. " " .. (C.class or "") .. "*  ")
     add("*" .. format(L["Begun on %s"], self:LongDate(1)) .. "*")
     add("")
     for _, ch in ipairs(UI.Chapters()) do
