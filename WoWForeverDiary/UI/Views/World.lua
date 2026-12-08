@@ -164,10 +164,10 @@ local function kindName(k) return WFD:SpellName(k.spell) or L[k.label] end
 -- (play test 8.12.: Loch Modan showed some 150 single beads of every colour; the map looked like a sheet of
 -- sprinkles). Colours of ink that sit on the sepia map; the tooltip names what was found and how often.
 local FIND_INK = {
-    herb = { 0.24, 0.42, 0.18, 1 }, ore = { 0.34, 0.31, 0.28, 1 },
-    skin = { 0.58, 0.27, 0.12, 1 }, fish = { 0.18, 0.33, 0.52, 1 },
+    herb = { 0.17, 0.32, 0.12, 1 }, ore = { 0.24, 0.22, 0.20, 1 },
+    skin = { 0.44, 0.19, 0.08, 1 }, fish = { 0.13, 0.24, 0.40, 1 },
 }
-local FIND_GRID = 24          -- cells across the map (and as many as fit down it at 3 : 2)
+local FIND_GRID = 16          -- cells across the map (and as many as fit down it at 3 : 2)
 local function findMarks(spots)
     local cells, order = {}, {}
     for _, s in ipairs(spots) do
@@ -201,7 +201,7 @@ local function findMarks(spots)
         if e.d1 then
             info[#info + 1] = (e.d1 == e.d2) and format(L["Day %d"], e.d1) or format(L["Days %d-%d"], e.d1, e.d2)
         end
-        local size = min(16, floor(6 + 2.2 * math.sqrt(e.n - 1) + 0.5))
+        local size = min(15, floor(5 + 2.4 * math.sqrt(e.n - 1) + 0.5))
         points[#points + 1] = { e.sx / e.n, e.sy / e.n, FIND_INK[e.k.key] or e.k.col, info, false, nil, size }
     end
     return points
