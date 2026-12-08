@@ -1530,3 +1530,5 @@ L["It killed me {1} {1:time|times}, last on {4} in {3}. I slew it {2} {2:time|ti
 L["{2} {2:level|levels} in {1}, {3} per level on average."] = "{1} 동안 {2}레벨, 레벨당 평균 {3}."
 L["{1} {1:day|days} with {2} {2:kill|kills} and {3} {3:quest|quests}, {4} km on foot, {5} earned and {6} {6:death|deaths}."] = "{1}일 동안 처치 {2}, 퀘스트 {3}, 도보 {4} km, 수입 {5}, 죽음 {6}."
 L["{1} {1:creature|creatures} slain, {2} {2:quest|quests}, {3} {3:level|levels}, {4} km, {5} new {5:place|places} and {6} {6:death|deaths}."] = "처치 {1}, 퀘스트 {2}, 레벨 {3}, {4} km, 새 장소 {5}, 죽음 {6}."
+L["{1} {1:dungeon|dungeons}, {2} {2:boss|bosses} slain, {3} inside in all."] = "던전 {1}곳, 우두머리 {2} 처치, 총 {3}."
+L["{1} {1:visit|visits} to {2} {2:dungeon|dungeons}, {3} {3:boss|bosses} slain, {4} inside in all."] = "던전 {2}곳에 {1}회 방문, 우두머리 {3} 처치, 총 {4}."

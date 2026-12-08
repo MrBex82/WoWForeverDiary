@@ -1549,3 +1549,5 @@ L["It killed me {1} {1:time|times}, last on {4} in {3}. I slew it {2} {2:time|ti
 L["{2} {2:level|levels} in {1}, {3} per level on average."] = "{2} {2:nivel|niveles} en {1}, de media {3} por nivel."
 L["{1} {1:day|days} with {2} {2:kill|kills} and {3} {3:quest|quests}, {4} km on foot, {5} earned and {6} {6:death|deaths}."] = "{1} {1:día|días} con {2} {2:enemigo abatido|enemigos abatidos} y {3} {3:misión|misiones}, {4} km a pie, {5} ganados y {6} {6:muerte|muertes}."
 L["{1} {1:creature|creatures} slain, {2} {2:quest|quests}, {3} {3:level|levels}, {4} km, {5} new {5:place|places} and {6} {6:death|deaths}."] = "{1} {1:criatura abatida|criaturas abatidas}, {2} {2:misión|misiones}, {3} {3:nivel|niveles}, {4} km, {5} {5:lugar nuevo|lugares nuevos} y {6} {6:muerte|muertes}."
+L["{1} {1:dungeon|dungeons}, {2} {2:boss|bosses} slain, {3} inside in all."] = "{1} {1:mazmorra|mazmorras}, {2} {2:jefe derrotado|jefes derrotados}, {3} dentro en total."
+L["{1} {1:visit|visits} to {2} {2:dungeon|dungeons}, {3} {3:boss|bosses} slain, {4} inside in all."] = "{1} {1:visita|visitas} a {2} {2:mazmorra|mazmorras}, {3} {3:jefe derrotado|jefes derrotados}, {4} dentro en total."

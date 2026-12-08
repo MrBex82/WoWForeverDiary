@@ -23,9 +23,15 @@ UI.CollectionView({
         if (found or 0) == 0 then return nil end
         return WFD:Count("I have found %d of %d landmarks.", found, total)
     end,
+    -- each group with its share found (the whole is in the lead already: "11 / 81 landmarks" said it twice, 8.12.)
     summary = function()
-        local _, found, total = WFD:LandmarkState()
-        return { { found .. " / " .. total, L["Landmarks"] } }
+        local groups, found, total = WFD:LandmarkState()
+        local out = {}
+        for _, g in ipairs(groups or {}) do
+            out[#out + 1] = { g.found .. " / " .. g.total, L[g.def.label], nil, g.found >= g.total and g.total > 0 and "pos" or nil }
+        end
+        if #out == 0 then out[1] = { (found or 0) .. " / " .. (total or 0), L["Landmarks"] } end
+        return out
     end,
     data = function(state)
         local groups = WFD:LandmarkState()

@@ -520,7 +520,7 @@ function UI.CollectionView(def)
                 rp:Head(L["At a glance"])
                 self.glanceShown = {}
                 local tiles = def.summary and def.summary() or {}
-                if #tiles > 0 then rp:Tiles(tiles, 2) end
+                if #tiles > 0 then rp:Tiles(tiles, 2, tiles.say) end
                 for _, g in ipairs(def.glance or {}) do
                     local ok, err = pcall(self.GlanceAt, self, rp, g)
                     if not ok then WFD:Error("view " .. def.key, err) end
@@ -710,10 +710,18 @@ function UI.CollectionView(def)
                 local bookFig = K.IsBook() and #tiles > 0
                 self.figline:SetShown(bookFig)
                 if bookFig then
-                    local parts = {}
-                    for _, t in ipairs(tiles) do parts[#parts + 1] = tostring(t[1]) .. " " .. tostring(t[2]) end
+                    -- a sentence where the part has one, else the figures in a row, parted by commas (not by "|",
+                    -- which looked like a form, 8.12.)
+                    local text
+                    if tiles.say then
+                        text = UI.SayText(tiles.say, tiles)
+                    else
+                        local parts = {}
+                        for _, t in ipairs(tiles) do parts[#parts + 1] = tostring(t[1]) .. " " .. tostring(t[2]) end
+                        text = table.concat(parts, ",  ")
+                    end
                     self.figline:SetWidth(max(60, w - 2 * PAD))
-                    self.figline:SetText(table.concat(parts, "   |   "))
+                    self.figline:SetText(text)
                     self.figline:ClearAllPoints()
                     self.figline:SetPoint("TOPLEFT", self.top, "TOPLEFT", PAD, y)
                     y = y - self.figline:GetStringHeight() - 12

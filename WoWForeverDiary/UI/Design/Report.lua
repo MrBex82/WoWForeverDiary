@@ -106,10 +106,18 @@ local function makeLine(parent)
         local nameW = math.min(self.name:GetStringWidth() or 0, room)
         local dots = K.IsBook() and (o.right or "") ~= "" and not o.wrap and nameW > 0
         self.dots:SetShown(dots)
+        self.right:ClearAllPoints()
         if dots then
+            -- the dots and the figure stand on the line of the name (both anchored to its foot: a second anchor at
+            -- the middle of the figure pulled the figure above the dots, "Tag 4" in the landmarks, 8.12.)
+            local left = (o.tight and 8 or 32) + ind
+            local rw = self.right:GetStringWidth() or 0
+            self.right:SetPoint("BOTTOMRIGHT", self.name, "BOTTOMLEFT", w - 6 - left, 0)
             self.dots:ClearAllPoints()
             self.dots:SetPoint("BOTTOMLEFT", self.name, "BOTTOMLEFT", nameW + 6, 1)
-            self.dots:SetPoint("RIGHT", self.right, "LEFT", -6, 0)
+            self.dots:SetPoint("BOTTOMRIGHT", self.name, "BOTTOMLEFT", w - 6 - left - rw - 6, 1)
+        else
+            self.right:SetPoint("TOPRIGHT", -6, -7)
         end
         local h = 6 + self.name:GetStringHeight() + (o.sub and (2 + self.sub:GetStringHeight()) or 0)
         self.bar:SetShown(o.frac ~= nil)
@@ -126,6 +134,33 @@ local function makeLine(parent)
         return h
     end
     return r
+end
+
+-- the words of a sentence that agree with its figures: {k:one|many} (three forms where the language has them) becomes
+-- the form for figure k of list; {k} stays for the figure itself (see rp:Say)
+local function sayPlurals(template, list)
+    local function num(k)
+        local it = list[k]
+        if not it then return 0 end
+        return it.n or tonumber((tostring(it[1]):gsub("[^%d]", ""))) or 0
+    end
+    return (template:gsub("{(%d+):([^}]*)}", function(k, all)
+        local forms = {}
+        for w in (all .. "|"):gmatch("([^|]*)|") do forms[#forms + 1] = w end
+        local n = num(tonumber(k))
+        local plural = WFD.loc and WFD.loc.plural
+        local i = (#forms >= 3 and plural) and plural(n) or (n == 1 and 1 or #forms)
+        return forms[i] or forms[#forms]
+    end))
+end
+-- the sentence as one string, the figures in gold (a line of a header, where nothing is clicked)
+function UI.SayText(template, list)
+    local r, g, b = UI.Tok("gold")
+    local hex = format("|cff%02x%02x%02x", floor(r * 255 + 0.5), floor(g * 255 + 0.5), floor(b * 255 + 0.5))
+    return (sayPlurals(template, list):gsub("{(%d+)}", function(k)
+        local it = list[tonumber(k)]
+        return it and (hex .. tostring(it[1]) .. "|r") or ""
+    end))
 end
 
 -- a figure with its caption (a click leads on, when it can)
@@ -621,19 +656,7 @@ function K.Report(parent)
     -- tile) and {k:one|many} (or three forms where the language has them) is the word that agrees with figure k.
     -- A line breaks only between words.
     function rp:Say(template, list)
-        local function num(k)
-            local it = list[k]
-            if not it then return 0 end
-            return it.n or tonumber((tostring(it[1]):gsub("[^%d]", ""))) or 0
-        end
-        local text = template:gsub("{(%d+):([^}]*)}", function(k, all)
-            local forms = {}
-            for w in (all .. "|"):gmatch("([^|]*)|") do forms[#forms + 1] = w end
-            local n = num(tonumber(k))
-            local plural = WFD.loc and WFD.loc.plural
-            local i = (#forms >= 3 and plural) and plural(n) or (n == 1 and 1 or #forms)
-            return forms[i] or forms[#forms]
-        end)
+        local text = sayPlurals(template, list)
         -- words: plain ones, and a figure with what is written right after it ("12," "Tag 4.")
         local tokens = {}
         for chunk in text:gmatch("%S+") do

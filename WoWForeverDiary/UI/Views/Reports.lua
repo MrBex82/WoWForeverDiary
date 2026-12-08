@@ -184,6 +184,8 @@ UI.CollectionView({
         if nd ~= #runs then out[#out + 1] = { nd, L["Dungeons"] } end
         out[#out + 1] = { bosses, L["Bosses"] }
         out[#out + 1] = { WFD:DurationText(secs), L["Time spent"] }
+        out.say = (nd == #runs) and L["{1} {1:dungeon|dungeons}, {2} {2:boss|bosses} slain, {3} inside in all."]
+            or L["{1} {1:visit|visits} to {2} {2:dungeon|dungeons}, {3} {3:boss|bosses} slain, {4} inside in all."]
         return out
     end,
     data = runData,
