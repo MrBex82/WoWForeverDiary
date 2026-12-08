@@ -248,7 +248,7 @@ function UI:RefreshCover()
     if cv.hasArt then cv.art:SetTexture(coverArt(UI.BindingKind())) end
     cv.name:SetText(C.name or UnitName("player"))
     local title = WFD.Title and WFD:Title()
-    cv.who:SetText(UI.Raise((C.race or "") .. "  -  " .. (C.class or "")))
+    cv.who:SetText(UI.Raise((C.race or "") .. ", " .. (C.class or "")))
     if C.obituary then
         cv.since:SetText(date(WFD.loc.date, C.born) .. "  -  " .. date(WFD.loc.date, C.obituary.t))
         cv.of:SetText(L["In memoriam"])
@@ -329,12 +329,14 @@ function UI:CoverMap()
                     t:SetTexture(texs[idx])
                     t:SetTexCoord(0, pw / tw, 0, ph / th)
                     t:SetDesaturated(true)
+                    -- (multiplied into the leather: its dark lines press in, its light land leaves the leather as it
+                    -- is; tried in the game 8.12., a dark tint over it could not be seen)
                     if k == 1 then
                         t:SetBlendMode("ADD")
-                        t:SetVertexColor(1.0, 0.80, 0.55, 0.07)
+                        t:SetVertexColor(1.0, 0.80, 0.55, 0.10)
                     else
-                        t:SetBlendMode("BLEND")
-                        t:SetVertexColor(0.16, 0.08, 0.04, 0.42)
+                        t:SetBlendMode("MOD")
+                        t:SetVertexColor(1, 1, 1, 1)
                     end
                     t:Show()
                 end

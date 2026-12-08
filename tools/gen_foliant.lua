@@ -200,7 +200,7 @@ local function coverMetal(x, y)
     -- catches of the clasps on the fore-edge: a cast plate, domed with a bevelled rim, an engraved border, a
     -- boss in the middle and two rivets, so it catches the light like the corners
     for _, cy in ipairs(CLASPS) do
-        local x0, x1 = BX1 - 106, BX1 - 60
+        local x0, x1 = BX1 - 42, BX1 - 4          -- (outside the panel: the map pressed into it stays clear of them)
         if x > x0 and x < x1 and abs(y - cy) < 23 then
             local e = min(x - x0, x1 - x, 23 - abs(y - cy))
             local h = 1.0 + 3.2 * sin(min(1, e / 7) * pi / 2)
@@ -237,7 +237,7 @@ local function coverLeather(x, y)
         -- (a thick strap, rounded at its edges, stitched along both sides, darker than the board)
         for _, cy in ipairs(CLASPS) do
             local dy = abs(y - cy)
-            if x > BX1 - 80 and dy < 16 then
+            if x > BX1 - 20 and dy < 16 then
                 h = h + 7 * sin(min(1, (16 - dy) / 5) * pi / 2) + 0.6 * fbm(x / 3, y / 3, 61, 2)
                 if abs(dy - 11.5) < 1.1 and (x % 6) < 3 then h = h - 1.6 end      -- stitches
                 strap, tool = 1, 0                                                    -- (lies over the tooling)
