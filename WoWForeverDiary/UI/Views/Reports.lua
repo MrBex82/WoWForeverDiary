@@ -89,7 +89,7 @@ local function runReport(rp, key)
         { r.kills or 0, L["Kills"] },
         { #(r.bosses or {}), L["Bosses"] },
         { #(r.deaths or {}), L["Fallen"], nil, #(r.deaths or {}) > 0 and "neg" or nil },
-    })
+    }, nil, L["{1} inside: {2} {2:kill|kills}, {3} {3:boss|bosses} and {4} fallen."])
 
     -- the final boss, painted
     if r.last and r.last.gear and next(r.last.gear) then
@@ -293,7 +293,7 @@ local function fateReport(rp, key)
             { mob and mob.kills or 0, L["Kills"], id and function() R.Go({ view = "bestiary", key = id }) end },
             { e.n.zone or "-", L["Places of death"] },
             { lastDay and format(L["Day %d"], lastDay) or "-", L["Last death"], lastDay and UI.DayGo(lastDay) },
-        })
+        }, nil, (lastDay and e.n.zone) and L["It killed me {1} {1:time|times}, last on {4} in {3}. I slew it {2} {2:time|times}."] or nil)
         if id then
             rp:Line({ name = L["Click for the wanted poster."], mark = "right", markKey = "white", col = { 0.55, 0.40, 0.16 },
                 go = function() R.Go({ view = "bestiary", key = id }) end })

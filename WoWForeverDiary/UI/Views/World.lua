@@ -545,7 +545,7 @@ UI:RegisterView({
                 { ch.people, L["Acquaintances here"], (ch.people or 0) > 0 and list("people", { sort = "zone" }) or nil },
                 { ch.rests, L["Times rested here"] },
                 { ch.deaths, L["Deaths here"], ch.deaths > 0 and list("fates") or nil, ch.deaths > 0 and "neg" or nil },
-            })
+            }, nil, st and L["{2} {2:visit|visits} since {5}, {1} in all. Here {3} {3:kill|kills}, {4} {4:quest|quests}, {6} {6:acquaintance|acquaintances}, {7} {7:rest|rests} and {8} {8:death|deaths}."] or nil)
 
             -- the numbered places on the map
             local legend = self.legendList or {}

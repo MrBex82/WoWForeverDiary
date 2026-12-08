@@ -580,10 +580,10 @@ function K.Report(parent)
             t:SetSurface(nil, nil)
             t.mark:Hide()
             t.value:SetText(tostring(it[1]))
-            K.Recolor(t.value, it[4] or "gold")
+            K.Recolor(t.value, it[4] or "gold", "strong")
             local sep = (i == n) and "." or ((i == n - 1) and (WFD.loc and WFD.loc.listAnd or " and ") or ",")
             t.label:SetText((it[2] and it[2] ~= "" and (" " .. it[2]) or "") .. sep)
-            K.Recolor(t.label, "soft")
+            K.Recolor(t.label, "soft", "small")
             t.value:SetWidth(0)
             t.label:SetWidth(0)
             t.value:ClearAllPoints()
@@ -616,8 +616,94 @@ function K.Report(parent)
         mark(self)
     end
 
-    -- figures: { { value, caption, go, key } }, per = tiles in a row (by default as many as fit)
-    function rp:Tiles(list, per)
+    -- A sentence with the figures in it (idea 3, 8.12.: the captions of the tiles did not read as a sentence):
+    -- template = a translated text where {k} stands for the k-th figure of list (in gold, a click leads on as in the
+    -- tile) and {k:one|many} (or three forms where the language has them) is the word that agrees with figure k.
+    -- A line breaks only between words.
+    function rp:Say(template, list)
+        local function num(k)
+            local it = list[k]
+            if not it then return 0 end
+            return it.n or tonumber((tostring(it[1]):gsub("[^%d]", ""))) or 0
+        end
+        local text = template:gsub("{(%d+):([^}]*)}", function(k, all)
+            local forms = {}
+            for w in (all .. "|"):gmatch("([^|]*)|") do forms[#forms + 1] = w end
+            local n = num(tonumber(k))
+            local plural = WFD.loc and WFD.loc.plural
+            local i = (#forms >= 3 and plural) and plural(n) or (n == 1 and 1 or #forms)
+            return forms[i] or forms[#forms]
+        end)
+        -- words: plain ones, and a figure with what is written right after it ("12," "Tag 4.")
+        local tokens = {}
+        for chunk in text:gmatch("%S+") do
+            local pos, first = 1, true
+            while pos <= #chunk do
+                local a, b, k = chunk:find("{(%d+)}", pos)
+                if not a then
+                    tokens[#tokens + 1] = { text = chunk:sub(pos), glue = not first }
+                    break
+                end
+                if a > pos then
+                    tokens[#tokens + 1] = { text = chunk:sub(pos, a - 1), glue = not first }
+                    first = false
+                end
+                local c = chunk:find("{%d+}", b + 1)
+                tokens[#tokens + 1] = { fig = list[tonumber(k)], text = chunk:sub(b + 1, (c or #chunk + 1) - 1), glue = not first }
+                first = false
+                pos = c or (#chunk + 1)
+            end
+        end
+        if not self.measureSpace then
+            self.measureSpace = K.Text(area, "body", "soft")
+            self.measureSpace:Hide()
+        end
+        self.measureSpace:SetText("a a")
+        local aa = self.measureSpace:GetStringWidth()
+        self.measureSpace:SetText("aa")
+        local space = max(3, aa - self.measureSpace:GetStringWidth())
+        local x, rowH = 0, 0
+        for _, tk in ipairs(tokens) do
+            local t = st.tile:Take(area)
+            t.prose = true
+            t:SetSurface(nil, nil)
+            t.mark:Hide()
+            local it = tk.fig
+            t.value:SetText(it and tostring(it[1]) or "")
+            K.Recolor(t.value, it and (it[4] or "gold") or "gold", "body")
+            t.label:SetText(tk.text or "")
+            K.Recolor(t.label, "soft", "body")
+            t.value:SetWidth(0)
+            t.label:SetWidth(0)
+            t.value:ClearAllPoints()
+            t.value:SetPoint("TOPLEFT", t, "TOPLEFT", 0, -2)
+            t.label:ClearAllPoints()
+            t.label:SetPoint("TOPLEFT", t.value, "TOPRIGHT", 0, 0)
+            t.go = it and it[3] or nil
+            local vw = it and ((t.value.GetUnboundedStringWidth and t.value:GetUnboundedStringWidth()) or t.value:GetStringWidth()) or 0
+            local lw = (t.label.GetUnboundedStringWidth and t.label:GetUnboundedStringWidth()) or t.label:GetStringWidth()
+            local w = ceil(vw + lw)
+            local h = ceil(max(t.value:GetStringHeight(), t.label:GetStringHeight()) + 4)
+            local gap = (x > 0 and not tk.glue) and space or 0
+            if x > 0 and not tk.glue and x + gap + w > self.w then
+                self.y = self.y + rowH
+                mark(self)
+                x, rowH, gap = 0, 0, 0
+            end
+            t:SetSize(max(1, w), h)
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + x + gap, -self.y)
+            x = x + gap + w
+            rowH = max(rowH, h)
+        end
+        self.y = self.y + rowH + 10
+        mark(self)
+    end
+
+    -- figures: { { value, caption, go, key, n = number for the words that agree with it } }, per = tiles in a row
+    -- (by default as many as fit); say = a sentence for them in the book (see rp:Say)
+    function rp:Tiles(list, per, say)
+        if K.IsBook() and say then return self:Say(say, list) end
         if K.IsBook() and #list > 0 then return proseTiles(self, list) end
         per = per or ((self.w >= 420 * UI.FK()) and 4 or 2)          -- two to a row in a narrow column or with big writing
         per = min(per, #list)
@@ -652,7 +738,8 @@ function K.Report(parent)
                 t.value:SetPoint("TOPLEFT", 9, -7)
                 t.label:ClearAllPoints()
                 t.label:SetPoint("TOPLEFT", t.value, "BOTTOMLEFT", 0, -2)
-                K.Recolor(t.label, "muted")
+                K.Recolor(t.label, "muted", "small")
+                K.Recolor(t.value, nil, "strong")
             end
             t.value:SetText(tostring(it[1]))
             K.Recolor(t.value, it[4] or (it[3] and "gold") or "ink")

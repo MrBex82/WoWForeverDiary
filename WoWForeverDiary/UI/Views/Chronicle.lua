@@ -370,7 +370,7 @@ UI.ReportView({
             { WFD:DurationText(total), L["Played for these levels"] },
             { n, L["Levels"] },
             { n > 0 and WFD:DurationText(total / n) or "-", L["Per level"] },
-        }, 3)
+        }, 3, n > 0 and L["{2} {2:level|levels} in {1}, {3} per level on average."] or nil)
         if #steps == 0 then rp:Text(L["No level-ups recorded yet."], "soft", "body") return end
         for _, s in ipairs(slow == fast and { fast } or { fast, slow }) do
             local isFast = s == fast
@@ -453,7 +453,7 @@ UI.ReportView({
                 { y.days, L["Days"] }, { y.kills, L["Kills"] }, { y.quests, L["Quests"] },
                 { WFD:Dec(y.steps * 0.9144 / 1000), L["Kilometres"] }, { UI.CoinIcons(y.income, 12), L["Income"], nil, "pos" },
                 { y.deaths, L["Deaths"], nil, y.deaths > 0 and "neg" or nil },
-            }, 3)
+            }, 3, L["{1} {1:day|days} with {2} {2:kill|kills} and {3} {3:quest|quests}, {4} km on foot, {5} earned and {6} {6:death|deaths}."])
             local lines = {}
             if y.busiest then
                 rp:Line({ name = format(L["Busiest day: %s with %d kills"], WFD:DateStr(y.busiest.day), y.busiest.kills), wrap = true,
@@ -621,10 +621,10 @@ UI.ReportView({
         rp:Text(UI.WeekTitle(from, to), "soft", "small", 10)
         rp:Tiles({
             { s.kills, L["Creatures slain"] }, { s.quests, L["Quests"] },
-            { #s.levels > 0 and ("+" .. #s.levels) or "0", L["Levels"] },
+            { #s.levels > 0 and ("+" .. #s.levels) or "0", L["Levels"], n = #s.levels },
             { WFD:Dec(s.km), L["Kilometres"] }, { s.places, L["New places"] },
             { s.deaths, L["Deaths"], nil, s.deaths > 0 and "neg" or nil },
-        }, 3)
+        }, 3, L["{1} {1:creature|creatures} slain, {2} {2:quest|quests}, {3} {3:level|levels}, {4} km, {5} new {5:place|places} and {6} {6:death|deaths}."])
         if s.best then
             rp:Line({ name = L["Best day"], sub = format(L["Day %d"], s.best) .. "  -  " .. WFD:Count("%d kills", s.bestK),
                 icon = UI.Icon("bestiary"), col = { 0.62, 0.10, 0.06 }, go = UI.DayGo(s.best) })
