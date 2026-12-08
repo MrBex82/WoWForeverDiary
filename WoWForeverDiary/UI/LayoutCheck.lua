@@ -88,7 +88,9 @@ local function checkView(tag, issues)
         -- writing scrolled out of its list is not seen and does not count
         if l and not (b >= a.t or t <= a.b or r <= a.l or l >= a.r) then
             rects[#rects + 1] = { fs = fs, area = e.area, l = l, r = r, t = t, b = b }
-            local over = max(a.l - l, r - a.r)
+            -- (the tabs hang out of the book on purpose: their numbers are not over the edge)
+            local p = fs:GetParent()
+            local over = (p and p.hangsOut) and 0 or max(a.l - l, r - a.r)
             if not e.area.scroll then over = max(over, t - a.t, a.b - b) end
             if over > SLACK then
                 issues[#issues + 1] = format("%s: über den Rand (%d) '%s'", tag, floor(over), short(fs))

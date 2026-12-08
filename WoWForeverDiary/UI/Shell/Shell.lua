@@ -240,6 +240,7 @@ local function newTab(i)
     b.art:SetAllPoints()
     b.text = b:CreateFontString(nil, "OVERLAY")
     b.text:SetPoint("CENTER", 5, 0)
+    b.hangsOut = true          -- out of the book on purpose (the layout check does not count it over the edge)
     b:SetScript("OnEnter", function(self)
         self.hover = true
         self:Paint()

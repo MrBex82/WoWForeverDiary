@@ -206,8 +206,16 @@ local function makeHead(parent)
 end
 local function fillHead(f, item)
     f.right:SetText(item.right or "")
-    f.text:SetWidth(max(40, item.w - f.right:GetStringWidth() - 16))
+    local w = max(40, item.w - f.right:GetStringWidth() - 16)
+    f.text:SetWidth(w)
     f.text:SetText(item.title or "")
+    -- a long heading in a narrow column (a day with its date at 150 %) gets smaller writing, down to 80 %, before it
+    -- is cut (layoutcheck 8.12.)
+    local font, size = UI.TypeFont("heading")
+    local _, _, flags = f.text:GetFont()
+    f.text:SetFont(font, size, flags or "")
+    local tw = (f.text.GetUnboundedStringWidth and f.text:GetUnboundedStringWidth()) or f.text:GetStringWidth() or 0
+    if tw > w and tw > 0 then f.text:SetFont(font, max(floor(size * 0.8), floor(size * w / tw)), flags or "") end
     local frac = item.frac
     f.bar:SetShown(frac ~= nil and frac > 0)
     if frac then f.bar:SetWidth(max(1, item.w * min(1, frac))) end
@@ -956,7 +964,9 @@ function UI.CollectionView(def)
                 end
                 -- the cross reference: on the right of the chips where there is room, else on a line of its own
                 local sw = 0
-                for _, wd in ipairs(bk.see) do sw = sw + wd:GetWidth() + 10 end
+                -- (measured anew: a word keeps the width of the writing it was labelled in, and at another size it ran
+                -- over the fold, layoutcheck 8.12.)
+                for _, wd in ipairs(bk.see) do wd:SetLabel(wd.fs:GetText() or "") sw = sw + wd:GetWidth() + 10 end
                 local hasSee = #bk.see > 0
                 bk.seePre:SetShown(hasSee)
                 for _, wd in ipairs(bk.see) do wd:Show() end
@@ -999,6 +1009,7 @@ function UI.CollectionView(def)
                 end
                 bk.clear:SetShown(self:Filtered())
                 if self:Filtered() then
+                    bk.clear:SetLabel(L["Reset filter"])
                     bk.clear:ClearAllPoints()
                     bk.clear:SetPoint("TOPLEFT", self.top, "TOPLEFT", x, y)
                     x = x + bk.clear:GetWidth() + 14

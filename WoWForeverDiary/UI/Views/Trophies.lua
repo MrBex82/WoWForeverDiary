@@ -246,7 +246,9 @@ local function makeHonourRow(parent)
     r.name:SetWordWrap(false)
     r.desc = K.Text(r, "small", "soft")
     r.desc:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -3)
-    r.desc:SetWordWrap(false)
+    -- (two lines for a long task in large writing: "Erlege Kreaturen von 6 verschiedenen ..." was cut, layoutcheck 8.12.)
+    r.desc:SetWordWrap(true)
+    if r.desc.SetMaxLines then r.desc:SetMaxLines(2) end
     r.value = K.Text(r, "small", "soft", "RIGHT")
     r.value:SetPoint("BOTTOMRIGHT", -12, 10)
     -- the bar below the description (hung on the foot of the sign it ran through the writing as soon as the writing
@@ -259,6 +261,9 @@ local function makeHonourRow(parent)
         local on = self:IsMouseOver()
         self.title:SetShown(self.earned and (on or self.isTitle) or false)
         self.show:SetShown(self.earned and (on or self.inCase) or false)
+        -- the name gives way only to the choices that are shown (they show on the mouse, or when chosen)
+        local choices = (self.title:IsShown() and self.title:GetWidth() + 6 or 0) + (self.show:IsShown() and self.show:GetWidth() + 20 or 0)
+        self.name:SetWidth(max(40, self:GetWidth() - 66 - choices))
     end
     r:SetScript("OnEnter", function(self)
         self:SetSurface("hover")
@@ -360,7 +365,7 @@ UI.CollectionView({
     end,
     data = honourData,
     row = {
-        h = 56,
+        h = 64,
         make = function(parent)
             local r = makeHonourRow(parent)
             r.refresh = function() local v = UI.ViewInstance("honour") if v then v:Refresh(true) end end
@@ -387,8 +392,7 @@ UI.CollectionView({
             r:ShowChoices()
             local metal = earned and ("  |cff" .. UI.Hex(UI.MetalInk(WFD:MetalOf(e.tier, e.n).col)) .. L[WFD:MetalOf(e.tier, e.n).name] .. "|r") or ""
             local choices = r.title:GetWidth() + r.show:GetWidth() + 26
-            local room = r:GetWidth() - 66 - choices
-            r.name:SetWidth(max(40, room))
+            r:ShowChoices()
             r.name:SetText((e.hidden and "???" or L[h.name]) .. metal)
             K.Recolor(r.name, earned and "ink" or "soft")
             r.desc:SetWidth(max(40, r:GetWidth() - 66 - 12))
