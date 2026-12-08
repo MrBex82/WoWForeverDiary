@@ -158,8 +158,8 @@ UI:RegisterView({
         local box = CreateFrame("Frame", nil, right)
         box:SetPoint("TOPLEFT", 40, -40)
         box:SetPoint("BOTTOMRIGHT", -40, 40)
-        frameLines(box, "gold", 0)
-        frameLines(box, "line", 5)
+        -- (8.12.: no frame round it any more, a title page as printed: the title, the portrait, a motto, and at the
+        -- foot the imprint with the crest as the printer's mark)
         local W = PW - 80 - 40
 
         v.kicker = K.Text(box, "section", "muted", "CENTER")
@@ -194,7 +194,12 @@ UI:RegisterView({
         v.saying = K.Text(box, "body", "muted", "CENTER")
         v.toc = K.Button(box, "", "ghost", function() R.Go({ view = "contents" }) end)
         v.foot = K.Text(box, "small", "muted", "CENTER")
-        v.foot:SetPoint("BOTTOM", box, "BOTTOM", 0, 18)
+        v.foot:SetPoint("BOTTOM", box, "BOTTOM", 0, 10)
+        -- the imprint: the crest as the printer's mark, where and when the journey began, the line of the foot
+        v.mark = box:CreateTexture(nil, "ARTWORK")
+        v.mark:SetSize(30, 30)
+        v.zone:Hide()
+        v.sayHead:Hide()
 
         -- (more: room shared out over the gaps, so the page is filled evenly)
         local function stack(list, y, more)
@@ -227,21 +232,27 @@ UI:RegisterView({
             self.kicker:SetText(L["THE TRAVEL DIARY OF"])
             self.name:SetText(name)
             local level = UnitLevel and UnitLevel("player") or 1
-            self.who:SetText(UI.Raise((C.race or "") .. "  -  " .. (C.class or "") .. "  -  " .. format(L["Level %d"], level)))
+            self.who:SetText(UI.Raise((C.race or "") .. ", " .. (C.class or "") .. ", " .. format(L["Level %d"], level)))
+            self.mark:SetTexture(path)
+            self.mark:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
+            self.mark:SetDesaturated(true)
+            self.mark:SetVertexColor(UI.Tok("gold"))
             if SetPortraitTexture then SetPortraitTexture(self.portrait, "player") end
-            if C.born then
+            local first = C.days and C.days[1]
+            local zone = C.startZone or (first and WFD.MainZone and WFD:MainZone(first))
+            if C.born and type(zone) == "string" and zone ~= "" then
+                self.begun:SetText(format(L["Begun in %s on %s"], zone, date(WFD.loc.date, C.born)))
+            elseif C.born then
                 self.begun:SetText(format(L["Begun on %s"], date(WFD.loc.date, C.born)))
             else
                 self.begun:SetText("")
             end
-            local first = C.days and C.days[1]
-            local zone = first and WFD.MainZone and WFD:MainZone(first)
-            self.zone:SetText(type(zone) == "string" and zone or "")
+            self.zone:SetText("")
             self.sayHead:SetText(L["SAYING OF THE DAY"])
             self.saying:SetText(WFD:Quote(WFD:SayingOfTheDay()))
             self.toc:SetText(L["To the contents"])
             local days = WFD.NumDays and WFD:NumDays() or 1
-            self.foot:SetText(L["In seven books"] .. "  -  " .. format(L["%s on the road"], WFD:Count("%d days", days)))
+            self.foot:SetText(L["In seven books"] .. ", " .. format(L["%s on the road"], WFD:Count("%d days", days)))
         end
 
         function v:Arrange()
@@ -252,11 +263,17 @@ UI:RegisterView({
             self.name:SetWidth(W)
             -- (used: how far down the frame the title page reaches; the foot line keeps the last 40 px)
             local list = {
-                { self.kicker, 28 }, { self.name, 8 }, { self.who, 6 }, { self.oval, 14 }, { self.orn, 12 },
-                { self.begun, 12 }, { self.zone, 4 }, { self.sayHead, 18 }, { self.saying, 8 }, { self.toc, 12 },
+                { self.kicker, 28 }, { self.name, 8 }, { self.who, 6 }, { self.orn, 12 }, { self.oval, 14 },
+                { self.saying, 14 }, { self.toc, 10 },
             }
+            -- the imprint stands on the foot of the page, the rest above it
+            self.begun:ClearAllPoints()
+            self.begun:SetPoint("BOTTOM", self.foot, "TOP", 0, 4)
+            self.mark:ClearAllPoints()
+            self.mark:SetPoint("BOTTOM", self.begun, "TOP", 0, 8)
+            local imprint = 10 + self.foot:GetStringHeight() + 4 + self.begun:GetStringHeight() + 8 + 30 + 14
             -- the portrait is as large as the draft (132 x 160 inside its rim); with large writing it gets smaller
-            local room = PH - 80 - 40
+            local room = PH - 80 - imprint
             self.oval:SetSize(140, 168)
             self.used = stack(list, 0)
             if self.used > room then

@@ -267,14 +267,80 @@ function UI:RefreshCover()
     cv.crest:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
     -- emblems are stamped in gold; a square icon keeps a little of its colour
     cv.crest:SetDesaturated(true)
-    if isIcon then
-        cv.crest:SetSize(112, 112)
-        cv.crest:SetVertexColor(1.0, 0.82, 0.45, 1)
+    -- (in the hub of the compass rose, 8.12.)
+    if cv.hasArt then
+        cv.crest:SetSize(isIcon and 60 or 66, isIcon and 60 or 66)
     else
-        cv.crest:SetSize(108, 108)
-        cv.crest:SetVertexColor(1.0, 0.80, 0.38, 1)
+        cv.crest:SetSize(isIcon and 112 or 108, isIcon and 112 or 108)
     end
+    cv.crest:SetVertexColor(1.0, isIcon and 0.82 or 0.80, isIcon and 0.45 or 0.38, 1)
+    if cv.hasArt then UI:CoverMap() end
     cv.demo:SetShown(WFD.demo and true or false)
+end
+
+-- The map in the leather: the zone where the journey began (else the one I stand in), its tiles in dark ink at low
+-- strength so they read as blind tooling, and a faint warm copy a pixel up and left that catches the light on the
+-- edges (8.12.: a cover of its own for a travel diary)
+function UI:CoverMap()
+    local cv = self.cover
+    local f = cv and cv.mapf
+    if not f then return end
+    local C = WFD.C or {}
+    local map = C.zoneMaps and C.startZone and C.zoneMaps[C.startZone]
+    if not map and C_Map and C_Map.GetBestMapForUnit then map = C_Map.GetBestMapForUnit("player") end
+    -- (up to the zone: a cave or a building is no land to show)
+    for _ = 1, 4 do
+        local mi = map and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(map)
+        if not mi or mi.mapType == 3 then break end
+        map = mi.mapType and mi.mapType > 3 and mi.parentMapID or nil
+    end
+    if f.map == map then return end
+    for _, t in pairs(f.tiles) do t:Hide() end
+    for _, t in pairs(f.lights) do t:Hide() end
+    local layers = map and C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayers(map)
+    local info = layers and layers[1]
+    local texs = map and C_Map and C_Map.GetMapArtLayerTextures and C_Map.GetMapArtLayerTextures(map, 1)
+    if not (info and texs and #texs > 0 and (info.layerWidth or 0) > 0 and (info.tileWidth or 0) > 0) then return end
+    local W, H = f:GetWidth(), f:GetHeight()
+    if W <= 0 or H <= 0 then return end
+    f.map = map
+    local lw, lh, tw, th = info.layerWidth, info.layerHeight, info.tileWidth, info.tileHeight
+    -- the whole land fills the panel (cut at its sides where the proportions differ)
+    local scale = max(W / lw, H / lh)
+    local ox, oy = (lw * scale - W) / 2, (lh * scale - H) / 2
+    local cols, rows = ceil(lw / tw), ceil(lh / th)
+    local idx = 0
+    for r = 0, rows - 1 do
+        for c = 0, cols - 1 do
+            idx = idx + 1
+            if texs[idx] then
+                local pw = (c < cols - 1) and tw or (lw - tw * (cols - 1))
+                local ph = (r < rows - 1) and th or (lh - th * (rows - 1))
+                for k, list in ipairs({ f.lights, f.tiles }) do
+                    local t = list[idx]
+                    if not t then
+                        t = f:CreateTexture(nil, "ARTWORK", nil, k)
+                        list[idx] = t
+                    end
+                    local d = (k == 1) and -1 or 0
+                    t:ClearAllPoints()
+                    t:SetPoint("TOPLEFT", f, "TOPLEFT", c * tw * scale - ox + d, -(r * th * scale - oy) - d)
+                    t:SetSize(pw * scale, ph * scale)
+                    t:SetTexture(texs[idx])
+                    t:SetTexCoord(0, pw / tw, 0, ph / th)
+                    t:SetDesaturated(true)
+                    if k == 1 then
+                        t:SetBlendMode("ADD")
+                        t:SetVertexColor(1.0, 0.80, 0.55, 0.07)
+                    else
+                        t:SetBlendMode("BLEND")
+                        t:SetVertexColor(0.16, 0.08, 0.04, 0.42)
+                    end
+                    t:Show()
+                end
+            end
+        end
+    end
 end
 
 -- brass corner piece: a diamond cut by the corner of the cover, with two rivets
@@ -455,8 +521,20 @@ local function buildCover(holder)
         end
     end
 
+    -- the map of the land where the journey began, pressed into the panel of the board (UI:CoverMap)
+    if hasArt then
+        local mapf = CreateFrame("Frame", nil, cv)
+        mapf:SetPoint("TOPLEFT", cv, "TOPLEFT", AX(99), AY(147))
+        mapf:SetPoint("BOTTOMRIGHT", cv, "TOPLEFT", AX(452), AY(497))
+        mapf:SetFrameLevel(cv:GetFrameLevel() + 1)
+        if mapf.SetClipsChildren then mapf:SetClipsChildren(true) end
+        mapf.tiles, mapf.lights = {}, {}
+        cv.mapf = mapf
+    end
+
     -- crest in a gold medallion
     local medal = CreateFrame("Frame", nil, cv)
+    medal:SetFrameLevel(cv:GetFrameLevel() + 2)
     medal:SetSize(160, 160)
     medal:SetPoint("CENTER", cv, "TOP", cx, CY)
     if not hasArt then
@@ -493,7 +571,7 @@ local function buildCover(holder)
     cv.since = UI.Text(cv, 12, { 0.85, 0.70, 0.42, 1 }, "CENTER", UI.HEAD, true)
     cv.since:SetPoint("TOP", cart, "BOTTOM", 0, AX(22))
     cv.hint = UI.Text(cv, 12, { 0.80, 0.64, 0.36, 1 }, "CENTER", UI.HEAD, true)
-    cv.hint:SetPoint("TOP", cv, "TOP", cx, AY(511))          -- (between the tooled panel and the name field)
+    cv.hint:SetPoint("TOP", cv, "TOP", cx, AY(hasArt and 478 or 511))      -- (under the rose, on the map)
     cv.hint:SetText(L["Click to open"])
     cv.demo = UI.Text(cv, 12, { 1, 0.45, 0.35, 1 }, "CENTER", UI.HEAD, true)
     cv.demo:SetPoint("TOP", cv, "TOP", cx, AY(616))
@@ -505,6 +583,9 @@ local function buildCover(holder)
     deco:SetAllPoints()
     deco:SetFrameLevel(cv:GetFrameLevel() + 5)
     cv.deco = deco
+    -- (the words on the panel stand over the map pressed into it)
+    cv.hint:SetParent(deco)
+    cv.demo:SetParent(deco)
     cv.studs = {}
     -- (the studs flank the title and the name field)
     for i, p in ipairs({ { AX(124), AX(81) }, { AX(428), AX(81) }, { AX(124), AX(571) }, { AX(428), AX(571) } }) do
@@ -518,7 +599,10 @@ local function buildCover(holder)
         cv.studs[i] = s
     end
     cv.gems = {}
-    for i, p in ipairs({ { 0, 124 }, { 124, 0 }, { 0, -124 }, { -124, 0 }, { 88, 88 }, { 88, -88 }, { -88, -88 }, { -88, 88 } }) do
+    -- (on the outer ring of the compass rose of the painting: 124 px of the painting from the hub)
+    local GR = hasArt and AX(124) or 124
+    local GD = hasArt and AX(88) or 88
+    for i, p in ipairs({ { 0, GR }, { GR, 0 }, { 0, -GR }, { -GR, 0 }, { GD, GD }, { GD, -GD }, { -GD, -GD }, { -GD, GD } }) do
         local g = {}
         g.setting = UI.Circle(deco, 15, { 0.55, 0.40, 0.14, 1 }, "ARTWORK", 3)
         g.setting:SetPoint("CENTER", cv, "TOP", cx + p[1], CY + p[2])

@@ -1559,3 +1559,4 @@ L["{3} {3:task|tasks} done, {1} perfect {1:day|days}, the longest run {2} {2:day
 L["Sorted:"] = "Tri :"
 L["See also:"] = "Voir aussi :"
 L["Showing:"] = "Afficher :"
+L["Begun in %s on %s"] = "Commencé à %s le %s"

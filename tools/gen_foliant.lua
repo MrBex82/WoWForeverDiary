@@ -127,6 +127,52 @@ local CX, CY = (BX0 + BX1) / 2, 322
 local PANEL = { BX0 + 46, 140, BX1 - 46, 504 }
 local CLASPS = { 172, 472 }
 
+-- distance from (x, y) to the segment (ax, ay)-(bx, by)
+local function segDist(x, y, ax, ay, bx, by)
+    local dx, dy = bx - ax, by - ay
+    local t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+    local px, py = ax + t * dx - x, ay + t * dy - y
+    return sqrt(px * px + py * py)
+end
+-- gold leaf on the board: a compass rose around the crest (eight points, two rings: the gems the honours bring are
+-- set on the outer one, UI/Book.lua) and a fillet with a diamond under the title and over the name
+local ROSE_R, HUB_R = 124, 36
+local function goldLeaf(x, y)
+    local function line(d, wd) local t = 1 - d / wd return t > 0 and min(1, t * 1.8) or 0 end
+    local g = 0
+    local dx, dy = x - CX, y - CY
+    local r = sqrt(dx * dx + dy * dy)
+    if r < 160 then
+        g = max(g, line(abs(r - ROSE_R), 1.4), line(abs(r - HUB_R), 1.2), line(abs(r - ROSE_R + 6), 0.8))
+        for i = 0, 7 do
+            local a = i * pi / 4 - pi / 2
+            local long = (i % 2 == 0)
+            local len, wd = long and 152 or 98, long and 13 or 9
+            local ca, sa = cos(a), sin(a)
+            local bx, by = CX + ca * HUB_R, CY + sa * HUB_R
+            local tx, ty = CX + ca * len, CY + sa * len
+            local lx, ly = bx - sa * wd, by + ca * wd
+            local rx, ry = bx + sa * wd, by - ca * wd
+            g = max(g, line(segDist(x, y, lx, ly, tx, ty), 1.2), line(segDist(x, y, rx, ry, tx, ty), 1.2))
+            -- one half of each point filled, as on a sea chart
+            local cross = (tx - lx) * (y - ly) - (ty - ly) * (x - lx)
+            local cross2 = (bx - lx) * (y - ly) - (by - ly) * (x - lx)
+            local along = ((x - bx) * ca + (y - by) * sa)
+            local side = (x - bx) * -sa + (y - by) * ca
+            if along > 0 and side > 0 and side < wd * (1 - along / (len - HUB_R)) and r > HUB_R + 2 then
+                g = max(g, 0.85)
+            end
+            local _ = cross + cross2
+        end
+    end
+    -- fillets: under the title and over the name, each with a diamond in its middle
+    for _, fy in ipairs({ 132, 520 }) do
+        if abs(x - CX) < 112 then g = max(g, line(abs(y - fy), 0.9)) end
+        if abs(x - CX) + abs(y - fy) < 6 then g = 1 end
+    end
+    return g
+end
+
 -- metal parts: returns height (0 = none) and a mask 0..1
 local function coverMetal(x, y)
     -- corner pieces with a curved inner edge and a boss
@@ -147,14 +193,10 @@ local function coverMetal(x, y)
             end
         end
     end
-    -- ring of the medallion
-    local r = sqrt((x - CX) ^ 2 + (y - CY) ^ 2)
-    if r > 70 and r < 84 then return 2.6 * sin((r - 70) / 14 * pi) + 0.4, 1 end
-    -- rims around title and name plate
-    for _, p in ipairs({ { CX - 138, 50, CX + 138, 112 }, { CX - 138, 532, CX + 138, 610 } }) do
-        local d = rectDist(x, y, p[1], p[2], p[3], p[4])
-        if d > -4 and d < 0 then return 1.4 * sin((d + 4) / 4 * pi), 1 end
-    end
+    -- (8.12.: no medallion ring and no framed plates any more; the title and the name are stamped straight into
+    -- the leather, the crest sits in the hub of a compass rose of gold leaf over the map pressed into the board)
+    local gl = goldLeaf(x, y)
+    if gl > 0.35 then return 0.6 * gl, 1 end
     -- catches of the clasps on the fore-edge: a cast plate, domed with a bevelled rim, an engraved border, a
     -- boss in the middle and two rivets, so it catches the light like the corners
     for _, cy in ipairs(CLASPS) do
@@ -187,21 +229,10 @@ local function coverLeather(x, y)
         tool = max(tool, groove(rectDist(x, y, BX0 + 24, 24, BX1 - 24, CH - 25), 1.4))
         tool = max(tool, groove(rectDist(x, y, PANEL[1], PANEL[2], PANEL[3], PANEL[4]), 2.0))
         tool = max(tool, groove(rectDist(x, y, PANEL[1] + 7, PANEL[2] + 7, PANEL[3] - 7, PANEL[4] - 7), 1.2))
-        if x > PANEL[1] + 7 and x < PANEL[3] - 7 and y > PANEL[2] + 7 and y < PANEL[4] - 7 then
-            -- lattice of lozenges with a stamped dot in each
-            local u, v = (x - CX + y - CY) / 1.4142, (x - CX - (y - CY)) / 1.4142
-            local fu, fv = (u % 30) - 15, (v % 30) - 15
-            tool = max(tool, groove(15 - abs(fu), 1.3), groove(15 - abs(fv), 1.3))
-            if abs(fu) + abs(fv) < 3 then tool = max(tool, 0.8) end
-        end
-        -- recessed title field, name field and the disc of the medallion
-        for _, p in ipairs({ { CX - 134, 54, CX + 134, 108 }, { CX - 134, 536, CX + 134, 606 } }) do
-            local d = rectDist(x, y, p[1], p[2], p[3], p[4])
-            if d < 0 then h = h - min(1, -d / 3) * 2.4 end
-        end
+        -- (the panel is left smooth: the game presses the map of the land where the journey began into it)
+        -- the hub of the rose is pressed in a little, so the crest lies in a hollow
         local r = sqrt((x - CX) ^ 2 + (y - CY) ^ 2)
-        if r <= 70 then h = h - 2.0 * min(1, (70 - r) / 3) end
-        if r > 84 and r < 92 then tool = max(tool, groove(r - 88, 1.4)) end
+        if r <= 34 then h = h - 1.6 * min(1, (34 - r) / 3) end
         -- leather straps of the clasps, coming round from the back
         -- (a thick strap, rounded at its edges, stitched along both sides, darker than the board)
         for _, cy in ipairs(CLASPS) do
