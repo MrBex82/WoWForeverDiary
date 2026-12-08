@@ -594,18 +594,12 @@ function UI.CollectionView(def)
                 if not self.glance then return end
                 local rp = self.glanceRp
                 rp:Begin()
-                -- (the left page of the first spread: the title of the part, its telling, then the part at a glance;
-                -- the filters and the list begin on the right page)
-                rp:Title(L[def.label], "display")
-                local ok0, lead = pcall(function() return def.lead and def.lead() end)
-                if ok0 and lead then rp:Paragraph(lead, "ink") end
+                -- (the right page while nothing is chosen, where a chosen entry will stand: the title of the part, its
+                -- telling and the list stay on the left page, so the list never changes sides, Einheit-Plan step 3)
+                rp:Title(L["At a glance"], "display")
                 self.glanceShown = {}
                 local tiles = def.summary and def.summary() or {}
-                -- (no heading over nothing: where the lead already says the figures, the lists follow it, 8.12.)
-                if #tiles > 0 then
-                    rp:Head(L["At a glance"])
-                    rp:Tiles(tiles, 2, tiles.say)
-                end
+                if #tiles > 0 then rp:Tiles(tiles, 2, tiles.say) end
                 for _, g in ipairs(def.glance or {}) do
                     local ok, err = pcall(self.GlanceAt, self, rp, g)
                     if not ok then WFD:Error("view " .. def.key, err) end
@@ -708,20 +702,18 @@ function UI.CollectionView(def)
                 if UI.PageTurned then UI.PageTurned() end          -- (the catchword keeps clear of the links)
             end
 
-            -- leafing: while nothing is chosen the list runs over both pages (left fol. n, right n + 1), the part
-            -- at a glance stands only on the right page of the first spread; beside a card the list keeps the left
-            -- page and turns a page at a time
+            -- leafing: the list keeps the left page and turns a page at a time, beside the part at a glance or a card
+            -- on the right page; only a part without anything at a glance lets its list run over both pages (left
+            -- fol. n, right n + 1)
             function V:Flowing()
-                return K.TwoPages() and not self.detail:IsShown() and self.anyEntries and true or false
+                return K.TwoPages() and not self.detail:IsShown() and not self.glance and self.anyEntries and true or false
             end
             function V:SpreadOf(p)
-                if self.glance then return p <= 1 and 1 or (floor(p / 2) + 1) end
                 return math.ceil(p / 2)
             end
             function V:NumSpreads()
                 local n = self.list.sf:NumPages()
                 if not self:Flowing() then return n end
-                if self.glance then return 1 + math.ceil((n - 1) / 2) end
                 return math.ceil(n / 2)
             end
             function V:ShowSpread(k)
@@ -729,23 +721,21 @@ function UI.CollectionView(def)
                 if not self:Flowing() then
                     sf:Show()
                     sf2:Hide()
+                    -- (the list alone on the left page: one leaf is one spread)
+                    if k then
+                        k = max(1, min(self:NumSpreads(), k))
+                        self.spread = k
+                        sf:PageTo(k)
+                    end
                     return
                 end
                 k = max(1, min(self:NumSpreads(), k or 1))
                 self.spread = k
-                -- (with the part at a glance: it fills the left page of the first spread, the list begins on the right
-                -- one with its filters and goes on over both pages of the next spreads, left 2k - 2, right 2k - 1)
-                local glanceHere = self.glance and k == 1
-                self.side:SetShown(glanceHere)
-                sf:SetShown(not glanceHere)
+                sf:Show()
                 sf2:Show()
-                if glanceHere then
-                    sf2:PageTo(1)
-                else
-                    local left = self.glance and (2 * k - 2) or (2 * k - 1)
-                    sf:PageTo(left)
-                    sf2:PageTo(left + 1, true)
-                end
+                local left = 2 * k - 1
+                sf:PageTo(left)
+                sf2:PageTo(left + 1, true)
             end
             function V:Turn(dir)
                 if self:Flowing() then
@@ -753,7 +743,10 @@ function UI.CollectionView(def)
                     if to >= 1 and to <= self:NumSpreads() then self:ShowSpread(to) end
                     return
                 end
-                if self.list.sf:Turn(dir) then return end
+                if self.list.sf:Turn(dir) then
+                    self.spread = self.list.sf.page
+                    return
+                end
                 if self.selected ~= nil and self.detail:IsShown() then self:Step(dir) end
             end
             function V:Folio()
@@ -762,7 +755,7 @@ function UI.CollectionView(def)
 
             function V:PlaceTop(w)
                 local x, y, rowH = PAD, -12, 0
-                local bare = self.glance                    -- (title and telling stand on the left page then)
+                local bare = false          -- (the title and the telling head the list, beside the glance as well)
                 self.ptitle:SetShown(not bare)
                 self.pdiv:SetShown(not bare)
                 K.Recolor(self.ptitle, K.PageTitleKey(), "display")
@@ -1064,21 +1057,20 @@ function UI.CollectionView(def)
                 self.glance = any and (not self.detail:IsShown()) and K.TwoPages()
                     and (def.overview ~= nil or def.glance ~= nil or (def.summary ~= nil and #def.summary() > 0)) or false
                 self.side:SetShown(self.glance)
-                -- the list on the left page, the entry on the right one; the part at a glance on the left page
+                -- the list on the left page; on the right one the entry, or the part at a glance while none is chosen
                 dw = W - K.Fold(W)
                 self.detail:SetWidth(dw)
                 self.side:ClearAllPoints()
-                self.side:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
-                self.side:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 0, 0)
-                self.side:SetWidth(W - dw)
+                self.side:SetPoint("TOPRIGHT", host, "TOPRIGHT", 0, 0)
+                self.side:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", 0, 0)
+                self.side:SetWidth(dw)
                 if self.glance and not was then self:FillGlance() end
                 local lw = W - dw
                 V.book:Lay(lw)
                 -- the head of the page (title, telling, figures, filters) is the top of the scrolling page: it
                 -- scrolls away with the list, as the head of a printed page does, and leaves the room to the entries
                 local sf = self.list.sf
-                -- (the head of the list: on the left page, or on the right one when the left holds the glance)
-                local holder = self.glance and self.list2.sf.content or sf.content
+                local holder = sf.content
                 if self.top:GetParent() ~= holder then
                     self.top:SetParent(holder)
                     self.rule:SetParent(holder)

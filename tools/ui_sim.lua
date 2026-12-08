@@ -2140,37 +2140,35 @@ step("page flow", function()
     if y0 and row < 3 then error("only " .. row .. " cards to a row in the bestiary with big writing") end
     if not b.list.sf.paged or not b.list.sf.breaks then error("the bestiary list is not leafed") end
     UI.SetFontScale(1)
-    -- the list runs over both pages: at a glance only beside the first page, then left page n, right page n + 1
+    -- Einheit-Plan step 3: the list keeps the left page (title, telling, filters, entries), the right page holds the
+    -- part at a glance while nothing is chosen and the entry when one is; turning turns the list a leaf at a time
     Rt.Go(UI.PartRoute("bestiary"))
     b = UI.ViewInstance("bestiary")
-    if not b:Flowing() then error("the bestiary does not flow over both pages") end
+    if b:Flowing() then error("the bestiary list runs over both pages beside the part at a glance") end
     do
         local four = { { 0, 100 }, { 100, 200 }, { 200, 300 }, { 300, 400 } }
         b.list.sf.pageList, b.list2.sf.pageList = four, four
         b:ShowSpread(1)
-        -- F6: the part at a glance first, on the left page (title, telling, figures); the filters and the list begin
-        -- on the right page
         if not b.glance then error("the bestiary has no part at a glance to check") end
         do
-            if not b.side:IsShown() or b.list.sf:IsShown() or not b.list2.sf:IsShown() or b.list2.sf.page ~= 1 then
-                error("the first spread is not the part at a glance left, the list from its start right")
+            if not b.side:IsShown() or not b.list.sf:IsShown() or b.list2.sf:IsShown() or b.list.sf.page ~= 1 then
+                error("the first spread is not the list from its start left, the part at a glance right")
             end
-            local _, _, _, sideX = b.side:GetPoint(1)
-            if (sideX or 0) ~= 0 then error("the part at a glance does not stand on the left page") end
-            if b.top:GetParent() ~= b.list2.sf.content then error("the filters do not stand over the list on the right page") end
-            if b.ptitle:IsShown() then error("the title stands twice, over the list too") end
+            local p1 = b.side:GetPoint(1)
+            if p1 ~= "TOPRIGHT" then error("the part at a glance does not stand on the right page") end
+            if b.top:GetParent() ~= b.list.sf.content then error("the filters do not stand over the list on the left page") end
+            if not b.ptitle:IsShown() then error("the list has no title over it") end
         end
         UI.TurnPage(1)
-        local left = b.list.sf.page
-        if b.spread ~= 2 or b.side:IsShown() or not b.list2.sf:IsShown() or b.list2.sf.page ~= left + 1 then
-            error("the second spread is not the list on both pages: left " .. tostring(left) .. ", right " .. tostring(b.list2.sf.page))
+        if b.spread ~= 2 or not b.side:IsShown() or b.list.sf.page ~= 2 then
+            error("the second spread is not the next leaf of the list beside the part at a glance: " .. tostring(b.spread) .. " " .. tostring(b.list.sf.page))
         end
         UI:RefreshFolio()
         if UI.shell.folio:GetText() ~= "fol. 2" then error("the second spread of a list says " .. tostring(UI.shell.folio:GetText())) end
         -- the catchword of a list: the group its next leaf begins with, none inside a group
-        local sfx = b.list2.sf
+        local sfx = b.list.sf
         local head
-        for _, it in ipairs(b.list2.items) do if it.kind == "head" and it.y > 20 then head = it break end end
+        for _, it in ipairs(b.list.items) do if it.kind == "head" and it.y > 20 then head = it break end end
         if not head then error("the bestiary of the demo has only one group: the catchword is not checked") end
         do
             if sfx.catchword(head.y - 2) ~= head.title then error("the catchword before a new group is not its name") end
