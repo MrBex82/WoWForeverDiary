@@ -867,11 +867,11 @@ function UI.MapSketch(parent, w, h)
 
     -- the mist over the map: a grid of soft patches, each as thick as it is far from the nearest seen cell
     -- (seen: keys cx * 100 + cy of the footstep grid, 0..99 each way)
-    local FOG_X, FOG_Y = 36, 24
+    local FOG_X, FOG_Y = 48, 32
     local FOG_TEX = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\fog"
-    local FOG_ALPHA = { [1] = 0.30, [2] = 0.62 }
-    local FOG_FAR = 0.90
-    local FOG_COL = { 0.80, 0.70, 0.52 }
+    local FOG_ALPHA = { [1] = 0.25, [2] = 0.55 }
+    local FOG_FAR = 0.82
+    local FOG_COL = { 0.58, 0.48, 0.33 }      -- (a lighter tone glowed over the map, play test 8.12.)
     function box:Fog(seen, mw, mh)
         self.fogTex = self.fogTex or {}
         local pool = self.fogTex
@@ -908,7 +908,7 @@ function UI.MapSketch(parent, w, h)
                     end
                     t:ClearAllPoints()
                     t:SetPoint("CENTER", mf, "TOPLEFT", (gx + 0.5) * cw, -(gy + 0.5) * ch)
-                    t:SetSize(cw * 2.4, ch * 2.4)
+                    t:SetSize(cw * 3, ch * 3)
                     t:SetVertexColor(FOG_COL[1], FOG_COL[2], FOG_COL[3], FOG_ALPHA[d] or FOG_FAR)
                     t:Show()
                 end
