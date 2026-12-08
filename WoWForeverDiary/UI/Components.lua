@@ -670,6 +670,7 @@ function UI.MapSketch(parent, w, h)
         for _, t in ipairs(self.tiles) do t:Hide() end
         for _, t in ipairs(self.cells) do t:Hide() end
         for _, l in ipairs(self.lines) do l:Hide() end
+        for _, t in ipairs(rawget(self, "swords") or {}) do t:Hide() end
         for _, t in ipairs(rawget(self, "fogTex") or {}) do t:Hide() end
         for _, t in ipairs(rawget(self, "exTex") or {}) do t:Hide() end
         for _, t in ipairs(rawget(self, "hatchTex") or {}) do t:Hide() end
@@ -1072,8 +1073,8 @@ function UI.MapSketch(parent, w, h)
                 t:Show()
             end
         end
-        -- in ink, not in beads (play test 8.12.: the route a band of red crosses, the fights blue blots): the way a
-        -- dotted trail, flights fainter and finer dots, fights small crossed swords
+        -- in ink, not in beads (play test 8.12.: the route a band of red crosses, the fights blue blots): the way a thin
+        -- line from each footstep cell to the ones beside it, flights faint dots, fights small crossed swords
         local nl = 0
         local function stroke(x1, y1, x2, y2, col, a, th)
             local l = line(nl + 1)
@@ -1088,13 +1089,28 @@ function UI.MapSketch(parent, w, h)
         local ROUTE_INK = { 0.40, 0.12, 0.06 }
         if o.route ~= false then
             paint(flown, ROUTE_INK, 0.18, 0.02, 0.22, pi / 4)
-            -- a dotted trail as on old maps: a small dot of ink on each footstep cell (lines from cell to cell made a
-            -- grid like squared paper where the way was walked often, play test 8.12.)
-            paint(steps, ROUTE_INK, 0.55, 0.05, min(0.5, 2.4 / max(1, cw)), 0)
+            if mf.CreateLine then
+                for key, v in pairs(steps) do
+                    local cx, cy = floor(key / 100), key % 100
+                    local x, y = (cx + 0.5) * cw, (cy + 0.5) * ch
+                    local a = min(0.9, 0.50 + 0.06 * sqrt(v))
+                    local right, down = steps[key + 100], steps[key + 1]
+                    if right then stroke(x, y, x + cw, y, ROUTE_INK, a, 1.3) end
+                    if down then stroke(x, y, x, y + ch, ROUTE_INK, a, 1.3) end
+                    -- diagonals only where no straight step joins the two cells already
+                    if steps[key + 101] and not right and not down then stroke(x, y, x + cw, y + ch, ROUTE_INK, a, 1.3) end
+                    if steps[key - 99] and not right and not steps[key - 1] then stroke(x, y, x + cw, y - ch, ROUTE_INK, a, 1.3) end
+                end
+            else
+                paint(steps, ROUTE_INK, 0.45, 0.08, 0.5, pi / 4)
+            end
         end
         if o.kills ~= false then
             -- the fights of a stretch of land in one sign: 20 stretches across, the sign as big as the fights were many
             local SWORD_INK = { 0.14, 0.17, 0.32 }
+            local SWORDS_TEX = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\swords"
+            self.swords = rawget(self, "swords") or {}
+            local ns = 0
             local groups = {}
             for key, v in pairs(kills) do
                 local cx, cy = floor(key / 100), key % 100
@@ -1105,19 +1121,21 @@ function UI.MapSketch(parent, w, h)
             end
             for _, e in pairs(groups) do
                 local x, y = e.x / e.n * cw, e.y / e.n * ch
-                local r = min(8, 3.5 + 0.9 * sqrt(e.n))
-                if mf.CreateLine then
-                    -- two blades crossed, each with a short guard near its hilt
-                    stroke(x - r, y + r, x + r, y - r, SWORD_INK, 0.85, 1.4)
-                    stroke(x + r, y + r, x - r, y - r, SWORD_INK, 0.85, 1.4)
-                    local g = r * 0.45
-                    local hx, hy = x - r * 0.5, y + r * 0.5
-                    stroke(hx - g * 0.7, hy - g * 0.7, hx + g * 0.7, hy + g * 0.7, SWORD_INK, 0.85, 1.4)
-                    hx = x + r * 0.5
-                    stroke(hx - g * 0.7, hy + g * 0.7, hx + g * 0.7, hy - g * 0.7, SWORD_INK, 0.85, 1.4)
-                else
-                    paint({ [floor(x / cw) * 100 + floor(y / ch)] = e.n }, SWORD_INK, 0.6, 0.1, 1.3, pi / 4)
+                local r = min(9, 6 + 0.6 * sqrt(e.n))
+                -- a drawn pair of crossed swords (Media/foliant/swords, tools/gen_foliant.lua; four strokes looked
+                -- like plain crosses, play test 8.12.)
+                ns = ns + 1
+                local t = self.swords[ns]
+                if not t then
+                    t = mf:CreateTexture(nil, "ARTWORK", nil, 3)
+                    t:SetTexture(SWORDS_TEX)
+                    self.swords[ns] = t
                 end
+                t:ClearAllPoints()
+                t:SetPoint("CENTER", mf, "TOPLEFT", x, -y)
+                t:SetSize(r * 2, r * 2)
+                t:SetVertexColor(SWORD_INK[1], SWORD_INK[2], SWORD_INK[3], 0.9)
+                t:Show()
             end
         end
 

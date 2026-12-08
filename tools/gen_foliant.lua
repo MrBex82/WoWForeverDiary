@@ -498,6 +498,41 @@ local function renderHatch()
     return img
 end
 
+-- crossed swords for the kill sites of the world map: 64x64 white, two blades crossed with guard, grip and pommel,
+-- drawn as one ink silhouette with soft edges (the game tints it)
+local function renderSwords()
+    local img = newImage(64, 64)
+    local function seg(x, y, ax, ay, bx, by)          -- distance to the segment a-b and where along it (0..1)
+        local dx, dy = bx - ax, by - ay
+        local t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)
+        t = math.max(0, math.min(1, t))
+        local px, py = ax + dx * t - x, ay + dy * t - y
+        return math.sqrt(px * px + py * py), t
+    end
+    local function sword(x, y)
+        local cover = 0
+        local function add(d, hw) cover = math.max(cover, math.max(0, math.min(1, hw - d + 0.5))) end
+        local d, t = seg(x, y, 21, 43, 57, 7)            -- blade, narrowing to the tip
+        add(d, 4.2 * (1 - t) + 1.0 * t)
+        d = seg(x, y, 14.5, 37.5, 26.5, 49.5)            -- guard, across the blade
+        add(d, 2.8)
+        d = seg(x, y, 21, 43, 12, 52)                    -- grip
+        add(d, 2.4)
+        d = seg(x, y, 10, 54, 10, 54)                    -- pommel
+        add(d, 4.2)
+        return cover
+    end
+    for y = 0, 63 do
+        for x = 0, 63 do
+            local fx, fy = x + 0.5, y + 0.5
+            local a = math.max(sword(fx, fy), sword(64 - fx, fy))
+            local p = img[y][x]
+            p[1], p[2], p[3], p[4] = 1, 1, 1, a
+        end
+    end
+    return img
+end
+
 ---------------------------------------------------------------- run
 local JOBS = {
     cover_leder = function() return renderCover("leder") end,
@@ -509,10 +544,10 @@ local JOBS = {
     page_dark = function() return renderPage("dark") end,
     page_light = function() return renderPage("light") end,
     tab = renderTab, ribbon = renderRibbon, initial = renderInitial, dogear = renderDogear, edge = renderEdge, fog = renderFog,
-    hatch = renderHatch,
+    hatch = renderHatch, swords = renderSwords,
 }
 local ORDER = { "cover_leder", "cover_allianz", "cover_horde", "binding_leder", "binding_allianz", "binding_horde",
-    "page_dark", "page_light", "tab", "ribbon", "initial", "dogear", "edge", "fog", "hatch" }
+    "page_dark", "page_light", "tab", "ribbon", "initial", "dogear", "edge", "fog", "hatch", "swords" }
 local list = {}
 for i = 2, #arg do list[#list + 1] = arg[i] end
 if #list == 0 then list = ORDER end
