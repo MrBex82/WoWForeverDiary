@@ -463,6 +463,15 @@ UI:RegisterView({
             end
             self.gutter:SetShown(not bk)
             self.gutter:SetWidth(self.gw)
+            -- (the margin rule runs down the whole sheet, not only as far as the text)
+            self.gutterLine:ClearAllPoints()
+            if bk then
+                self.gutterLine:SetPoint("TOPLEFT", well, "TOPLEFT", self.gw + 1, 0)
+                self.gutterLine:SetPoint("BOTTOMLEFT", well, "BOTTOMLEFT", self.gw + 1, 0)
+            else
+                self.gutterLine:SetPoint("TOPLEFT", self.gutter, "TOPRIGHT")
+                self.gutterLine:SetPoint("BOTTOMLEFT", self.gutter, "BOTTOMRIGHT")
+            end
             local ew = max(60, W - lw - 2 * PAD - 2 - self.gw - 12 - 16)
             eb:ClearAllPoints()
             eb:SetPoint("TOPLEFT", area, "TOPLEFT", self.gw + 10, -8)
