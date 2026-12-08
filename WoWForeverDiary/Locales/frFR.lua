@@ -1558,3 +1558,4 @@ L["{3} {3:cast|casts}, and {4} still to discover."] = "{3} {3:lancer|lancers}, e
 L["{3} {3:task|tasks} done, {1} perfect {1:day|days}, the longest run {2} {2:day|days}."] = "{3} {3:tâche|tâches} accomplies, {1} {1:jour parfait|jours parfaits}, la plus longue série {2} {2:jour|jours}."
 L["Sorted:"] = "Tri :"
 L["See also:"] = "Voir aussi :"
+L["Showing:"] = "Afficher :"

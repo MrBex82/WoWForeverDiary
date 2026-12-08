@@ -1642,3 +1642,4 @@ L["{3} {3:cast|casts}, and {4} still to discover."] = "{3} {3:Wurf|Würfe}, {4} 
 L["{3} {3:task|tasks} done, {1} perfect {1:day|days}, the longest run {2} {2:day|days}."] = "{3} {3:Aufgabe|Aufgaben} erledigt, {1} perfekte {1:Tag|Tage}, die längste Serie {2} {2:Tag|Tage}."
 L["Sorted:"] = "Geordnet:"
 L["See also:"] = "Siehe auch:"
+L["Showing:"] = "Zeige:"

@@ -484,6 +484,8 @@ function UI.CollectionView(def)
                 end)
             end)
             V.bk.clear = inkWord(V.top, function() V:ClearFilter() end, "rubric")
+            V.bk.filterPre = K.Text(V.top, "small", "muted")
+            V.bk.filterPre:SetText(L["Showing:"])
             V.bk.clear:SetLabel(L["Reset filter"])
             V.bk.seePre = K.Text(V.top, "small", "muted")
             V.bk.seePre:SetText(L["See also:"])
@@ -838,9 +840,21 @@ function UI.CollectionView(def)
                 -- chips, then search, order and the extra buttons; a line breaks where the room ends
                 x, rowH = PAD, 0
                 if K.IsBook() then return self:BookTools(w, y) end
-                for _, f in pairs({ self.bk.sortPre, self.bk.sort, self.bk.filter, self.bk.clear, self.bk.seePre }) do f:Hide() end
+                for _, f in pairs({ self.bk.sortPre, self.bk.sort, self.bk.filter, self.bk.filterPre, self.bk.clear, self.bk.seePre }) do f:Hide() end
                 for _, f in ipairs(self.bk.see) do f:Hide() end
-                if self.search then self.search.under:Hide() if not self.search:HasFocus() then self.search:SetSurface("inset", "line") end end
+                if self.search then
+                    local e = self.search
+                    e.under:Hide()
+                    if not e:HasFocus() then e:SetSurface("inset", "line") end
+                    -- back to the box of the other styles: the body writing, inset from its edge
+                    local font, size = UI.TypeFont("body")
+                    e:SetFont(font, size, "")
+                    e.hint:SetFont(font, size, "")
+                    e:SetTextInsets(8, 8, 0, 0)
+                    e.hint:ClearAllPoints()
+                    e.hint:SetPoint("LEFT", 8, 0)
+                    e:SetSize(floor(190 * UI.FK() + 0.5), 28)
+                end
                 local function put(f, gapAfter)
                     local fw, fh = f:GetWidth(), f:GetHeight()
                     if x > PAD and x + fw > w - PAD then x, y = PAD, y - rowH - 8 rowH = 0 end
@@ -926,7 +940,11 @@ function UI.CollectionView(def)
                     end
                 end
                 bk.filter:SetShown(fold)
+                bk.filterPre:SetShown(fold)
                 if fold then
+                    bk.filterPre:ClearAllPoints()
+                    bk.filterPre:SetPoint("TOPLEFT", self.top, "TOPLEFT", x, y - 7)
+                    x = x + bk.filterPre:GetStringWidth() + 5
                     local label
                     for _, b in ipairs(self.chips) do if b.key == self.state.chip then label = b.label:GetText() end end
                     bk.filter:SetLabel(label or "")
@@ -993,8 +1011,14 @@ function UI.CollectionView(def)
                         self.search.under:SetColorTexture(r, g, b, 0.6)
                         self.search:SetSurface(nil, nil)
                         local sw2 = floor(150 * UI.FK() + 0.5)
-                        local _, fsz = UI.TypeFont("body")
-                        local sh = max(22, fsz + 8)
+                        -- the search is written in the small writing of the line beside it, on a hairline
+                        local font, fsz = UI.TypeFont("small")
+                        self.search:SetFont(font, fsz, "")
+                        self.search.hint:SetFont(font, fsz, "")
+                        self.search:SetTextInsets(0, 0, 0, 0)
+                        self.search.hint:ClearAllPoints()
+                        self.search.hint:SetPoint("LEFT", 0, 0)
+                        local sh = max(20, fsz + 8)
                         self.search:SetSize(sw2, sh)
                         self.search:ClearAllPoints()
                         if x + sw2 > w - PAD then

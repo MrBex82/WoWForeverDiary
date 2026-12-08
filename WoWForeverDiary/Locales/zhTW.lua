@@ -1554,3 +1554,4 @@ L["{3} {3:cast|casts}, and {4} still to discover."] = "拋竿 {3} 次，還有 {
 L["{3} {3:task|tasks} done, {1} perfect {1:day|days}, the longest run {2} {2:day|days}."] = "完成 {3} 項任務，完美的日子 {1} 天，最長連續 {2} 天。"
 L["Sorted:"] = "排序："
 L["See also:"] = "另見："
+L["Showing:"] = "顯示："

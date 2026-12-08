@@ -1551,3 +1551,4 @@ L["{3} {3:cast|casts}, and {4} still to discover."] = "던지기 {3}회, 아직 
 L["{3} {3:task|tasks} done, {1} perfect {1:day|days}, the longest run {2} {2:day|days}."] = "과제 {3}개 완료, 완벽한 날 {1}일, 최장 연속 {2}일."
 L["Sorted:"] = "정렬:"
 L["See also:"] = "함께 보기:"
+L["Showing:"] = "보기:"
