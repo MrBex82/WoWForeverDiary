@@ -882,7 +882,12 @@ function UI.MapSketch(parent, w, h)
         local art = rawget(self, "art")
         if not (art and ME and ME.GetExploredMapTextures) then return false end
         local ok, list = pcall(ME.GetExploredMapTextures, mapID)
-        if not ok or type(list) ~= "table" then return false end
+        if not ok then return false end
+        -- cities have no explored pieces (/wfd mapcheck in Stormwind, 8.12.): drawn whole, no mist
+        if type(list) ~= "table" or #list == 0 then
+            self.exploredPieces = 0
+            return true
+        end
         -- the whole map faint: a sketch on the paper (paper under it, the box itself is dark)
         local paper = rawget(self, "paper")
         if not paper then
