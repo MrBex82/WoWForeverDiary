@@ -218,6 +218,7 @@ local BUTTON = {
     -- a quiet button in the styles of the book: a link in ink, always underlined (a link that looks like the
     -- writing around it is not seen as one), the line darker under the mouse
     link = { text = "rubric", hoverText = "title", downBg = nil },
+    dangerLink = { text = "danger", hoverText = "title" },
 }
 
 -- a pressed button: what it carries moves down by a pixel while the mouse button is held
@@ -261,12 +262,27 @@ end
 local function paintButton(b)
     -- in the styles of the book a quiet button is a link in ink (K.IsBook is defined further down)
     local style = b.style
-    if style == "ghost" and K.IsBook and K.IsBook() then style = "link" end
+    -- in the book there are no boxed buttons at all: every button is a word in ink with a line under it
+    local book = K.IsBook and K.IsBook()
+    if book and (style == "ghost" or style == "primary" or style == "secondary") then style = "link"
+    elseif book and style == "danger" then style = "dangerLink" end
+    local isLink = style == "link" or style == "dangerLink"
     local st = BUTTON[style] or BUTTON.secondary
     local on = b:IsEnabled()
     local hot = b.hover and on
     local down = b.pressed and on
-    if not on then
+    if not on and isLink then
+        -- a link that cannot be used: only muted writing, no box
+        b.bgKey, b.borderKey = nil, nil
+        paintBox(b)
+        if b.gild then b.gild:Hide() b.edge:Hide() end
+        if b.sheen then b.sheen:Hide() end
+        if b.under then b.under:Hide() end
+        b.label.colorKey = "muted"
+        paintText(b.label)
+        if b.glyph then b.glyph:SetColorKey("muted") end
+        b:SetAlpha(0.8)
+    elseif not on then
         paintOff(b)
     else
         b.bgKey = down and (st.downBg or st.bg) or hot and (st.hoverBg or st.bg) or st.bg
@@ -276,7 +292,7 @@ local function paintButton(b)
     -- the main action is gilded: a gold that darkens towards the foot, a darker rim, a light edge at the top
     if not on then
         -- painted above
-    elseif b.style == "primary" or b.style == "danger" then
+    elseif style == "primary" or style == "danger" then
         if not b.gild then
             b.gild = b:CreateTexture(nil, "BACKGROUND", nil, 1)
             b.gild:SetTexture(WHITE)
@@ -309,7 +325,7 @@ local function paintButton(b)
         paintText(b.label)
         if b.glyph then b.glyph:SetColorKey(b.label.colorKey) end
         b:SetAlpha(1)
-        local tab = b.style == "tab" or b.style == "tabOn" or style == "link"
+        local tab = b.style == "tab" or b.style == "tabOn" or isLink
         if b.sheen then b.sheen:SetShown(not tab and not down and (b.style ~= "ghost" or hot)) end
         -- the line under a tab: under the chosen one always, under another while the mouse is on it
         if tab and not b.under then
@@ -321,8 +337,7 @@ local function paintButton(b)
             b.under:ClearAllPoints()
             b.under:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -3)
             b.under:SetPoint("TOPRIGHT", b.label, "BOTTOMRIGHT", 0, -3)
-            local r, g, bl = Tok(b.style == "tabOn" and "title" or "rubric")
-            local isLink = style == "link"
+            local r, g, bl = Tok(b.style == "tabOn" and "title" or style == "dangerLink" and "danger" or "rubric")
             b.under:SetVertexColor(r, g, bl, (isLink and not hot) and 0.45 or 0.9)
             b.under:SetShown(tab and (b.style == "tabOn" or hot or isLink) or false)
         end
@@ -331,7 +346,7 @@ local function paintButton(b)
     if not b.fixedW then
         local extra = b.glyph and 18 or 0
         -- a word without a box needs little room, but a link with an arrow keeps the room of a button for it
-        local pad = (not b.glyph and (b.style == "tab" or b.style == "tabOn" or style == "link")) and 14 or 28
+        local pad = (not b.glyph and (b.style == "tab" or b.style == "tabOn" or isLink)) and 14 or 28
         b:SetWidth(floor(b.label:GetStringWidth() + pad + extra + 0.5))
     end
     local _, size = UI.TypeFont("strong")
