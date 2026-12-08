@@ -669,7 +669,10 @@ function K.Report(parent)
             t:SetSurface(nil, nil)
             t.mark:Hide()
             local it = tk.fig
-            t.value:SetText(it and tostring(it[1]) or "")
+            local fig = it and tostring(it[1]) or ""
+            -- (a figure ending in a full stop, "2 hrs 03 min.", takes no second one)
+            if fig:sub(-1) == "." and (tk.text or ""):sub(1, 1) == "." then tk.text = tk.text:sub(2) end
+            t.value:SetText(fig)
             K.Recolor(t.value, it and (it[4] or "gold") or "gold", "body")
             t.label:SetText(tk.text or "")
             K.Recolor(t.label, "soft", "body")
@@ -677,10 +680,11 @@ function K.Report(parent)
             t.label:SetWidth(0)
             t.value:ClearAllPoints()
             t.value:SetPoint("TOPLEFT", t, "TOPLEFT", 0, -2)
-            t.label:ClearAllPoints()
-            t.label:SetPoint("TOPLEFT", t.value, "TOPRIGHT", 0, 0)
             t.go = it and it[3] or nil
             local vw = it and ((t.value.GetUnboundedStringWidth and t.value:GetUnboundedStringWidth()) or t.value:GetStringWidth()) or 0
+            -- (put by the measured width of the figure: beside its right edge a gap opened, "Tag 4 ,", play test 8.12.)
+            t.label:ClearAllPoints()
+            t.label:SetPoint("TOPLEFT", t, "TOPLEFT", vw, -2)
             local lw = (t.label.GetUnboundedStringWidth and t.label:GetUnboundedStringWidth()) or t.label:GetStringWidth()
             local w = ceil(vw + lw)
             local h = ceil(max(t.value:GetStringHeight(), t.label:GetStringHeight()) + 4)
