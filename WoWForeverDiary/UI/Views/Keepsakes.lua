@@ -115,7 +115,8 @@ UI.ReportView({
         local C = WFD.C
         rp:Title(L["Waters and tackle"], "display")
         rp:Text(L["Where it bites, and what I fished with"], "soft", "small", 12)
-        rp:Tiles({ { C.catchCasts or 0, L["Casts in all"] }, { C.catchLured or 0, L["Casts with a lure"] } }, 2)
+        rp:Tiles({ { C.catchCasts or 0, L["Casts in all"] }, { C.catchLured or 0, L["Casts with a lure"] } }, 2,
+            L["{1} {1:cast|casts} in all, {2} of them with a lure."])
         local waters = {}
         for map, z in pairs(C.catchZone or {}) do
             if (z.casts or 0) > 0 then waters[#waters + 1] = { map = map, z = z } end
@@ -272,7 +273,7 @@ UI.ReportView({
             tip[#tip + 1] = L["Deaths"] .. ": " .. (e.deaths or 0) .. "   " .. L["On foot"] .. ": " .. WFD:Dec(e.km or 0) .. " km"
             tip[#tip + 1] = L["Time online"] .. ": " .. WFD:DurationText(e.online or 0)
             tip[#tip + 1] = format(L["%d honour points"], e.points or 0)
-            rp:Line({ name = (e.name or "?") .. (f.me and ("  (" .. L["me"] .. ")") or ""), nameKey = e.dead and "muted" or "ink",
+            rp:Line({ name = (e.name or "?") .. (f.me and (" (" .. L["me"] .. ")") or ""), nameKey = e.dead and "muted" or "ink",
                 icon = path, coords = coords, col = e.dead and { 0.46, 0.39, 0.30 } or { col[1], col[2], col[3] },
                 sub = table.concat(filled(bits), ", "), right = format(L["Level %d"], e.level or 0),
                 tip = tip })

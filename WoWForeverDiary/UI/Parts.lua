@@ -1358,7 +1358,9 @@ function UI.CreatureReport(rp, id)
     local nem = C.nemesis and C.nemesis[m.name or ""]
     rp:Tiles({ { m.kills, L["Slain"], nil, "neg" }, { "#" .. rank, format(L["of %d kinds"], count) },
         { nem and nem.n or 0, L["Killed me"],
-            nem and function() R.Go({ view = "fates", chip = "nemesis", key = "n:" .. m.name }) end, nem and "neg" or nil } }, 3)
+            nem and function() R.Go({ view = "fates", chip = "nemesis", key = "n:" .. m.name }) end, nem and "neg" or nil } }, 3,
+        -- (in the book a sentence: the captions alone read "13 Erlegt, ... 0 Hat mich getötet"; 8.12.)
+        format(L["Slain {1} {1:time|times}, {2} of %d kinds, and it killed me {3} {3:time|times}."], count))
     -- the next mark for this kind
     local prev, nextMark = 0, nil
     for _, mk in ipairs(MARKS) do
@@ -1408,7 +1410,7 @@ function UI.CatchReport(rp, id)
     table.sort(waters, function(a, b) return a.n > b.n end)
     local share = (C.catchTotal or 0) > 0 and (e.n or 0) / C.catchTotal or 0
     rp:Tiles({ { e.n or 0, L["Caught"] }, { format("%d%%", floor(share * 100 + 0.5)), L["Of all catches"] },
-        { #waters, L["Waters"] } }, 3)
+        { #waters, L["Waters"] } }, 3, L["Caught {1} {1:time|times}, {2} of all catches, in {3} {3:water|waters}."])
     local prev, nextMark = 0, nil
     for _, mk in ipairs(CATCH_MARKS) do
         if (e.n or 0) < mk then nextMark = mk break end

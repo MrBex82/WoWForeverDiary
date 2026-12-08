@@ -81,7 +81,8 @@ local function momentReport(rp, key)
     if ev.gear and next(ev.gear) then rp:Picture(ev, 140) end
     rp:DayLink(ev.day or WFD:DayIndex(ev.t), ev.t)
     rp:Text(date("%H:%M", ev.t), "muted", "small")
-    if ev.shot then rp:Text(L["Screenshot:"] .. " " .. ev.shot, "muted", "small") end
+    -- (the name of the file only outside the book: in the book the picture says enough; 8.12.)
+    if ev.shot and not UI.Kit.IsBook() then rp:Text(L["Screenshot:"] .. " " .. ev.shot, "muted", "small") end
     rp:Gap(4)
     momentLinks(rp, ev)
 end
@@ -129,7 +130,7 @@ UI.CollectionView({
             lines[#lines + 1] = { L["Click: the report. Right-click: the day."], 0.5, 0.8, 1 }
             local day = dayGo(ev.day)
             row:Set({ icon = path, ring = { col[1], col[2], col[3] }, name = ev.s or "?",
-                sub = UI.Upper(L[UI.SEAL_LABEL[ev.k] or "Moment"]), right = date("%H:%M", ev.t),
+                sub = L[UI.SEAL_LABEL[ev.k] or "Moment"], right = date("%H:%M", ev.t),
                 go = function(button)
                     if button == "RightButton" then if day then day() end return end
                     UI.SelectIn("milestones", momentKey(ev))
@@ -210,7 +211,9 @@ UI.CollectionView({
             end
             local f = e.f
             local parts = {}
-            if f.s and f.s ~= "" then parts[#parts + 1] = f.s end
+            -- (a "!" at the end goes where a comma follows: "Stufe 2 erreicht!, Dun Morogh"; 8.12.)
+            local said = f.s and f.s:gsub("!$", "") or nil
+            if said and said ~= "" then parts[#parts + 1] = said end
             if f.zone and f.zone ~= f.s then parts[#parts + 1] = f.zone end
             row:Set({ icon = UI.IconPath(e.def.icon, "first"), ring = { 0.86, 0.62, 0.18 }, name = L[e.def.label],
                 sub = table.concat(parts, ", "), right = format(L["Day %d"], f.day or 1),
@@ -391,7 +394,7 @@ UI.ReportView({
             elseif s == slow then col, note = { 0.75, 0.24, 0.16 }, L["Slowest level"] end
             local go = s.day and dayGo(s.day)
             rp:Line({ name = format(L["Level %d"], s.level), num = s.level, col = col, sub = note,
-                right = WFD:DurationText(s.secs) .. (s.running and "  ..." or ""), frac = s.secs / longest, barCol = col,
+                right = WFD:DurationText(s.secs), frac = s.secs / longest, barCol = col,
                 go = go, tip = s.day and { format(L["Level %d"], s.level), format(L["Reached the next level on day %d."], s.day) } or nil })
         end
     end,
@@ -593,7 +596,7 @@ UI.CollectionView({
             f.pic:Paint(ev)
             f.pic.plaque:Hide()
             f.title:SetText(ev.k == "level" and ev.s or (ev.s and ev.s:match(":%s*(.+)$")) or ev.s or "?")
-            f.sub:SetText(UI.Upper(format(L["Day %d"], ev.day or 0) .. ", " .. date(WFD.loc.date, ev.t)))
+            f.sub:SetText(format(L["Day %d"], ev.day or 0) .. ", " .. date(WFD.loc.date, ev.t))
             f.go = dayGo(ev.day)
         end,
     },

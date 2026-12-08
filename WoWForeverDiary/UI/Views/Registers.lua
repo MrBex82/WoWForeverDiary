@@ -174,7 +174,8 @@ local function personReport(rp, key)
     table.sort(quests, function(a, b) return (a.q.acc or a.q.done or 0) < (b.q.acc or b.q.done or 0) end)
     local firstDay = n.first and WFD:DayIndex(n.first)
     rp:Tiles({ { n.talks or 0, L["Conversations"], nil, (n.talks or 0) >= REGULAR and "gold" or nil }, { #quests, L["Quests"] },
-        { firstDay and format(L["Day %d"], firstDay) or "-", L["First met"] } }, 3)
+        { firstDay and format(L["Day %d"], firstDay) or "-", L["First met"] } }, 3,
+        firstDay and L["{1} {1:conversation|conversations} and {2} {2:quest|quests}, first met on {3}."] or nil)
     if n.zone then rp:Text(n.zone .. ((n.sub and n.sub ~= "") and (", " .. n.sub) or ""), "soft", "body") end
     rp:DayLink(firstDay, n.first, L["First met"])
     if n.last and n.last ~= n.first then rp:DayLink(WFD:DayIndex(n.last), n.last, L["Last met"]) end

@@ -53,7 +53,8 @@ local function companionReport(rp, key)
         if not t then return end
         rp:Kicker(L["Trading partners"])
         rp:Title(tname)
-        rp:Tiles({ { t.count or 0, L["Trades"] }, { UI.CoinIcons(t.got or 0, 12), L["Received"] }, { UI.CoinIcons(t.gave or 0, 12), L["Given"] } })
+        rp:Tiles({ { t.count or 0, L["Trades"] }, { UI.CoinIcons(t.got or 0, 12), L["Received"] }, { UI.CoinIcons(t.gave or 0, 12), L["Given"] } }, nil,
+            L["{1} {1:trade|trades}, {2} received and {3} given."])
         if t.first then rp:DayLink(WFD:DayIndex(t.first), t.first, L["First trade"]) end
         if t.last and t.last ~= t.first then rp:DayLink(WFD:DayIndex(t.last), t.last, L["Last trade"]) end
         return
@@ -65,7 +66,8 @@ local function companionReport(rp, key)
     local days = {}
     for d in pairs(e.days or {}) do if type(d) == "number" then days[#days + 1] = d end end
     table.sort(days)
-    rp:Tiles({ { e.groups or 0, L["Grouped"] }, { WFD:Int(e.kills or 0), L["Kills"] }, { #days, L["Days"] } })
+    rp:Tiles({ { e.groups or 0, L["Grouped"] }, { WFD:Int(e.kills or 0), L["Kills"] }, { #days, L["Days"] } }, nil,
+        L["In a group {1} {1:time|times}, {2} {2:kill|kills} on {3} {3:day|days} together."])
     if e.level then rp:Text(format(L["Level %d"], e.level), "soft", "body") end
     if e.zone then rp:Text(e.zone, "soft", "body") end
     rp:Head(L["Days together"], tostring(#days))
@@ -216,7 +218,8 @@ UI.CollectionView({
         rp:Kicker(L["Mounts"])
         rp:Title(e.name or "?")
         if e.icon then rp:Icons({ { e.icon } }) end
-        rp:Tiles({ { WFD:Int(e.rides or 0), L["Rides"] }, { format(L["Day %d"], e.day or 1), L["First ride"] } })
+        rp:Tiles({ { WFD:Int(e.rides or 0), L["Rides"] }, { format(L["Day %d"], e.day or 1), L["First ride"] } }, nil,
+            L["{1} {1:ride|rides}, the first on {2}."])
         rp:DayLink(e.day, e.first, L["First ride"])
         if e.zone then rp:Text(e.zone, "soft", "body") end
     end,

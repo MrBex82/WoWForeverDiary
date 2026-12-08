@@ -330,6 +330,13 @@ local function buttonRow(parent, list)
             if type(b[1]) == "function" then self:SetLabel(b[1]()) end
         end)
         btn.labelFn = type(b[1]) == "function" and b[1] or nil
+        -- (in the book a link in ink, not a boxed button; 8.12.)
+        local function style()
+            btn.style = K.IsBook() and "ghost" or "secondary"
+            K.Repaint(btn)
+        end
+        style()
+        UI.OnRestyle(style)
         btn.shownFn = b[3]          -- (optional: the button is there only while this says so)
         f.buttons[i] = btn
     end

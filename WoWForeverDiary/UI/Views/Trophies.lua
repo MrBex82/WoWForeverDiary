@@ -77,7 +77,7 @@ local function treasureReport(rp, id)
         local e = C.days[d] and C.days[d].loot and C.days[d].loot[id]
         if e then days[#days + 1] = { d = d, n = e.n or 1, src = e.src } end
     end
-    rp:Tiles({ { a.n, L["Found"] }, { #days, L["Days"] } })
+    rp:Tiles({ { a.n, L["Found"] }, { #days, L["Days"] } }, nil, L["Found {1} {1:time|times} on {2} {2:day|days}."])
     local mob = a.src and UI.MobByName(a.src)
     if mob then
         rp:Head(L["Bestiary"])
@@ -86,7 +86,12 @@ local function treasureReport(rp, id)
     rp:Head(L["Days"], tostring(#days))
     for i, e in ipairs(days) do
         if i > 12 then rp:Text(format(L["%d more"], #days - 12), "muted", "small") break end
-        rp:DayLink(e.d, nil, (e.n > 1 and ("x" .. e.n .. "  ") or "") .. (e.src or format(L["Day %d"], e.d)))
+        -- (without a source the line is the day itself: "Tag 1" over "Tag 1" said it twice; 8.12.)
+        if e.src or e.n > 1 then
+            rp:DayLink(e.d, nil, (e.n > 1 and ("x" .. e.n .. "  ") or "") .. (e.src or format(L["Day %d"], e.d)))
+        else
+            rp:DayLink(e.d)
+        end
     end
 end
 
