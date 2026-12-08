@@ -1106,7 +1106,8 @@ function UI.MapSketch(parent, w, h)
             end
         end
         if o.kills ~= false then
-            -- the fights of a stretch of land in one sign: 20 stretches across, the sign as big as the fights were many
+            -- the fights of a stretch of land in one sign: 10 stretches across, the sign as big as the fights were many
+            -- (22 to 28 pixels: smaller, the swords read as plain crosses, play test 8.12.); the mouse tells how many
             local SWORD_INK = { 0.14, 0.17, 0.32 }
             local SWORDS_TEX = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\swords"
             self.swords = rawget(self, "swords") or {}
@@ -1114,27 +1115,39 @@ function UI.MapSketch(parent, w, h)
             local groups = {}
             for key, v in pairs(kills) do
                 local cx, cy = floor(key / 100), key % 100
-                local g = floor(cx / 5) * 100 + floor(cy / 5)
+                local g = floor(cx / 10) * 100 + floor(cy / 10)
                 local e = groups[g]
                 if not e then e = { x = 0, y = 0, n = 0 } groups[g] = e end
                 e.x, e.y, e.n = e.x + (cx + 0.5) * v, e.y + (cy + 0.5) * v, e.n + v
             end
             for _, e in pairs(groups) do
                 local x, y = e.x / e.n * cw, e.y / e.n * ch
-                local r = min(9, 6 + 0.6 * sqrt(e.n))
+                local r = min(14, 11 + 0.5 * sqrt(e.n))
                 -- a drawn pair of crossed swords (Media/foliant/swords, tools/gen_foliant.lua; four strokes looked
                 -- like plain crosses, play test 8.12.)
                 ns = ns + 1
                 local t = self.swords[ns]
                 if not t then
-                    t = mf:CreateTexture(nil, "ARTWORK", nil, 3)
-                    t:SetTexture(SWORDS_TEX)
+                    t = CreateFrame("Frame", nil, mf)
+                    t.tex = t:CreateTexture(nil, "ARTWORK")
+                    t.tex:SetTexture(SWORDS_TEX)
+                    t.tex:SetAllPoints()
+                    t:EnableMouse(true)
+                    t:SetScript("OnEnter", function(f)
+                        UI.Kit.TipOwner(f, "ANCHOR_RIGHT")
+                        GameTooltip:SetText(L["Kill sites"], 1, 0.86, 0.5)
+                        GameTooltip:AddLine(WFD:Count("%d kills", f.n or 0), 0.85, 0.85, 0.85)
+                        GameTooltip:Show()
+                    end)
+                    t:SetScript("OnLeave", function() GameTooltip:Hide() end)
                     self.swords[ns] = t
                 end
+                t.n = e.n
+                t:SetFrameLevel(mf:GetFrameLevel() + 5)
                 t:ClearAllPoints()
                 t:SetPoint("CENTER", mf, "TOPLEFT", x, -y)
                 t:SetSize(r * 2, r * 2)
-                t:SetVertexColor(SWORD_INK[1], SWORD_INK[2], SWORD_INK[3], 0.9)
+                t.tex:SetVertexColor(SWORD_INK[1], SWORD_INK[2], SWORD_INK[3], 0.9)
                 t:Show()
             end
         end
