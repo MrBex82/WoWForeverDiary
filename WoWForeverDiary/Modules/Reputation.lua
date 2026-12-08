@@ -8,11 +8,25 @@ local pending
 local function scan()
     pending = false
     local C = WFD.C
-    if not C or WFD.paused or WFD.demo or not (GetNumFactions and GetFactionInfo) then return end
+    -- (this client has only C_Reputation: GetNumFactions and GetFactionInfo are gone, the standing is "reaction";
+    -- measured with /wfd repcheck, 8.12. Before, no character ever had a faction saved.)
+    local CR = C_Reputation
+    local num, info
+    if GetNumFactions and GetFactionInfo then
+        num, info = GetNumFactions, GetFactionInfo
+    elseif CR and CR.GetNumFactions and CR.GetFactionDataByIndex then
+        num = CR.GetNumFactions
+        info = function(i)
+            local d = CR.GetFactionDataByIndex(i)
+            if not d then return end
+            return d.name, nil, d.reaction, nil, nil, nil, nil, nil, d.isHeader, nil, d.isHeaderWithRep
+        end
+    end
+    if not C or WFD.paused or WFD.demo or not num then return end
     C.rep = C.rep or {}
     local now = time()
-    for i = 1, GetNumFactions() do
-        local name, _, standing, _, _, _, _, _, isHeader, _, hasRep = GetFactionInfo(i)
+    for i = 1, num() do
+        local name, _, standing, _, _, _, _, _, isHeader, _, hasRep = info(i)
         if name and type(standing) == "number" and standing > 0 and (not isHeader or hasRep) then
             local e = C.rep[name]
             if not e then
