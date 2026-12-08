@@ -6,7 +6,7 @@ local ADDON, WFD = ...
 local UI = WFD.UI
 local L = WFD.L
 local K = UI.Kit
-local floor, max, min, format = math.floor, math.max, math.min, string.format
+local floor, max, min, ceil, format = math.floor, math.max, math.min, math.ceil, string.format
 
 local PAD = 16
 
@@ -143,8 +143,13 @@ local function makeTile(parent)
         if K.IsBook() then self:SetSurface(nil, nil) else self:SetSurface("inset", nil) end
         self.mark:SetShown(K.IsBook())
     end
-    t:SetScript("OnEnter", function(self) if self.go then self:SetSurface("hover", "gold") end end)
-    t:SetScript("OnLeave", function(self) self:rest() end)
+    t:SetScript("OnEnter", function(self)
+        if not self.go then return end
+        if self.prose then K.Recolor(self.label, "ink") else self:SetSurface("hover", "gold") end
+    end)
+    t:SetScript("OnLeave", function(self)
+        if self.prose then K.Recolor(self.label, "soft") else self:rest() end
+    end)
     t:SetScript("OnClick", function(self) if self.go then self.go() end end)
     return t
 end
@@ -563,8 +568,57 @@ function K.Report(parent)
         return r
     end
 
+    -- In the book the figures are written as a line of the text, not set in boxes (idea 3, 8.12.: grids of tiles
+    -- looked like a form): "12 days, 34.5 kilometres, 210 kills and 17 quests." The figure in its colour, the
+    -- caption in soft ink, a line breaks only between two figures; a figure that leads on brightens under the mouse.
+    local function proseTiles(self, list)
+        local n = #list
+        local x, rowH = 0, 0
+        for i, it in ipairs(list) do
+            local t = st.tile:Take(area)
+            t.prose = true
+            t:SetSurface(nil, nil)
+            t.mark:Hide()
+            t.value:SetText(tostring(it[1]))
+            K.Recolor(t.value, it[4] or "gold")
+            local sep = (i == n) and "." or ((i == n - 1) and (WFD.loc and WFD.loc.listAnd or " and ") or ",")
+            t.label:SetText((it[2] and it[2] ~= "" and (" " .. it[2]) or "") .. sep)
+            K.Recolor(t.label, "soft")
+            t.value:SetWidth(0)
+            t.label:SetWidth(0)
+            t.value:ClearAllPoints()
+            t.value:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 0, 2)
+            t.label:ClearAllPoints()
+            t.label:SetPoint("BOTTOMLEFT", t.value, "BOTTOMRIGHT", 0, 1)
+            t.go = it[3]
+            local vw = (t.value.GetUnboundedStringWidth and t.value:GetUnboundedStringWidth()) or t.value:GetStringWidth()
+            local lw = (t.label.GetUnboundedStringWidth and t.label:GetUnboundedStringWidth()) or t.label:GetStringWidth()
+            local w = ceil(vw + lw + 1)
+            local h = ceil(t.value:GetStringHeight() + 4)
+            if x > 0 and x + 6 + w > self.w then
+                self.y = self.y + rowH + 2
+                mark(self)
+                x, rowH = 0, 0
+            end
+            if w > self.w then
+                -- a caption longer than the line: it wraps beside its figure
+                t.label:SetWidth(max(40, self.w - vw - 2))
+                w = self.w
+                h = max(h, ceil(t.label:GetStringHeight() + 4))
+            end
+            t:SetSize(w, h)
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + (x > 0 and x + 6 or 0), -self.y)
+            x = (x > 0 and x + 6 or 0) + w
+            rowH = max(rowH, h)
+        end
+        self.y = self.y + rowH + 10
+        mark(self)
+    end
+
     -- figures: { { value, caption, go, key } }, per = tiles in a row (by default as many as fit)
     function rp:Tiles(list, per)
+        if K.IsBook() and #list > 0 then return proseTiles(self, list) end
         per = per or ((self.w >= 420 * UI.FK()) and 4 or 2)          -- two to a row in a narrow column or with big writing
         per = min(per, #list)
         if per < 1 then return end
@@ -592,6 +646,14 @@ function K.Report(parent)
         local rowH, first = 0, st.tile.n + 1
         for i, it in ipairs(list) do
             local t = st.tile:Take(area)
+            if t.prose then
+                t.prose = nil
+                t.value:ClearAllPoints()
+                t.value:SetPoint("TOPLEFT", 9, -7)
+                t.label:ClearAllPoints()
+                t.label:SetPoint("TOPLEFT", t.value, "BOTTOMLEFT", 0, -2)
+                K.Recolor(t.label, "muted")
+            end
             t.value:SetText(tostring(it[1]))
             K.Recolor(t.value, it[4] or (it[3] and "gold") or "ink")
             t.label:SetText(it[2] or "")
