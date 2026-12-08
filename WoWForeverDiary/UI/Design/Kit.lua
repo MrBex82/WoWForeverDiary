@@ -334,6 +334,8 @@ local function paintButton(b)
             b.under:SetHeight(1)
         end
         if b.under then
+            -- (strong contrast: thick lines)
+            b.under:SetHeight(UI.THEME == "contrast" and 2 or 1)
             b.under:ClearAllPoints()
             b.under:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -3)
             b.under:SetPoint("TOPRIGHT", b.label, "BOTTOMRIGHT", 0, -3)

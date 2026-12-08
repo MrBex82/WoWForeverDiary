@@ -154,7 +154,7 @@ function UI.SettingsSchema()
             { type = "toggle", label = L["Plain headings"],
                 get = function() return S().plainHeads and true or false end,
                 set = function(v) UI.SetReading("plainHeads", v and true or nil) end,
-                hint = L["Headings in the clear text font instead of the old book letters. Always so in strong contrast."] },
+                hint = L["Headings in the clear text font instead of the old book letters. Always so in Modern and strong contrast."] },
             { type = "toggle", label = L["Turn the leaves visibly"],
                 get = function() return S().turnAnim ~= false end, set = function(v) S().turnAnim = (not v) and false or nil end },
         },

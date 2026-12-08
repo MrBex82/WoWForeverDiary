@@ -117,8 +117,8 @@ UI.TYPE = {
 function UI.FK() return math.max(1, UI.FONT_SCALE or 1) end
 
 -- reading (Settings > Appearance): plain headings set the display font MORPHEUS aside for the text font (always in
--- the reading version, strong contrast); the gap between the lines of reading text comes in three steps
-function UI.PlainHeads() return (WFD.S and WFD.S.plainHeads) or UI.THEME == "contrast" or false end
+-- the reading version, Modern and strong contrast); the gap between the lines of reading text comes in three steps
+function UI.PlainHeads() return (WFD.S and WFD.S.plainHeads) or UI.THEME == "contrast" or UI.THEME == "modern" or false end
 UI.LINE_GAPS = { tight = 2, normal = 3, wide = 7 }
 function UI.LineGap() return UI.LINE_GAPS[WFD.S and WFD.S.lineGap or "normal"] or 3 end
 

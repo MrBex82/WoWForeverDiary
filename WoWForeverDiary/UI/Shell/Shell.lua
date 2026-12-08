@@ -64,6 +64,19 @@ function UI.BindingKind()
 end
 -- light pages in the style Parchment, dark pages in the others
 local function lightPages() return UI.THEME == "parchment" end
+-- Modern and Strong contrast are the same book in other materials (Einheit-Plan, step 2): flat paper without the
+-- grain of the old leaves, the leather of the binding greyed and dyed, the edges of the leaves and the tabs to match.
+-- Modern: a slate book, calm and blue-grey. Strong contrast: black paper, a black binding, the leaves edged in gold.
+-- page: the paper, edge: the shading towards the edges (shade: how strong), leather: the dye of the binding,
+-- leaves: the dye of the edges of the leaves (gold: a flat line in the accent instead), tab: the leather of the tabs,
+-- dog: the dog's ears (else the paper)
+local FLAT = {
+    modern = { page = { 0.118, 0.130, 0.152 }, edge = { 0.02, 0.03, 0.05 }, shade = 0.55,
+        leather = { 0.40, 0.47, 0.58 }, leaves = { 0.55, 0.62, 0.72 }, tab = { 0.20, 0.25, 0.32 } },
+    contrast = { page = { 0.015, 0.015, 0.015 }, edge = { 0, 0, 0 }, shade = 0.25,
+        leather = { 0.22, 0.22, 0.22 }, gold = true, tab = { 0.13, 0.13, 0.13 }, dog = { 0.30, 0.30, 0.30 } },
+}
+local function flat() return FLAT[UI.THEME or "codex"] end
 local PAGE_COL = { dark = { 0.205, 0.150, 0.105 }, light = { 0.925, 0.875, 0.755 } }
 local EDGE_COL = { dark = { 0.075, 0.050, 0.032 }, light = { 0.50, 0.37, 0.20 } }
 
@@ -75,9 +88,9 @@ end
 
 -- the shading of a page: darker towards its edges, deep at the fold
 local function shadePage(p, side)
-    local light = lightPages()
-    local e = EDGE_COL[light and "light" or "dark"]
-    local a = light and 0.55 or 1
+    local light, fl = lightPages(), flat()
+    local e = fl and fl.edge or EDGE_COL[light and "light" or "dark"]
+    local a = fl and fl.shade or (light and 0.55 or 1)
     local function col(alpha) return { e[1], e[2], e[3], alpha * a } end
     local inner, outer = (side == "left") and p.right or p.left, (side == "left") and p.left or p.right
     if side == "left" then
@@ -122,18 +135,45 @@ end
 local function paintBook()
     if not S then return end
     local kind = UI.BindingKind()
+    local fl = flat()
     S.leather:SetTexture(MEDIA .. "binding_" .. kind, "REPEAT", "REPEAT")
     S.leather:SetTexCoord(0, BW / 256, 0, BH / 256)
+    S.leather:SetDesaturated(fl and true or false)
+    if fl then S.leather:SetVertexColor(fl.leather[1], fl.leather[2], fl.leather[3], 1) else S.leather:SetVertexColor(1, 1, 1, 1) end
+    for _, e in ipairs(S.leaves) do
+        if fl and fl.gold then
+            e:SetTexture(UI.WHITE)
+            e:SetTexCoord(0, 1, 0, 1)
+            e:SetDesaturated(false)
+            e:SetVertexColor(UI.Tok("gold"))
+            e:SetWidth(3)
+        else
+            e:SetTexture(MEDIA .. "edge", "REPEAT", "REPEAT")
+            e:SetTexCoord(0, 1, 0, (PH - 4) / 256)
+            e:SetDesaturated(fl and true or false)
+            local d = fl and fl.leaves or { 1, 1, 1 }
+            e:SetVertexColor(d[1], d[2], d[3], 1)
+            e:SetWidth(6)
+        end
+    end
     local light = lightPages()
     local art = MEDIA .. (light and "page_light" or "page_dark")
     for i, p in ipairs({ S.pageL, S.pageR }) do
-        p.paper:SetTexture(art, "REPEAT", "REPEAT")
-        -- (the right page further on in the pattern, so the two pages are not alike)
-        local u, v = (i - 1) * 0.37, (i - 1) * 0.21
-        p.paper:SetTexCoord(u, u + PW / 512, v, v + PH / 512)
+        if fl then
+            p.paper:SetTexture(UI.WHITE)
+            p.paper:SetTexCoord(0, 1, 0, 1)
+            p.paper:SetVertexColor(fl.page[1], fl.page[2], fl.page[3], 1)
+        else
+            p.paper:SetTexture(art, "REPEAT", "REPEAT")
+            p.paper:SetVertexColor(1, 1, 1, 1)
+            -- (the right page further on in the pattern, so the two pages are not alike)
+            local u, v = (i - 1) * 0.37, (i - 1) * 0.21
+            p.paper:SetTexCoord(u, u + PW / 512, v, v + PH / 512)
+        end
         shadePage(p, p.side)
     end
-    local pc = PAGE_COL[light and "light" or "dark"]
+    -- (dog: the dog's ears, where the paper itself is too dark to show them)
+    local pc = fl and (fl.dog or fl.page) or PAGE_COL[light and "light" or "dark"]
     for _, d in ipairs({ S.dogL, S.dogR }) do
         local k = d.hover and 1.45 or 1.25
         d.art:SetVertexColor(min(1, pc[1] * k), min(1, pc[2] * k), min(1, pc[3] * k), 1)
@@ -252,8 +292,12 @@ local function newTab(i)
         local c = self.col or { 0.30, 0.21, 0.14 }
         local grey = (c[1] + c[2] + c[3]) / 3
         local k = self.active and 1.6 or (self.hover and 1.4 or 1.2)
+        local fl = flat()
+        local base = fl and fl.tab or TAB_LEATHER
+        -- (in the flat styles the tab keeps less of its colour: a hint of the group on slate or black)
+        local own = fl and 0.35 or 0.6
         local m = {}
-        for i = 1, 3 do m[i] = min(1, ((c[i] * 0.55 + grey * 0.45) * 0.6 + TAB_LEATHER[i] * 0.4) * k) end
+        for i = 1, 3 do m[i] = min(1, ((c[i] * 0.55 + grey * 0.45) * own + base[i] * (1 - own)) * k) end
         self.art:SetVertexColor(m[1], m[2], m[3], 1)
         self:SetWidth(TAB_W + (self.active and 7 or 0))
         local f = (self.active or self.hover) and 0.97 or 0.80
@@ -1390,8 +1434,10 @@ function UI:BuildShell()
         end
     end
     -- the edges of the leaves at both outer sides of the pages, and the shadow of the page block on the leather
+    S.leaves = {}
     for _, side in ipairs({ "LEFT", "RIGHT" }) do
         local e = f:CreateTexture(nil, "BORDER", nil, 1)
+        S.leaves[#S.leaves + 1] = e
         e:SetTexture(MEDIA .. "edge", "REPEAT", "REPEAT")
         e:SetTexCoord(0, 1, 0, (PH - 4) / 256)
         e:SetWidth(6)
