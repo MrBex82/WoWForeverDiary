@@ -160,6 +160,53 @@ local function kindOf(key)
 end
 local function kindName(k) return WFD:SpellName(k.spell) or L[k.label] end
 
+-- the finds of a region as marks of ink: finds of one kind close together are one mark, the more the bigger
+-- (play test 8.12.: Loch Modan showed some 150 single beads of every colour; the map looked like a sheet of
+-- sprinkles). Colours of ink that sit on the sepia map; the tooltip names what was found and how often.
+local FIND_INK = {
+    herb = { 0.24, 0.42, 0.18, 1 }, ore = { 0.34, 0.31, 0.28, 1 },
+    skin = { 0.58, 0.27, 0.12, 1 }, fish = { 0.18, 0.33, 0.52, 1 },
+}
+local FIND_GRID = 24          -- cells across the map (and as many as fit down it at 3 : 2)
+local function findMarks(spots)
+    local cells, order = {}, {}
+    for _, s in ipairs(spots) do
+        local k = s and s.x and s.y and kindOf(s.k)
+        if k then
+            local key = k.key .. ":" .. floor(s.x * FIND_GRID) .. ":" .. floor(s.y * FIND_GRID * 2 / 3)
+            local e = cells[key]
+            if not e then
+                e = { k = k, n = 0, sx = 0, sy = 0, items = {}, d1 = s.day, d2 = s.day }
+                cells[key] = e
+                order[#order + 1] = e
+            end
+            e.n, e.sx, e.sy = e.n + 1, e.sx + s.x, e.sy + s.y
+            local item = s.item or kindName(k)
+            e.items[item] = (e.items[item] or 0) + 1
+            if s.day then
+                e.d1 = e.d1 and min(e.d1, s.day) or s.day
+                e.d2 = e.d2 and max(e.d2, s.day) or s.day
+            end
+        end
+    end
+    -- small marks first, the big ones on top
+    table.sort(order, function(a, b) return a.n < b.n end)
+    local points = {}
+    for _, e in ipairs(order) do
+        local list = {}
+        for name, n in pairs(e.items) do list[#list + 1] = { name, n } end
+        table.sort(list, function(a, b) return a[2] > b[2] end)
+        local info = { kindName(e.k) .. "  " .. e.n .. "x" }
+        for i = 1, min(4, #list) do info[#info + 1] = list[i][1] .. "  " .. list[i][2] .. "x" end
+        if e.d1 then
+            info[#info + 1] = (e.d1 == e.d2) and format(L["Day %d"], e.d1) or format(L["Days %d-%d"], e.d1, e.d2)
+        end
+        local size = min(16, floor(6 + 2.2 * math.sqrt(e.n - 1) + 0.5))
+        points[#points + 1] = { e.sx / e.n, e.sy / e.n, FIND_INK[e.k.key] or e.k.col, info, false, nil, size }
+    end
+    return points
+end
+
 ------------------------------------------------------------------------
 -- The view
 ------------------------------------------------------------------------
@@ -376,16 +423,7 @@ UI:RegisterView({
                 self.legendList = legend
                 local C = WFD.C
                 if layerOn("finds") then
-                    local spots = C.gather and C.gather[id] or {}
-                    local points = {}
-                    for i = max(1, #spots - 399), #spots do
-                        local s = spots[i]
-                        local k = s and kindOf(s.k)
-                        if k then
-                            points[#points + 1] = { s.x, s.y, k.col, { s.item or kindName(k), kindName(k), format(L["Day %d"], s.day or 0) } }
-                        end
-                    end
-                    m:AddPoints(points)
+                    m:AddPoints(findMarks(C.gather and C.gather[id] or {}))
                 end
                 if layerOn("hunt") then
                     local points = {}

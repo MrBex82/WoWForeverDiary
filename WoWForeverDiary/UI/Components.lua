@@ -790,15 +790,25 @@ function UI.MapSketch(parent, w, h)
             local pt = points[i]
             n = n + 1
             local p = pin(n)
-            if pt[5] then
+            if pt[7] then
+                -- a mark of ink of its own size (several finds in one: bigger), a fine dark rim
+                local s = pt[7]
+                p:SetSize(s + 4, s + 4)
+                p.rim:SetSize((s + 2) * k, (s + 2) * k)
+                p.rim:SetVertexColor(0.16, 0.09, 0.04, 0.75)
+                p.dot:SetSize(s * k, s * k)
+                p.dot:SetVertexColor(col4(pt[3]))
+            elseif pt[5] then
                 p:SetSize(12, 12)
                 p.rim:SetSize(12 * k, 12 * k)
                 p.rim:SetVertexColor(col4(pt[3]))
                 p.dot:SetSize(6 * k, 6 * k)
                 p.dot:SetVertexColor(0.84, 0.74, 0.56, 1)      -- the map tone: the ring looks hollow
             else
-                p:SetSize(14, 14)
-                p.rim:SetSize(12 * k, 12 * k)
+                -- (a fine rim, not a thick black one: a sheet of beads, play test 8.12.)
+                p:SetSize(12, 12)
+                p.rim:SetSize(10 * k, 10 * k)
+                p.rim:SetVertexColor(0.16, 0.09, 0.04, 0.75)
                 p.dot:SetSize(8 * k, 8 * k)
                 p.dot:SetVertexColor(col4(pt[3]))
             end
