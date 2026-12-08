@@ -1538,3 +1538,8 @@ L["{1} {1:day|days} with {2} {2:kill|kills} and {3} {3:quest|quests}, {4} km on 
 L["{1} {1:creature|creatures} slain, {2} {2:quest|quests}, {3} {3:level|levels}, {4} km, {5} new {5:place|places} and {6} {6:death|deaths}."] = "{1} {1:criatura abatida|criaturas abatidas}, {2} {2:missão|missões}, {3} {3:nível|níveis}, {4} km, {5} {5:lugar novo|lugares novos} e {6} {6:morte|mortes}."
 L["{1} {1:dungeon|dungeons}, {2} {2:boss|bosses} slain, {3} inside in all."] = "{1} {1:masmorra|masmorras}, {2} {2:chefe derrotado|chefes derrotados}, {3} lá dentro no total."
 L["{1} {1:visit|visits} to {2} {2:dungeon|dungeons}, {3} {3:boss|bosses} slain, {4} inside in all."] = "{1} {1:visita|visitas} a {2} {2:masmorra|masmorras}, {3} {3:chefe derrotado|chefes derrotados}, {4} lá dentro no total."
+L["{1} came in, {2} went out, {3} on balance."] = "{1} de receitas, {2} de despesas, saldo {3}."
+L["{1} came in, {2} went out, {3} on balance, {4} a day."] = "{1} de receitas, {2} de despesas, saldo {3}, {4} por dia."
+L["My best day was day %d with {1}, my worst day %d with {2}."] = "Meu melhor dia foi o dia %d com {1}, o pior o dia %d com {2}."
+L["{1} {1:mount|mounts}, {2} {2:ride|rides}, the first on {3}."] = "{1} {1:montaria|montarias}, {2} {2:cavalgada|cavalgadas}, a primeira: {3}."
+L["{2} of them {2:sees|see} me as %s or better."] = "{2} delas me {2:vê|veem} como %s ou melhor."

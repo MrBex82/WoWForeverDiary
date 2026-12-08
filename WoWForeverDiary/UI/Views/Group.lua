@@ -54,9 +54,10 @@ GROUP_EXTRA = {
         local bal = inc - sp
         local open = function() R.Go(UI.PartRoute("ledger")) end
         rp:Head(UI.PartLabel("ledger"))
-        rp:Tiles({ { "+" .. UI.CoinIcons(inc, 12), L["Income"], open, "pos" },
-            { "-" .. UI.CoinIcons(sp, 12), L["Expenses"], open, "neg" },
-            { (bal < 0 and "-" or "") .. UI.CoinIcons(bal, 12), L["Balance"], open, bal < 0 and "neg" or "ink" } }, 3)
+        rp:Tiles({ { UI.CoinIcons(inc, 12), L["Income"], open, "pos" },
+            { UI.CoinIcons(sp, 12), L["Expenses"], open, "neg" },
+            { (bal < 0 and "-" or "") .. UI.CoinIcons(bal, 12), L["Balance"], open, bal < 0 and "neg" or "ink" } }, 3,
+            L["{1} came in, {2} went out, {3} on balance."])
         return true
     end,
     -- the family: my other characters, the one played last on top, each a way to the family book

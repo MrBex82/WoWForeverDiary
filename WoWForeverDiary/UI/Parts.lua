@@ -62,7 +62,8 @@ local STAT = {
     fates = function() return #WFD:Fates() end,
     nemesis = function(C) return countOf(C.nemesis) end,
     fishbook = function() return WFD:CatchSummary().species end,
-    people = function(C) return countOf(C.npcs) end,
+    -- (people only, not the plaques and objects spoken to: the overview said 154, the part 149; 8.12.)
+    people = function(C) local n = 0 for _, e in pairs(C.npcs or {}) do if not e.obj then n = n + 1 end end return n end,
     companions = function(C) return countOf(C.companions) end,
     stable = function(C) return countOf(C.mounts) end,
     standing = function(C) return countOf(C.rep) end,

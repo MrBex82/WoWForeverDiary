@@ -5,7 +5,7 @@ local ADDON, WFD = ...
 local UI = WFD.UI
 local L = WFD.L
 local K = UI.Kit
-local floor, max, min, format = math.floor, math.max, math.min, string.format
+local floor, ceil, max, min, format = math.floor, math.ceil, math.max, math.min, string.format
 
 -- (labels are keys, translated when the view is built:
 -- L["Companions"] L["Trading partners"] L["Most together"] L["A to Z"] L["Met last"] L["First ridden"]
@@ -118,19 +118,23 @@ UI.CollectionView({
             local path, coords = UI.ClassCrest(e.classFile)
             local days = 0
             for _ in pairs(e.days or {}) do days = days + 1 end
-            local bits = {}
-            if e.class then bits[#bits + 1] = e.class end
-            if e.first then bits[#bits + 1] = format(L["first met %s"], date(WFD.loc.date, e.first)) end
+            -- the line under the name: the class and the day we met, short enough for the page; the place in the tooltip
+            local bits, short = {}, {}
+            if e.class then bits[#bits + 1] = e.class short[#short + 1] = e.class end
+            if e.first then
+                bits[#bits + 1] = format(L["first met %s"], date(WFD.loc.date, e.first))
+                short[#short + 1] = format(L["first met %s"], date(WFD.loc.dayMonth, e.first))
+            end
             if e.zone then bits[#bits + 1] = e.zone end
             row:Set({ icon = path, ring = { col[1], col[2], col[3] }, name = e.name or x.key,
-                sub = table.concat(bits, "  -  "),
+                sub = table.concat(short, ", "),
                 right = WFD:Count("%d kills together", e.kills or 0), right2 = WFD:Count("%d times grouped", e.groups or 0),
                 go = function(button)
                     if button == "RightButton" and e.first then readDay(WFD:DayIndex(e.first)) return end
                     UI.SelectIn("companions", x.key)
                 end,
                 tip = function(r)
-                    K.ShowTip(r, e.name or x.key, { table.concat(bits, "  -  "), WFD:Count("%d times grouped", e.groups or 0),
+                    K.ShowTip(r, e.name or x.key, { table.concat(bits, ", "), WFD:Count("%d times grouped", e.groups or 0),
                         WFD:Count("%d kills together", e.kills or 0), { L["Click: the report. Right-click: the day."], 0.5, 0.8, 1 } }, "ANCHOR_RIGHT")
                 end })
             if coords then row.icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4]) end
@@ -169,8 +173,10 @@ UI.CollectionView({
         for _, m in ipairs(list) do rides = rides + (m.e.rides or 0) end
         local first
         for _, m in ipairs(list) do if not first or (m.e.first or 0) < (first.first or 0) then first = m.e end end
-        return { { #list, L["Mounts"] }, { WFD:Int(rides), L["Rides"] },
+        local out = { { #list, L["Mounts"] }, { WFD:Int(rides), L["Rides"], n = rides },
             { first and format(L["Day %d"], first.day or 1) or "-", L["First ride"] } }
+        out.say = L["{1} {1:mount|mounts}, {2} {2:ride|rides}, the first on {3}."]
+        return out
     end,
     data = function(state)
         local list = {}
@@ -192,7 +198,7 @@ UI.CollectionView({
         fill = function(row, item)
             local e = item.entry.e
             row:Set({ icon = e.icon or UI.Icon("mount"), ring = { 0.86, 0.62, 0.18 }, name = e.name or "?",
-                sub = (e.zone and (e.zone .. "  -  ") or "") .. WFD:Count("%d rides", e.rides or 0),
+                sub = (e.zone and (e.zone .. ", ") or "") .. WFD:Count("%d rides", e.rides or 0),
                 right = format(L["Day %d"], e.day or 1), right2 = e.first and date(WFD.loc.date, e.first) or nil,
                 go = function(button)
                     if button == "RightButton" then readDay(e.day) return end
@@ -233,7 +239,7 @@ local function stepsText(e)
         local t = e.reached and e.reached[st]
         if t then steps[#steps + 1] = WFD:StandingName(st) .. " " .. format(L["Day %d"], WFD:DayIndex(t)) end
     end
-    if #steps > 0 then return table.concat(steps, "  -  ") end
+    if #steps > 0 then return table.concat(steps, ", ") end
     return format(L["Seen on day %d as %s"], (WFD:DayIndex(e.first or time())) or e.day or 1, WFD:StandingName(e.st0 or e.st))
 end
 
@@ -256,7 +262,9 @@ UI.CollectionView({
         local list = WFD:Factions()
         local high = 0
         for _, f in ipairs(list) do if (f.e.st or 0) >= 7 then high = high + 1 end end
-        return { { #list, L["Reputation"] }, { high, WFD:StandingName(7) .. "+" } }
+        local out = { { #list, L["Reputation"] }, { high, WFD:StandingName(7) .. "+" } }
+        out.say = format(L["{2} of them {2:sees|see} me as %s or better."], WFD:StandingName(7))
+        return out
     end,
     data = function(state)
         local list = {}
@@ -519,8 +527,12 @@ local function makeCat(parent)
     r.name = K.Text(r, "body", "ink")
     r.name:SetPoint("TOPLEFT", 30, -1)
     r.name:SetWordWrap(false)
+    -- the share in a column of its own, so it does not run into the coins (B10, 8.12.)
+    r.pct = K.Text(r, "small", "muted", "RIGHT")
+    r.pct:SetPoint("TOPRIGHT", 0, -2)
+    r.pct:SetWidth(34)
     r.value = K.Text(r, "small", "soft", "RIGHT")
-    r.value:SetPoint("TOPRIGHT", 0, -2)
+    r.value:SetPoint("TOPRIGHT", -44, -2)
     r.bar = K.Bar(r, 4)
     r.bar:SetPoint("TOPLEFT", 30, -20)
     r.bar:SetPoint("RIGHT", r, "RIGHT", 0, 0)
@@ -572,6 +584,9 @@ UI:RegisterView({
             t.label:SetPoint("TOPLEFT", t.value, "BOTTOMLEFT", 0, -3)
             purse.tiles[i] = t
         end
+        -- (in the book the four figures are one sentence, 8.12.)
+        purse.say = K.Text(purse, "body", "ink")
+        purse.say:SetJustifyH("LEFT")
         purse.goalHead = K.Text(purse, "small", "gold")
         purse.goalValue = K.Text(purse, "small", "soft", "RIGHT")
         purse.goalBar = K.Bar(purse, 6)
@@ -606,11 +621,21 @@ UI:RegisterView({
                 { money(bal), L["Balance"], bal < 0 and "neg" or "ink" },
                 { signed(#days > 0 and bal / #days or 0), L["Per day"], bal < 0 and "neg" or "pos" },
             }
+            local book = K.IsBook()
+            self.book = book
             for i, tl in ipairs(self.tiles) do
                 tl.value:SetText(list[i][1])
                 K.Recolor(tl.value, list[i][3])
                 tl.label:SetText(list[i][2])
+                tl:SetShown(not book)
             end
+            self.head:SetShown(not book)
+            self.say:SetShown(book)
+            if book then
+                self.say:SetText(UI.SayText(L["{1} came in, {2} went out, {3} on balance, {4} a day."], list))
+            end
+            self.setGoal.style = book and "ghost" or "secondary"
+            K.Repaint(self.setGoal)
             local goal = WFD.C.goldGoal
             self.hasGoal = goal and goal > 0
             self.goalHead:SetShown(self.hasGoal)
@@ -632,22 +657,32 @@ UI:RegisterView({
         end
         function purse:Measure(w)
             self:SetWidth(w)
-            local y = PAD + 18 + 12
-            local per = (w >= 520) and 4 or 2
-            local tw = (w - 2 * PAD - (per - 1) * 8) / per
-            local th = 0
-            for _, t in ipairs(self.tiles) do
-                t.value:SetWidth(tw - 16)
-                t.label:SetWidth(tw - 16)
-                th = max(th, 8 + t.value:GetStringHeight() + 3 + t.label:GetStringHeight() + 9)
+            local y
+            if self.book then
+                -- (the page head already says "Ledger": no second heading, the sentence right below it)
+                y = 4
+                self.say:SetWidth(w - 2 * PAD)
+                self.say:ClearAllPoints()
+                self.say:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
+                y = y + self.say:GetStringHeight() + 10
+            else
+                y = PAD + 18 + 12
+                local per = (w >= 520) and 4 or 2
+                local tw = (w - 2 * PAD - (per - 1) * 8) / per
+                local th = 0
+                for _, t in ipairs(self.tiles) do
+                    t.value:SetWidth(tw - 16)
+                    t.label:SetWidth(tw - 16)
+                    th = max(th, 8 + t.value:GetStringHeight() + 3 + t.label:GetStringHeight() + 9)
+                end
+                for i, t in ipairs(self.tiles) do
+                    local c, r = (i - 1) % per, floor((i - 1) / per)
+                    t:SetSize(tw, th)
+                    t:ClearAllPoints()
+                    t:SetPoint("TOPLEFT", self, "TOPLEFT", PAD + c * (tw + 8), -(y + r * (th + 8)))
+                end
+                y = y + (floor((#self.tiles - 1) / per) + 1) * (th + 8) + 8
             end
-            for i, t in ipairs(self.tiles) do
-                local c, r = (i - 1) % per, floor((i - 1) / per)
-                t:SetSize(tw, th)
-                t:ClearAllPoints()
-                t:SetPoint("TOPLEFT", self, "TOPLEFT", PAD + c * (tw + 8), -(y + r * (th + 8)))
-            end
-            y = y + (floor((#self.tiles - 1) / per) + 1) * (th + 8) + 8
             if self.hasGoal then
                 self.goalHead:ClearAllPoints()
                 self.goalHead:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
@@ -660,7 +695,7 @@ UI:RegisterView({
                 y = y + 16
             end
             self.setGoal:ClearAllPoints()
-            self.setGoal:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
+            self.setGoal:SetPoint("TOPLEFT", self, "TOPLEFT", self.book and PAD - 6 or PAD, -y)
             self.dropGoal:ClearAllPoints()
             self.dropGoal:SetPoint("LEFT", self.setGoal, "RIGHT", 8, 0)
             return y + self.setGoal:GetHeight() + PAD
@@ -707,7 +742,9 @@ UI:RegisterView({
                     self.rows[i] = r
                     r.icon:SetTexture(UI.IconPath(CAT_ICONS[e.cat], "coin"))
                     r.name:SetText(WFD:CatName(e.cat))
-                    r.value:SetText(UI.CoinIcons(e.v, 11) .. "   " .. floor(e.v * 100 / max(1, total) + 0.5) .. "%")
+                    r.value:SetText(UI.CoinIcons(e.v, 11))
+                    local p = e.v * 100 / max(1, total)
+                    r.pct:SetText(p < 1 and "<1%" or (floor(p + 0.5) .. "%"))
                     r.bar:SetValue(e.v / list[1].v)
                     r.bar:SetFill(key)
                     r:Show()
@@ -724,7 +761,7 @@ UI:RegisterView({
                     r:ClearAllPoints()
                     r:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
                     r:SetWidth(w - 2 * PAD)
-                    r.name:SetWidth(max(40, w - 2 * PAD - 30 - r.value:GetStringWidth() - 10))
+                    r.name:SetWidth(max(40, w - 2 * PAD - 30 - 44 - r.value:GetStringWidth() - 10))
                     y = y + 34
                 end
                 self.none:SetShown((self.n or 0) == 0)
@@ -753,6 +790,8 @@ UI:RegisterView({
             t:SetScript("OnClick", function(s) if s.day then readDay(s.day) end end)
             dayCard.facts[i] = t
         end
+        dayCard.say = K.Text(dayCard, "body", "ink")
+        dayCard.say:SetJustifyH("LEFT")
         dayCard.colHeads = {}
         for i, key in ipairs({ "Income", "Expenses", "Balance" }) do
             dayCard.colHeads[i] = K.Text(dayCard, "section", "gold", "RIGHT")
@@ -775,9 +814,17 @@ UI:RegisterView({
                 worst and { signed(worst.n), format(L["Worst day: day %d"], worst.day), worst.n >= 0 and "pos" or "neg", worst.day },
                 { signed(#days > 0 and net / #days or 0), L["Per day"], net >= 0 and "pos" or "neg" },
             }
+            -- in the book: the best and the worst day as a sentence (the purse above already says the mean, 8.12.)
+            local book = K.IsBook() and best ~= nil
+            self.book = book
+            self.say:SetShown(book)
+            if book then
+                self.say:SetText(UI.SayText(format(L["My best day was day %d with {1}, my worst day %d with {2}."],
+                    best.day, worst.day), { { facts[1][1] }, { facts[2][1] } }))
+            end
             for i, t in ipairs(self.facts) do
                 local f = facts[i]
-                t:SetShown(f ~= nil and #days > 0)
+                t:SetShown(f ~= nil and #days > 0 and not book)
                 if f then
                     t.value:SetText(f[1])
                     K.Recolor(t.value, f[3])
@@ -827,7 +874,12 @@ UI:RegisterView({
             self:SetWidth(w)
             local y = PAD + 18 + 12
             local inner = w - 2 * PAD
-            if (self.total or 0) > 0 then
+            if self.book then
+                self.say:SetWidth(inner)
+                self.say:ClearAllPoints()
+                self.say:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
+                y = y + self.say:GetStringHeight() + 14
+            elseif (self.total or 0) > 0 then
                 local per = 3
                 local tw = (inner - (per - 1) * 8) / per
                 local th = 0
@@ -844,8 +896,14 @@ UI:RegisterView({
                 y = y + th + 16
             end
             -- the columns: the day on the left, three sums on the right
-            local cw = max(80, floor(inner * 0.2))
-            local rights = { inner - 2 * cw, inner - cw, inner }
+            -- (each column as wide as its widest sum or heading, so the sums never run into one another, 8.12.)
+            local cws = {}
+            for k = 1, 3 do
+                local cw = self.colHeads[k]:GetStringWidth()
+                for i = 1, self.n or 0 do cw = max(cw, self.rows[i].cols[k]:GetStringWidth()) end
+                cws[k] = ceil(cw) + 12
+            end
+            local rights = { inner - cws[3] - cws[2], inner - cws[3], inner }
             for i, hd in ipairs(self.colHeads) do
                 hd:SetShown((self.n or 0) > 0)
                 hd:ClearAllPoints()

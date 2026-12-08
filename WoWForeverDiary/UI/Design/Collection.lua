@@ -345,7 +345,8 @@ function UI.CollectionView(def)
                 V.chips[#V.chips + 1] = b
             end
             -- the chips folded into one button (a narrow window, big writing): a menu of them
-            V.filter = K.Button(V.top, "", "secondary", function(self)
+            -- (written like "Order and search", not a boxed button: "Filter: All" stood in a box beside it, 8.12.)
+            V.filter = K.Button(V.top, "", "ghost", function(self)
                 local items = {}
                 for _, b in ipairs(V.chips) do items[#items + 1] = { b.key, b.label:GetText() } end
                 K.Menu(self, items, V.state.chip, function(key)
@@ -795,11 +796,13 @@ function UI.CollectionView(def)
                 -- in the book: search and order behind a link, open while they are in use
                 local inUse = (self.state.q or "") ~= "" or (self.state.sort ~= SORT0)
                 local closed = book and not self.toolsOpen and not inUse and (self.search or self.sort) and true or false
-                self.tools:SetShown(closed)
-                if closed then put(self.tools) end
+                -- (a part with nothing in it yet has nothing to order or search, 8.12.)
+                local bare = self.anyEntries == false and not inUse
+                self.tools:SetShown(closed and not bare)
+                if closed and not bare then put(self.tools) end
                 if self.search then
-                    self.search:SetShown(not closed)
-                    if not closed then
+                    self.search:SetShown(not closed and not bare)
+                    if not closed and not bare then
                         local _, fsz = UI.TypeFont("body")
                         self.search:SetSize(floor(190 * UI.FK() + 0.5), max(28, fsz + 14))
                         put(self.search)
@@ -808,8 +811,8 @@ function UI.CollectionView(def)
                 self.clear:SetShown(self:Filtered())
                 if self.clear:IsShown() then put(self.clear) end
                 if self.sort then
-                    self.sort:SetShown(not closed)
-                    if not closed then self.sort:Refresh() put(self.sort) end
+                    self.sort:SetShown(not closed and not bare)
+                    if not closed and not bare then self.sort:Refresh() put(self.sort) end
                 end
                 for _, b in ipairs(self.extra) do put(b) end
                 y = y - rowH - 12
