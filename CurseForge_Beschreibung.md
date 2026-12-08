@@ -1,6 +1,6 @@
 # ENGLISH
 
-> **Version 0.4.2:** a new binding and title page, and a single way to use the whole book. Your diary survives updates: before the first start of a new version the addon keeps a copy of the old state for 30 days ("/wfd backup" brings it back). If you notice something, a comment helps a lot.
+> **Version 0.4.3:** a new binding and title page, and a single way to use the whole book. Your diary survives updates; when the way it is saved changes, the addon keeps a copy of the old state for 30 days ("/wfd backup" brings it back). If you notice something, a comment helps a lot.
 
 **WoW Forever Diary** writes a book about your character while you play. You log in, you play, and it takes notes. Each evening there is a page in plain sentences, like "Today I helped three people in Elwynn Forest, lost 40 copper to a vendor and died once to a Defias Pillager", instead of a table of numbers.
 
@@ -63,7 +63,7 @@ The diary never writes into your chat on its own.
 
 # DEUTSCH
 
-> **Version 0.4.2:** ein neuer Einband, eine neue Titelseite und eine einzige Bedienung für das ganze Buch. Dein Tagebuch übersteht Updates: Vor dem ersten Start einer neuen Version legt das Addon 30 Tage lang eine Kopie des alten Stands an („/wfd backup“ holt sie zurück). Wenn dir etwas auffällt, hilft ein Kommentar sehr.
+> **Version 0.4.3:** ein neuer Einband, eine neue Titelseite und eine einzige Bedienung für das ganze Buch. Dein Tagebuch übersteht Updates; ändert sich die Art der Speicherung, legt das Addon 30 Tage lang eine Kopie des alten Stands an („/wfd backup“ holt sie zurück). Wenn dir etwas auffällt, hilft ein Kommentar sehr.
 
 **WoW Forever Diary** schreibt ein Buch über deinen Charakter, während du spielst. Du loggst dich ein, spielst, und es schreibt mit. Am Abend steht eine Seite in ganz normalen Sätzen da, zum Beispiel „Heute habe ich drei Leuten im Wald von Elwynn geholfen, 40 Kupfer an einen Händler verloren und bin einmal an einem Defias-Räuber gestorben“, statt einer Tabelle voller Zahlen.
 
