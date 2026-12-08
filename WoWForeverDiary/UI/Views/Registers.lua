@@ -80,12 +80,19 @@ local function makeRow(parent)
         local nameW = math.min(self.name:GetStringWidth() or 0, self.name:GetWidth() or 0)
         local show = K.IsBook() and hasRight and nameW > 0
         self.dots:SetShown(show)
+        self.right:ClearAllPoints()
         if show then
+            -- the dots and the figure on the foot of the name (a second anchor at the middle of the line lifted the
+            -- figure above the dots, "Tag 4" in the landmarks, 8.12.); the name begins 46 px in (ring and gap)
+            local x = (self:GetWidth() or 0) - 10 - 46
+            self.right:SetPoint("BOTTOMRIGHT", self.name, "BOTTOMLEFT", x, 0)
             self.dots:ClearAllPoints()
             self.dots:SetPoint("BOTTOMLEFT", self.name, "BOTTOMLEFT", nameW + 6, 1)
             -- (they end before the wider of the two figures on the right, or the second one lies on them)
             local rw = math.max(self.right:GetStringWidth() or 0, self.right2:GetStringWidth() or 0)
-            self.dots:SetPoint("RIGHT", self, "RIGHT", -10 - rw - 6, 0)
+            self.dots:SetPoint("BOTTOMRIGHT", self.name, "BOTTOMLEFT", x - rw - 6, 1)
+        else
+            self.right:SetPoint("TOPRIGHT", -10, -6)
         end
     end
     return r

@@ -218,7 +218,7 @@ local function newEntry(parent)
         if dots then
             self.dots:ClearAllPoints()
             self.dots:SetPoint("BOTTOMLEFT", self.name, "BOTTOMLEFT", nameW + 6, 1)
-            self.dots:SetPoint("RIGHT", self.stat, "LEFT", -6, 0)
+            self.dots:SetPoint("BOTTOMRIGHT", self.name, "BOTTOMLEFT", w - left - statW - 6, 1)
         end
         local newW = ((self.new:GetText() or "") ~= "") and (self.new:GetStringWidth() or 0) or 0
         self.new:ClearAllPoints()
