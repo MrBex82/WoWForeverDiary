@@ -659,6 +659,8 @@ function UI.MapSketch(parent, w, h)
         for _, t in ipairs(self.tiles) do t:Hide() end
         for _, t in ipairs(self.cells) do t:Hide() end
         for _, t in ipairs(rawget(self, "fogTex") or {}) do t:Hide() end
+        for _, t in ipairs(rawget(self, "exTex") or {}) do t:Hide() end
+        if rawget(self, "paper") then self.paper:Hide() end
         for _, p in ipairs(self.pins) do
             if p.skull then p.skull:Hide() end
             p:Hide()
@@ -679,6 +681,7 @@ function UI.MapSketch(parent, w, h)
             local cols, rows = ceil(lw / tw), ceil(lh / th)
             local scale = canClip and max(CW / lw, CH / lh) or min(CW / lw, CH / lh)
             mw, mh = lw * scale, lh * scale
+            self.art = { tw = tw, th = th, scale = scale }
             local idx = 0
             for r = 0, rows - 1 do
                 for col = 0, cols - 1 do
@@ -702,6 +705,7 @@ function UI.MapSketch(parent, w, h)
             end
         else
             self.noArt:Show()
+            self.art = nil
         end
         mf:SetSize(mw, mh)
         self.mw, self.mh = mw, mh
@@ -865,6 +869,74 @@ function UI.MapSketch(parent, w, h)
         me:Show()
     end
 
+    -- The map drawn as you explore it (wish of the user, 8.12.: "like the Blizzard map, in our own style, like pencil
+    -- drawings"): the land not yet explored is only a faint sketch on the paper, every explored part is drawn over
+    -- it from the game's own pieces of the map (C_MapExplorationInfo.GetExploredMapTextures, fields per
+    -- warcraft.wiki.gg: offsetX, offsetY, textureWidth, textureHeight, fileDataIDs, isShownByMouseOver), without
+    -- colour, in graphite and sepia. The pieces are cut in tiles of the size of the map's own tiles; a last tile is
+    -- stored in a file of the next power of two. Returns false where the game has no such data for this map.
+    local PAPER = { 0.86, 0.76, 0.58, 0.42 }
+    local PENCIL = { 0.70, 0.61, 0.48, 1 }
+    function box:Explored(mapID)
+        local ME = C_MapExplorationInfo
+        local art = rawget(self, "art")
+        if not (art and ME and ME.GetExploredMapTextures) then return false end
+        local ok, list = pcall(ME.GetExploredMapTextures, mapID)
+        if not ok or type(list) ~= "table" then return false end
+        -- the whole map faint: a sketch on the paper (paper under it, the box itself is dark)
+        local paper = rawget(self, "paper")
+        if not paper then
+            paper = mf:CreateTexture(nil, "BACKGROUND", nil, -8)
+            paper:SetTexture(UI.WHITE)
+            paper:SetAllPoints(mf)
+            self.paper = paper
+        end
+        paper:SetVertexColor(0.80, 0.70, 0.52, 1)
+        paper:Show()
+        for _, t in ipairs(self.tiles) do
+            if t:IsShown() then t:SetVertexColor(PAPER[1], PAPER[2], PAPER[3], PAPER[4]) end
+        end
+        self.exTex = self.exTex or {}
+        local pool, n = self.exTex, 0
+        local TW, TH, sc = art.tw, art.th, art.scale
+        local function fileSize(px, tile)
+            if px >= tile then return tile end
+            local s2 = 16
+            while s2 < px do s2 = s2 * 2 end
+            return s2
+        end
+        for _, e in ipairs(list) do
+            if not e.isShownByMouseOver and e.fileDataIDs and (e.textureWidth or 0) > 0 then
+                local wide, tall = ceil(e.textureWidth / TW), ceil(e.textureHeight / TH)
+                for j = 1, tall do
+                    local ph = (j < tall) and TH or (e.textureHeight - TH * (tall - 1))
+                    for k = 1, wide do
+                        local pw = (k < wide) and TW or (e.textureWidth - TW * (wide - 1))
+                        local file = e.fileDataIDs[(j - 1) * wide + k]
+                        if file then
+                            n = n + 1
+                            local t = pool[n]
+                            if not t then
+                                t = mf:CreateTexture(nil, "BACKGROUND", nil, 2)
+                                pool[n] = t
+                            end
+                            t:SetTexture(file)
+                            t:SetTexCoord(0, pw / fileSize(pw, TW), 0, ph / fileSize(ph, TH))
+                            t:ClearAllPoints()
+                            t:SetPoint("TOPLEFT", mf, "TOPLEFT", (e.offsetX + TW * (k - 1)) * sc, -(e.offsetY + TH * (j - 1)) * sc)
+                            t:SetSize(pw * sc, ph * sc)
+                            t:SetDesaturated(true)
+                            t:SetVertexColor(PENCIL[1], PENCIL[2], PENCIL[3], PENCIL[4])
+                            t:Show()
+                        end
+                    end
+                end
+            end
+        end
+        self.exploredPieces = n
+        return true
+    end
+
     -- the mist over the map: a grid of soft patches, each as thick as it is far from the nearest seen cell
     -- (seen: keys cx * 100 + cy of the footstep grid, 0..99 each way)
     local FOG_X, FOG_Y = 48, 32
@@ -937,7 +1009,10 @@ function UI.MapSketch(parent, w, h)
         local seen = {}
         for key in pairs(steps) do seen[#seen + 1] = key end
         for key in pairs(kills) do seen[#seen + 1] = key end
-        self:Fog(o.fog ~= false and seen or {}, mw, mh)
+        -- where the game knows what was explored, the map shows that as the game's own world map does, drawn in
+        -- pencil; else the mist over what was not walked
+        local explored = o.fog ~= false and self:Explored(mapID)
+        self:Fog((o.fog ~= false and not explored) and seen or {}, mw, mh)
         local cw, ch = mw / 100, mh / 100
         local used = 0
         local function paint(tbl, col, aBase, aScale, grow, rot)

@@ -948,6 +948,8 @@ SlashCmdList["WOWFOREVERDIARY"] = function(msg)
         WFD:QuestReport()
     elseif msg == "repcheck" and WFD.RepReport then
         WFD:RepReport()
+    elseif msg == "mapcheck" and WFD.MapReport then
+        WFD:MapReport()
     elseif msg == "pages" and WFD.UI.PagesReport then
         WFD.UI:PagesReport()
     elseif msg == "layoutcheck" and WFD.UI.LayoutCheck then

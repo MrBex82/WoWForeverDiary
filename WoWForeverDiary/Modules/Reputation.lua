@@ -110,3 +110,24 @@ function WFD:RepReport()
         end
     end
 end
+
+-- /wfd mapcheck: whether this client tells what of a map was explored, and how (play test 8.12.: the world map is
+-- to be drawn from the explored parts; measured here, not guessed)
+function WFD:MapReport()
+    local ME = C_MapExplorationInfo
+    local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    print(format("|cffffd100WoW Forever Diary:|r C_MapExplorationInfo=%s GetExploredMapTextures=%s map=%s",
+        tostring(ME ~= nil), tostring(ME and ME.GetExploredMapTextures ~= nil), tostring(map)))
+    if not (map and ME and ME.GetExploredMapTextures) then return end
+    local layers = C_Map.GetMapArtLayers and C_Map.GetMapArtLayers(map)
+    local l = layers and layers[1]
+    if l then print(format("  layer %sx%s tile %sx%s", tostring(l.layerWidth), tostring(l.layerHeight), tostring(l.tileWidth), tostring(l.tileHeight))) end
+    local ok, list = pcall(ME.GetExploredMapTextures, map)
+    if not ok then print("  error: " .. tostring(list)) return end
+    print("  explored pieces: " .. tostring(list and #list))
+    for i = 1, math.min(3, list and #list or 0) do
+        local e = list[i]
+        print(format("  %d off %s,%s size %sx%s files %s mouse=%s", i, tostring(e.offsetX), tostring(e.offsetY),
+            tostring(e.textureWidth), tostring(e.textureHeight), tostring(e.fileDataIDs and #e.fileDataIDs), tostring(e.isShownByMouseOver)))
+    end
+end
