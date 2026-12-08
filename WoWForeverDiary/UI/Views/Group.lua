@@ -162,6 +162,77 @@ local function newCard(parent)
     return c
 end
 
+-- In the book a part is a line of the table of contents, not a card (idea 4, 8.12.: cards looked like an app and cut
+-- names and lines with "..."): its picture, the name in the hand of the headings, dots leading to its figure, below it
+-- what it holds, wrapped whole; under the mouse the name turns gold.
+local function newEntry(parent)
+    local c = CreateFrame("Button", nil, parent)
+    c.icon = c:CreateTexture(nil, "ARTWORK", nil, 3)
+    c.icon:SetSize(24, 24)
+    c.icon:SetPoint("TOPLEFT", 0, -1)
+    c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    UI.Round(c.icon, c)
+    c.name = K.Text(c, "heading", "title")
+    c.name:SetWordWrap(false)
+    c.stat = K.Text(c, "strong", "ink", "RIGHT")
+    c.dots = K.Text(c, "small", "muted")
+    c.dots:SetWordWrap(false)
+    c.dots:SetText(string.rep(" .", 80))
+    c.dots.mayCut = true          -- (filler, cut where the figure begins)
+    c.sub = K.Text(c, "small", "soft")
+    c.new = K.Text(c, "small", "gold", "RIGHT")
+    c:SetScript("OnEnter", function(self) K.Recolor(self.name, "gold") end)
+    c:SetScript("OnLeave", function(self) K.Recolor(self.name, "title") end)
+    c:SetScript("OnClick", function(self) if self.key then R.Go(UI.PartRoute(self.key)) end end)
+    function c:Set(key, col, counts)
+        self.key = key
+        local icon, sub = partInfo(key)
+        local empty = UI.IsEmptyPart and UI.IsEmptyPart(key)
+        self.icon:SetTexture(UI.Icon(icon))
+        self.icon:SetDesaturated(empty and true or false)
+        self.name:SetText(UI.PartLabel(key))
+        K.Recolor(self.name, "title")
+        self.sub:SetText(empty and L["Fills as soon as there is something to tell."] or (sub and L[sub] or ""))
+        K.Recolor(self.sub, empty and "muted" or "soft")
+        local v = UI.PartStat and UI.PartStat(key)
+        self.stat:SetText(v ~= nil and tostring(v) or "")
+        local n = counts[key] or 0
+        self.new:SetText(n > 0 and format(L["%d new"], n) or "")
+    end
+    function c:Measure(w, tight)
+        tight = tight or 0
+        self:SetWidth(w)
+        local left = 34
+        local statW = ((self.stat:GetText() or "") ~= "") and (self.stat:GetStringWidth() or 0) or 0
+        local room = w - left - statW - 24
+        local nameW = (self.name.GetUnboundedStringWidth and self.name:GetUnboundedStringWidth()) or self.name:GetStringWidth() or 0
+        -- a name longer than its room wraps rather than being cut
+        self.name:SetWordWrap(nameW > room)
+        self.name:SetWidth(max(40, nameW > room and room or nameW + 2))
+        self.name:ClearAllPoints()
+        self.name:SetPoint("TOPLEFT", left, 0)
+        self.stat:ClearAllPoints()
+        self.stat:SetPoint("BOTTOMRIGHT", self, "TOPRIGHT", 0, -(self.name:GetStringHeight() or 16))
+        local dots = statW > 0 and nameW <= room
+        self.dots:SetShown(dots)
+        if dots then
+            self.dots:ClearAllPoints()
+            self.dots:SetPoint("BOTTOMLEFT", self.name, "BOTTOMLEFT", nameW + 6, 1)
+            self.dots:SetPoint("RIGHT", self.stat, "LEFT", -6, 0)
+        end
+        local newW = ((self.new:GetText() or "") ~= "") and (self.new:GetStringWidth() or 0) or 0
+        self.new:ClearAllPoints()
+        self.new:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, -(self.name:GetStringHeight() + 3))
+        self.sub:SetShown(tight < 2)
+        self.sub:ClearAllPoints()
+        self.sub:SetPoint("TOPLEFT", self.name, "BOTTOMLEFT", 0, -3)
+        self.sub:SetWidth(max(40, w - left - (newW > 0 and (newW + 10) or 0)))
+        local h = self.name:GetStringHeight() + (tight < 2 and (3 + self.sub:GetStringHeight()) or 0)
+        return max(26, h + 2)
+    end
+    return c
+end
+
 UI:RegisterView({
     key = "group",
     build = function(outer)
@@ -198,14 +269,19 @@ UI:RegisterView({
             local counts = UI.NewCounts and UI.NewCounts() or {}
             local parts = UI.PartsOf(g)
             local new = 0
+            local book = K.IsBook()
+            self.entries = self.entries or {}
+            local pool, other = book and self.entries or self.cards, book and self.cards or self.entries
             for i, key in ipairs(parts) do
-                local c = self.cards[i] or newCard(area)
-                self.cards[i] = c
+                local c = pool[i] or (book and newEntry(area) or newCard(area))
+                pool[i] = c
                 c:Set(key, col, counts)
                 c:Show()
                 new = new + (counts[key] or 0)
             end
-            UI.HideRest(self.cards, #parts)
+            UI.HideRest(pool, #parts)
+            UI.HideRest(other, 0)
+            self.list = pool
             self.n = #parts
             self.sub:SetText(format(L["%d parts"], #parts) .. (new > 0 and ("  -  " .. format(L["%d new since I last read"], new)) or ""))
             self.parts, self.counts, self.col = parts, counts, col
@@ -239,7 +315,7 @@ UI:RegisterView({
                         rp:Head(UI.PartLabel(key))
                         local o, entry = x.o, x.key
                         rp:Line({ name = o.name, nameKey = o.nameKey, icon = o.icon, coords = o.coords, col = o.ring or o.col,
-                            sub = head, right = o.right, link = o.link,
+                            sub = head, right = o.right, link = o.link, wrap = true,     -- (whole, not cut: B9, 8.12.)
                             go = function()
                                 local route = UI.PartRoute(key)
                                 if def.keyOf then route.key = entry end
@@ -306,7 +382,9 @@ UI:RegisterView({
             self.pdiv:ClearAllPoints()
             self.pdiv:SetPoint("TOP", area, "TOPLEFT", cx, -y)
             y = y + 9 + 12
-            local cols = (W >= 900) and 3 or ((W >= 560) and 2 or 1)
+            local list = self.list or self.cards
+            local entries = list == self.entries
+            local cols = entries and 1 or ((W >= 900) and 3 or ((W >= 560) and 2 or 1))
             local cw = (W - (cols - 1) * GAP) / cols
             -- the overview fits one leaf (as in the old book): with many parts or large writing the cards close up,
             -- then lose their second line
@@ -314,12 +392,12 @@ UI:RegisterView({
             local top, used = y, y
             for tight = 0, 2 do
                 y = top
-                local step = tight > 0 and 4 or 8
+                local step = entries and (tight > 0 and 8 or 14) or (tight > 0 and 4 or 8)
                 for i = 1, self.n or 0, cols do
                     local rowH = 0
-                    for k = i, min(self.n, i + cols - 1) do rowH = max(rowH, self.cards[k]:Measure(cw, tight)) end
+                    for k = i, min(self.n, i + cols - 1) do rowH = max(rowH, list[k]:Measure(cw, tight)) end
                     for k = i, min(self.n, i + cols - 1) do
-                        local c = self.cards[k]
+                        local c = list[k]
                         c:ClearAllPoints()
                         c:SetPoint("TOPLEFT", area, "TOPLEFT", x0 + (k - i) * (cw + GAP), -y)
                         c:SetHeight(rowH)

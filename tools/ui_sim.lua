@@ -2203,12 +2203,12 @@ step("page flow", function()
     for _, y in ipairs(rp.scroll.breaks) do
         if y > top + 1 then error("a short section may part at " .. y .. " (it begins at " .. top .. ")") end
     end
-    -- the overview of a Liber: its parts are compact, six fit one page beside the head
+    -- the overview of a Liber: its parts are compact (in the book lines of a table of contents), six fit one page beside the head
     Rt.Go(UI.GroupRoute(UI.NAV_GROUP.hunt))
     local gv = UI.ViewInstance("group")
     for i = 1, gv.n or 0 do
-        local h = gv.cards[i]:Measure(400)
-        if h > 70 then error("the card of a part is " .. h .. " high") end
+        local h = (gv.list or gv.cards)[i]:Measure(400)
+        if h > 70 then error("the entry of a part is " .. h .. " high") end
     end
 end)
 -- every place can be bookmarked from the red ribbon, with what was chosen in it; undo takes it away again
