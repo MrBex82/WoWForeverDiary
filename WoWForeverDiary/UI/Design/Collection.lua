@@ -42,6 +42,7 @@ end
 -- items = { { kind, x, y, w, h, ... }, ... } with y from the top of the content
 function K.Virtual(parent)
     local sf = K.Scroll(parent)
+    sf.virtual = true          -- only the rows in view are made: leaves out of view look empty to the page audit
     local v = { sf = sf, kinds = {}, free = {}, active = {}, items = {} }
 
     local function release(item)

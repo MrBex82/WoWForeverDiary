@@ -989,7 +989,7 @@ function K.PageAudit(sf)
     end
     -- (a leaf with nothing on it at all: by what lies on it where the game tells places, else a last leaf of no more
     -- than a margin; play test 5.12., fol. 2 of Start empty on both pages)
-    local spans = (sf.content and #pages > 1) and spansOf(sf.content) or {}
+    local spans = (sf.content and #pages > 1 and not sf.virtual) and spansOf(sf.content) or {}
     -- (places are trusted only where something lies on the first leaf, as always in the game; the load test has none)
     local trusted = false
     for _, sp in ipairs(spans) do
