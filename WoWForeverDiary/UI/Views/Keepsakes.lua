@@ -254,13 +254,19 @@ UI.ReportView({
         local fam = WFD:Family()
         rp:Title(L["Family book"], "display")
         rp:Text(WFD:Count("%d characters on this account", #fam), "soft", "small", 12)
+        -- the realm only where the family lives on more than one (on every line it said the same; my own realm
+        -- may be empty, when the game had none to give at my first login, 8.12.)
+        local realms, nRealms = {}, 0
+        for _, f in ipairs(fam) do
+            local r = f.e.realm
+            if r and r:find("%S") and not realms[r] then realms[r] = true nRealms = nRealms + 1 end
+        end
         for _, f in ipairs(fam) do
             local e = f.e
             local path, coords = UI.ClassCrest(e.classFile)
             local col = UI.ClassColor(e.classFile)
             local bits = { (((e.race or "") .. " " .. (e.class or "")):gsub("^%s+", "")) }
-            -- (the realm only where it is not my own: on every line it said the same, 8.12.)
-            if e.realm and e.realm ~= (WFD.C.realm or (GetRealmName and GetRealmName())) then bits[#bits + 1] = e.realm end
+            if e.realm and nRealms > 1 then bits[#bits + 1] = e.realm end
             local title = e.titleKey and WFD:HonourDef(e.titleKey)
             if title then bits[#bits + 1] = L[title.name] end
             if e.dead then bits[#bits + 1] = L["In memoriam"]
