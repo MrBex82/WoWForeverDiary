@@ -8,6 +8,7 @@ local L = WFD.L
 local K = UI.Kit
 local R = UI.Router
 local floor, max, min, format = math.floor, math.max, math.min, string.format
+local unpack = unpack
 
 local PAD = 16
 local OTHER = "other"          -- the "continent" of the places that lie on none (dungeons, cities of their own)
@@ -227,34 +228,61 @@ UI:RegisterView({
         v.cont = K.Dropdown(v.bar, v.contItems, function() return v.contID end, function(id)
             R.Go({ view = "world", cont = id })
         end, 210)
-        v.up = K.Button(v.bar, "", "secondary", function()
+        -- words written on the page instead of gold buttons (play test 8.12.: "viel zu gross, sehen schrecklich aus"):
+        -- a word that is on is in gold ink with a fine rule under it, one that is off is faded
+        local function inkWord(parent, text, onClick)
+            local b = CreateFrame("Button", nil, parent)
+            b:SetHeight(20)
+            b.label = UI.Text(b, 12, UI.c.inkSoft, "LEFT", UI.FONT)
+            b.label:SetPoint("LEFT", 0, 0)
+            b.label:SetText(text)
+            b.rule = b:CreateTexture(nil, "ARTWORK")
+            b.rule:SetTexture(UI.WHITE)
+            b.rule:SetHeight(1)
+            b.rule:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -2)
+            b.rule:SetPoint("TOPRIGHT", b.label, "BOTTOMRIGHT", 0, -2)
+            b.rule:Hide()
+            b:SetScript("OnClick", onClick)
+            b:SetScript("OnEnter", function(self) self.label:SetTextColor(unpack(UI.c.cream)) end)
+            b:SetScript("OnLeave", function(self) if self.Paint then self:Paint() end end)
+            function b:SetLabel(t) self.label:SetText(t) self:Fit() end
+            function b:Fit() self:SetWidth(floor(self.label:GetStringWidth() + (self.indent or 0) + 0.5)) end
+            return b
+        end
+        v.up = inkWord(v.bar, "", function()
             R.Go({ view = "world", cont = v.contID })
         end)
-        v.up:AddArrow("left")
-        -- (the arrow points back: it stands before the name, "‹ Eastern Kingdoms")
-        v.up.glyph:ClearAllPoints()
-        v.up.glyph:SetPoint("LEFT", 10, 0)
+        -- (the way back: a drawn arrow before the name, "< Eastern Kingdoms")
+        v.up.indent = 16
+        v.up.glyph = K.Glyph(v.up, "left", 11, "soft")
+        v.up.glyph:SetPoint("LEFT", 0, 0)
         v.up.label:ClearAllPoints()
-        v.up.label:SetPoint("LEFT", 26, 0)
-        v.up.label:SetPoint("RIGHT", -12, 0)
+        v.up.label:SetPoint("LEFT", 16, 0)
+        function v.up:Paint() self.label:SetTextColor(unpack(UI.c.inkSoft)) end
         v.replay = K.Button(v.bar, L["Watch the journey grow"], "secondary", function()
             if v.map then v.map:StartReplay() end
         end)
         K.Tip(v.replay, L["Watch the journey grow"], { L["Day by day, from the first step to today."] })
         v.chips = {}
         for _, l in ipairs(LAYERS) do
-            local b = K.Button(v.bar, L[l.label], "secondary", function(self)
+            local b = inkWord(v.bar, L[l.label], function(self)
                 setLayer(self.layer, not layerOn(self.layer))
                 v:PaintChips()
                 v:DrawMap()
             end)
-            b.layer, b.minH, b.fixedW = l.key, 28, 1
-            b.dot = UI.Circle(b, 9, { l.col[1], l.col[2], l.col[3], 1 }, "OVERLAY", 2)
-            b.dot:SetPoint("LEFT", 11, 0)
-            b.ring = UI.Circle(b, 11, { 0.08, 0.04, 0.02, 1 }, "OVERLAY", 1)
-            b.ring:SetPoint("CENTER", b.dot, "CENTER")
+            b.layer, b.indent = l.key, 12
+            b.dot = UI.Circle(b, 6, { l.col[1], l.col[2], l.col[3], 1 }, "OVERLAY", 2)
+            b.dot:SetPoint("LEFT", 1, 0)
             b.label:ClearAllPoints()
-            b.label:SetPoint("LEFT", 26, 0)
+            b.label:SetPoint("LEFT", 12, 0)
+            function b:Paint()
+                local on = layerOn(self.layer)
+                self.label:SetTextColor(unpack(on and UI.c.redInk or UI.c.inkFaint))
+                self.label:SetAlpha(on and 1 or 0.6)
+                self.rule:SetVertexColor(UI.c.redInk[1], UI.c.redInk[2], UI.c.redInk[3], 0.6)
+                self.rule:SetShown(on)
+                self.dot:SetAlpha(on and 0.9 or 0.3)
+            end
             v.chips[#v.chips + 1] = b
         end
 
@@ -398,12 +426,8 @@ UI:RegisterView({
 
         function v:PaintChips()
             for _, b in ipairs(self.chips) do
-                local on = layerOn(b.layer)
-                b.style = on and "primary" or "secondary"
-                K.Repaint(b)
-                b:SetWidth(floor(b.label:GetStringWidth() + 26 + 14 + 0.5))
-                b.dot:SetAlpha(on and 1 or 0.45)
-                b.ring:SetAlpha(on and 1 or 0.45)
+                b:Paint()
+                b:Fit()
             end
         end
 
@@ -673,7 +697,7 @@ UI:RegisterView({
             if zone then
                 self:PaintChips()
                 x0, x1, x, y, rowH = fold + PAD, W - PAD, fold + PAD, -12, 0
-                for _, b in ipairs(self.chips) do put(b, 4) end
+                for _, b in ipairs(self.chips) do put(b, 16) end
             end
             local barH = low + 10
             self.bar:ClearAllPoints()
