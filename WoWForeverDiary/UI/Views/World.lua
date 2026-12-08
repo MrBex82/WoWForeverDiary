@@ -338,9 +338,11 @@ UI:RegisterView({
         v.legend:SetHeight(16)
         v.legend.items = {}
         -- (L["Route"] L["Flights"] L["Explored"] L["Not yet explored"])
-        for i, it in ipairs({ { "Route", { 0.62, 0.10, 0.06 }, true }, { "Flights", { 0.62, 0.10, 0.06 }, true, 0.4, 6 },
-            { "Explored", { 0.90, 0.66, 0.16 } }, { "Not yet explored", { 0.58, 0.52, 0.44 } } }) do
+        -- each sign on a small round of paper, as it stands on the map (the ink would vanish on the dark page)
+        for i, it in ipairs({ { "Route", { 0.40, 0.12, 0.06 }, true }, { "Flights", { 0.40, 0.12, 0.06 }, true, 0.4, 6 },
+            { "Explored", { 0.40, 0.28, 0.12 } }, { "Not yet explored", { 0.30, 0.22, 0.14 } } }) do
             local e = {}
+            e.bg = UI.Circle(v.legend, 14, { 0.86, 0.78, 0.62, 1 }, "ARTWORK", 0)
             e.dot = it[3] and UI.Diamond(v.legend, it[5] or 8, { it[2][1], it[2][2], it[2][3], it[4] or 1 }, "ARTWORK", 1)
                 or UI.Circle(v.legend, 10, { it[2][1], it[2][2], it[2][3], 1 }, "ARTWORK", 1)
             e.text = K.Text(v.legend, "small", "soft")
@@ -756,11 +758,13 @@ UI:RegisterView({
             if not zone then
                 local lx = 0
                 for _, e in ipairs(self.legend.items) do
+                    e.bg:ClearAllPoints()
+                    e.bg:SetPoint("CENTER", self.legend, "LEFT", lx + 8, 0)
                     e.dot:ClearAllPoints()
-                    e.dot:SetPoint("LEFT", self.legend, "LEFT", lx + 5, 0)
+                    e.dot:SetPoint("CENTER", e.bg, "CENTER")
                     e.text:ClearAllPoints()
-                    e.text:SetPoint("LEFT", self.legend, "LEFT", lx + 14, 0)
-                    lx = lx + 14 + e.text:GetStringWidth() + 18
+                    e.text:SetPoint("LEFT", self.legend, "LEFT", lx + 19, 0)
+                    lx = lx + 19 + e.text:GetStringWidth() + 16
                 end
                 self.legend:SetWidth(lx)
                 self.legend:ClearAllPoints()

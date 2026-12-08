@@ -766,12 +766,12 @@ function UI.MapSketch(parent, w, h)
                         t:SetPoint("CENTER", mf, "TOPLEFT", x1 * mw + (cx + 0.5) * zw / 100, -(y1 * mh + (cy + 0.5) * zh / 100))
                         t:SetSize(size, size)
                         t:SetRotation(pi / 4)
-                        t:SetVertexColor(0.55, 0.08, 0.05, min(1, aBase + aScale * sqrt(v)))
+                        t:SetVertexColor(0.40, 0.12, 0.06, min(1, aBase + aScale * sqrt(v)))     -- ink, as on the region
                         t:Show()
                     end
                 end
-                paintCells(flown, max(1.5, cs * 0.6), 0.22, 0.02)
-                paintCells(steps, cs, 0.55, 0.06)
+                paintCells(flown, max(1.2, cs * 0.45), 0.20, 0.02)
+                paintCells(steps, max(1.5, cs * 0.75), 0.50, 0.06)
                 -- a pin in the middle of the region
                 np = np + 1
                 local p = pin(np)
@@ -780,9 +780,19 @@ function UI.MapSketch(parent, w, h)
                 p:SetSize(size + 2, size + 2)
                 p.rim:SetSize(size * k, size * k)
                 p.dot:SetSize((size - 3) * k, (size - 3) * k)
-                p.dot:SetVertexColor(col4(z.visited and { 0.90, 0.66, 0.16, 1 } or { 0.58, 0.52, 0.44, 1 }))
+                -- in ink (play test 8.12.: yellow and white beads): a region walked is a dot of brown ink, one not
+                -- yet walked a "?" written on the paper
+                if z.visited then
+                    p.rim:SetVertexColor(0.16, 0.09, 0.04, 0.6)
+                    p.dot:SetVertexColor(0.40, 0.28, 0.12, 1)
+                else
+                    p.rim:SetVertexColor(0.30, 0.22, 0.14, 0.45)
+                    p.dot:SetVertexColor(0.86, 0.78, 0.62, 1)
+                end
                 p.num:SetText(z.visited and "" or "?")
                 p.num:SetFont(UI.FONT, 11, "")
+                p.num:SetTextColor(0.30, 0.20, 0.10, 0.85)
+                p.num:SetShadowColor(0, 0, 0, 0)
                 p.label:SetText(z.visited and z.name or "")
                 p.info = z.info
                 p.onClick = z.onClick
@@ -1274,7 +1284,7 @@ function UI.MapSketch(parent, w, h)
     -- flights keep no start and end and are left out. Cells are taken from the pool and only the
     -- cells of the day before and of the new day are touched per step, so long diaries stay smooth.
     ------------------------------------------------------------------------
-    local BRIGHT, FADED = { 0.86, 0.16, 0.08, 1 }, { 0.55, 0.08, 0.05, 0.45 }
+    local BRIGHT, FADED = { 0.62, 0.16, 0.08, 1 }, { 0.40, 0.12, 0.06, 0.45 }
     local SPEEDS = { 1, 4, 16 }
     local STEP = 0.6                  -- seconds per day at 1x
     local MAX_CELLS = 5000
