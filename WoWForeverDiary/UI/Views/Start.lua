@@ -462,7 +462,7 @@ function cards.destination(parent)
         if dest then
             self.icon:SetTexture(dest.icon)
             self.name:SetText(dest.name)
-            self.kind:SetText(dest.group .. ", " .. L["I have not seen this place yet."])
+            self.kind:SetText(dest.group .. ". " .. L["I have not seen this place yet."])
             self.go:SetLabel(dest.go and L["Set a waypoint"] or L["All landmarks"])
             -- something done here is a button, a way to another page a link
             self.go.style = (dest.go and not K.IsBook()) and "secondary" or "ghost"
