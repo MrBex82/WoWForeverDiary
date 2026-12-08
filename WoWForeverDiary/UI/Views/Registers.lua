@@ -77,6 +77,21 @@ local function makeRow(parent)
         self.sub:SetText(o.sub or "")
         self.go, self.tip = o.go, o.tip
         local hasRight = (o.right or "") ~= ""
+        -- in the book a name too long for its line takes the whole line, and the figure goes down beside the line
+        -- under it (8.12.: "Ehrung erhalten: Tauschhändler (Si..." and the like were cut in many lists)
+        local full = (self:GetWidth() or 0) - 56 - 10
+        local unb = (self.name.GetUnboundedStringWidth and self.name:GetUnboundedStringWidth()) or self.name:GetStringWidth() or 0
+        local long = K.IsBook() and hasRight and unb > room + 1 and full > room
+        self.right2:SetShown(not long)
+        if long then
+            local rw = self.right:GetStringWidth() or 0
+            self.name:SetWidth(full)
+            self.sub:SetWidth(max(40, full - rw - 10))
+            self.dots:Hide()
+            self.right:ClearAllPoints()
+            self.right:SetPoint("BOTTOMRIGHT", self.sub, "BOTTOMLEFT", full, 0)
+            return
+        end
         local nameW = math.min(self.name:GetStringWidth() or 0, self.name:GetWidth() or 0)
         local show = K.IsBook() and hasRight and nameW > 0
         self.dots:SetShown(show)
