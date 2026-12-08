@@ -123,7 +123,7 @@ UI.CollectionView({
             if e.class then bits[#bits + 1] = e.class short[#short + 1] = e.class end
             if e.first then
                 bits[#bits + 1] = format(L["first met %s"], date(WFD.loc.date, e.first))
-                short[#short + 1] = format(L["first met %s"], date(WFD.loc.dayMonth, e.first))
+                short[#short + 1] = format(L["since %s"], date(WFD.loc.dayMonth, e.first))
             end
             if e.zone then bits[#bits + 1] = e.zone end
             row:Set({ icon = path, ring = { col[1], col[2], col[3] }, name = e.name or x.key,
@@ -632,7 +632,9 @@ UI:RegisterView({
             self.head:SetShown(not book)
             self.say:SetShown(book)
             if book then
-                self.say:SetText(UI.SayText(L["{1} came in, {2} went out, {3} on balance, {4} a day."], list))
+                -- (the words already say in and out: no + and - before those two sums)
+                self.say:SetText(UI.SayText(L["{1} came in, {2} went out, {3} on balance, {4} a day."],
+                    { { UI.CoinIcons(t.income, 12) }, { UI.CoinIcons(t.spend, 12) }, list[3], list[4] }))
             end
             self.setGoal.style = book and "ghost" or "secondary"
             K.Repaint(self.setGoal)
@@ -920,6 +922,8 @@ UI:RegisterView({
                     t:ClearAllPoints()
                     t:SetPoint("RIGHT", r, "LEFT", rights[k] - 4, 0)
                 end
+                -- the date only where it fits before the first sum (it stands in the tooltip anyway, 8.12.)
+                r.date:SetShown(16 + r.day:GetStringWidth() + 6 + r.date:GetStringWidth() + 8 <= rights[1] - cws[1])
                 y = y + rh
             end
             if self.more:IsShown() then

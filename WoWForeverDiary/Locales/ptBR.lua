@@ -1543,3 +1543,4 @@ L["{1} came in, {2} went out, {3} on balance, {4} a day."] = "{1} de receitas, {
 L["My best day was day %d with {1}, my worst day %d with {2}."] = "Meu melhor dia foi o dia %d com {1}, o pior o dia %d com {2}."
 L["{1} {1:mount|mounts}, {2} {2:ride|rides}, the first on {3}."] = "{1} {1:montaria|montarias}, {2} {2:cavalgada|cavalgadas}, a primeira: {3}."
 L["{2} of them {2:sees|see} me as %s or better."] = "{2} delas me {2:vê|veem} como %s ou melhor."
+L["since %s"] = "desde %s"

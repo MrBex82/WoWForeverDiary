@@ -1540,3 +1540,4 @@ L["{1} came in, {2} went out, {3} on balance, {4} a day."] = "收入 {1}，支�
 L["My best day was day %d with {1}, my worst day %d with {2}."] = "最好的一天是第 %d 天，{1}；最差的是第 %d 天，{2}。"
 L["{1} {1:mount|mounts}, {2} {2:ride|rides}, the first on {3}."] = "坐騎 {1}，騎乘 {2} 次，第一次：{3}。"
 L["{2} of them {2:sees|see} me as %s or better."] = "其中 {2} 個視我為%s或更高。"
+L["since %s"] = "自 %s 起"
