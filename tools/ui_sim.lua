@@ -543,6 +543,17 @@ local function everywhere(label)
     step(label .. " world", function()
         Rt.Go({ view = "world", cont = 1415 })
         local v = UI.ViewInstance("world")
+        -- idea 1 (8.12.): fol. 1 the plate over both pages, the report from fol. 2 on, flowing left to right
+        if v.spread ~= 1 or not v.plate:IsShown() or v.side:IsShown() then error("the world does not open on its plate") end
+        if v:NumSpreads() < 2 then error("the report of the continent has no leaf after the plate") end
+        UI.TurnPage(1)
+        if v.spread ~= 2 or v.plate:IsShown() or not (v.side:IsShown() and v.sideL:IsShown()) then
+            error("turning the plate did not open the report on both pages")
+        end
+        if v.reportL.scroll.page ~= 1 or not (v.report.scroll.page == 2 or v.report.scroll.blank) then error("the report does not flow from the left page to the right one") end
+        if UI.shell and UI.shell.folio and v:Folio() ~= "2" then error("the leaf after the plate is not fol. 2") end
+        UI.TurnPage(-1)
+        if v.spread ~= 1 or not v.plate:IsShown() then error("turning back did not show the plate again") end
         v.replay:Click()
         if v.map:IsReplaying() then v.map:StepReplay() end
         v.map:StopReplay()

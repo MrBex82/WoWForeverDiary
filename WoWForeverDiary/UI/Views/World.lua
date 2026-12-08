@@ -170,8 +170,12 @@ UI:RegisterView({
         local book, host = K.BookHost(outer)
         local v = { mode = "cont", book = book }
 
+        -- fol. 1 is the plate of an atlas: the map over both pages, the fold running through it; the report of the
+        -- continent or the region follows from fol. 2 on, over both pages (idea 1 of the play-through, 8.12.)
+        v.plate = CreateFrame("Frame", nil, host)
+        v.plate:SetAllPoints(host)
         -- the bar above the map
-        v.bar = CreateFrame("Frame", nil, host)
+        v.bar = CreateFrame("Frame", nil, v.plate)
         v.contItems = {}
         v.cont = K.Dropdown(v.bar, v.contItems, function() return v.contID end, function(id)
             R.Go({ view = "world", cont = id })
@@ -207,16 +211,33 @@ UI:RegisterView({
             v.chips[#v.chips + 1] = b
         end
 
-        -- the map in a dark mount
-        v.mount = CreateFrame("Frame", nil, host)
-        local mbg = UI.Fill(v.mount, { 0.08, 0.055, 0.035 }, "BACKGROUND", 0, 1)
+        -- the map printed on the plate: a thin dark rule around it, no mat
+        v.mount = CreateFrame("Frame", nil, v.plate)
+        local mbg = UI.Fill(v.mount, { 0.20, 0.13, 0.07 }, "BACKGROUND", 0, 1)
         mbg:SetAllPoints()
         v.map = UI.MapSketch(v.mount, 600, 400)
         v.map:SetPoint("CENTER")
         v.map:SetFrameLevel(v.mount:GetFrameLevel() + 2)
-        v.hint = K.Text(host, "small", "muted", "CENTER")
+        -- the fold through the plate: a shadow on either side of the middle, a crease in it
+        v.fold = CreateFrame("Frame", nil, v.mount)
+        v.fold:SetAllPoints(v.map)
+        v.fold:SetFrameLevel(v.map:GetFrameLevel() + 8)
+        local FC = { 0.10, 0.06, 0.02 }
+        v.foldL = UI.GradRect(v.fold, "HORIZONTAL", { FC[1], FC[2], FC[3], 0 }, { FC[1], FC[2], FC[3], 0.5 }, "OVERLAY", 1)
+        v.foldL:SetPoint("TOPRIGHT", v.map, "TOP", 0, 0)
+        v.foldL:SetPoint("BOTTOMRIGHT", v.map, "BOTTOM", 0, 0)
+        v.foldL:SetWidth(22)
+        v.foldR = UI.GradRect(v.fold, "HORIZONTAL", { FC[1], FC[2], FC[3], 0.5 }, { FC[1], FC[2], FC[3], 0 }, "OVERLAY", 1)
+        v.foldR:SetPoint("TOPLEFT", v.map, "TOP", 0, 0)
+        v.foldR:SetPoint("BOTTOMLEFT", v.map, "BOTTOM", 0, 0)
+        v.foldR:SetWidth(14)
+        v.crease = UI.Fill(v.fold, { FC[1], FC[2], FC[3] }, "OVERLAY", 2, 0.55)
+        v.crease:SetPoint("TOP", v.map, "TOP", 0, 0)
+        v.crease:SetPoint("BOTTOM", v.map, "BOTTOM", 0, 0)
+        v.crease:SetWidth(1)
+        v.hint = K.Text(v.plate, "small", "muted", "RIGHT")
         v.hint:SetText(L["Mouse wheel: zoom, drag: move, right click: reset"])
-        v.legend = CreateFrame("Frame", nil, host)
+        v.legend = CreateFrame("Frame", nil, v.plate)
         v.legend:SetHeight(16)
         v.legend.items = {}
         -- (L["Route"] L["Flights"] L["Explored"] L["Not yet explored"])
@@ -230,11 +251,45 @@ UI:RegisterView({
             v.legend.items[i] = e
         end
 
-        -- the column beside it: a card with the report of the continent or the region
+        -- from fol. 2 on: the report of the continent or the region, written on both pages and flowing from the
+        -- left one to the right one (as a day of the diary)
         v.side = CreateFrame("Frame", nil, host)
         v.report = K.Report(v.side)
         v.report:SetAllPoints(v.side)
         v.report.fill = function() v:FillSide() end
+        v.report.scroll.turnsView = true
+        v.sideL = CreateFrame("Frame", nil, host)
+        v.reportL = K.Report(v.sideL)
+        v.reportL:SetAllPoints(v.sideL)
+        v.reportL.fill = function() v:FillSide() end
+        v.reportL.scroll.turnsView = true
+
+        -- the leaves: fol. 1 the plate, then the pages of the report two by two
+        function v:NumSpreads()
+            local n = self.report.scroll:NumPages()
+            return 1 + math.ceil(n / 2)
+        end
+        function v:ShowSpread(k)
+            k = max(1, min(self:NumSpreads(), k or 1))
+            self.spread = k
+            local plate = k == 1
+            self.plate:SetShown(plate)
+            self.side:SetShown(not plate)
+            self.sideL:SetShown(not plate)
+            if not plate then
+                self.reportL.scroll:PageTo(2 * k - 3)
+                self.report.scroll:PageTo(2 * k - 2, true)
+            end
+        end
+        function v:Turn(dir)
+            local to = (self.spread or 1) + dir
+            if to >= 1 and to <= self:NumSpreads() then
+                self:ShowSpread(to)
+                UI:RefreshFolio()
+            end
+        end
+        function v:FolioAt(k) return tostring(k) end
+        function v:Folio() return self:FolioAt(self.spread or 1) end
 
         ------------------------------------------------------------------------
         -- choosing what to show
@@ -260,6 +315,7 @@ UI:RegisterView({
                 cont = best and best.id or (#other.zones > 0 and OTHER) or nil
             end
             self.contID, self.mapID = cont, map
+            self.spread = 1
             self.mode = map and "zone" or "cont"
             -- the list of continents for the choice above the map
             wipe(self.contItems)
@@ -391,14 +447,16 @@ UI:RegisterView({
         -- the column: the regions of a continent, or the chronicle of a region
         ------------------------------------------------------------------------
         function v:FillSide()
-            local rp = self.report
-            rp:Begin()
-            if self.mode == "zone" and self.mapID then
-                self:FillRegion(rp)
-            else
-                self:FillContinent(rp)
+            for _, rp in ipairs({ self.report, self.reportL }) do
+                rp:Begin()
+                if self.mode == "zone" and self.mapID then
+                    self:FillRegion(rp)
+                else
+                    self:FillContinent(rp)
+                end
+                rp:End()
             end
-            rp:End()
+            self:ShowSpread(self.spread or 1)
         end
 
         function v:FillRegion(rp)
@@ -537,16 +595,20 @@ UI:RegisterView({
         function v:Arrange()
             local W, H = self.w or host:GetWidth() or 0, self.h or host:GetHeight() or 0
             if W <= 0 or H <= 0 then return end
-            -- the map on the left page of the folio, the report on the right one
-            local sw = W - K.Fold(W) - 18
+            local fold = K.Fold(W)
+            book:Lay(fold)
+            -- the pages of the report (fol. 2 on): one column on each page, as far from the fold on both
+            self.sideL:ClearAllPoints()
+            self.sideL:SetPoint("TOPLEFT", host, "TOPLEFT", 12, -12)
+            self.sideL:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 12, 12)
+            self.sideL:SetWidth(fold - 30)
             self.side:ClearAllPoints()
             self.side:SetPoint("TOPRIGHT", host, "TOPRIGHT", -12, -12)
             self.side:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -12, 12)
-            self.side:SetWidth(sw)
-            local lw = W - sw - 24
-            book:Lay(W - sw - 18)
+            self.side:SetWidth(W - fold - 30)
 
-            -- the bar: the continent, the way up, the replay, then the layers (lines break where the room ends)
+            -- the bar: on the left page the continent, the way up, the replay; on the right page the layers
+            -- (nothing is written across the fold; lines break where the page ends)
             local zone = self.mode == "zone"
             self.up:SetShown(zone and self.contID ~= nil)
             if zone then
@@ -554,14 +616,15 @@ UI:RegisterView({
                 self.up:SetLabel(e and e.name or L["World map"])
             end
             self.replay:SetShown(not zone and self.contID ~= nil and self.contID ~= OTHER)
-            local x, y, rowH = PAD, -12, 0
+            local x0, x1, x, y, rowH, low = PAD, fold - PAD, PAD, -12, 0, 0
             local function put(f, gap)
                 local fw, fh = f:GetWidth(), f:GetHeight()
-                if x > PAD and x + fw > lw - 4 then x, y, rowH = PAD, y - rowH - 8, 0 end
+                if x > x0 and x + fw > x1 then x, y, rowH = x0, y - rowH - 8, 0 end
                 f:ClearAllPoints()
                 f:SetPoint("TOPLEFT", self.bar, "TOPLEFT", x, y)
                 x = x + fw + (gap or 8)
                 rowH = max(rowH, fh)
+                low = max(low, -y + rowH)
             end
             -- in a region the way back names the continent: the choice of continents would name it twice (play test 8.12.)
             self.cont:SetShown(not zone and #self.contItems > 0)
@@ -571,30 +634,32 @@ UI:RegisterView({
             for _, b in ipairs(self.chips) do b:SetShown(zone) end
             if zone then
                 self:PaintChips()
-                x, y, rowH = PAD, y - rowH - 10, 0
+                x0, x1, x, y, rowH = fold + PAD, W - PAD, fold + PAD, -12, 0
                 for _, b in ipairs(self.chips) do put(b, 4) end
             end
-            local barH = -y + rowH + 10
+            local barH = low + 10
             self.bar:ClearAllPoints()
             self.bar:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
-            self.bar:SetSize(lw, barH)
+            self.bar:SetSize(W, barH)
 
-            -- the map: as large as fits, in the proportions of the game's maps
-            local footH = 34
-            local aw, ah = lw - 2 * PAD, H - barH - footH - 8
+            -- the map: as large as fits, in the proportions of the game's maps, its middle on the fold
+            local footH = 24
+            local half = min(fold, W - fold) - PAD
+            local aw, ah = 2 * half, H - barH - footH - 8
             local mw, mh = aw, floor(aw / 1.5)
             if mh > ah then mh = ah mw = floor(ah * 1.5) end
             mw, mh = max(200, mw), max(140, mh)
-            local MAT = 8
+            local MAT = 2
             self.mount:ClearAllPoints()
-            self.mount:SetPoint("TOP", host, "TOPLEFT", PAD + aw / 2, -barH)
+            self.mount:SetPoint("TOP", host, "TOPLEFT", fold, -barH)
             self.mount:SetSize(mw + MAT * 2, mh + MAT * 2)
             local resized = self.map:Resize(mw, mh)
 
-            -- under the map: the key on a continent, the hint about the mouse
+            -- under the map: the key on a continent on the left page, the hint about the mouse on the right one
             self.legend:SetShown(not zone)
             self.hint:ClearAllPoints()
-            self.hint:SetWidth(mw)
+            self.hint:SetWidth(max(60, mw / 2 - 12))
+            self.hint:SetPoint("TOPRIGHT", self.mount, "BOTTOMRIGHT", 0, -6)
             if not zone then
                 local lx = 0
                 for _, e in ipairs(self.legend.items) do
@@ -606,10 +671,7 @@ UI:RegisterView({
                 end
                 self.legend:SetWidth(lx)
                 self.legend:ClearAllPoints()
-                self.legend:SetPoint("TOP", self.mount, "BOTTOM", 0, -6)
-                self.hint:SetPoint("TOP", self.legend, "BOTTOM", 0, -2)
-            else
-                self.hint:SetPoint("TOP", self.mount, "BOTTOM", 0, -8)
+                self.legend:SetPoint("TOPLEFT", self.mount, "BOTTOMLEFT", 0, -6)
             end
             return resized
         end
@@ -640,7 +702,6 @@ UI:RegisterView({
             if not ok then WFD:Error("world map", err) end
             ok, err = pcall(self.FillSide, self)
             if not ok then WFD:Error("world side", err) end
-            self.report.scroll:ScrollTo(0)
         end
 
         function v:Hide()
