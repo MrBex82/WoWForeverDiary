@@ -455,7 +455,7 @@ UI:RegisterView({
                         if mob.map == id and mob.x then
                             points[#points + 1] = { mob.x, mob.y, PIN_COL[UI.RarityOf(mob)] or PIN_COL.normal,
                                 { mob.name or "?", WFD:Count("Slain %d times", mob.kills or 0), L["Click for the wanted poster."] },
-                                false, function() R.Go({ view = "bestiary", key = mid }) end }
+                                false, function() R.Go({ view = "bestiary", key = mid }) end, 6 }
                         end
                     end
                     for _, s in pairs(C.sighted or {}) do
