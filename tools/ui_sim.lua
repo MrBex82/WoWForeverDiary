@@ -631,7 +631,7 @@ step("cover and endpaper", function()
     UI:RefreshCover()
     if not art:find("cover_allianz", 1, true) and not art:find("cover_horde", 1, true) then error("faction cover " .. art) end
     local v = UI.ViewInstance("vorsatz")
-    if (v.owner:GetText() or "") == "" or (v.saying:GetText() or "") == "" or (v.toc:GetText() or "") == "" then
+    if (v.owner:GetText() or "") == "" or (v.saying:GetText() or "") == "" or (v.toc.label:GetText() or "") == "" then
         error("endpaper texts missing")
     end
     if not (v.marble:GetTexture() or ""):find("foliant\\marble", 1, true) then error("no marble") end

@@ -197,7 +197,7 @@ UI:RegisterView({
         v.foot:SetPoint("BOTTOM", box, "BOTTOM", 0, 10)
         -- the imprint: the crest as the printer's mark, where and when the journey began, the line of the foot
         v.mark = box:CreateTexture(nil, "ARTWORK")
-        v.mark:SetSize(30, 30)
+        v.mark:SetSize(46, 46)
         v.zone:Hide()
         v.sayHead:Hide()
 
@@ -250,7 +250,7 @@ UI:RegisterView({
             self.zone:SetText("")
             self.sayHead:SetText(L["SAYING OF THE DAY"])
             self.saying:SetText(WFD:Quote(WFD:SayingOfTheDay()))
-            self.toc:SetText(L["To the contents"])
+            self.toc:SetLabel(L["To the contents"])          -- (SetText left the link empty, a lone dot; 8.12.)
             local days = WFD.NumDays and WFD:NumDays() or 1
             self.foot:SetText(L["In seven books"] .. ", " .. format(L["%s on the road"], WFD:Count("%d days", days)))
         end
@@ -270,8 +270,8 @@ UI:RegisterView({
             self.begun:ClearAllPoints()
             self.begun:SetPoint("BOTTOM", self.foot, "TOP", 0, 4)
             self.mark:ClearAllPoints()
-            self.mark:SetPoint("BOTTOM", self.begun, "TOP", 0, 8)
-            local imprint = 10 + self.foot:GetStringHeight() + 4 + self.begun:GetStringHeight() + 8 + 30 + 14
+            self.mark:SetPoint("BOTTOM", self.begun, "TOP", 0, 4)
+            local imprint = 10 + self.foot:GetStringHeight() + 4 + self.begun:GetStringHeight() + 4 + 46 + 14
             -- the portrait is as large as the draft (132 x 160 inside its rim); with large writing it gets smaller
             local room = PH - 80 - imprint
             self.oval:SetSize(140, 168)
