@@ -29,6 +29,7 @@ local LAYOUT = {
     runs = { "world", 25, "Dark places, rich rewards" },
     fates = { "hunt", 31, "Every fall on the way" },
     fishwaters = { "hunt", 33, "Where the line was cast, and with what" }, treasures = { "hunt", 35, "Best find for every slot" },
+    wardrobe = { "hunt", 36, "What I wore, and since when" },
     people = { "people", 40, "Everyone I met on my way" }, companions = { "people", 45, "Who walked beside me" },
     stable = { "people", 46, "Every mount, and the day it was first ridden" }, standing = { "people", 47, "How the factions came to see me" },
     ledger = { "people", 50, "Every coin, in and out" },

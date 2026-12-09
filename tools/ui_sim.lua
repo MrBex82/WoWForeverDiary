@@ -2480,6 +2480,29 @@ step("auction house letters", function()
     assert(not WFD.ahMail[1], "auction letters: marks stay after the mailbox closed")
     if wasDemo then WFD:ToggleDemo() end
 end)
+step("wardrobe", function()
+    -- a robe from a quest, then a better one from loot: two pieces in the chest slot, the second told that day
+    local wasDemo = WFD.demo
+    if wasDemo then WFD:ToggleDemo() end
+    local C = WFD.C
+    local worn = { [5] = "|cff1eff00|Hitem:9001::::::::12|h[Simrobe]|h|r" }
+    env.GetInventoryItemLink = function(_, slot) return worn[slot] end
+    C.quests[990001] = { title = "Simquest", done = os.time() - 30, reward = worn[5] }
+    fire("PLAYER_EQUIPMENT_CHANGED", 5, true)
+    local list = C.wardrobe and C.wardrobe[5]
+    assert(list and #list >= 1 and list[#list].id == 9001 and list[#list].src == "quest", "wardrobe: the quest robe is not noted")
+    local d = WFD:Day()
+    d.loot[9002] = { link = "|cff0070dd|Hitem:9002::::::::12|h[Simgewand]|h|r", n = 1, q = 3, src = "Simwolf" }
+    worn[5] = d.loot[9002].link
+    fire("PLAYER_EQUIPMENT_CHANGED", 5, true)
+    fire("PLAYER_EQUIPMENT_CHANGED", 5, true)
+    assert(#list >= 2 and list[#list].id == 9002 and list[#list].src == "loot" and list[#list].who == "Simwolf", "wardrobe: the looted robe is not noted")
+    assert(list[#list - 1].id ~= 9002, "wardrobe: the same piece noted twice")
+    assert(WFD:WornAt()[5].id == 9002, "wardrobe: not worn now")
+    assert(WFD:Narrate(WFD:DayIndex()):find("Simgewand", 1, true), "wardrobe: not in the story")
+    UI.Router.Go(UI.PartRoute("wardrobe"))
+    if wasDemo then WFD:ToggleDemo() end
+end)
 step("side windows", function()
     UI:ShowTranscript("text")
     UI:ShowTranscript("json")

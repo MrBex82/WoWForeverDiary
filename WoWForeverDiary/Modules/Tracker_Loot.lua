@@ -74,6 +74,7 @@ WFD:On("CHAT_MSG_LOOT", function(_, msg)
         d.loot[id] = entry
     end
     entry.n = entry.n + (count or 1)
+    if created then entry.made = true end   -- (made by my own hands: the wardrobe tells it so)
     local kill = WFD:LastKill()
     if kill and time() - kill.t < 20 and not created then
         entry.src = kill.name

@@ -100,6 +100,8 @@ local EN = {
     ahSoldMany = "At the auction house I sold %d {lot|lots} for %s, among them %s.",
     ahBought = "At the auction house I bought %s for %s.",
     ahBoughtMany = "At the auction house I bought %d {lot|lots} for %s, among them %s.",
+    -- the wardrobe: the finer pieces put on that day
+    wear = "New in my kit: %s.",
     item = {
         "Best find: %s.",
         "Find of the day: %s.",
@@ -463,6 +465,17 @@ function WFD:Narrate(idx)
             end
             sections = sections + 1
         end
+    end
+    -- the wardrobe: the finer pieces put on that day
+    local fine = {}
+    for _, e in ipairs(self:WornOnDay(idx)) do
+        if #fine < 3 and (self:ItemQuality(e.link, e.id) or 1) >= 2 then
+            fine[#fine + 1] = (e.link and e.link:match("%[(.-)%]")) or self:ItemInfo(e.id) or "?"
+        end
+    end
+    if #fine > 0 then
+        p[#p + 1] = format(T.wear, listing(fine))
+        sections = sections + 1
     end
     if f.items[1] and f.items[1].q >= 2 then
         p[#p + 1] = format(pick(T.item, seed + 10), self:ItemName(f.items[1].link))

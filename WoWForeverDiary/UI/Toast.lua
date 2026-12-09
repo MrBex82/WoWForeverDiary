@@ -35,7 +35,7 @@ local PART_WORDS = {
     gathering = "gathering", fundorte = "gathering", runs = "runs", dungeons = "runs", bestiary = "bestiary",
     bestiarium = "bestiary", nemesis = "nemesis", nemeses = "nemesis", erzfeinde = "nemesis", fate = "fates", fates = "fates",
     schicksal = "fates", fishbook = "fishbook",
-    fishing = "fishbook", angeln = "fishbook", anglerbuch = "fishbook", treasures = "treasures", schaetze = "treasures",
+    fishing = "fishbook", angeln = "fishbook", anglerbuch = "fishbook", treasures = "treasures", schaetze = "treasures", wardrobe = "wardrobe", kleiderpuppe = "wardrobe",
     ["schätze"] = "treasures", people = "people", personen = "people", companions = "companions",
     gefaehrten = "companions", ["gefährten"] = "companions", ledger = "ledger", kassenbuch = "ledger",
     quests = "quests", questbuch = "quests", family = "family", familie = "family", capsule = "capsule",
