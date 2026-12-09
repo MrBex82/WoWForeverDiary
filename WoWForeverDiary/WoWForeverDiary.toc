@@ -47,6 +47,7 @@ Modules\Tracker_Quests.lua
 Modules\Tracker_Money.lua
 Modules\Auctions.lua
 Modules\Wardrobe.lua
+Modules\Skills.lua
 Modules\Tracker_Loot.lua
 Modules\Tracker_Progress.lua
 Modules\Tracker_Social.lua
@@ -95,6 +96,7 @@ UI\Views\Albums.lua
 UI\Views\Registers.lua
 UI\Views\Trophies.lua
 UI\Views\Wardrobe.lua
+UI\Views\Skills.lua
 UI\Views\Goals.lua
 UI\Views\World.lua
 UI\Views\Reports.lua

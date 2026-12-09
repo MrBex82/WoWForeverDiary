@@ -102,6 +102,8 @@ local EN = {
     ahBoughtMany = "At the auction house I bought %d {lot|lots} for %s, among them %s.",
     -- the wardrobe: the finer pieces put on that day
     wear = "New in my kit: %s.",
+    learn = "Learned: %s.",
+    talent = "In my talents: %s.",
     item = {
         "Best find: %s.",
         "Find of the day: %s.",
@@ -486,6 +488,27 @@ function WFD:Narrate(idx)
         for i, v in ipairs(d.levels) do lv[i] = tostring(v) end
         p[#p + 1] = format(pick(T.levels, seed + 11), listing(lv))
         sections = sections + 1
+    end
+    -- spells learned and talent ranks set that day
+    local sp, ta = {}, {}
+    if self.SkillsOnDay then sp, ta = self:SkillsOnDay(idx) end
+    if #sp > 0 then
+        local names = {}
+        for i = 1, math.min(#sp, 4) do names[i] = sp[i].rank and format("%s (%s)", sp[i].name, sp[i].rank) or sp[i].name end
+        if #sp > 4 then names[#names + 1] = format("+%d", #sp - 4) end
+        p[#p + 1] = format(T.learn, listing(names))
+        sections = sections + 1
+    end
+    if #ta > 0 then
+        local best, names = {}, {}
+        for _, e in ipairs(ta) do best[e.node] = e end
+        for _, e in ipairs(ta) do
+            if best[e.node] == e and #names < 4 and e.name then names[#names + 1] = format("%s %d/%d", e.name, e.rank, e.max or e.rank) end
+        end
+        if #names > 0 then
+            p[#p + 1] = format(T.talent, listing(names))
+            sections = sections + 1
+        end
     end
     if #p > 0 then paras[#paras + 1] = join(p, SPACE) end
 

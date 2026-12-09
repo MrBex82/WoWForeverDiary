@@ -334,6 +334,8 @@ env.hooksecurefunc = function(t, name, fn)
     t[name] = function(...) local r = table.pack(old(...)) fn(...) return table.unpack(r, 1, r.n) end
 end
 env.securecall = function(fn, ...) return fn(...) end
+env.BuyTrainerService = function() end
+env.GetTrainerServiceInfo = function() end
 env.issecretvalue = function() return false end
 
 env.CreateFrame = function(kind, name, parent)
@@ -2501,6 +2503,60 @@ step("wardrobe", function()
     assert(WFD:WornAt()[5].id == 9002, "wardrobe: not worn now")
     assert(WFD:Narrate(WFD:DayIndex()):find("Simgewand", 1, true), "wardrobe: not in the story")
     UI.Router.Go(UI.PartRoute("wardrobe"))
+    if wasDemo then WFD:ToggleDemo() end
+end)
+step("spells and talents", function()
+    -- a fake book and tree: first look counts as known, then a spell from the trainer and a talent rank are new that day
+    local wasDemo = WFD.demo
+    if wasDemo then WFD:ToggleDemo() end
+    local C = WFD.C
+    env.Enum.SpellBookSpellBank = { Player = 0 }
+    local book = { { id = 133, name = "Simball", sub = "Rank 1" } }
+    env.C_SpellBook = {
+        GetNumSpellBookSkillLines = function() return 1 end,
+        GetSpellBookSkillLineInfo = function() return { name = "Fire", itemIndexOffset = 0, numSpellBookItems = #book } end,
+        GetSpellBookItemInfo = function(i) return { spellID = book[i].id } end,
+        GetSpellBookItemName = function(i) return book[i].name, book[i].sub end,
+    }
+    local ranks = { [5] = 1 }
+    env.C_ClassTalents = { GetActiveConfigID = function() return 7 end }
+    env.C_Traits = {
+        GetConfigInfo = function() return { treeIDs = { 1 } } end,
+        GetTreeNodes = function() return { 5, 6, 9 } end,
+        GetNodeInfo = function(_, id)
+            local x = ({ [5] = 1000, [6] = 1600, [9] = 5000 })[id]
+            return { posX = x, activeRank = ranks[id] or 0, maxRanks = 5, activeEntry = ranks[id] and { entryID = id } or nil }
+        end,
+        GetEntryInfo = function(_, e) return { definitionID = e } end,
+        GetDefinitionInfo = function(d) return { spellID = 11000 + d } end,
+    }
+    env.C_Spell = env.C_Spell or {}
+    env.C_Spell.GetSpellName = function(id) return "Simtalent" .. id end
+    C.spellsRead, C.talentsRead = nil, nil
+    fire("SPELLS_CHANGED")
+    fire("TRAIT_CONFIG_UPDATED")
+    assert(C.spells[133] and C.spells[133].seen, "skills: the first book is not marked as known")
+    assert(C.talentRanks[5] == 1 and C.talents[#C.talents].seen, "skills: the first tree is not marked as known")
+    env.GetTrainerServiceInfo = function() return "Simblast", "Rank 2" end
+    env.GetTrainerServiceCost = function() return 180 end
+    env.BuyTrainerService("x")
+    book[2] = { id = 134, name = "Simblast", sub = "Rank 2" }
+    ranks[9] = 2
+    fire("SPELLS_CHANGED")
+    fire("TRAIT_CONFIG_UPDATED")
+    local e = C.spells[134]
+    assert(e and not e.seen and e.cost == 180, "skills: the trainer spell is not noted with its price")
+    local t = C.talents[#C.talents]
+    assert(t.node == 9 and t.rank == 2 and t.tree == 2 and t.name == "Simtalent11009", "skills: the talent rank is wrong")
+    local story = WFD:Narrate(WFD:DayIndex())
+    assert(story:find("Simblast", 1, true) and story:find("Simtalent11009 2/5", 1, true), "skills: not in the story")
+    ranks[5] = nil
+    fire("TRAIT_CONFIG_UPDATED")
+    assert(C.talents[#C.talents].reset and not C.talentRanks[5], "skills: a reset is not noted")
+    local lv, paid = WFD:SkillsByLevel()
+    assert(paid >= 180 and lv[1] and #lv[1].rows >= 2, "skills: not grouped by level")
+    assert(WFD:TalentTrees()[1].pts == 2, "skills: tree points wrong")
+    UI.Router.Go(UI.PartRoute("spells"))
     if wasDemo then WFD:ToggleDemo() end
 end)
 step("side windows", function()
