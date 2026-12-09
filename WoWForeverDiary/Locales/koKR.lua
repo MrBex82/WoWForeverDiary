@@ -1567,6 +1567,4 @@ L["This book is your diary. It writes itself while you play: every day, every pl
 L["Turn the leaves with the dog's ears at the lower corners or the arrow keys. The tabs at the right edge open the seven books; under the mouse they show their names."] = "아래 모서리의 접힌 귀나 화살표 키로 책장을 넘깁니다. 오른쪽 가장자리의 책갈피는 일곱 권의 책을 엽니다. 마우스를 올리면 이름이 보입니다."
 L["What can be clicked is written in gold and underlined. Choices stand side by side, the chosen one underlined. A circle with a tick switches something on or off."] = "누를 수 있는 것은 금색에 밑줄이 있습니다. 선택지는 나란히 있고 고른 것에 밑줄이 있습니다. 체크 표시가 있는 원은 무언가를 켜거나 끕니다."
 L["Binding in the colours of my faction"] = "내 진영 색의 표지"
-L["Alliance: blue leather with silver. Horde: red leather with iron. Not in Modern and strong contrast."] = "얼라이언스: 은장식 파란 가죽. 호드: 철장식 붉은 가죽. 모던과 높은 대비에서는 쓰지 않습니다."
 L["Sounds of the book"] = "책 소리"
-L["Turning the leaves, the clasp, opening and closing."] = "책장 넘기기, 걸쇠, 열고 닫기."

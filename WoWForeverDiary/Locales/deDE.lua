@@ -1658,6 +1658,4 @@ L["This book is your diary. It writes itself while you play: every day, every pl
 L["Turn the leaves with the dog's ears at the lower corners or the arrow keys. The tabs at the right edge open the seven books; under the mouse they show their names."] = "Umblättern mit den Eselsohren in den unteren Ecken oder den Pfeiltasten. Die Reiter am rechten Rand öffnen die sieben Bücher; unter der Maus zeigen sie ihren Namen."
 L["What can be clicked is written in gold and underlined. Choices stand side by side, the chosen one underlined. A circle with a tick switches something on or off."] = "Was sich anklicken lässt, steht in Gold und ist unterstrichen. Eine Auswahl steht nebeneinander, die gewählte unterstrichen. Ein Kreis mit Haken schaltet etwas an oder aus."
 L["Binding in the colours of my faction"] = "Einband in den Farben meiner Fraktion"
-L["Alliance: blue leather with silver. Horde: red leather with iron. Not in Modern and strong contrast."] = "Allianz: blaues Leder mit Silber. Horde: rotes Leder mit Eisen. Nicht in Modern und Starker Kontrast."
 L["Sounds of the book"] = "Klänge des Buches"
-L["Turning the leaves, the clasp, opening and closing."] = "Blättern, die Schließe, Öffnen und Schließen."
