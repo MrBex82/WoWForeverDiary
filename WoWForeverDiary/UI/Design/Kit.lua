@@ -1079,6 +1079,9 @@ local function makePager(sf, parent)
             local hidden = not self.content:IsShown()
             if hidden then self.content:Show() end
             local breaks = self.breaks
+            -- (the headings found by a cut without places to break are stale once a report tells its own: they made
+            -- K.PageAudit report "ends under a heading" in the diary, layoutcheck 9.12.)
+            if breaks then self.headSpans = nil end
             if not breaks then
                 local spans, heads = spansOf(self.content)
                 self.headSpans = heads

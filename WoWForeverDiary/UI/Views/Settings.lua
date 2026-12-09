@@ -301,7 +301,8 @@ local function themeCards(parent)
     function f:Refresh()
         for _, b in ipairs(self.cards) do
             local on = (UI.THEME or "codex") == b.key
-            K.Recolor(b.name, on and "title" or "ink")
+            -- (only the colour: K.Recolor would set the writing back to its size, a name set smaller would be cut)
+            b.name:SetTextColor(UI.Tok(on and "title" or "ink"))
             local r, g, bl = UI.Tok(on and "title" or "rubric")
             b.under:SetVertexColor(r, g, bl, on and 0.9 or 0.45)
             b.under:SetShown(on or b.hover or false)
