@@ -1430,7 +1430,7 @@ step("quest areas and contents", function()
     for _, tx in ipairs(texts) do seen[tx[1]] = tx[2] end
     if seen[UI.PartLabel("gallery")] ~= "" and seen[UI.PartLabel("gallery")] ~= nil then error("a part never opened shows leaves: " .. tostring(seen[UI.PartLabel("gallery")])) end
     if not seen[L["Colophon"]] then error("the colophon is not in plain letters in the contents") end
-    if not seen[L["Appendix"]] then error("the notebook, settings and help have no rubric of their own") end
+    if not seen[UI.Upper(L["Appendix"], 6)] then error("the notebook, settings and help have no rubric of their own") end
 end)
 -- play test 6.12. (second): quests of day 10 came in at the moment of the login, without place and giver, with the
 -- continent as their map: after a loading screen the log is read as it is (taken earlier) until the world has
@@ -1540,7 +1540,8 @@ step("contents", function()
                 if not lineOf(UI.PartLabel(key)) then error("the contents have no line for " .. key) end
             end
         end
-        if not lineOf(UI.LiberName(lb)) then error("the contents have no rubric for " .. UI.LiberName(lb)) end
+        local rub = lineOf(UI.Upper(UI.LiberLabel(lb), 6))
+        if not (rub and rub.lead:IsShown() and rub.lead:GetText() == lb.roman) then error("the contents have no rubric for " .. UI.LiberName(lb)) end
     end
     for _, label in ipairs({ WFD.L["Settings"], WFD.L["Help"] }) do
         if not lineOf(label) then error("the contents have no line for " .. label) end

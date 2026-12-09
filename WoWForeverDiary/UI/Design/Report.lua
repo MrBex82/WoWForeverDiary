@@ -56,6 +56,10 @@ local function makeLine(parent)
     r.dots:SetWordWrap(false)
     r.dots:SetText(string.rep(" .", 80))
     r.dots.mayCut = true          -- (filler, cut where the figure begins; see UI/LayoutCheck.lua)
+    -- (a register line: the numeral of its book hanging in the margin, a red dot behind a name with something new)
+    r.lead = K.Text(r, "section", "rubric", "LEFT")
+    r.lead:SetWordWrap(false)
+    r.newDot = UI.Circle(r, 6, { 1, 1, 1, 1 }, "ARTWORK", 2)
     r:SetScript("OnEnter", function(self)
         if self.go then self.hl:Show() end
         if self.link then
@@ -88,6 +92,14 @@ local function makeLine(parent)
         self.name:ClearAllPoints()
         -- (tight: a line of a register, as the contents, as tall as its writing; the disc and the room for it go)
         self.name:SetPoint("TOPLEFT", (o.tight and 8 or 32) + ind, o.tight and -3 or -6)
+        -- lead: a numeral hanging left of the name, in the margin of indent (Liber "V" in the contents)
+        self.lead:SetShown(o.lead ~= nil)
+        if o.lead then
+            K.Recolor(self.lead, o.nameKey or "rubric", "section")
+            self.lead:SetText(o.lead)
+            self.lead:ClearAllPoints()
+            self.lead:SetPoint("BOTTOMLEFT", self.name, "BOTTOMLEFT", -ind, 0)
+        end
         self.icon:SetShown(o.icon ~= nil)
         if o.icon then
             self.icon:SetTexture(o.icon)
@@ -109,6 +121,12 @@ local function makeLine(parent)
         K.Recolor(self.sub, o.subKey or "muted")
         self.sub:SetShown(o.sub ~= nil)
         self.go, self.tip, self.link = o.go, o.tip, o.link
+        self.newDot:SetShown(o.new and true or false)
+        if o.new then
+            self.newDot:SetVertexColor(0.82, 0.29, 0.19)
+            self.newDot:ClearAllPoints()
+            self.newDot:SetPoint("LEFT", self.name, "LEFT", math.min(self.name:GetStringWidth() or 0, room) + 7, 0)
+        end
         -- in the book: dots lead from a one line name to the figure on the right, as in an index
         local nameW = math.min(self.name:GetStringWidth() or 0, room)
         local dots = K.IsBook() and (o.right or "") ~= "" and not o.wrap and nameW > 0

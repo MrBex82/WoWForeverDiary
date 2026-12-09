@@ -968,8 +968,6 @@ SlashCmdList["WOWFOREVERDIARY"] = function(msg)
         WFD.UI:TourAll()
     elseif msg == "paint" and WFD.UI.PaintReport then
         WFD.UI:PaintReport()
-    elseif (msg == "leafcheck" or msg == "blattcheck") and WFD.UI and WFD.UI.LeafReport then
-        WFD.UI.LeafReport()
     elseif msg == "questcheck" and WFD.QuestReport then
         WFD:QuestReport()
     elseif msg == "repcheck" and WFD.RepReport then
