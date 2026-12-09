@@ -328,7 +328,7 @@ local function themeCards(parent)
                 longest = math.max(longest, (b.name.GetUnboundedStringWidth and b.name:GetUnboundedStringWidth()) or b.name:GetStringWidth() or 0)
             end
             b.name:SetText(themeName(b.key))
-            if longest > cw - 1 then K.ShrinkTo(b.name, font, size, flags, floor(size * 0.75), cw, longest) end
+            if longest > cw - 1 then K.ShrinkTo(b.name, font, size, flags, floor(size * 0.55), cw, longest) end
             nameH = math.max(nameH, b.name:GetStringHeight())
         end
         local bw = math.min(cw, 120)
