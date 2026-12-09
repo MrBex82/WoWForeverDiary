@@ -103,7 +103,6 @@ function R.Go(route, opts)
 end
 
 function R.CanBack() return #R.back > 0 end
-function R.CanForward() return #R.fwd > 0 end
 
 function R.Back()
     local to = table.remove(R.back)

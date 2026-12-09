@@ -632,19 +632,6 @@ function UI.MobByName(name)
     end
 end
 
--- Spell-book page turn arrows
-function UI.PageArrow(parent, kind, onClick)
-    local b = CreateFrame("Button", nil, parent)
-    b:SetSize(32, 32)
-    local base = "Interface\\Buttons\\UI-SpellbookIcon-" .. kind .. "Page-"
-    b:SetNormalTexture(base .. "Up")
-    b:SetPushedTexture(base .. "Down")
-    if UI.Has(base .. "Disabled") then b:SetDisabledTexture(base .. "Disabled") end
-    b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
-    b:SetScript("OnClick", onClick)
-    return b
-end
-
 function UI.ClassColor(classFile)
     local col = classFile and RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile]
     if col then return { col.r, col.g, col.b, 1 } end

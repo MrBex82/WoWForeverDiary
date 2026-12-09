@@ -48,13 +48,21 @@ local function newImage(w, h)
 end
 local function clamp8(v) v = floor(v * 255 + 0.5) if v < 0 then return 0 elseif v > 255 then return 255 end return v end
 local function writeTGA(img, path)
+    -- a texture that is opaque everywhere is written in 24 bit (a quarter smaller; the covers were 2 MB each)
+    local opaque = true
+    for y = 0, img.h - 1 do
+        for x = 0, img.w - 1 do if clamp8(img[y][x][4]) < 255 then opaque = false break end end
+        if not opaque then break end
+    end
     local f = assert(io.open(path, "wb"))
-    f:write(string.char(0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, img.w % 256, img.w // 256, img.h % 256, img.h // 256, 32, 0x28))
+    f:write(string.char(0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, img.w % 256, img.w // 256, img.h % 256, img.h // 256,
+        opaque and 24 or 32, opaque and 0x20 or 0x28))
     for y = 0, img.h - 1 do
         local parts = {}
         for x = 0, img.w - 1 do
             local p = img[y][x]
-            parts[#parts + 1] = string.char(clamp8(p[3]), clamp8(p[2]), clamp8(p[1]), clamp8(p[4]))
+            parts[#parts + 1] = opaque and string.char(clamp8(p[3]), clamp8(p[2]), clamp8(p[1]))
+                or string.char(clamp8(p[3]), clamp8(p[2]), clamp8(p[1]), clamp8(p[4]))
         end
         f:write(table.concat(parts))
     end

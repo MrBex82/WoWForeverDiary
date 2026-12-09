@@ -191,7 +191,6 @@ function K.ShowFull(owner, anchor, ...)
     return true
 end
 
-
 -- frame shows a tooltip while the mouse is on it (title and lines may be functions)
 function K.Tip(frame, title, lines, anchor)
     frame:HookScript("OnEnter", function(self)
@@ -1587,52 +1586,6 @@ function K.Material(f, kind)
     return f
 end
 
--- The seam around the binding: stitches 7 points long every 12 points, inset points inside the edge, in the
--- styles of the book only (the seam of the old book, 0.3.x). The stitches are kept and reused, so resizing the
--- window only moves them. (Not drawn inside UI.Themed: what a themed drawing creates is hidden in other styles.)
-function K.Seam(f, inset)
-    local s = { st = {}, inset = inset or 9 }
-    f.seam = s
-    local function take(i)
-        local t = s.st[i]
-        if not t then
-            t = f:CreateTexture(nil, "BORDER", nil, 5)
-            t:SetTexture(UI.WHITE)
-            s.st[i] = t
-        end
-        return t
-    end
-    function s:Draw()
-        local w, h = f:GetSize()
-        local n = 0
-        if CLASSIC[UI.THEME or "codex"] and w and h and w > 40 and h > 40 then
-            local r, g, b = UI.Tok("gold")
-            local ins = self.inset
-            local function stitch(x, y, sw, sh)
-                n = n + 1
-                local t = take(n)
-                t:ClearAllPoints()
-                t:SetSize(sw, sh)
-                t:SetPoint("TOPLEFT", f, "TOPLEFT", x, -y)
-                t:SetVertexColor(r, g, b, 0.4)
-                t:Show()
-            end
-            for x = ins + 8, w - ins - 14, 12 do
-                stitch(x, ins, 7, 1)
-                stitch(x, h - ins - 1, 7, 1)
-            end
-            for y = ins + 8, h - ins - 14, 12 do
-                stitch(ins, y, 1, 7)
-                stitch(w - ins - 1, y, 1, 7)
-            end
-        end
-        UI.HideRest(self.st, n)
-    end
-    f:HookScript("OnSizeChanged", function() s:Draw() end)
-    UI.Skin.Add(f, function() s:Draw() end)
-    return s
-end
-
 -- a line of gold leaf that fades out at both ends, with a small diamond in the middle (diamond = false: without)
 function K.GoldRule(parent, diamond)
     local f = CreateFrame("Frame", nil, parent)
@@ -1976,43 +1929,6 @@ function K.Edit(parent, w)
     e:SetScript("OnEditFocusGained", frame)
     e:SetScript("OnEditFocusLost", frame)
     return e
-end
-
--- The fold between two pages of the open book: a dark line where the leaves meet, the paper bending into it on
--- both sides (shadow towards the middle) and a little light on the curve. Place(x) puts it x points from the left of
--- its parent, over the whole height; in the flat styles it is a quiet line with a soft shadow.
-function K.Gutter(parent)
-    local g = CreateFrame("Frame", nil, parent)
-    g:SetWidth(72)
-    g:EnableMouse(false)
-    UI.Themed(g, function(fr)
-        local classic = CLASSIC[UI.THEME or "codex"]
-        local a = classic and 1 or 0.45
-        local l = UI.GradRect(fr, "HORIZONTAL", { 0, 0, 0, 0 }, { 0, 0, 0, 0.42 * a }, "OVERLAY", 1)
-        l:SetPoint("TOPLEFT")
-        l:SetPoint("BOTTOMRIGHT", fr, "BOTTOM", 0, 0)
-        local r = UI.GradRect(fr, "HORIZONTAL", { 0, 0, 0, 0.30 * a }, { 0, 0, 0, 0 }, "OVERLAY", 1)
-        r:SetPoint("TOPLEFT", fr, "TOP", 0, 0)
-        r:SetPoint("BOTTOMRIGHT")
-        local line = UI.Fill(fr, { 0.06, 0.035, 0.015 }, "OVERLAY", 3, classic and 0.75 or 0.35)
-        line:SetWidth(2)
-        line:SetPoint("TOP")
-        line:SetPoint("BOTTOM")
-        if classic then
-            -- the light on the curve of the right leaf, a little away from the fold
-            local hi = UI.GradRect(fr, "HORIZONTAL", { 1, 0.92, 0.75, 0 }, { 1, 0.92, 0.75, 0.07 }, "OVERLAY", 2)
-            hi:SetPoint("TOPLEFT", fr, "TOP", 6, 0)
-            hi:SetPoint("BOTTOMRIGHT", fr, "BOTTOM", 18, 0)
-        end
-    end)
-    function g:Place(x)
-        self:ClearAllPoints()
-        self:SetPoint("TOP", parent, "TOPLEFT", x, 0)
-        self:SetPoint("BOTTOM", parent, "BOTTOMLEFT", x, 0)
-        self:Show()
-    end
-    g:Hide()
-    return g
 end
 
 -- The open book of a view: the two pages of the folio (UI/Shell) lie under it, so it draws no paper of its own, only
