@@ -1158,8 +1158,15 @@ function K.Report(parent)
                 if y > top + 1 and y < bottom - 4 and bottom - top <= 130 then return true end
             end
         end
+        -- (and never a leaf that would end less than 30 px under the top of a heading, whatever kept the mark: the
+        -- diary ended fol. 2 under "Tasks of the day" in some styles and sizes, layoutcheck 8.12. and 9.12.)
+        local function underHead(y)
+            for _, top in ipairs(secs) do
+                if top < y - 1 and y - top < 30 then return true end
+            end
+        end
         for _, y in ipairs(self.marks) do
-            if y - last > 1 and not inShort(y) then list[#list + 1] = y last = y end
+            if y - last > 1 and not inShort(y) and not underHead(y) then list[#list + 1] = y last = y end
         end
         self.scroll.breaks = list
         self.scroll.headTops = self.sections          -- (where headings begin, for K.PageAudit)

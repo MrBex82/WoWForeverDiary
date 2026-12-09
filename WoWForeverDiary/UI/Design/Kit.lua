@@ -1044,7 +1044,7 @@ function K.PageAudit(sf)
                 end
             end
             for _, y in ipairs(sf.headTops or {}) do
-                if y >= pg[1] and y < pg[2] - 1 and pg[2] - y < 30 then out[#out + 1] = string.format("fol. %d ends under a heading", p) end
+                if y >= pg[1] and y < pg[2] - 1 and pg[2] - y < 30 then out[#out + 1] = string.format("fol. %d ends under a heading (at %d, leaf ends %d)", p, floor(y), floor(pg[2])) end
             end
         end
     end
