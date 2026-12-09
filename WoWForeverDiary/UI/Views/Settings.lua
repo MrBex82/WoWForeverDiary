@@ -140,6 +140,13 @@ function UI.SettingsSchema()
             { type = "theme", label = L["Style of the book"],
                 hint = L["Leather and gold is the classic book. Modern is flat and calm, strong contrast makes all writing brighter."] .. " "
                     .. L["Parchment is bright, like old quest paper."] },
+            { type = "toggle", label = L["Binding in the colours of my faction"],
+                get = function() return S().binding == "faction" end,
+                set = function(v)
+                    UI.SetReading("binding", v and "faction" or nil)
+                    if UI.RefreshCover then UI:RefreshCover() end
+                end,
+                hint = L["Alliance: blue leather with silver. Horde: red leather with iron. Not in Modern and strong contrast."] },
             { type = "choice", label = L["Size of the writing"],
                 options = { { 1, "100%" }, { 1.1, "110%" }, { 1.2, "120%" }, { 1.3, "130%" }, { 1.4, "140%" }, { 1.5, "150%" } },
                 get = function() return S().fontScale or 1 end, set = function(v) UI.SetFontScale(v) end },
@@ -154,6 +161,9 @@ function UI.SettingsSchema()
                 hint = L["Headings in the clear text font instead of the old book letters. Always so in Modern and strong contrast."] },
             { type = "toggle", label = L["Turn the leaves visibly"],
                 get = function() return S().turnAnim ~= false end, set = function(v) S().turnAnim = (not v) and false or nil end },
+            { type = "toggle", label = L["Sounds of the book"],
+                get = function() return S().bookSound ~= false end, set = function(v) S().bookSound = (not v) and false or nil end,
+                hint = L["Turning the leaves, the clasp, opening and closing."] },
         },
     },
     {

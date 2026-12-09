@@ -56,7 +56,8 @@ end
 -- the leather: leather and gold, or the leather of the character's faction (WFD.S.binding = "faction")
 local METAL = { leder = { 0.86, 0.66, 0.30 }, allianz = { 0.80, 0.82, 0.86 }, horde = { 0.58, 0.60, 0.63 } }
 function UI.BindingKind()
-    if WFD.S.binding == "faction" then
+    -- (Modern and strong contrast dye the leather themselves: there the faction leather would only turn muddy)
+    if WFD.S.binding == "faction" and UI.THEME ~= "modern" and UI.THEME ~= "contrast" then
         local f = UnitFactionGroup and UnitFactionGroup("player")
         if f == "Alliance" then return "allianz" elseif f == "Horde" then return "horde" end
     end
@@ -132,6 +133,8 @@ local function newPage(parent, side)
     return p
 end
 
+local setLeaves          -- (below, where the places of the book are known)
+
 local function paintBook()
     if not S then return end
     local kind = UI.BindingKind()
@@ -153,9 +156,9 @@ local function paintBook()
             e:SetDesaturated(fl and true or false)
             local d = fl and fl.leaves or { 1, 1, 1 }
             e:SetVertexColor(d[1], d[2], d[3], 1)
-            e:SetWidth(6)
         end
     end
+    setLeaves()
     local light = lightPages()
     local art = MEDIA .. (light and "page_light" or "page_dark")
     for i, p in ipairs({ S.pageL, S.pageR }) do
@@ -224,6 +227,28 @@ local function openPlace()
     local place = UI.VIEW_PLACE and UI.VIEW_PLACE[cur.view]
     if place then return place[1], place[2] end
     return nil
+end
+
+-- the edges of the leaves show where in the book one reads (Foliant, extra point 1): at the front the left edge is
+-- thin and the right one thick, towards the back the other way round (Liber I to VII, then the settings)
+local function bookPlace()
+    local cur = R.cur
+    local view = cur and cur.view
+    if not view or view == "contents" or view == "vorsatz" then return 0.03 end
+    if view == "settings" or view == "help" then return 0.97 end
+    if view == "notebook" then return 0.92 end
+    local group = openPlace()
+    local i = group and LIBER_OF[group]
+    if not i then return 0.5 end
+    return (i - 0.5) / (#LIBRI + 1)
+end
+setLeaves = function()
+    if not (S and S.leaves) then return end
+    local fl = flat()
+    if fl and fl.gold then return end
+    local p = bookPlace()
+    S.leaves[1]:SetWidth(2 + floor(8 * p + 0.5))
+    S.leaves[2]:SetWidth(2 + floor(8 * (1 - p) + 0.5))
 end
 
 -- where a Liber opens: Start for the first, the overview of its group for the others
@@ -976,6 +1001,7 @@ function UI:RefreshFolio()
     end
     S.folio:SetText(n and ("fol. " .. n) or "")          -- (Latin, as "Liber": the same in every language)
     S.folio:SetShown(n ~= nil and not S.search:IsShown())
+    setLeaves()
 end
 -- a leafed area turned its page (also when its content was written anew)
 function UI.PageTurned()
@@ -1544,7 +1570,10 @@ function UI:BuildShell()
     close.glow:SetAllPoints()
     close.glow:SetVertexColor(1, 0.95, 0.8, 0.18)
     close.glow:Hide()
-    close:SetScript("OnClick", function() UI:CloseBook() end)
+    close:SetScript("OnClick", function()
+        UI.BookSound("PUT_DOWN_SMALL_CHAIN", 1212)
+        UI:CloseBook()
+    end)
     S.clasp = close
     close:SetScript("OnEnter", function(self)
         self.glow:Show()
@@ -1747,7 +1776,7 @@ local function turnLeaf(dir, view)
     f.from = (dir or 1) >= 0 and 1 or -1
     f.t = 0
     f:Show()
-    UI.Sound("IG_ABILITY_PAGE_TURN", 836)
+    UI.BookSound("IG_ABILITY_PAGE_TURN", 836)
 end
 
 function UI:ShowRoute(route)
@@ -1900,7 +1929,7 @@ function UI:OpenShell(route)
         self.cover:Hide()
         self:SetHolderMode("shell")
         self.holder:Show()
-        UI.Sound("IG_SPELLBOOK_OPEN", 829)
+        UI.BookSound("IG_SPELLBOOK_OPEN", 829)
         WFD.dirty = false
         if self.storyCache then self.storyCache[WFD:NumDays()] = nil end
         R.Reset()
@@ -1943,6 +1972,7 @@ end
 -- page are reached by the thumb tabs and the ribbon.
 function UI:CloseBook()
     if self.holder and self.holder:IsShown() and self.inShell then self:KeepPlace() end
+    if self.holder and self.holder:IsShown() then UI.BookSound("IG_SPELLBOOK_CLOSE", 830) end
     GameTooltip:Hide()
     K.CloseMenu()
     self:Hide()

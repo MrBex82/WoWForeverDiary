@@ -1580,3 +1580,7 @@ L["How to use this book"] = "Как пользоваться этой книго
 L["This book is your diary. It writes itself while you play: every day, every place, every foe."] = "Эта книга - твой дневник. Она пишется сама, пока ты играешь: каждый день, каждое место, каждый враг."
 L["Turn the leaves with the dog's ears at the lower corners or the arrow keys. The tabs at the right edge open the seven books; under the mouse they show their names."] = "Листай загнутыми уголками внизу страниц или стрелками. Закладки у правого края открывают семь книг; под курсором они показывают своё название."
 L["What can be clicked is written in gold and underlined. Choices stand side by side, the chosen one underlined. A circle with a tick switches something on or off."] = "Всё, на что можно нажать, написано золотом и подчёркнуто. Варианты стоят рядом, выбранный подчёркнут. Кружок с галочкой включает или выключает что-то."
+L["Binding in the colours of my faction"] = "Переплёт в цветах моей фракции"
+L["Alliance: blue leather with silver. Horde: red leather with iron. Not in Modern and strong contrast."] = "Альянс: синяя кожа с серебром. Орда: красная кожа с железом. Не в стилях «Современный» и «Высокий контраст»."
+L["Sounds of the book"] = "Звуки книги"
+L["Turning the leaves, the clasp, opening and closing."] = "Перелистывание, застёжка, открытие и закрытие."

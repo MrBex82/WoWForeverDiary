@@ -600,7 +600,9 @@ UI:RegisterView({
                         mark = done and "check" or nil, markKey = "white", col = done and { 0.30, 0.62, 0.30 } or nil, right = right })
                 end
             end
-            rp:Flourish()
+            -- the last day of a closed chapter (a later one has begun) is sealed
+            local chs = self.chapters or {}
+            if ch and ch ~= chs[#chs] and ch.days[#ch.days] == day then rp:Seal() else rp:Flourish() end
             rp:End()
         end
 

@@ -672,6 +672,7 @@ step("cover and endpaper", function()
     UI:Show()
     if UI.inShell or not UI.cover:IsShown() then error("opening the book with cover mode always did not show the cover") end
     UI.cover:GetScript("OnClick")(UI.cover)
+    flushTimers()          -- (the clasps spring open first, then the cover turns)
     if not UI.inShell or Rt.cur.view ~= "vorsatz" then error("the cover did not open at the endpaper") end
     WFD.S.coverMode = nil
 end)

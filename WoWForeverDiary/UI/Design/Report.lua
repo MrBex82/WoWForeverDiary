@@ -460,6 +460,22 @@ function K.Report(parent)
         bar2 = stock(function(p) return K.Fill(p, "gold", "ARTWORK", 1, 0.5) end),
         bprimary = stock(function(p) return K.Button(p, "", "primary") end),
         bghost = stock(function(p) return K.Button(p, "", "ghost") end),
+        -- a wax seal in the colour of the faction, the crest pressed into it (Foliant, extra point 4)
+        seal = stock(function(p)
+            local f = CreateFrame("Frame", nil, p)
+            f:SetSize(46, 46)
+            f.shadow = UI.Circle(f, 46, { 0, 0, 0, 0.45 }, "BORDER", 0)
+            f.shadow:SetPoint("CENTER", 2, -2)
+            f.rim = UI.Circle(f, 46, { 1, 1, 1, 1 }, "ARTWORK", 0)
+            f.rim:SetPoint("CENTER")
+            f.wax = UI.Circle(f, 36, { 1, 1, 1, 1 }, "ARTWORK", 1)
+            f.wax:SetPoint("CENTER")
+            f.crest = f:CreateTexture(nil, "ARTWORK", nil, 2)
+            f.crest:SetSize(48, 48)          -- (the logo of the timer has a wide empty margin)
+            f.crest:SetPoint("CENTER")
+            f.crest:SetDesaturated(true)
+            return f
+        end),
         flourish = stock(function(p)
             local f = CreateFrame("Frame", nil, p)
             f:SetSize(40, 12)
@@ -1126,10 +1142,35 @@ function K.Report(parent)
         local f = st.flourish:Take(area)
         f:ClearAllPoints()
         f:SetPoint("TOP", area, "TOPLEFT", PAD + self.w / 2, -self.y)
+        f:Show()
+        self.lastFlourish = f
         -- (where it closes the report it is no content of its own: see End)
         self.flourishAt = self.y
         self.y = self.y + 28
         self.flourishEnd = self.y
+    end
+
+    -- the end of a closed chapter: a seal instead of the flourish (it closes the report as the flourish does)
+    local WAX = { Alliance = { 0.17, 0.27, 0.52 }, Horde = { 0.52, 0.11, 0.09 } }
+    -- (it stands where the flourish stands and takes its place only when it fits whole on the last leaf: let into
+    -- the foot it was cut in half, as content it took the last line onto a leaf of its own, play test 9.12.)
+    function rp:Seal()
+        local y = self.y
+        self:Flourish()
+        local fl = self.lastFlourish
+        local f = st.seal:Take(area)
+        f:Hide()
+        local w = WAX[UnitFactionGroup and UnitFactionGroup("player") or ""] or { 0.50, 0.12, 0.10 }
+        f.rim:SetVertexColor(w[1] * 0.6, w[2] * 0.6, w[3] * 0.6, 1)
+        f.wax:SetVertexColor(w[1], w[2], w[3], 1)
+        local tex, coord = UI.FactionCrest()
+        f.crest:SetTexture(tex)
+        f.crest:SetTexCoord(unpack(coord))
+        -- (the crest raised in the wax: lighter than the wax, it was lost as a dark blot, play test 9.12.)
+        f.crest:SetVertexColor(math.min(1, w[1] * 2.6 + 0.25), math.min(1, w[2] * 2.6 + 0.25), math.min(1, w[3] * 2.6 + 0.25), 1)
+        f:ClearAllPoints()
+        f:SetPoint("TOP", area, "TOPLEFT", PAD + self.w / 2, -(y - 2))
+        self.seal = { f = f, fl = fl, bottom = y + 46 }
     end
 
     function rp:End()
@@ -1172,6 +1213,15 @@ function K.Report(parent)
         self.scroll.headTops = self.sections          -- (where headings begin, for K.PageAudit)
         self.scroll.contHeads = self.headList
         self.scroll.tail = tail
+        -- the seal shows once the leaves are cut, if it fits whole on the last one
+        local seal = self.seal
+        self.seal = nil
+        self.scroll.onCut = seal and function(sf, pages, H)
+            local last = pages[#pages]
+            local fits = last and seal.bottom - last[1] <= H
+            seal.f:SetShown(fits and true or false)
+            if seal.fl then seal.fl:SetShown(not fits) end
+        end or nil
         self.scroll:SetContentHeight(self.y + PAD)
         self.busy = false
     end

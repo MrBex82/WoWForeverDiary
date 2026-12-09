@@ -92,6 +92,12 @@ local function sound(name, fallback)
     if id and PlaySound then pcall(PlaySound, id) end
 end
 UI.Sound = sound
+-- the sounds of the book itself (leaves, clasp, cover), which the settings can switch off (Foliant, extra point 2;
+-- the names checked in the client 9.12.: PUT_DOWN_SMALL_CHAIN 1212, IG_SPELLBOOK_CLOSE)
+function UI.BookSound(name, fallback)
+    if WFD.S and WFD.S.bookSound == false then return end
+    sound(name, fallback)
+end
 
 local function fadeIn(frame)
     frame:SetAlpha(0)
@@ -671,7 +677,14 @@ local function buildCover(holder)
     end)
     cv:SetScript("OnClick", function()
         if cv.dragEnd and GetTime() - cv.dragEnd < 0.3 then return end
-        UI:OpenShell({ view = "vorsatz" })      -- behind the cover lies the endpaper, turning on leads to Start
+        if cv.opening then return end
+        -- in two steps: first the clasps spring open (a clink of the chain), then the cover turns
+        cv.opening = true
+        UI.BookSound("PUT_DOWN_SMALL_CHAIN", 1212)
+        C_Timer.After(0.22, function()
+            cv.opening = nil
+            UI:OpenShell({ view = "vorsatz" })      -- behind the cover lies the endpaper, turning on leads to Start
+        end)
     end)
 end
 

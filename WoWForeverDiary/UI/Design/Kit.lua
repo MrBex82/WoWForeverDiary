@@ -1105,6 +1105,7 @@ local function makePager(sf, parent)
             self.pageList = cutPages(breaks, total, H, self.reserveAt, self.tail)
             if hidden then self.content:Hide() end
         end
+        if self.onCut then self.onCut(self, self.pageList, H) end
         return self.pageList
     end
     function sf:NumPages() return #self:Pages() end
