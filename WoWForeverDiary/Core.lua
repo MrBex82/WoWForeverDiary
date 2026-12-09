@@ -92,8 +92,25 @@ function WFD.Prof(name, fn)
     end
 end
 
-function WFD:PerfStart() perf = {} ; self.perfSince = GetTime() end
-function WFD:PerfStop() perf = nil end
+function WFD:PerfStart()
+    perf = {}
+    self.perfSince = GetTime()
+    if self.S then self.S.perf = { on = true } end
+end
+function WFD:PerfStop()
+    perf = nil
+    if self.S then self.S.perf = nil end
+end
+-- (a measuring survives /reload and logging in again: it was lost after ten minutes of play, 9.12.)
+function WFD:PerfKeep()
+    if perf and self.S then self.S.perf = { on = true, data = perf, secs = GetTime() - (self.perfSince or GetTime()) } end
+end
+function WFD:PerfResume()
+    local k = self.S and self.S.perf
+    if not (k and k.on) then return end
+    perf = type(k.data) == "table" and k.data or {}
+    self.perfSince = GetTime() - (tonumber(k.secs) or 0)
+end
 function WFD:PerfReport()
     local p = "|cffffd100WoW Forever Diary:|r "
     if not perf then print(p .. L["Performance measuring is off: /wfd perf on"]) return end
@@ -101,13 +118,19 @@ function WFD:PerfReport()
     for k, e in pairs(perf) do rows[#rows + 1] = { k = k, e = e } end
     table.sort(rows, function(a, b) return a.e.ms > b.e.ms end)
     print(p .. format(L["Measured for %.0f s"], GetTime() - (self.perfSince or GetTime())))
+    -- (kept in the saved settings too, to be read outside the game)
+    local lines = { format("%.0f s", GetTime() - (self.perfSince or GetTime())) }
+    if self.S then self.S.perfLast = lines end
     for i = 1, math.min(#rows, 12) do
         local e = rows[i].e
-        print(format("  %-34s %6d x  %8.2f ms  max %6.2f", rows[i].k, e.n, e.ms, e.max))
+        local line = format("  %-34s %6d x  %8.2f ms  max %6.2f", rows[i].k, e.n, e.ms, e.max)
+        print(line)
+        lines[#lines + 1] = line
     end
     if UpdateAddOnMemoryUsage then
         UpdateAddOnMemoryUsage()
         print("  " .. format(L["Memory %.0f KB"], GetAddOnMemoryUsage("WoWForeverDiary")))
+        lines[#lines + 1] = format("memory %.0f KB", GetAddOnMemoryUsage("WoWForeverDiary"))
     end
     local c = self.C
     if c then
@@ -181,6 +204,8 @@ function WFD:On(event, fn)
     end
     h[#h + 1] = fn
 end
+-- (the measuring of /wfd perf is kept over a reload)
+WFD:On("PLAYER_LOGOUT", function() WFD:PerfKeep() end)
 
 -- Internal signals between modules: "kill", "death", "loot", "milestone" ...
 local signals = {}
@@ -294,6 +319,7 @@ WFD:On("ADDON_LOADED", function(_, name)
     S.angle = S.angle or 215
     S.scale = S.scale or 0.9
     WFD.S = S
+    WFD:PerfResume()
     -- refusals that happened before the settings were loaded
     S.blocked = S.blocked or {}
     for i = #WFD.blockedLog, 1, -1 do
