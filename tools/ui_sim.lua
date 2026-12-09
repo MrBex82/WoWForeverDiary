@@ -2559,6 +2559,29 @@ step("spells and talents", function()
     UI.Router.Go(UI.PartRoute("spells"))
     if wasDemo then WFD:ToggleDemo() end
 end)
+step("time of day", function()
+    -- a day spent mostly at night, the first such day, and a moment at sunrise
+    local wasDemo = WFD.demo
+    if wasDemo then WFD:ToggleDemo() end
+    local C = WFD.C
+    local idx = WFD:DayIndex()
+    for i = 1, idx - 1 do if C.days[i] then C.days[i].gh = { [12] = 60 } end end
+    local d = WFD:Day()
+    d.gh = { [23] = 1800, [0] = 1200, [14] = 300 }
+    assert(WFD:DayPhase(d) == "night", "time of day: not a night")
+    assert(WFD:IsFirstNight(idx), "time of day: not the first night")
+    local T = WFD.loc.narrator or {}
+    local story = WFD:Narrate(idx)
+    assert(story:find("first night", 1, true) or (T.firstNight and story:find(T.firstNight, 1, true)), "time of day: first night not told")
+    C.events[#C.events + 1] = { t = os.time(), day = idx, k = "zone", s = "Discovered a new land: Simvale", gh = 5 }
+    story = WFD:Narrate(idx)
+    local dawn = (T.at and T.at.dawn) or " at sunrise"
+    assert(story:find("Simvale", 1, true) and story:find(dawn, 1, true), "time of day: sunrise not told")
+    d.gh = { [9] = 2000, [10] = 1500 }
+    assert(WFD:DayPhase(d) == "morning", "time of day: not a morning")
+    table.remove(C.events)
+    if wasDemo then WFD:ToggleDemo() end
+end)
 step("side windows", function()
     UI:ShowTranscript("text")
     UI:ShowTranscript("json")

@@ -589,6 +589,8 @@ end
 function WFD:Milestone(kind, text, shot, extra)
     if self.paused or not self.C then return end
     local ev = { t = time(), day = self:DayIndex(), k = kind, s = text }
+    -- the hour in the world, for "at sunrise" in the story
+    if GetGameTime then ev.gh = GetGameTime() end
     if extra then for k, v in pairs(extra) do ev[k] = v end end
     if shot then
         ev.gear = self:CaptureGear()

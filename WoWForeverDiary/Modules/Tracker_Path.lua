@@ -26,6 +26,14 @@ local function Tick(el)
     d.hours = d.hours or {}
     local h = tonumber(date("%H", now))
     d.hours[h] = (d.hours[h] or 0) + el
+    -- and the hour in the world (the realm's clock, which brings day and night): "by night in Duskwood"
+    if GetGameTime then
+        local gh = GetGameTime()
+        if gh then
+            d.gh = d.gh or {}
+            d.gh[gh] = (d.gh[gh] or 0) + el
+        end
+    end
     -- time in a land counts only on the ground: the lands below a flight path are not visited
     local onTaxi = UnitOnTaxi and UnitOnTaxi("player") or false
     local zone = WFD.zoneName

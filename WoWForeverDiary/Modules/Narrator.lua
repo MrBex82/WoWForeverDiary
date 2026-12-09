@@ -104,6 +104,15 @@ local EN = {
     wear = "New in my kit: %s.",
     learn = "Learned: %s.",
     talent = "In my talents: %s.",
+    -- the time of day in the world: when most of the day was spent, the first night out, moments at dawn or dusk
+    phase = {
+        night = { "Most of it happened by night.", "The night was my companion today." },
+        morning = { "I was out mostly in the morning.", "Most of it in the morning light." },
+        afternoon = { "Most of it under the afternoon sun.", "I was out mostly in the afternoon." },
+        evening = { "Most of it in the evening hours.", "I was out mostly in the evening." },
+    },
+    firstNight = "My first night out in the world.",
+    at = { night = " by night", dawn = " at sunrise", dusk = " at dusk" },
     item = {
         "Best find: %s.",
         "Find of the day: %s.",
@@ -311,6 +320,63 @@ function WFD:DayMood(d)
 end
 
 ------------------------------------------------------------------------
+-- The time of day in the world (the realm's clock, GetGameTime)
+------------------------------------------------------------------------
+local function phaseOf(h)
+    if h >= 22 or h < 6 then return "night" end
+    if h < 12 then return "morning" end
+    if h < 18 then return "afternoon" end
+    return "evening"
+end
+-- a moment's light: sunrise and dusk are the hours around them
+local function lightOf(h)
+    if not h then return nil end
+    if h == 5 or h == 6 then return "dawn" end
+    if h == 20 or h == 21 then return "dusk" end
+    if h >= 22 or h < 5 then return "night" end
+    return nil
+end
+WFD.PhaseOf, WFD.LightOf = phaseOf, lightOf
+
+-- the part of the day that holds most of the time (at least 60 % of 15 minutes or more), or nil
+function WFD:DayPhase(d)
+    if not (d and d.gh) then return nil end
+    local by, total = {}, 0
+    for h, s in pairs(d.gh) do
+        local ph = phaseOf(h)
+        by[ph] = (by[ph] or 0) + s
+        total = total + s
+    end
+    -- (a day only partly kept, as on the day of the update, says nothing)
+    if total < 900 or total < (d.online or 0) * 0.6 then return nil end
+    for ph, s in pairs(by) do if s >= total * 0.6 then return ph end end
+    return nil
+end
+
+local function nightTime(hours)
+    local s = 0
+    for h, v in pairs(hours or {}) do if phaseOf(h) == "night" then s = s + v end end
+    return s
+end
+-- the first day with ten minutes or more under the night sky. Days from before the world's hour was kept (0.5.0)
+-- have only the hours of the clock at home, close to the realm's for most; a day with neither is not known, and
+-- then no first night is claimed
+function WFD:IsFirstNight(idx)
+    local C = self.C
+    local d = C.days[idx]
+    if not d or nightTime(d.gh) < 600 then return false end
+    for i = 1, idx - 1 do
+        local o = C.days[i]
+        if o then
+            local hours = o.gh or o.hours
+            if not hours and (o.online or 0) > 0 then return false end
+            if nightTime(hours) >= 600 then return false end
+        end
+    end
+    return true
+end
+
+------------------------------------------------------------------------
 -- The story
 ------------------------------------------------------------------------
 function WFD:Narrate(idx)
@@ -340,6 +406,12 @@ function WFD:Narrate(idx)
         local tpl = pick(T.open, seed):gsub("<in>", (WFD:Place(zoneName, "in"):gsub("%%", "%%%%")))
         p[#p + 1] = format(tpl, idx, zoneName)
     end
+    if self:IsFirstNight(idx) then
+        p[#p + 1] = T.firstNight
+    else
+        local ph = self:DayPhase(d)
+        if ph and T.phase and T.phase[ph] then p[#p + 1] = pick(T.phase[ph], seed + 12) end
+    end
     if f.km >= 0.2 then
         local via = ""
         if #f.zones > 1 then
@@ -364,7 +436,8 @@ function WFD:Narrate(idx)
         if (ev.k == "boss" or ev.k == "rare" or ev.k == "epic" or ev.k == "rareitem" or ev.k == "dungeon" or ev.k == "zone" or ev.k == "landmark")
             and ev.s and not had[ev.s] then
             had[ev.s] = true      -- the same moment twice is told once
-            specials[#specials + 1] = moment(ev.s)
+            local light = lightOf(ev.gh)
+            specials[#specials + 1] = moment(ev.s) .. (light and T.at and T.at[light] or "")
         end
     end
     if #specials > 0 then

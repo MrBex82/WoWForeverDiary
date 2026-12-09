@@ -322,6 +322,14 @@ loc.narrator = {
     wear = "Neu am Leib: %s.",
     learn = "Gelernt: %s.",
     talent = "In meinen Talenten: %s.",
+    phase = {
+        night = { "Das meiste geschah bei Nacht.", "Heute war die Nacht meine Begleiterin." },
+        morning = { "Ich war vor allem am Morgen unterwegs.", "Das meiste im Morgenlicht." },
+        afternoon = { "Das meiste unter der Nachmittagssonne.", "Ich war vor allem am Nachmittag unterwegs." },
+        evening = { "Das meiste in den Abendstunden.", "Ich war vor allem am Abend unterwegs." },
+    },
+    firstNight = "Meine erste Nacht draußen in der Welt.",
+    at = { night = " bei Nacht", dawn = " bei Sonnenaufgang", dusk = " in der Abenddämmerung" },
     item = {
         "Bester Fund: %s.",
         "Fund des Tages: %s.",
