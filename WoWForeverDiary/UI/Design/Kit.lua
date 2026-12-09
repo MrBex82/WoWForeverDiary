@@ -1556,26 +1556,8 @@ local function leather(f, dark)
     UI.EdgeFade(f, "TOP", 30, { 1, 0.80, 0.55 }, 0.06, "BACKGROUND", 3)
 end
 
-local function leaf(f)
-    if UI.THEME == "parchment" then
-        local base = UI.Fill(f, tokenAt("shell"), "BACKGROUND", 1)
-        base:SetAllPoints()
-        UI.Grain(f, { 0.55, 0.40, 0.20 }, 0.10, "BACKGROUND", 2)
-        for _, e in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do UI.EdgeFade(f, e, 60, { 0.40, 0.25, 0.08 }, 0.22, "BACKGROUND", 3) end
-        return
-    end
-    local art = UI.TiledArt(f, UI.PAGE_ART, "BACKGROUND", 1)
-    if not art then
-        local base = UI.Fill(f, tokenAt("shell"), "BACKGROUND", 1)
-        base:SetAllPoints()
-    end
-    local glow = UI.GradRect(f, "VERTICAL", { 0.03, 0.02, 0.01, 0.55 }, { 0.20, 0.13, 0.07, 0.35 }, "BACKGROUND", 2)
-    glow:SetAllPoints()
-    for _, e in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do UI.EdgeFade(f, e, 70, { 0, 0, 0 }, 0.45, "BACKGROUND", 3) end
-end
-
 -- kind: "cover" (the binding of the window: head, register and book all lie on it; the darker leather, so the
--- writing of the register keeps its contrast), "leather" (a rim), "dark" (small windows), "leaf" (a desk), "card"
+-- writing of the register keeps its contrast), "leather" (a rim), "dark" (small windows), "card"
 function K.Material(f, kind)
     UI.Themed(f, function(fr)
         local classic = CLASSIC[UI.THEME or "codex"]
@@ -1593,14 +1575,14 @@ function K.Material(f, kind)
             return
         end
         if not classic then
-            local key = (kind == "leaf") and "shell" or (kind == "dark" and "panel" or "frame")
+            local key = kind == "dark" and "panel" or "frame"
             local base = UI.Fill(fr, tokenAt(key), "BACKGROUND", 1)
             base:SetAllPoints()
             local g = UI.GradRect(fr, "VERTICAL", { 0, 0, 0, 0.10 }, { 1, 1, 1, 0.025 }, "BACKGROUND", 2)
             g:SetAllPoints()
             return
         end
-        if kind == "leaf" then leaf(fr) else leather(fr, kind == "dark" or kind == "cover") end
+        leather(fr, kind == "dark" or kind == "cover")
     end)
     return f
 end

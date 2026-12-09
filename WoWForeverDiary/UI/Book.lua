@@ -683,6 +683,8 @@ local function buildCover(holder)
         UI.BookSound("PUT_DOWN_SMALL_CHAIN", 1212)
         C_Timer.After(0.22, function()
             cv.opening = nil
+            -- (not when the cover was put away in the meantime, by Esc or a fight)
+            if not cv:IsVisible() then return end
             UI:OpenShell({ view = "vorsatz" })      -- behind the cover lies the endpaper, turning on leads to Start
         end)
     end)

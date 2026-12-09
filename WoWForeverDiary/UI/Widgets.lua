@@ -9,8 +9,6 @@ local BT = BackdropTemplateMixin and "BackdropTemplate" or nil
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
 UI.WHITE = WHITE
--- the painted leaf behind every page (Media\page.tga, made by tools/gen_page.lua)
-UI.PAGE_ART = "Interface\\AddOns\\" .. ADDON .. "\\Media\\page"
 -- the coarser leather of the binding (Media\binding.tga, same tool, style "binding")
 UI.BINDING_ART = "Interface\\AddOns\\" .. ADDON .. "\\Media\\binding"
 -- blood, sweat and tears on the parchment (four cells of 256: two blood, sweat, tears; tools/gen_stains.py)

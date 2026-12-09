@@ -1156,6 +1156,8 @@ function K.Report(parent)
     -- the foot it was cut in half, as content it took the last line onto a leaf of its own, play test 9.12.)
     function rp:Seal()
         local y = self.y
+        -- (a flourish that only ends a head is no flourish of its own: then none from an earlier report is taken)
+        self.lastFlourish = nil
         self:Flourish()
         local fl = self.lastFlourish
         local f = st.seal:Take(area)
