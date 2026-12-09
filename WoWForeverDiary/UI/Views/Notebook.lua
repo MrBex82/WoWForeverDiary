@@ -502,8 +502,10 @@ UI:RegisterView({
         end
         UI.OnRestyle(function() if host:IsVisible() then v:Arrange() end end)
         function v:Head()
+            -- (the notebook on the left page, the page that is open on the right, as in every part: the two in one
+            -- head were cut, layoutcheck 8.12.)
             local p = self:Page()
-            return L["Notebook"] .. ((p and p.title ~= "") and ("  -  " .. p.title) or "")
+            return (p and p.title ~= "") and p.title or L["Notebook"], L["Notebook"]
         end
         return v
     end,

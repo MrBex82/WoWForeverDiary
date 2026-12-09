@@ -174,7 +174,8 @@ function K.Virtual(parent)
         c:SetPoint("TOPLEFT", sf.slot, "TOPLEFT", h.x, -(off - HEAD_ROOM + 2))
         c:SetSize(h.w, h.h)
         c:Show()
-        self.kinds.head.fill(c, { title = (h.title or "") .. " " .. L["(continued)"], right = h.right, frac = h.frac, w = h.w })
+        self.kinds.head.fill(c, { title = (h.title or "") .. " " .. L["(continued)"], short = h.short and (h.short .. " " .. L["(continued)"]) or nil,
+            right = h.right, frac = h.frac, w = h.w })
     end
     sf.onScroll = function()
         v:Update()
@@ -215,7 +216,15 @@ local function fillHead(f, item)
     local _, _, flags = f.text:GetFont()
     f.text:SetFont(font, size, flags or "")
     local tw = (f.text.GetUnboundedStringWidth and f.text:GetUnboundedStringWidth()) or f.text:GetStringWidth() or 0
-    if tw > w and tw > 0 then f.text:SetFont(font, max(floor(size * 0.8), floor(size * w / tw)), flags or "") end
+    local fits = true
+    if tw > w and tw > 0 then fits = K.ShrinkTo(f.text, font, size, flags, floor(size * 0.8), w, tw) end
+    -- still too wide at 80 %: the shorter form of the heading where the part has one (a day without its weekday)
+    if item.short and not fits then
+        f.text:SetFont(font, size, flags or "")
+        f.text:SetText(item.short)
+        tw = (f.text.GetUnboundedStringWidth and f.text:GetUnboundedStringWidth()) or f.text:GetStringWidth() or 0
+        if tw > w and tw > 0 then K.ShrinkTo(f.text, font, size, flags, floor(size * 0.8), w, tw) end
+    end
     local frac = item.frac
     f.bar:SetShown(frac ~= nil and frac > 0)
     if frac then f.bar:SetWidth(max(1, item.w * min(1, frac))) end
@@ -1097,7 +1106,7 @@ function UI.CollectionView(def)
                 for _, sec in ipairs(self.sections or {}) do
                     if #sec.items > 0 then
                         if sec.title then
-                            items[#items + 1] = { kind = "head", x = PAD, y = y, w = inner, h = 36, title = sec.title, right = sec.right, frac = sec.frac }
+                            items[#items + 1] = { kind = "head", x = PAD, y = y, w = inner, h = 36, title = sec.title, short = sec.short, right = sec.right, frac = sec.frac }
                             y = y + 36 + 10
                         end
                         if def.cell then

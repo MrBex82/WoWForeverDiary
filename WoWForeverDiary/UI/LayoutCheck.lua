@@ -111,12 +111,18 @@ local function checkView(tag, issues)
             -- a text limited to some lines on purpose (SetMaxLines)
             local cut = UI.IsCut and UI.IsCut(fs) or (fs.IsTruncated and fs:IsTruncated())
             if cut and not fs.mayCut then
+                -- (how wide the text would be, how wide its room is, its size and where it stands: which text it is
+                -- can be told without the game, 9.12.)
+                local need = (fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or 0
+                local _, size = fs:GetFont()
+                local where = format("%d of %d px, %dpt, x %d y %d", floor(need), floor(fs:GetWidth() or 0), floor(size or 0),
+                    floor(l - a.l), floor(a.t - t))
                 if fs:CanWordWrap() then
                     if (fs:GetMaxLines() or 0) == 0 then
-                        issues[#issues + 1] = format("%s: abgeschnitten '%s'", tag, short(fs))
+                        issues[#issues + 1] = format("%s: abgeschnitten '%s' (%s)", tag, short(fs), where)
                     end
                 else
-                    issues[#issues + 1] = format("%s: gekürzt '%s'", tag, short(fs))
+                    issues[#issues + 1] = format("%s: gekürzt '%s' (%s)", tag, short(fs), where)
                 end
             end
         end

@@ -201,7 +201,27 @@ UI.CollectionView({
             r.sub:SetWidth(max(40, room))
             local ink = UI.TreasureInk(q) or { 1, 1, 1 }
             r.name:SetText("|cff" .. UI.Hex(ink) .. WFD:ItemName(a.link) .. "|r")
-            r.sub:SetText(format(L["Day %d"], a.day) .. (a.src and (", " .. a.src) or "") .. (a.worn and (", " .. L["worn right now"]) or ""))
+            -- the whole line, else without the day, else only who dropped it (the report says all of it): "Day 1,
+            -- Schädelhauer der Fel..." was cut at 150 %, layoutcheck 8.12.
+            local day, src, worn = format(L["Day %d"], a.day), a.src, a.worn and L["worn right now"] or nil
+            local function join(...)
+                local parts = {}
+                for i = 1, select("#", ...) do
+                    local p = select(i, ...)
+                    if p then parts[#parts + 1] = p end
+                end
+                return table.concat(parts, ", ")
+            end
+            local tries = { join(day, src, worn) }
+            if src then
+                tries[#tries + 1] = join(src, worn)
+                tries[#tries + 1] = src
+            end
+            for _, t in ipairs(tries) do
+                r.sub:SetText(t)
+                local tw = (r.sub.GetUnboundedStringWidth and r.sub:GetUnboundedStringWidth()) or r.sub:GetStringWidth() or 0
+                if tw <= max(40, room) then break end
+            end
             r.link, r.day, r.id = a.link, a.day, a.id
         end,
     },

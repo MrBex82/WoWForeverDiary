@@ -763,6 +763,13 @@ function K.Dropdown(parent, items, get, set, width)
             self:Refresh()
         end)
     end
+    -- (in the book a choice in ink with its arrow, not a boxed button: Einheit-Plan step 4)
+    local function style()
+        b.style = K.IsBook() and "ghost" or "secondary"
+        K.Repaint(b)
+    end
+    style()
+    UI.OnRestyle(style)
     b:HookScript("OnHide", function() if menu and menu.owner == b then menu:Hide() end end)
     b.menuFrame = function() return menu end          -- for the load test
     b:Refresh()
@@ -1919,19 +1926,56 @@ function K.Empty(parent)
 end
 
 -- an edit field in the style of the desk (one line)
+-- a line of writing set smaller until it fits w, not below lo: the first guess by the ratio of the widths, then a
+-- point less while it is still too wide (writing does not shrink in exact proportion: "Gewässer und Angelzeug" was
+-- 145 px in 142 after one guess, layoutcheck 9.12.)
+function K.ShrinkTo(fs, font, size, flags, lo, w, tw)
+    local s = max(lo, floor(size * w / max(1, tw)))
+    fs:SetFont(font, s, flags or "")
+    local function width() return (fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth() or 0 end
+    while s > lo and width() > w - 1 do
+        s = s - 1
+        fs:SetFont(font, s, flags or "")
+    end
+    return width() <= w - 1
+end
+
 function K.Edit(parent, w)
     local e = K.Box(parent, "inset", "line", "EditBox")
     e:SetSize(w or 200, 30)
     e:SetAutoFocus(false)
     e:SetTextInsets(8, 8, 0, 0)
     e:SetFontObject(ChatFontNormal)
+    -- in the book a line to write on, as in a printed form: no box, a rule of ink under the writing that turns to
+    -- the accent while one writes (Einheit-Plan step 4); out of the book the boxed field
+    e.rule = e:CreateTexture(nil, "ARTWORK")
+    e.rule:SetTexture(UI.WHITE)
+    e.rule:SetHeight(1)
+    e.rule:SetPoint("BOTTOMLEFT", 2, 3)
+    e.rule:SetPoint("BOTTOMRIGHT", -2, 3)
+    local function frame(s)
+        local focus = s:HasFocus()
+        if K.IsBook() then
+            s:SetSurface(nil, nil)
+            local r, g, b = Tok(focus and "gold" or "soft")
+            s.rule:SetVertexColor(r, g, b, focus and 0.9 or 0.6)
+            s.rule:SetHeight(focus and 2 or 1)
+            s.rule:Show()
+            s:SetTextInsets(4, 4, 0, 0)
+        else
+            s:SetSurface("inset", focus and "gold" or "line")
+            s.rule:Hide()
+            s:SetTextInsets(8, 8, 0, 0)
+        end
+    end
     Skin.Add(e, function(s)
         local font, size = UI.TypeFont("body")
         s:SetFont(font, size, "")
         s:SetTextColor(Tok("ink"))
+        frame(s)
     end)
-    e:SetScript("OnEditFocusGained", function(s) s:SetSurface("inset", "gold") end)
-    e:SetScript("OnEditFocusLost", function(s) s:SetSurface("inset", "line") end)
+    e:SetScript("OnEditFocusGained", frame)
+    e:SetScript("OnEditFocusLost", frame)
     return e
 end
 
@@ -2029,18 +2073,21 @@ function K.Spread(parent)
     end
     -- a head that still does not fit is set a little smaller (down to four fifths), before it would be cut
     local function fitHead(h, w, plain)
+        local shrink = function(fs, font, size, flags, lo, tw)
+            K.ShrinkTo(fs, font, size, flags, lo, w, tw)
+        end
         local font, size = UI.TypeFont("section")
         local _, _, flags = h:GetFont()
         h:SetFont(font, size, flags or "")
         local tw = (h.GetUnboundedStringWidth and h:GetUnboundedStringWidth()) or h:GetStringWidth() or 0
-        if tw > w and tw > 0 then h:SetFont(font, max(floor(size * 0.8), floor(size * w / tw)), flags or "") end
+        if tw > w and tw > 0 then shrink(h, font, size, flags, floor(size * 0.8), tw) end
         -- still too wide at 80 %: the head in its own letters, which take less room than capitals
         -- ("SEHENSWÜRDIGKEITEN" was cut on a small page, layoutcheck 8.12.)
         if plain and tw * 0.8 > w then
             h:SetFont(font, size, flags or "")
             h:SetText(plain)
             tw = (h.GetUnboundedStringWidth and h:GetUnboundedStringWidth()) or h:GetStringWidth() or 0
-            if tw > w and tw > 0 then h:SetFont(font, max(floor(size * 0.7), floor(size * w / tw)), flags or "") end
+            if tw > w and tw > 0 then shrink(h, font, size, flags, floor(size * 0.6), tw) end
         end
     end
     function b:PlaceHeads()

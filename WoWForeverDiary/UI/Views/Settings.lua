@@ -248,27 +248,48 @@ local function caption(parent, text)
 end
 
 -- the four styles, each shown in its own colours
+-- The choice of the style: four small open books, each in the leather and the paper of its style, with a line of
+-- the heading ink and two of writing on each page; the name under it, the chosen one underlined as a tab is
+-- (Einheit-Plan step 4: the boxed tiles with stripes of colour looked like a form, not like a book)
+-- leather: the binding, page: the paper, edge: the edges of the leaves (gold: a line in the accent)
+local SAMPLE = {
+    codex = { leather = { 0.30, 0.18, 0.10 }, page = { 0.205, 0.150, 0.105 } },
+    parchment = { leather = { 0.29, 0.196, 0.125 }, page = { 0.925, 0.875, 0.755 } },
+    modern = { leather = { 0.13, 0.155, 0.195 }, page = { 0.118, 0.130, 0.152 } },
+    contrast = { leather = { 0.07, 0.07, 0.07 }, page = { 0.015, 0.015, 0.015 }, gold = true },
+}
 local function themeCards(parent)
     local f = CreateFrame("Frame", nil, parent)
     f.cards = {}
+    local function tex(b, sub, col, a)
+        local t = b:CreateTexture(nil, "ARTWORK", nil, sub)
+        t:SetTexture(UI.WHITE)
+        t:SetVertexColor(col[1], col[2], col[3], a or 1)
+        return t
+    end
     for i, key in ipairs(UI.THEME_ORDER) do
-        local tk = UI.TOKENS[key]
-        local b = K.Box(f, "card", "line", "Button")
+        local tk, sm = UI.TOKENS[key], SAMPLE[key]
+        local b = CreateFrame("Button", nil, f)
         b.key = key
-        b.sample = b:CreateTexture(nil, "ARTWORK", nil, 0)
-        b.sample:SetTexture(UI.WHITE)
-        b.sample:SetVertexColor(tk.card[1], tk.card[2], tk.card[3], 1)
-        b.accent = b:CreateTexture(nil, "ARTWORK", nil, 1)
-        b.accent:SetTexture(UI.WHITE)
-        b.accent:SetVertexColor(tk.gold[1], tk.gold[2], tk.gold[3], 1)
-        b.ink1 = b:CreateTexture(nil, "ARTWORK", nil, 1)
-        b.ink1:SetTexture(UI.WHITE)
-        b.ink1:SetVertexColor(tk.ink[1], tk.ink[2], tk.ink[3], 1)
-        b.ink2 = b:CreateTexture(nil, "ARTWORK", nil, 1)
-        b.ink2:SetTexture(UI.WHITE)
-        b.ink2:SetVertexColor(tk.soft[1], tk.soft[2], tk.soft[3], 1)
-        b.name = K.Text(b, "strong", "ink")
+        b.shadow = tex(b, -2, { 0, 0, 0 }, 0.35)
+        b.leather = tex(b, -1, sm.leather)
+        b.pages, b.lines = {}, {}
+        for side = 1, 2 do
+            b.pages[side] = tex(b, 0, sm.page)
+            -- the heading in the ink of the style's headings, then two lines of writing
+            b.lines[#b.lines + 1] = tex(b, 1, key == "parchment" and tk.rubric or tk.gold)
+            b.lines[#b.lines + 1] = tex(b, 1, tk.ink, 0.75)
+            b.lines[#b.lines + 1] = tex(b, 1, tk.soft, 0.6)
+        end
+        b.fold = tex(b, 2, { 0, 0, 0 }, 0.45)
+        if sm.gold then
+            b.edgeL = tex(b, 2, tk.gold)
+            b.edgeR = tex(b, 2, tk.gold)
+        end
+        b.name = K.Text(b, "strong", "ink", "CENTER")
         b.name:SetText(themeName(key))
+        b.under = tex(b, 2, { 1, 1, 1 })
+        b.under:SetHeight(1)
         b:SetScript("OnClick", function(self)
             WFD.S.styleChosen = true
             if (UI.THEME or "codex") ~= self.key then UI.SetTheme(self.key) end
@@ -280,39 +301,89 @@ local function themeCards(parent)
     function f:Refresh()
         for _, b in ipairs(self.cards) do
             local on = (UI.THEME or "codex") == b.key
-            b:SetSurface(on and "hover" or "card", (on or b.hover) and "gold" or "line")
             K.Recolor(b.name, on and "title" or "ink")
+            local r, g, bl = UI.Tok(on and "title" or "rubric")
+            b.under:SetVertexColor(r, g, bl, on and 0.9 or 0.45)
+            b.under:SetShown(on or b.hover or false)
+            -- (the chosen book lies a little higher, as if just picked up)
+            b.leather:SetPoint("TOPLEFT", 0, on and 0 or -3)
         end
     end
     function f:Measure(w)
         local n = #self.cards
-        local per = (w >= 560 * math.max(1, UI.FONT_SCALE or 1)) and n or 2
-        local cw = (w - (per - 1) * 10) / per
+        -- (all four in one row while each book is at least 80 px wide: the names may take two lines; two rows
+        -- pushed the last switch of the look onto fol. 2, layoutcheck 9.12.)
+        local per = ((w - (n - 1) * 12) / n >= 80) and n or 2
+        local cw = (w - (per - 1) * 12) / per
         local nameH = 0
+        local font, size = UI.TypeFont("strong")
         for _, b in ipairs(self.cards) do
-            b.name:SetWidth(cw - 20)
+            b.name:SetWidth(cw)
+            -- (a name of one long word, "Pergament" in a narrow column, is set smaller, not cut)
+            local _, _, flags = b.name:GetFont()
+            b.name:SetFont(font, size, flags or "")
+            local longest = 0
+            for word in themeName(b.key):gmatch("%S+") do
+                b.name:SetText(word)
+                longest = math.max(longest, (b.name.GetUnboundedStringWidth and b.name:GetUnboundedStringWidth()) or b.name:GetStringWidth() or 0)
+            end
+            b.name:SetText(themeName(b.key))
+            if longest > cw - 1 then K.ShrinkTo(b.name, font, size, flags, floor(size * 0.75), cw, longest) end
             nameH = math.max(nameH, b.name:GetStringHeight())
         end
-        local ch = 6 + 34 + 7 + nameH + 8
+        local bw = math.min(cw, 120)
+        local bh = floor(bw * 0.62)
+        local ch = 3 + bh + 8 + nameH + 5
         for i, b in ipairs(self.cards) do
             local row, col = floor((i - 1) / per), (i - 1) % per
             b:SetSize(cw, ch)
             b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", self, "TOPLEFT", col * (cw + 10), -row * (ch + 10))
-            b.sample:ClearAllPoints()
-            b.sample:SetPoint("TOPLEFT", 8, -6)
-            b.sample:SetPoint("TOPRIGHT", -8, -6)
-            b.sample:SetHeight(34)
-            b.accent:SetSize(cw * 0.45, 7)
-            b.accent:SetPoint("TOPLEFT", b.sample, "TOPLEFT", 10, -7)
-            b.ink1:SetSize(cw * 0.6, 4)
-            b.ink1:SetPoint("TOPLEFT", b.accent, "BOTTOMLEFT", 0, -5)
-            b.ink2:SetSize(cw * 0.45, 4)
-            b.ink2:SetPoint("TOPLEFT", b.ink1, "BOTTOMLEFT", 0, -4)
-            b.name:SetPoint("TOPLEFT", b.sample, "BOTTOMLEFT", 2, -7)
+            b:SetPoint("TOPLEFT", self, "TOPLEFT", col * (cw + 12), -row * (ch + 12))
+            local x0 = floor((cw - bw) / 2)
+            b.leather:ClearAllPoints()
+            b.leather:SetSize(bw, bh)
+            b.leather:SetPoint("TOPLEFT", x0, -3)
+            b.shadow:ClearAllPoints()
+            b.shadow:SetPoint("TOPLEFT", b.leather, "TOPLEFT", 2, -3)
+            b.shadow:SetPoint("BOTTOMRIGHT", b.leather, "BOTTOMRIGHT", 3, -3)
+            local pw = floor((bw - 8) / 2)
+            for side = 1, 2 do
+                local pg = b.pages[side]
+                pg:ClearAllPoints()
+                pg:SetSize(pw, bh - 8)
+                pg:SetPoint("TOPLEFT", b.leather, "TOPLEFT", 4 + (side - 1) * pw, -4)
+                local l1, l2, l3 = b.lines[side * 3 - 2], b.lines[side * 3 - 1], b.lines[side * 3]
+                l1:ClearAllPoints()
+                l1:SetSize(floor(pw * 0.5), 3)
+                l1:SetPoint("TOP", pg, "TOP", 0, -floor(bh * 0.16))
+                l2:ClearAllPoints()
+                l2:SetSize(floor(pw * 0.7), 2)
+                l2:SetPoint("TOP", l1, "BOTTOM", 0, -floor(bh * 0.12))
+                l3:ClearAllPoints()
+                l3:SetSize(floor(pw * 0.6), 2)
+                l3:SetPoint("TOP", l2, "BOTTOM", 0, -floor(bh * 0.08))
+            end
+            b.fold:ClearAllPoints()
+            b.fold:SetSize(2, bh - 8)
+            b.fold:SetPoint("TOP", b.leather, "TOP", 0, -4)
+            if b.edgeL then
+                b.edgeL:ClearAllPoints()
+                b.edgeL:SetSize(2, bh - 8)
+                b.edgeL:SetPoint("TOPLEFT", b.pages[1], "TOPLEFT", 0, 0)
+                b.edgeR:ClearAllPoints()
+                b.edgeR:SetSize(2, bh - 8)
+                b.edgeR:SetPoint("TOPRIGHT", b.pages[2], "TOPRIGHT", 0, 0)
+            end
+            b.name:ClearAllPoints()
+            b.name:SetPoint("TOP", b, "TOP", 0, -(3 + bh + 8))
+            local nw = math.min(cw, b.name:GetStringWidth())
+            b.under:ClearAllPoints()
+            b.under:SetWidth(math.max(1, nw))
+            b.under:SetPoint("TOP", b.name, "BOTTOM", 0, -2)
         end
+        self:Refresh()
         local rows = floor((n - 1) / per) + 1
-        local h = rows * (ch + 10) - 10
+        local h = rows * (ch + 12) - 12
         self:SetSize(w, h)
         return h
     end
@@ -350,12 +421,17 @@ local function buttonRow(parent, list)
                 -- (measured in the writing of the moment: at 150 % a link kept its old width and ran 49 px over the
                 -- edge, layoutcheck 8.12.)
                 K.Repaint(btn)
+                btn:SetScale(1)
                 local bw = btn:GetWidth()
                 if x > 0 and x + bw > w then x, y = 0, y + h + 8 end
+                -- a link wider than the whole line on its own is set a little smaller, down to three quarters
+                -- ("Copy for forum or Discord (Markdown)" at 150 % ran 49 px over the edge even alone in its line)
+                local k = (bw > w and w > 0) and max(0.75, w / bw) or 1
+                btn:SetScale(k)
                 btn:ClearAllPoints()
-                btn:SetPoint("TOPLEFT", self, "TOPLEFT", x, -y)
-                x = x + bw + 8
-                h = btn:GetHeight()
+                btn:SetPoint("TOPLEFT", self, "TOPLEFT", x / k, -y / k)
+                x = x + bw * k + 8
+                h = btn:GetHeight() * k
             end
         end
         self:SetSize(w, y + h)
@@ -559,11 +635,18 @@ UI:RegisterView({
             local y = p.head:Place(28, 22, ((self.w and self.w - tw) or scroll:GetWidth() or 0) - 56, p.label)
             -- (a leaf may end before any switch, never inside one; told to the leaves, so nothing that hangs below a
             -- switch, as an open list, can keep the next ones off a page that still has room)
-            local breaks = { 0 }
-            for _, c in ipairs(p.controls) do
-                c.x = 28
-                breaks[#breaks + 1] = y - 4
-                y = y + c:Measure(w, y) + 10          -- (close enough that a page of switches holds them all)
+            -- (where the last switch alone would go onto a second leaf, the switches stand closer, so the section
+            -- fits one: "Plain headings" alone on fol. 2 of the look, layoutcheck 9.12.)
+            local H = scroll.slot and scroll.slot:GetHeight() or 0
+            local top, breaks = y, nil
+            for _, gap in ipairs({ 10, 4 }) do
+                y, breaks = top, { 0 }
+                for _, c in ipairs(p.controls) do
+                    c.x = 28
+                    breaks[#breaks + 1] = y - 4
+                    y = y + c:Measure(w, y) + gap          -- (close enough that a page of switches holds them all)
+                end
+                if H < 100 or y + 10 <= H then break end
             end
             scroll.breaks = breaks
             scroll:SetContentHeight(y + 10)

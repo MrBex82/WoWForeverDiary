@@ -802,7 +802,10 @@ function K.Report(parent)
 
     -- places and names, one per line with a small diamond
     function rp:Bullets(list)
-        for _, text in ipairs(list) do
+        for i, text in ipairs(list) do
+            -- (a page may begin between two points: a long list of honours left the rest of the right page empty
+            -- and stood whole on fol. 2, layoutcheck 9.12.)
+            if i > 1 then mark(self) end
             local f = st.bullet:Take(area)
             f.text:SetWidth(self.w - 14)
             f.text:SetText(text)
@@ -1033,6 +1036,10 @@ function K.Report(parent)
                 t:SetSpacing(spacing)
                 t:SetWidth(inner)
                 t:SetText((table.concat(first, sep):gsub("^ ", "")))
+                -- (the catchword reads the line with its initial: "ag" stood at the foot of the page before
+                -- "Tag 12", play test 9.12.)
+                t.plain = letter .. table.concat(first, sep)
+                c.plain = t.plain
                 t:ClearAllPoints()
                 t:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + capW, -self.y)
                 local capH = max(framed and box or (c:GetStringHeight() - 4), t:GetStringHeight())
@@ -1058,6 +1065,7 @@ function K.Report(parent)
             t:SetSpacing(spacing)
             t:SetWidth(width)
             t:SetText(part)
+            t.plain = nil
             t:ClearAllPoints()
             t:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + (bar and 12 or 0), -self.y)
             local h = t:GetStringHeight()

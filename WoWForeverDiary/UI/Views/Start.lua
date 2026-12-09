@@ -542,7 +542,9 @@ function cards.almost(parent)
             r:SetShown(n ~= nil and i <= self.count)
             if n then
                 local metal = WFD:MetalOf(n.e.tier + 1, n.e.n)
-                r.name:SetText(L[n.e.def.name] .. "  |cff" .. UI.Hex(UI.MetalInk(metal.col)) .. L[metal.name] .. "|r")
+                r.full = L[n.e.def.name] .. "  |cff" .. UI.Hex(UI.MetalInk(metal.col)) .. L[metal.name] .. "|r"
+                r.plain = L[n.e.def.name]
+                r.name:SetText(r.full)
                 r.value:SetText(UI.HonourProgressText(n.e))          -- (kilometres rounded, as in the book of honour)
                 r.bar:SetValue(n.f)
                 r.bar:SetFill(nil, metal.col)
@@ -560,7 +562,17 @@ function cards.almost(parent)
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
             r:SetWidth(w - 2 * PAD)
-            r.name:SetWidth(w - 2 * PAD - r.value:GetStringWidth() - 10)
+            local nw = w - 2 * PAD - r.value:GetStringWidth() - 10
+            r.name:SetWidth(nw)
+            -- the name with the tier it comes to, else the name alone (the bar shows the tier in its metal), else
+            -- the name a little smaller ("Meister eines Handwerks  Silber" was cut at 120 %, layoutcheck 9.12.)
+            local font, size = UI.TypeFont("strong")
+            local _, _, flags = r.name:GetFont()
+            r.name:SetFont(font, size, flags or "")
+            local function width() return (r.name.GetUnboundedStringWidth and r.name:GetUnboundedStringWidth()) or r.name:GetStringWidth() or 0 end
+            r.name:SetText(r.full or "")
+            if width() > nw - 1 and r.plain then r.name:SetText(r.plain) end
+            if width() > nw - 1 then K.ShrinkTo(r.name, font, size, flags, floor(size * 0.8), nw, width()) end
             y = y + 36
         end
         if (self.count or 0) == 0 then

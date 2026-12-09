@@ -39,7 +39,8 @@ local function milestoneData(state)
     for _, ev in ipairs(list) do
         local day = ev.day or WFD:DayIndex(ev.t)
         if not cur or cur.day ~= day then
-            cur = { day = day, title = format(L["Day %d"], day) .. ", " .. WFD:LongDate(day), items = {} }
+            cur = { day = day, title = format(L["Day %d"], day) .. ", " .. WFD:LongDate(day), items = {},
+                short = format(L["Day %d"], day) .. ", " .. WFD:DateStr(day) }
             out[#out + 1] = cur
         end
         cur.items[#cur.items + 1] = ev

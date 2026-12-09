@@ -588,6 +588,7 @@ UI:RegisterView({
                 r.icon:SetTexture(it[4])
                 r.icon:SetDesaturated(it[2] == 0)
                 r.name:SetText(it[1])
+                r.nameText = it[1]
                 r.count:SetText(it[2] .. " / " .. it[3])
                 r.sub:SetText(it[6])
                 r.bar:SetValue(frac)
@@ -620,7 +621,20 @@ UI:RegisterView({
                 local pad = close and 8 or 12
                 r:Paint(false)
                 r:SetWidth(w)
-                r.name:SetWidth(w - 80 - r.count:GetStringWidth() - 30)
+                local nw = w - 80 - r.count:GetStringWidth() - 30
+                r.name:SetWidth(nw)
+                -- a name of one long word ("Sehenswürdigkeiten" at 150 %) cannot wrap: it is set smaller, down to
+                -- seven tenths, before it would be cut (layoutcheck 8.12.)
+                local font, size = UI.TypeFont("heading")
+                local _, _, flags = r.name:GetFont()
+                r.name:SetFont(font, size, flags or "")
+                local longest = 0
+                for word in (r.name:GetText() or ""):gmatch("%S+") do
+                    r.name:SetText(word)
+                    longest = max(longest, (r.name.GetUnboundedStringWidth and r.name:GetUnboundedStringWidth()) or r.name:GetStringWidth() or 0)
+                end
+                r.name:SetText(r.nameText or "")
+                if longest > nw and longest > 0 then r.name:SetFont(font, max(floor(size * 0.7), floor(size * nw / longest)), flags or "") end
                 r.sub:SetWidth(w - 80 - 30)
                 r.name:ClearAllPoints()
                 r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 14 + 40 + 14, -pad)
