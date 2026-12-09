@@ -46,8 +46,28 @@ local function leadRow(parent)
     r.text:SetPoint("RIGHT", r.count, "LEFT", -8, 0)
     r.text:SetWordWrap(false)
     r:SetHeight(30)
-    r:SetScript("OnEnter", function(self) self:SetSurface("hover") end)
-    r:SetScript("OnLeave", function(self) self:SetSurface(nil) end)
+    -- in the book a line of the contents: a small diamond in red ink, the part as a link in gold, the figure softly
+    -- at the right, no square of colour and no arrow (A4, rest seen 9.12.)
+    r.dot:SetAlpha(0)
+    r.arrow:Hide()
+    r.dia = UI.Diamond(r, 6, { 1, 1, 1, 1 }, "ARTWORK", 1)
+    r.dia:SetPoint("CENTER", r.dot, "CENTER")
+    r.count:ClearAllPoints()
+    r.count:SetPoint("RIGHT", r, "RIGHT", -6, 0)
+    r.under = r:CreateTexture(nil, "ARTWORK")
+    r.under:SetTexture(UI.WHITE)
+    r.under:SetHeight(1)
+    r.under:SetPoint("TOPLEFT", r.text, "BOTTOMLEFT", 0, -1)
+    function r:Paint(hover)
+        self.dia:SetVertexColor(UI.Tok("rubric"))
+        K.Recolor(self.text, hover and "title" or "gold")
+        K.Recolor(self.count, "soft")
+        local r1, g1, b1 = UI.Tok("gold")
+        self.under:SetVertexColor(r1, g1, b1, hover and 0.9 or 0.45)
+        self.under:SetWidth(math.max(1, math.min(self.text:GetStringWidth() or 0, self.text:GetWidth() or 0)))
+    end
+    r:SetScript("OnEnter", function(self) self:Paint(true) end)
+    r:SetScript("OnLeave", function(self) self:Paint(false) end)
     r:SetScript("OnClick", function(self) if self.go then self.go() end end)
     return r
 end
@@ -356,10 +376,10 @@ function cards.new(parent)
         for i, e in ipairs(list) do
             local r = self.rows[i] or leadRow(self)
             self.rows[i] = r
-            r.dot:SetVertexColor(e.col[1] * 1.3, e.col[2] * 1.3, e.col[3] * 1.3, 1)
             r.text:SetText(UI.PartLabel(e.key))
             r.count:SetText("+" .. e.n)
             r.go = function() R.Go(UI.PartRoute(e.key)) end
+            r:Paint(false)
         end
         self.count = min(#list, 7)
         for i, r in ipairs(self.rows) do r:SetShown(i <= self.count) end
