@@ -17,6 +17,7 @@ local BW, BH = PW * 2 + GUT + BRD * 2, PH + BRD * 2
 -- part = { group, order, line on the group's overview page }. Parts have no tab of their own:
 -- the tabs are Contents, Today, Diary, Quest book and one per group.
 local LAYOUT = {
+    prologue = { "front", 0.5, "What came before the first page" },
     memoriam = { "front", 1 }, quests = { "front", 3, "Tasks taken and done" },
     tasks = { "goals", 4.8, "Day, week and month" },
     collection = { "goals", 5, "What is left to discover" }, honour = { "goals", 6, "Honour points" },

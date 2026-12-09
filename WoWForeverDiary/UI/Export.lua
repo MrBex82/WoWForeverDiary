@@ -15,6 +15,12 @@ function WFD:ExportText()
     add(format("%s %s", C.race or "", C.class or ""))
     add(L["Born:"] .. " " .. date(WFD.loc.date .. " %H:%M", C.born))
     add("")
+    -- the prologue in one's own words stands before day 1
+    if (C.prologue or "") ~= "" then
+        add(format("--- %s ---", L["Prologue, in my own words"]))
+        add(C.prologue)
+        add("")
+    end
     for idx = 1, self:NumDays() do
         local f = self:DayFacts(idx)
         add(format("--- %s - %s ---", format(L["Day %d"], idx), self:DateStr(idx)))
@@ -106,7 +112,8 @@ end
 function WFD:ExportJSON()
     local C = self.C
     local data = {
-        character = { name = C.name, realm = C.realm, class = C.class, race = C.race, born = C.born, startZone = C.startZone },
+        character = { name = C.name, realm = C.realm, class = C.class, race = C.race, born = C.born, startZone = C.startZone,
+            startLevel = C.startLevel, prologue = C.prologue },
         totals = self:Totals(),
         days = {},
     }

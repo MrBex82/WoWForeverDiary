@@ -1255,14 +1255,27 @@ step("turning across the parts", function()
         said = UI.TurnTarget(1)
         UI.TurnPage(1)
     end
-    if Rt.cur.view ~= "diary" then error("the last leaf of Start does not turn on into the days: " .. tostring(Rt.cur.view)) end
-    if said ~= UI.PartLabel("diary") .. ", fol. 1" then error("the ear at the end of Start names " .. tostring(said)) end
+    -- (0.5.0: the page before day 1 stands between Start and the days)
+    if Rt.cur.view ~= "prologue" then error("the last leaf of Start does not turn on to the page before the diary: " .. tostring(Rt.cur.view)) end
+    if said ~= UI.PartLabel("prologue") .. ", fol. 1" then error("the ear at the end of Start names " .. tostring(said)) end
+    for _ = 1, 10 do
+        if Rt.cur.view ~= "prologue" then break end
+        said = UI.TurnTarget(1)
+        UI.TurnPage(1)
+    end
+    if Rt.cur.view ~= "diary" then error("the page before the diary does not turn on into the days: " .. tostring(Rt.cur.view)) end
+    if said ~= UI.PartLabel("diary") .. ", fol. 1" then error("the ear at the end of the prologue names " .. tostring(said)) end
     local dv = UI.ViewInstance("diary")
     local days = dv:Days()
     if Rt.cur.day ~= days[1] then error("turning on into the days does not open the first day: " .. tostring(Rt.cur.day)) end
-    if not tostring(UI.TurnTarget(-1)):find("^" .. L["Start"] .. ", fol%. %d+$") then error("the ear before the first day does not name the last leaf of Start: " .. tostring(UI.TurnTarget(-1))) end
+    if tostring(UI.TurnTarget(-1)):sub(1, #UI.PartLabel("prologue")) ~= UI.PartLabel("prologue") then error("the ear before the first day does not name the page before the diary: " .. tostring(UI.TurnTarget(-1))) end
     UI.TurnPage(-1)
-    if Rt.cur.view ~= "start" then error("turning back from the first day does not lead to Start: " .. tostring(Rt.cur.view)) end
+    if Rt.cur.view ~= "prologue" then error("turning back from the first day does not lead to the page before the diary: " .. tostring(Rt.cur.view)) end
+    for _ = 1, 10 do
+        if Rt.cur.view ~= "prologue" then break end
+        UI.TurnPage(-1)
+    end
+    if Rt.cur.view ~= "start" then error("turning back from the page before the diary does not lead to Start: " .. tostring(Rt.cur.view)) end
     -- back from the first leaf of the quest book: the last day, at its last leaf
     Rt.Go(UI.PartRoute("quests"))
     local qv = UI.ViewInstance("quests")
@@ -2307,7 +2320,7 @@ step("start first leaf", function()
         v.scroll.pageList = nil
         if v.scroll:NumPages() ~= 1 then error("cards ending just above the foot make an empty fol. 2 of Start") end
         local to = UI.TurnTarget(1)
-        if to ~= UI.PartLabel("diary") .. ", fol. 1" then error("the ear of the only leaf of Start offers " .. tostring(to)) end
+        if to ~= UI.PartLabel("prologue") .. ", fol. 1" then error("the ear of the only leaf of Start offers " .. tostring(to)) end
         v.scroll.slot:SetHeight(644)
         v:Arrange()
     end
@@ -2580,6 +2593,31 @@ step("time of day", function()
     d.gh = { [9] = 2000, [10] = 1500 }
     assert(WFD:DayPhase(d) == "morning", "time of day: not a morning")
     table.remove(C.events)
+    if wasDemo then WFD:ToggleDemo() end
+end)
+step("before the diary", function()
+    -- the game knows three quests done, the diary one; /played answers; a prologue is written and exported
+    local wasDemo = WFD.demo
+    if wasDemo then WFD:ToggleDemo() end
+    local C = WFD.C
+    C.quests[990101] = { title = "Simdone", done = os.time() }
+    env.C_QuestLog = env.C_QuestLog or {}
+    env.C_QuestLog.GetAllCompletedQuestIDs = function() return { 990101, 990102, 990103 } end
+    env.C_QuestLog.GetTitleForQuestID = function(id) return id == 990102 and "Simforgotten" or nil end
+    env.C_QuestLog.RequestLoadQuestByID = function() end
+    local u = WFD:UnseenQuests()
+    assert(u.n == 2 and u.names[1] == "Simforgotten" and u.waiting == 1, "before the diary: unseen quests wrong")
+    fire("TIME_PLAYED_MSG", WFD:DiaryOnline() + 7200, 60)
+    local p = WFD:PlayedSplit()
+    assert(p and p.without == 7200, "before the diary: time played not split")
+    WFD:SetPrologue("Simprolog: I came from the west.")
+    assert(WFD:ExportText():find("Simprolog", 1, true), "before the diary: prologue not exported")
+    UI.Router.Go(UI.PartRoute("prologue"))
+    C.fresh = not C.fresh
+    UI.Router.Go(UI.PartRoute("prologue"))
+    C.fresh = not C.fresh
+    WFD:SetPrologue("")
+    assert(C.prologue == nil, "before the diary: empty prologue kept")
     if wasDemo then WFD:ToggleDemo() end
 end)
 step("side windows", function()
