@@ -3,12 +3,11 @@ local ADDON, WFD = ...
 local UI = WFD.UI
 local L = WFD.L
 local K = UI.Kit
-local max, min = math.max, math.min
 
 -- { what to press, what it does } (looked up when shown: the language is known only after loading)
 local function sections()
     return {
-        { L["Keys while the mouse is over the window"], {
+        { L["Keys"], note = L["Keys while the mouse is over the window"], {
             { L["Left / right arrow"], L["turn the leaf"] },
             { L["Up / down arrow, Page up / down"], L["scroll the open page"] },
             { L["Backspace"], L["back"] },
@@ -57,85 +56,23 @@ local function sections()
     }
 end
 
-UI:RegisterView({
-    key = "help",
-    still = true,       -- (nothing on it changes while playing: not redrawn when the diary changes)
-    build = function(outer)
-        local book, host = K.BookHost(outer)
-        local v = {}
-        local scroll = K.Scroll(host)
-        scroll:SetAllPoints(host)
-        local area = scroll.content
-        local head = K.PageHead(area)
-        local blocks = {}
-
-        local function build()
-            for _, sec in ipairs(sections()) do
-                local b = { head = K.SectionHead(area, sec[1]), rows = {} }
-                for _, r in ipairs(sec[2]) do
-                    local key = K.Text(area, "strong", "title")
-                    key:SetText(r[1])
-                    local what = K.Text(area, "body", "ink")
-                    what:SetText(r[2])
-                    b.rows[#b.rows + 1] = { key, what }
-                end
-                blocks[#blocks + 1] = b
-            end
+-- the book as a report over both pages: first how the book is used, in three short paragraphs, then the keys, the
+-- mouse and the commands, flowing on from the left page to the right one (Einheit-Plan step 5, 9.12.: the right
+-- page stayed empty and the list ran on onto fol. 2 of the left one)
+UI.ReportView({
+    key = "help", label = "Help", spread = true,
+    fill = function(rp)
+        WFD.S.helpSeen = true
+        rp:Title(L["How to use this book"], "display")
+        rp:Text(L["Help"], "soft", "small", 12)
+        rp:Paragraph(L["This book is your diary. It writes itself while you play: every day, every place, every foe."], "ink", true)
+        rp:Paragraph(L["Turn the leaves with the dog's ears at the lower corners or the arrow keys. The tabs at the right edge open the seven books; under the mouse they show their names."], "ink")
+        rp:Paragraph(L["What can be clicked is written in gold and underlined. Choices stand side by side, the chosen one underlined. A circle with a tick switches something on or off."], "ink")
+        for _, sec in ipairs(sections()) do
+            -- (a short heading, what it holds below it: the long one was cut, layoutcheck 9.12.)
+            rp:Head(sec[1], tostring(#sec[2]))
+            if sec.note then rp:Text(sec.note, "soft", "small", 6) end
+            for _, r in ipairs(sec[2]) do rp:Line({ name = r[1], sub = r[2] }) end
         end
-
-        -- the sections in two columns, one on each page of the folio (the left one fills first)
-        function v:Arrange()
-            local W = self.w or scroll:GetWidth() or 0
-            local hw = host:GetWidth() or 0
-            local half = K.Fold(hw > 0 and hw or W)
-            book:Lay(half)
-            local w = min(half, W - half) - 48
-            if w <= 0 then return end
-            local y = head:Place(28, 22, w, L["Help"])
-            local kw = min(200, w * 0.40)
-            -- the height of each block, to share them out between the two pages
-            local hs, total = {}, 0
-            for i, b in ipairs(blocks) do
-                local h = 28 + 16
-                for _, r in ipairs(b.rows) do
-                    r[1]:SetWidth(kw - 12)
-                    r[2]:SetWidth(w - kw)
-                    h = h + max(r[1]:GetStringHeight(), r[2]:GetStringHeight()) + 10
-                end
-                hs[i], total = h, total + h
-            end
-            local x, top, yl = 28, 22, y
-            local acc = y
-            for i, b in ipairs(blocks) do
-                if x == 28 and acc > y and acc + hs[i] / 2 > (total + y) / 2 then
-                    yl, x, y = y, half + 28, top
-                end
-                b.head:SetWidth(w)
-                b.head:ClearAllPoints()
-                b.head:SetPoint("TOPLEFT", area, "TOPLEFT", x, -y)
-                y = y + 28
-                for _, r in ipairs(b.rows) do
-                    r[1]:ClearAllPoints()
-                    r[1]:SetPoint("TOPLEFT", area, "TOPLEFT", x, -y)
-                    r[2]:ClearAllPoints()
-                    r[2]:SetPoint("TOPLEFT", area, "TOPLEFT", x + kw, -y)
-                    y = y + max(r[1]:GetStringHeight(), r[2]:GetStringHeight()) + 10
-                end
-                y = y + 16
-                acc = acc + hs[i]
-            end
-            scroll:SetContentHeight(max(y, yl))
-        end
-
-        function v:Show()
-            if #blocks == 0 then build() end
-            scroll:ScrollTo(0)
-            self:Arrange()
-        end
-        function v:Layout(w, h) self.w = w - K.BOOK_W self:Arrange() end
-        scroll.onResize = function(sf) v.w = sf:GetWidth() v:Arrange() end
-        UI.OnRestyle(function() if host:IsVisible() then v:Arrange() end end)
-        function v:Head() return L["Help"] end
-        return v
     end,
 })

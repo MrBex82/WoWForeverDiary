@@ -92,7 +92,9 @@ function UI.SettingsSchema()
     if UI.SETTINGS then return UI.SETTINGS end
     UI.SETTINGS = {
     {
-        key = "general", label = L["General"], sub = L["Minimap, tooltips, pictures"],
+        -- (four sections, each a page of its own: the notes belong to what the diary does in the game, the companion to
+        -- the window; Einheit-Plan step 5, 9.12.)
+        key = "general", label = L["General"], sub = L["Minimap, tooltips, notes"],
         items = {
             { type = "toggle", label = L["A memory on Start"], flag = "memoryPage" },
             { type = "toggle", label = L["Show when an item was first found in its tooltip"], flag = "itemTip" },
@@ -100,13 +102,8 @@ function UI.SettingsSchema()
             { type = "toggle", label = L["Take a screenshot at milestones"], flag = "screenshots" },
             { type = "toggle", label = L["Show minimap button"], flag = "minimap", after = function() UI:UpdateMinimapButton() end },
             { type = "toggle", label = L["Lock the minimap button"], flag = "minimapLocked" },
-        },
-    },
-    {
-        -- first how many notes, then which ones, then where they stand
-        key = "notes", label = L["Pop-up notes"], sub = L["What is announced, and where"],
-        items = {
-            { type = "toggle", label = L["Show a note for new discoveries"], flag = "toasts",
+            -- the notes: first how many, then which ones, then where they stand
+            { type = "toggle", label = L["Show a note for new discoveries"], flag = "toasts", head = L["Pop-up notes"],
                 hint = L["Switched off, no note comes at all; the diary still writes everything down."] },
             { type = "choice", label = L["Notifications"], get = notifyGet, set = notifySet,
                 options = { { "all", L["All"] }, { "important", L["Important only"] }, { "quiet", L["Quiet"] } },
@@ -160,7 +157,7 @@ function UI.SettingsSchema()
         },
     },
     {
-        key = "window", label = L["The window"], sub = L["Size, place, opening, keys"],
+        key = "window", label = L["The window"], sub = L["Size, place, keys, companion"],
         items = {
             { type = "stepper", label = L["Size of the window"], lo = 0.6, hi = 1.4, step = 0.05,
                 get = function() return S().scale or 0.9 end,
@@ -185,12 +182,7 @@ function UI.SettingsSchema()
             { type = "buttons", label = L["Keys"], buttons = {
                 { L["Show all keys and commands"], function() R.Go({ view = "help" }) end },
             }, hint = L["A key to open the book can be set in the game's key bindings, under AddOns."] },
-        },
-    },
-    {
-        key = "companion", label = L["The companion"], sub = L["A small window beside the game"],
-        items = {
-            { type = "toggle", label = L["Show the companion beside the game"],
+            { type = "toggle", label = L["Show the companion beside the game"], head = L["The companion"],
                 get = function() return S().companion and true or false end, set = function(v) UI:ShowCompanion(v) end,
                 hint = L["A small window with today's figures, the tasks and the honours closest to their next tier. Drag it by its title, fold it with the minus."] },
             { type = "toggle", label = L["Lock the companion in place"], flag = "compLocked",
@@ -464,7 +456,29 @@ local function copyField(parent, value)
 end
 
 -- one item of the schema as a control with its caption and hint: { frame, Measure(w) -> height }
+local controlBody
+-- a setting, with the heading of a part of its section above it where it begins one ("Pop-up notes" in General)
 local function control(parent, it)
+    local c = controlBody(parent, it)
+    if not it.head then return c end
+    local h = K.Text(parent, "heading", "title")
+    h:SetText(it.head)
+    local rule = K.Rule(parent, "line")
+    local inner = c.Measure
+    function c:Measure(w, y)
+        h:SetWidth(w)
+        h:ClearAllPoints()
+        h:SetPoint("TOPLEFT", parent, "TOPLEFT", self.x, -(y + 10))
+        local hh = h:GetStringHeight()
+        rule:ClearAllPoints()
+        rule:SetPoint("TOPLEFT", parent, "TOPLEFT", self.x, -(y + 10 + hh + 4))
+        rule:SetWidth(w)
+        return 10 + hh + 14 + inner(self, w, y + 10 + hh + 14)
+    end
+    return c
+end
+
+function controlBody(parent, it)
     local c = { frames = {} }
     if it.type == "toggle" then
         local t = K.Toggle(parent, it.label, it.get, it.set, it.hint)
@@ -654,7 +668,8 @@ UI:RegisterView({
         end
 
         function v:Show(route)
-            self.section = route.section or self.section or 1
+            -- (a section kept from before there were four leads to the nearest one that is left)
+            self.section = math.min(route.section or self.section or 1, #UI.SETTINGS)
             for i, p in pairs(self.panes) do p:SetShown(i == self.section) end
             local p = pane(self.section)
             p:Show()

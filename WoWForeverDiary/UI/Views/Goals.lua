@@ -634,7 +634,24 @@ UI:RegisterView({
                     longest = max(longest, (r.name.GetUnboundedStringWidth and r.name:GetUnboundedStringWidth()) or r.name:GetStringWidth() or 0)
                 end
                 r.name:SetText(r.nameText or "")
-                if longest > nw and longest > 0 then r.name:SetFont(font, max(floor(size * 0.7), floor(size * nw / longest)), flags or "") end
+                if longest > nw - 1 and longest > 0 then
+                    -- (measured by its longest word: the name may wrap between words)
+                    local s0 = max(floor(size * 0.6), floor(size * nw / longest))
+                    r.name:SetFont(font, s0, flags or "")
+                    local function wordW()
+                        local m = 0
+                        for word in (r.nameText or ""):gmatch("%S+") do
+                            r.name:SetText(word)
+                            m = max(m, (r.name.GetUnboundedStringWidth and r.name:GetUnboundedStringWidth()) or r.name:GetStringWidth() or 0)
+                        end
+                        r.name:SetText(r.nameText or "")
+                        return m
+                    end
+                    while s0 > floor(size * 0.6) and wordW() > nw - 2 do
+                        s0 = s0 - 1
+                        r.name:SetFont(font, s0, flags or "")
+                    end
+                end
                 r.sub:SetWidth(w - 80 - 30)
                 r.name:ClearAllPoints()
                 r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 14 + 40 + 14, -pad)

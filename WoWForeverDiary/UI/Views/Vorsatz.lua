@@ -296,9 +296,10 @@ UI:RegisterView({
         function v:Refresh() if host:IsVisible() then self:Fill() self:Arrange() end end
         function v:Layout() self:Arrange() end
         UI.OnRestyle(function() if host:IsVisible() then v:Arrange() end end)
-        -- turning on leads to the contents; there is nothing before the endpaper
+        -- turning on leads to the contents (the very first time to how the book is used); there is nothing before
+        -- the endpaper
         function v:Turn(dir)
-            if dir and dir > 0 then R.Go({ view = "contents" }) end
+            if dir and dir > 0 then R.Go({ view = WFD.S.helpSeen and "contents" or "help" }) end
         end
         function v:Folio() return nil end
         function v:Head() return L["Travel Diary"] end

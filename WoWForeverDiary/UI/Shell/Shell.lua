@@ -274,10 +274,19 @@ local function newTab(i)
     b.shadow:SetPoint("TOPLEFT", 2, -2)
     b.shadow:SetPoint("BOTTOMRIGHT", 2, -2)
     b.shadow:SetVertexColor(0, 0, 0, 0.55)
+    -- (in two pieces: the leather that grows wider while the tab slides out with its name, and the rounded end with
+    -- its stitching, which keeps its shape)
     b.art = b:CreateTexture(nil, "ARTWORK")
     b.art:SetTexture(MEDIA .. "tab")
-    b.art:SetTexCoord(0, 48 / 64, 0, 40 / 64)
-    b.art:SetAllPoints()
+    b.art:SetTexCoord(0, 20 / 64, 0, 40 / 64)
+    b.art:SetPoint("TOPLEFT")
+    b.art:SetPoint("BOTTOMRIGHT", -26, 0)
+    b.cap = b:CreateTexture(nil, "ARTWORK")
+    b.cap:SetTexture(MEDIA .. "tab")
+    b.cap:SetTexCoord(22 / 64, 48 / 64, 0, 40 / 64)
+    b.cap:SetPoint("TOPRIGHT")
+    b.cap:SetPoint("BOTTOMRIGHT")
+    b.cap:SetWidth(26)
     b.text = b:CreateFontString(nil, "OVERLAY")
     b.text:SetPoint("CENTER", 5, 0)
     b.hangsOut = true          -- out of the book on purpose (the layout check does not count it over the edge)
@@ -299,9 +308,15 @@ local function newTab(i)
         local m = {}
         for i = 1, 3 do m[i] = min(1, ((c[i] * 0.55 + grey * 0.45) * own + base[i] * (1 - own)) * k) end
         self.art:SetVertexColor(m[1], m[2], m[3], 1)
-        self:SetWidth(TAB_W + (self.active and 7 or 0))
+        self.cap:SetVertexColor(m[1], m[2], m[3], 1)
+        -- under the mouse a tab of a book slides out and shows the book's name beside its number (Einheit-Plan
+        -- step 5: the names always shown made the edge of the book too busy, 9.12.)
+        local out = (self.name and self.hover) and ((self.name:GetStringWidth() or 0) + 14) or 0
+        if self.name then self.name:SetShown(self.hover and true or false) end
+        self:SetWidth(TAB_W + (self.active and 7 or 0) + out)
         local f = (self.active or self.hover) and 0.97 or 0.80
         self.text:SetTextColor(f, f * 0.90, f * 0.70, 1)
+        if self.name then self.name:SetTextColor(f, f * 0.90, f * 0.70, 1) end
         if self.icon then self.icon:SetVertexColor(f, f * 0.90, f * 0.70, 1) end
     end
     S.tabs[i] = b
@@ -312,6 +327,14 @@ local function placeTab(b, y)
     b:ClearAllPoints()
     b:SetPoint("TOPLEFT", S.frame, "TOPLEFT", BW - BRD + 1, -y)
 end
+
+-- the short names of the seven books, shown on their tabs under the mouse (looked up when the tabs are built: the
+-- language is known then)
+local TAB_NAME = {
+    function() return L["Diary"] end, function() return L["Goals"] end, function() return L["Chronicle"] end,
+    function() return L["World"] end, function() return L["Hunt"] end, function() return L["People"] end,
+    function() return L["Keepsakes"] end,
+}
 
 local function buildTabs()
     S.tabs = {}
@@ -324,6 +347,13 @@ local function buildTabs()
         b.col = UI.GROUP_COLOURS[lb.col or lb.groups[1]]
         b.text:SetFont(UI.HEAD, 15, "")
         b.text:SetText(lb.roman)
+        b.text:ClearAllPoints()
+        b.text:SetPoint("CENTER", b, "LEFT", TAB_W / 2 + 5, 0)
+        b.name = b:CreateFontString(nil, "OVERLAY")
+        b.name:SetFont(UI.FONT, 12, "")
+        b.name:SetText(TAB_NAME[i]())
+        b.name:SetPoint("LEFT", b, "LEFT", TAB_W - 6, 0)
+        b.name:Hide()
         placeTab(b, y)
         y = y + TAB_STEP
         b.tip = function() return UI.LiberName(lb) end

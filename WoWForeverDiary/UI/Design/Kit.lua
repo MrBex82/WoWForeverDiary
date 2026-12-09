@@ -976,6 +976,18 @@ local function cutPages(breaks, total, H, reserve, tail)
         pages[#pages + 1] = { start, best }
         start = best
     end
+    -- a last leaf with no more than a line on it takes one more piece from the leaf before, where that one keeps
+    -- most of its page (the diary ended on fol. 4 with one line, layoutcheck 9.12.)
+    local n = #pages
+    if n >= 2 and pages[n][2] - pages[n][1] < 40 then
+        local a, e = pages[n - 1][1], pages[n - 1][2]
+        local room = H - ((reserve and a > 0) and reserve(a) or 0)
+        local pick
+        for _, b in ipairs(breaks) do
+            if b >= a + room * 0.6 and b < e - 20 and total - b <= H - ((reserve and reserve(b)) or 0) then pick = b end
+        end
+        if pick then pages[n - 1][2], pages[n][1] = pick, pick end
+    end
     return pages
 end
 K.CutPages = cutPages          -- (for the load test)
@@ -2121,6 +2133,16 @@ function K.Spread(parent)
                 plain2 = t
                 local tw = (h2.GetUnboundedStringWidth and h2:GetUnboundedStringWidth()) or h2:GetStringWidth() or 0
                 if tw <= hw or i == #tries then break end
+            end
+            -- a head too long for the middle of the page takes the room from the left margin up to the folio, so a
+            -- long name is set smaller less or not at all ("Marschen von Dustwallow" at 150 %, layoutcheck 9.12.)
+            local tw2 = (h2.GetUnboundedStringWidth and h2:GetUnboundedStringWidth()) or h2:GetStringWidth() or 0
+            local wide = max(40, (self:GetWidth() or 400) - self.split - K.HeadClear() - 40)
+            if tw2 > hw and wide > hw then
+                h2:ClearAllPoints()
+                h2:SetPoint("TOPLEFT", self.right, "TOPLEFT", 40, -11)
+                h2:SetWidth(wide)
+                hw = wide
             end
             fitHead(h1, max(40, self.split - 40), plain1)
             fitHead(h2, hw, plain2)

@@ -639,6 +639,12 @@ step("cover and endpaper", function()
     local room = UI.FOLIO.ph - 80 - 40
     if not v.used or v.used > room then error("title page runs into its foot: " .. tostring(v.used) .. " / " .. room) end
     -- play test 6.12.: behind the title page lie the contents, behind them Start
+    -- (the very first time it leads to how the book is used, 9.12.; after that to the contents)
+    WFD.S.helpSeen = nil
+    UI.TurnPage(1)
+    if Rt.cur.view ~= "help" then error("the first turn from the endpaper did not lead to the help: " .. tostring(Rt.cur.view)) end
+    if not WFD.S.helpSeen then error("the help did not mark itself as read") end
+    UI:OpenShell({ view = "vorsatz" })
     UI.TurnPage(1)
     if Rt.cur.view ~= "contents" then error("turning on from the endpaper did not lead to the contents: " .. tostring(Rt.cur.view)) end
     if UI.TurnTarget(1) ~= WFD.L["Start"] .. ", fol. 1" then error("the ear of the contents names " .. tostring(UI.TurnTarget(1))) end
