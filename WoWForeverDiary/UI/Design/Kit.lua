@@ -979,12 +979,13 @@ local function cutPages(breaks, total, H, reserve, tail)
     -- a last leaf with no more than a line on it takes one more piece from the leaf before, where that one keeps
     -- most of its page (the diary ended on fol. 4 with one line, layoutcheck 9.12.)
     local n = #pages
-    if n >= 2 and pages[n][2] - pages[n][1] < 40 then
+    -- (the closing ornament at the end does not count as writing: one line and the ornament made 80 px)
+    if n >= 2 and pages[n][2] - (tail or 0) - pages[n][1] < 40 then
         local a, e = pages[n - 1][1], pages[n - 1][2]
         local room = H - ((reserve and a > 0) and reserve(a) or 0)
         local pick
         for _, b in ipairs(breaks) do
-            if b >= a + room * 0.6 and b < e - 20 and total - b <= H - ((reserve and reserve(b)) or 0) then pick = b end
+            if b >= a + room * 0.6 and b < e - 20 and total - b <= H - ((reserve and reserve(b)) or 0) + 1 + (tail or 0) then pick = b end
         end
         if pick then pages[n - 1][2], pages[n][1] = pick, pick end
     end

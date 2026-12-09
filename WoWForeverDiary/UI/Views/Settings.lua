@@ -299,7 +299,8 @@ local function themeCards(parent)
             b.under:SetVertexColor(r, g, bl, on and 0.9 or 0.45)
             b.under:SetShown(on or b.hover or false)
             -- (the chosen book lies a little higher, as if just picked up)
-            b.leather:SetPoint("TOPLEFT", 0, on and 0 or -3)
+            b.leather:ClearAllPoints()
+            b.leather:SetPoint("TOPLEFT", b.x0 or 0, on and 0 or -3)
         end
     end
     function f:Measure(w)
@@ -333,6 +334,7 @@ local function themeCards(parent)
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", self, "TOPLEFT", col * (cw + 12), -row * (ch + 12))
             local x0 = floor((cw - bw) / 2)
+            b.x0 = x0
             b.leather:ClearAllPoints()
             b.leather:SetSize(bw, bh)
             b.leather:SetPoint("TOPLEFT", x0, -3)

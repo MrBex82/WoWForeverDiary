@@ -283,7 +283,17 @@ local function makeHonourRow(parent)
         self.show:SetShown(self.earned and (on or self.inCase) or false)
         -- the name gives way only to the choices that are shown (they show on the mouse, or when chosen)
         local choices = (self.title:IsShown() and self.title:GetWidth() + 6 or 0) + (self.show:IsShown() and self.show:GetWidth() + 20 or 0)
-        self.name:SetWidth(max(40, self:GetWidth() - 66 - choices))
+        local nw = max(40, self:GetWidth() - 66 - choices)
+        self.name:SetWidth(nw)
+        -- the name with its metal, else the name alone (the ring and the bar show the metal): "Naturkundler  Silber"
+        -- was cut beside a chosen title at 150 %, layoutcheck 9.12.
+        if self.full then
+            self.name:SetText(self.full)
+            local tw = (self.name.GetUnboundedStringWidth and self.name:GetUnboundedStringWidth()) or self.name:GetStringWidth() or 0
+            if tw > nw - 1 and self.plain then self.name:SetText(self.plain) end
+        end
+        -- (and the description below it gives way to them too: it ran under "Title")
+        self.desc:SetWidth(max(40, self:GetWidth() - 66 - 12 - choices))
     end
     r:SetScript("OnEnter", function(self)
         self:SetSurface("hover")
@@ -412,10 +422,11 @@ UI.CollectionView({
             r:ShowChoices()
             local metal = earned and ("  |cff" .. UI.Hex(UI.MetalInk(WFD:MetalOf(e.tier, e.n).col)) .. L[WFD:MetalOf(e.tier, e.n).name] .. "|r") or ""
             local choices = r.title:GetWidth() + r.show:GetWidth() + 26
-            r:ShowChoices()
-            r.name:SetText((e.hidden and "???" or L[h.name]) .. metal)
+            r.plain = e.hidden and "???" or L[h.name]
+            r.full = r.plain .. metal
+            r.name:SetText(r.full)
             K.Recolor(r.name, earned and "ink" or "soft")
-            r.desc:SetWidth(max(40, r:GetWidth() - 66 - 12))
+            r:ShowChoices()
             r.desc:SetText(e.hidden and L[h.secret] or WFD:HonourText(h, e.next or h.tiers[e.n]))
             r.value:SetText(e.hidden and "" or (e.next and UI.HonourProgressText(e) or L["Complete!"]))
             r.value:ClearAllPoints()
