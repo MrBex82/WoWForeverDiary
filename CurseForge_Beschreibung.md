@@ -1,6 +1,6 @@
 # ENGLISH
 
-> **Version 0.4.3:** a new binding and title page, and a single way to use the whole book. Your diary survives updates; when the way it is saved changes, the addon keeps a copy of the old state for 30 days ("/wfd backup" brings it back). If you notice something, a comment helps a lot.
+> **Version 0.4.4:** a binding in the colours of your faction, a wax seal at the end of a chapter, the sounds of a book and clearer contents. Your diary survives updates; when the way it is saved changes, the addon keeps a copy of the old state for 30 days ("/wfd backup" brings it back). If you notice something, a comment helps a lot.
 
 **WoW Forever Diary** writes a book about your character while you play. You log in, you play, and it takes notes. Each evening there is a page in plain sentences, like "Today I helped three people in Elwynn Forest, lost 40 copper to a vendor and died once to a Defias Pillager", instead of a table of numbers.
 
@@ -8,7 +8,7 @@ I made it because I never remember where I first met someone, which quest dragge
 
 ## A book that is yours
 
-- **The binding** carries the map of the land your character started in, pressed into the leather, with a compass rose in gold leaf and the crest of your faction in its hub.
+- **The binding** carries the map of the land your character started in, pressed into the leather, with a compass rose in gold leaf and the crest of your faction in its hub. If you like, it wears the colours of your faction.
 - **The title page** is printed for you: your name, your class and people, and "Begun in Dun Morogh on 27 November".
 - **Seven tabs** on the edge of the pages lead to the seven parts. Inside, every part is a double page: the list on the left, the chosen entry on the right. While nothing is chosen, the right page shows the part at a glance.
 - **One way to use it:** words in gold ink with a fine line under them are links, an underlined word in a row is the one chosen, and a ring with a tick is a switch. That is all there is to learn.
@@ -63,7 +63,7 @@ The diary never writes into your chat on its own.
 
 # DEUTSCH
 
-> **Version 0.4.3:** ein neuer Einband, eine neue Titelseite und eine einzige Bedienung für das ganze Buch. Dein Tagebuch übersteht Updates; ändert sich die Art der Speicherung, legt das Addon 30 Tage lang eine Kopie des alten Stands an („/wfd backup“ holt sie zurück). Wenn dir etwas auffällt, hilft ein Kommentar sehr.
+> **Version 0.4.4:** ein Einband in den Farben deiner Fraktion, ein Wachssiegel am Ende eines Kapitels, die Klänge eines Buchs und ein übersichtlicherer Inhalt. Dein Tagebuch übersteht Updates; ändert sich die Art der Speicherung, legt das Addon 30 Tage lang eine Kopie des alten Stands an („/wfd backup“ holt sie zurück). Wenn dir etwas auffällt, hilft ein Kommentar sehr.
 
 **WoW Forever Diary** schreibt ein Buch über deinen Charakter, während du spielst. Du loggst dich ein, spielst, und es schreibt mit. Am Abend steht eine Seite in ganz normalen Sätzen da, zum Beispiel „Heute habe ich drei Leuten im Wald von Elwynn geholfen, 40 Kupfer an einen Händler verloren und bin einmal an einem Defias-Räuber gestorben“, statt einer Tabelle voller Zahlen.
 
@@ -71,7 +71,7 @@ Ich habe es gebaut, weil ich mir nie merke, wo ich jemanden zum ersten Mal getro
 
 ## Ein Buch, das dir gehört
 
-- **Der Einband** trägt die Karte des Gebiets, in dem dein Charakter begonnen hat, ins Leder geprägt, dazu eine Windrose aus Blattgold mit dem Wappen deiner Fraktion in der Mitte.
+- **Der Einband** trägt die Karte des Gebiets, in dem dein Charakter begonnen hat, ins Leder geprägt, dazu eine Windrose aus Blattgold mit dem Wappen deiner Fraktion in der Mitte. Auf Wunsch trägt er die Farben deiner Fraktion.
 - **Die Titelseite** ist für dich gedruckt: dein Name, deine Klasse und dein Volk, und „Begonnen in Dun Morogh am 27. November“.
 - **Sieben Reiter** am Rand der Seiten führen zu den sieben Teilen. Drinnen ist jeder Teil eine Doppelseite: links die Liste, rechts der gewählte Eintrag. Solange nichts gewählt ist, zeigt die rechte Seite den Teil auf einen Blick.
 - **Eine Bedienung:** Wörter in Goldtinte mit feiner Linie darunter sind Links, das unterstrichene Wort in einer Reihe ist das gewählte, und ein Kreis mit Haken ist ein Schalter. Mehr gibt es nicht zu lernen.

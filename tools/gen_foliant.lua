@@ -1,5 +1,5 @@
 -- Usage: lua tools/gen_foliant.lua <outdir> [asset ...]
--- Renders the textures of the folio (0.5.0) into <outdir> as TGA, and a BMP preview of each next to it
+-- Renders the textures of the folio into <outdir> as TGA, and a BMP preview of each next to it
 -- (<name>.bmp, drawn over a dark ground where the texture is transparent). Without assets: all of them.
 -- Assets: cover_leder cover_allianz cover_horde binding_leder binding_allianz binding_horde
 --         page_dark page_light tab ribbon initial dogear edge
