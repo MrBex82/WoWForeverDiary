@@ -783,6 +783,76 @@ UI:RegisterView({
         local came = flow(L["Came from"], "income", "pos")
         local went = flow(L["Went to"], "spend", "neg")
 
+        -- the auction house: what was sold and bought, the best sale, the latest trades
+        local AH_SHOWN = 8
+        local ah = card(area, L["Auction house"])
+        ah.say = K.Text(ah, "body", "ink")
+        ah.say:SetJustifyH("LEFT")
+        ah.rows = {}
+        function ah:Fill()
+            local s = WFD:AuctionSums()
+            local parts = {}
+            if s.nSold > 0 then
+                parts[#parts + 1] = UI.SayText(L["Sold {1} {1:lot|lots} for {2}; the auction house kept {3}."],
+                    { { s.nSold, n = s.nSold }, { UI.CoinIcons(s.sold, 12) }, { UI.CoinIcons(s.fees, 12) } })
+            end
+            if s.nBought > 0 then
+                parts[#parts + 1] = UI.SayText(L["Bought {1} {1:lot|lots} for {2}."],
+                    { { s.nBought, n = s.nBought }, { UI.CoinIcons(s.bought, 12) } })
+            end
+            if s.best then
+                parts[#parts + 1] = UI.SayText(L["Best sale: {1} for {2}."], { { s.best.item }, { UI.CoinIcons(s.best.bid or 0, 12) } })
+            end
+            if #parts == 0 then parts[1] = L["Every sale and purchase is noted here once I open its letter at the mailbox."] end
+            self.say:SetText(table.concat(parts, " "))
+            K.Recolor(self.say, #s.entries > 0 and "ink" or "soft")
+            -- newest first
+            local n = min(AH_SHOWN, #s.entries)
+            for i = 1, n do
+                local e = s.entries[#s.entries - i + 1]
+                local r = self.rows[i]
+                if not r then
+                    r = { name = K.Text(self, "body", "ink"), value = K.Text(self, "small", "ink", "RIGHT"), sub = K.Text(self, "small", "muted") }
+                    r.name:SetWordWrap(true)  -- (long names wrap, seen in the game 9.12.)
+                    r.sub:SetWordWrap(false)
+                    self.rows[i] = r
+                end
+                local sold = e.k == "sold"
+                r.name:SetText(((e.n or 1) > 1 and (e.n .. " ") or "") .. (e.item or "?"))
+                r.value:SetText((sold and "+" or "-") .. UI.CoinIcons(WFD:AuctionValue(e), 11))
+                K.Recolor(r.value, sold and "pos" or "neg", "small")
+                local who = e.who and format(sold and L["sold to %s"] or L["bought from %s"], e.who) or nil
+                r.sub:SetText(format(L["Day %d"], e.day or 1) .. (who and (", " .. who) or ""))
+                for _, fs in pairs(r) do fs:Show() end
+            end
+            for i = n + 1, #self.rows do for _, fs in pairs(self.rows[i]) do fs:Hide() end end
+            self.n = n
+            self.head:Set(L["Auction house"], #s.entries > 0 and tostring(#s.entries) or nil)
+        end
+        function ah:Measure(w)
+            self:SetWidth(w)
+            local y = PAD + 18 + 12
+            local inner = w - 2 * PAD
+            self.say:SetWidth(inner)
+            self.say:ClearAllPoints()
+            self.say:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
+            y = y + self.say:GetStringHeight() + 10
+            for i = 1, self.n or 0 do
+                local r = self.rows[i]
+                r.value:ClearAllPoints()
+                r.value:SetPoint("TOPRIGHT", self, "TOPLEFT", PAD + inner, -y - 1)
+                r.name:ClearAllPoints()
+                r.name:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
+                r.name:SetWidth(max(40, inner - r.value:GetStringWidth() - 10))
+                y = y + r.name:GetStringHeight() + 2
+                r.sub:ClearAllPoints()
+                r.sub:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
+                r.sub:SetWidth(inner)
+                y = y + r.sub:GetStringHeight() + 8
+            end
+            return y + PAD - 4
+        end
+
         -- the days: the best, the worst, the latest (all on request)
         local dayCard = card(area, L["Day"])
         dayCard.rows = {}
@@ -964,6 +1034,7 @@ UI:RegisterView({
             yl = put(dayCard, 20, yl)
             local yr = put(came, half + 20, 20)
             yr = put(went, half + 20, yr)
+            yr = put(ah, half + 20, yr)
             scroll:SetContentHeight(max(yl, yr) + 6)
         end
         function v:Refresh()
@@ -973,6 +1044,7 @@ UI:RegisterView({
                 chart:Fill(days)
                 came:Fill()
                 went:Fill()
+                ah:Fill()
                 dayCard:Fill(days)
             end)
             if not ok then WFD:Error("ledger", err) end

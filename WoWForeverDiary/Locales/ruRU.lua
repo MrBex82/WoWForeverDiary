@@ -242,6 +242,10 @@ loc.narrator = {
     },
     src = " Основной доход: %s (%s).",
     spent = " Основные траты: %s (%s).",
+    ahSold = "На аукционе продано: %s, за %s.",
+    ahSoldMany = "На аукционе продано %d {лот|лота|лотов} за %s, среди них %s.",
+    ahBought = "На аукционе куплено: %s, за %s.",
+    ahBoughtMany = "На аукционе куплено %d {лот|лота|лотов} за %s, среди них %s.",
     item = {
         "Лучшая находка: %s.",
         "Находка дня: %s.",
@@ -1576,3 +1580,9 @@ L["Turn the leaves with the dog's ears at the lower corners or the arrow keys. T
 L["What can be clicked is written in gold and underlined. Choices stand side by side, the chosen one underlined. A circle with a tick switches something on or off."] = "Всё, на что можно нажать, написано золотом и подчёркнуто. Варианты стоят рядом, выбранный подчёркнут. Кружок с галочкой включает или выключает что-то."
 L["Binding in the colours of my faction"] = "Переплёт в цветах моей фракции"
 L["Sounds of the book"] = "Звуки книги"
+L["Sold {1} {1:lot|lots} for {2}; the auction house kept {3}."] = "Продано {1} {1:лот|лота|лотов} за {2}; аукцион удержал {3}."
+L["Bought {1} {1:lot|lots} for {2}."] = "Куплено {1} {1:лот|лота|лотов} за {2}."
+L["Best sale: {1} for {2}."] = "Лучшая продажа: {1} за {2}."
+L["Every sale and purchase is noted here once I open its letter at the mailbox."] = "Каждая продажа и покупка появляется здесь, как только письмо о ней открыто в почтовом ящике."
+L["sold to %s"] = "покупатель: %s"
+L["bought from %s"] = "продавец: %s"

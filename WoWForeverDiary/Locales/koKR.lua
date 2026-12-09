@@ -236,6 +236,10 @@ loc.narrator = {
     },
     src = " 수입은 대부분 %s (%s).",
     spent = " 지출은 대부분 %s (%s).",
+    ahSold = "경매장에서 %s을(를) %s에 팔았다.",
+    ahSoldMany = "경매장에서 %d건을 %s에 팔았다. 그중에는 %s도 있었다.",
+    ahBought = "경매장에서 %s을(를) %s에 샀다.",
+    ahBoughtMany = "경매장에서 %d건을 %s에 샀다. 그중에는 %s도 있었다.",
     item = {
         "오늘의 수확: %s.",
         "제일 괜찮은 득템: %s.",
@@ -1562,3 +1566,9 @@ L["Turn the leaves with the dog's ears at the lower corners or the arrow keys. T
 L["What can be clicked is written in gold and underlined. Choices stand side by side, the chosen one underlined. A circle with a tick switches something on or off."] = "누를 수 있는 것은 금색에 밑줄이 있습니다. 선택지는 나란히 있고 고른 것에 밑줄이 있습니다. 체크 표시가 있는 원은 무언가를 켜거나 끕니다."
 L["Binding in the colours of my faction"] = "내 진영 색의 표지"
 L["Sounds of the book"] = "책 소리"
+L["Sold {1} {1:lot|lots} for {2}; the auction house kept {3}."] = "{1}건을 {2}에 팔았고, 경매장이 {3}을(를) 가져갔다."
+L["Bought {1} {1:lot|lots} for {2}."] = "{1}건을 {2}에 샀다."
+L["Best sale: {1} for {2}."] = "최고의 판매: {1}, {2}."
+L["Every sale and purchase is noted here once I open its letter at the mailbox."] = "우편함에서 편지를 열면 모든 판매와 구매가 여기에 기록된다."
+L["sold to %s"] = "구매자: %s"
+L["bought from %s"] = "판매자: %s"

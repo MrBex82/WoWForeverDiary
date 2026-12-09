@@ -240,6 +240,10 @@ loc.narrator = {
     },
     src = " A maior parte da renda: %s (%s).",
     spent = " O maior gasto: %s (%s).",
+    ahSold = "Na casa de leilões vendi %s por %s.",
+    ahSoldMany = "Na casa de leilões vendi %d {lote|lotes} por %s, entre eles %s.",
+    ahBought = "Na casa de leilões comprei %s por %s.",
+    ahBoughtMany = "Na casa de leilões comprei %d {lote|lotes} por %s, entre eles %s.",
     item = {
         "Melhor achado: %s.",
         "Achado do dia: %s.",
@@ -1568,3 +1572,9 @@ L["Turn the leaves with the dog's ears at the lower corners or the arrow keys. T
 L["What can be clicked is written in gold and underlined. Choices stand side by side, the chosen one underlined. A circle with a tick switches something on or off."] = "O que pode ser clicado está em dourado e sublinhado. As opções ficam lado a lado, a escolhida sublinhada. Um círculo com visto liga ou desliga algo."
 L["Binding in the colours of my faction"] = "Encadernação nas cores da minha facção"
 L["Sounds of the book"] = "Sons do livro"
+L["Sold {1} {1:lot|lots} for {2}; the auction house kept {3}."] = "Vendi {1} {1:lote|lotes} por {2}; a casa de leilões ficou com {3}."
+L["Bought {1} {1:lot|lots} for {2}."] = "Comprei {1} {1:lote|lotes} por {2}."
+L["Best sale: {1} for {2}."] = "Melhor venda: {1} por {2}."
+L["Every sale and purchase is noted here once I open its letter at the mailbox."] = "Cada venda e compra é anotada aqui assim que abro a carta na caixa de correio."
+L["sold to %s"] = "vendido para %s"
+L["bought from %s"] = "comprado de %s"

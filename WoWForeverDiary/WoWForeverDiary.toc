@@ -45,6 +45,7 @@ Modules\Creatures.lua
 Modules\Tracker_NPC.lua
 Modules\Tracker_Quests.lua
 Modules\Tracker_Money.lua
+Modules\Auctions.lua
 Modules\Tracker_Loot.lua
 Modules\Tracker_Progress.lua
 Modules\Tracker_Social.lua

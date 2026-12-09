@@ -2449,6 +2449,37 @@ step("search across characters", function()
     S.creatures[987654], S.charNames["Sim-Other"] = nil, nil
     UI.Search.Forget()
 end)
+step("auction house letters", function()
+    -- two letters of the auction house and one plain letter; seen twice, kept once
+    local box = {
+        { "seller", "Linen Cloth", "Thalor", 14000, 20000, 600, 700, 0, 0, 0, 20, false },
+        { "buyer", "Copper Bar", "Brunhild", 3000, 3000, 0, 0, 0, 0, 0, 5, false },
+        {},
+    }
+    env.GetInboxNumItems = function() return #box end
+    env.GetInboxInvoiceInfo = function(i) return table.unpack(box[i] or {}) end
+    env.GetInboxHeaderInfo = function(i) return nil, nil, "x", "y", 0, 0, 29.5 - i * 0.001 end
+    local wasDemo = WFD.demo
+    if wasDemo then WFD:ToggleDemo() end
+    local C = WFD.C
+    local before = #(C.auctions or {})
+    -- (the first reading may lack the partner: it is filled in, not counted again)
+    box[1][3] = ""
+    fire("MAIL_INBOX_UPDATE")
+    box[1][3] = "Thalor"
+    fire("MAIL_INBOX_UPDATE")
+    assert(#C.auctions == before + 2, "auction letters: expected 2 new entries, got " .. (#C.auctions - before))
+    assert(WFD.ahMail[1] and not WFD.ahMail[2], "auction letters: the sale letter is not marked")
+    assert(C.auctions[#C.auctions - 1].who == "Thalor", "auction letters: the late name is not filled in")
+    local s = WFD:AuctionSums(WFD:DayIndex())
+    assert(s.sold == 13300 and s.bought == 3000 and s.fees == 700, "auction letters: wrong sums")
+    local story = WFD:Narrate(WFD:DayIndex())
+    assert(story:find("Linen Cloth", 1, true) and story:find("Copper Bar", 1, true), "auction letters: not in the story")
+    UI.Router.Go(UI.PartRoute("ledger"))
+    fire("MAIL_CLOSED")
+    assert(not WFD.ahMail[1], "auction letters: marks stay after the mailbox closed")
+    if wasDemo then WFD:ToggleDemo() end
+end)
 step("side windows", function()
     UI:ShowTranscript("text")
     UI:ShowTranscript("json")

@@ -95,6 +95,11 @@ local EN = {
     },
     src = " Most of the income: %s (%s).",
     spent = " Most of it went on %s (%s).",
+    -- auction house: lots and money; with more than three lots their number, the money and the dearest three
+    ahSold = "At the auction house I sold %s for %s.",
+    ahSoldMany = "At the auction house I sold %d {lot|lots} for %s, among them %s.",
+    ahBought = "At the auction house I bought %s for %s.",
+    ahBoughtMany = "At the auction house I bought %d {lot|lots} for %s, among them %s.",
     item = {
         "Best find: %s.",
         "Find of the day: %s.",
@@ -438,6 +443,26 @@ function WFD:Narrate(idx)
         end
         p[#p + 1] = txt
         sections = sections + 1
+    end
+    -- the auction house: what was sold and bought, the dearest lots by name
+    local ah = self:AuctionSums(idx)
+    for _, side in ipairs({ { "sold", ah.sold, T.ahSold, T.ahSoldMany }, { "bought", ah.bought, T.ahBought, T.ahBoughtMany } }) do
+        local lots = {}
+        for _, e in ipairs(ah.entries) do if e.k == side[1] then lots[#lots + 1] = e end end
+        if #lots > 0 then
+            sort(lots, function(a, b) return (a.bid or 0) > (b.bid or 0) end)
+            local names = {}
+            for i = 1, math.min(3, #lots) do
+                local e = lots[i]
+                names[i] = ((e.n or 1) > 1) and (e.n .. " " .. e.item) or e.item
+            end
+            if #lots <= 3 then
+                p[#p + 1] = format(side[3], listing(names), self:CoinWords(side[2]))
+            else
+                p[#p + 1] = counted(side[4], #lots, self:CoinWords(side[2]), listing(names))
+            end
+            sections = sections + 1
+        end
     end
     if f.items[1] and f.items[1].q >= 2 then
         p[#p + 1] = format(pick(T.item, seed + 10), self:ItemName(f.items[1].link))

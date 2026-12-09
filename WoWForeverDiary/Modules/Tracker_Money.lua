@@ -44,6 +44,12 @@ if hooksecurefunc then
             WFD.flightDest = TaxiNodeName and TaxiNodeName(i) or nil
         end)
     end
+    -- the coins of a sale come by mail: taken from a letter of the auction house (Auctions.lua knows which)
+    -- they count as auction house, not as mail
+    local function fromAuction(i) if WFD.ahMail and WFD.ahMail[i] then bump("ahmail", 3) end end
+    for _, fn in ipairs({ "TakeInboxMoney", "AutoLootMailItem" }) do
+        if _G[fn] then pcall(hooksecurefunc, fn, fromAuction) end
+    end
 end
 
 local function classify(delta)
@@ -59,6 +65,7 @@ local function classify(delta)
         return "other"
     end
     if active("merchant") then return "sell" end
+    if active("ahmail") then return "ah" end
     if active("mail") then return "mail" end
     if active("trade") then return "trade" end
     if active("ah") then return "ah" end

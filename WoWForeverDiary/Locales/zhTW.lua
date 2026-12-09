@@ -239,6 +239,10 @@ loc.narrator = {
     },
     src = "收入大多來自：%s（%s）。",
     spent = "錢大多花在：%s（%s）。",
+    ahSold = "在拍賣場賣出了%s，得到%s。",
+    ahSoldMany = "在拍賣場賣出了%d件，得到%s，其中有%s。",
+    ahBought = "在拍賣場買下了%s，花了%s。",
+    ahBoughtMany = "在拍賣場買下了%d件，花了%s，其中有%s。",
     item = {
         "今天最好的收穫：%s。",
         "今日戰利品：%s。",
@@ -1565,3 +1569,9 @@ L["Turn the leaves with the dog's ears at the lower corners or the arrow keys. T
 L["What can be clicked is written in gold and underlined. Choices stand side by side, the chosen one underlined. A circle with a tick switches something on or off."] = "可以點擊的內容以金色書寫並加底線。選項並排列出,選中的有底線。打勾的圓圈用來開啟或關閉功能。"
 L["Binding in the colours of my faction"] = "我陣營顏色的封面"
 L["Sounds of the book"] = "書本音效"
+L["Sold {1} {1:lot|lots} for {2}; the auction house kept {3}."] = "賣出{1}件，得到{2}；拍賣場抽走{3}。"
+L["Bought {1} {1:lot|lots} for {2}."] = "買下{1}件，花了{2}。"
+L["Best sale: {1} for {2}."] = "最好的一筆：{1}，賣得{2}。"
+L["Every sale and purchase is noted here once I open its letter at the mailbox."] = "在郵箱打開拍賣信件後，每筆買賣都會記在這裡。"
+L["sold to %s"] = "買家：%s"
+L["bought from %s"] = "賣家：%s"
