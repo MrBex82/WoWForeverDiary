@@ -145,15 +145,6 @@ function K.Virtual(parent)
         end
         return h
     end
-    -- the catchword of a list (K.Scroll sf.catchword): the group the next leaf begins with ("Loch Modan"); none when
-    -- that leaf goes on inside the same group (false: no first word of a card either)
-    sf.catchword = function(y)
-        for _, item in ipairs(v.items) do
-            if item.y > y + 8 then break end
-            if item.kind == "head" and item.y >= y - 2 and item.title then return item.title end
-        end
-        return false
-    end
     sf.reserveAt = function(y)
         local h = headAbove(y)
         if not h or h.y >= y then return 0 end          -- (no group above, or its heading begins the page)
@@ -708,7 +699,7 @@ function UI.CollectionView(def)
                 self.dock:SetPoint("BOTTOMRIGHT", 0, (many and book) and (K.CornerArrowSize() - 10) or 0)
                 self.list:Reveal(function(item) return item.entry and def.keyOf and def.keyOf(item.entry) == key end)
                 if UI.PaintBack then UI.PaintBack() end
-                if UI.PageTurned then UI.PageTurned() end          -- (the catchword keeps clear of the links)
+                if UI.PageTurned then UI.PageTurned() end
             end
 
             -- leafing: the list keeps the left page and turns a page at a time, beside the part at a glance or a card

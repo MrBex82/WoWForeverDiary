@@ -1125,8 +1125,8 @@ step("pressed finds", function()
     end
 end)
 -- F6: a list hidden beside "At a glance" (or a blank leaf past its end) shows no "(continued)" heading, even when it
--- is turned while hidden (the place a book keeps); a catchword from a heading is the word as written, not in capitals
-step("no stray continued head, plain catchword", function()
+-- is turned while hidden (the place a book keeps)
+step("no stray continued head", function()
     local Rt = UI.Router
     UI:OpenShell({ view = "start" })
     UI.SetFontScale(1.5)
@@ -1154,12 +1154,6 @@ step("no stray continued head, plain catchword", function()
     l2.sf:PageTo(n + 1, true)
     if l2.cont and l2.cont:IsShown() then error("a blank leaf past the end shows a continued heading") end
     UI.SetFontScale(1)
-    local hd = UI.Kit.SectionHead(env.UIParent, "")
-    hd:Set("Kept as a memory")
-    if hd.text.plain ~= "Kept as a memory" then error("a heading does not keep its words as written") end
-    if UI.shell.custos and UI.shell.custos:GetWidth() ~= 0 and (UI.shell.custosRoom or 0) <= 0 then
-        error("the catchword has no room")
-    end
 end)
 -- F6: open is only what stands in the quest log now; neither done nor given up and gone from the log: lost from sight
 step("quest book: open and lost", function()
@@ -1219,27 +1213,6 @@ step("corner arrows clear of the dog's ears", function()
     if v.cnext:IsEnabled() then error("the link after the last quest is not dimmed") end
     v:Step(1)
     if v.selected ~= last then error("the link after the last quest leads round to the first") end
-    -- play test 5.12.: the catchword stands over "Next >", not on it nor beside it ("Last Next >")
-    v:Select(first)
-    local cus = UI.shell.custos
-    cus:SetText("Letzter")
-    UI.FitCustos()
-    local _, _, _, cx, cy = cus:GetPoint(1)
-    local _, _, _, _, ly = v.cnext:GetPoint(1)
-    if (cy or 0) < (ly or 0) + v.cnext:GetHeight() then error("the catchword is not over the link to the next entry: " .. tostring(cy)) end
-    if math.abs(cx or 0) ~= K.CORNER_IN then error("the catchword over the link does not end with it: " .. tostring(cx)) end
-    -- not cut short while the page has room ("Rotkamm..." for Rotkammgebirge)
-    cus:SetText("Rotkammgebirge")
-    UI.FitCustos()
-    if (cus:GetWidth() or 0) > 0 and cus:GetWidth() < cus:GetStringWidth() then error("a catchword with room on the page is cut short") end
-    -- a number or a sign is no catchword ("291" of "291 kills")
-    if UI.CatchwordOf("291 Kills") ~= "Kills" then error("the catchword of '291 Kills' is " .. tostring(UI.CatchwordOf("291 Kills"))) end
-    if UI.CatchwordOf("12 / 30") ~= nil then error("a line without a word gives a catchword") end
-    -- play test 6.12.: abbreviations and units are no catchword ("5 Std. 16 Min." gave "Std")
-    if UI.CatchwordOf("5 Std. 16 Min. unterwegs") ~= "unterwegs" then error("the catchword of '5 Std. 16 Min. unterwegs' is " .. tostring(UI.CatchwordOf("5 Std. 16 Min. unterwegs"))) end
-    if UI.CatchwordOf("5 Std. 16 Min.") ~= nil then error("a line of times only gives a catchword") end
-    if UI.CatchwordOf("12 km gewandert") ~= "gewandert" then error("a unit is taken as catchword") end
-    if UI.CatchwordOf('"Rotkammgebirge",') ~= "Rotkammgebirge" then error("the catchword keeps the signs around the word") end
 end)
 -- Book controls S1: turning only by the dog's ears (wheel, arrow keys); no < > under the book any more; the ear
 -- lifts on the mouse and names the leaf it leads to
@@ -2111,7 +2084,7 @@ step("page flow", function()
     UI:RefreshFolio()
     if UI.shell.folio:GetText() ~= "fol. 1" then error("the report leaf says " .. tostring(UI.shell.folio:GetText())) end
     -- F6 Chronik: a report too long for its page runs as one text over both pages (left fol. n, right n + 1), with
-    -- no right page left empty beside a full left one; its catchword names the next leaf
+    -- no right page left empty beside a full left one
     if not y.flow then error("the year book, longer than its leaf, does not run over both pages") end
     y:ShowSpread(1)
     if y.pages[1].scroll.page ~= 1 or y.pages[2].scroll.page ~= 2 or not y.pages[2].scroll.content:IsShown() then
@@ -2119,11 +2092,6 @@ step("page flow", function()
     end
     local nl = y:Leaves()
     if y:NumSpreads() ~= math.ceil(nl / 2) then error("a report of " .. nl .. " leaves has " .. y:NumSpreads() .. " spreads") end
-    -- (the catchword is taken from the leaf after the right page: in flow the next leaf of the text; the fake game
-    -- has no places to find its word at)
-    -- (the game finds the right page by its place, the fake game has none: the right page itself is asked)
-    local rs = y.pages[2].scroll
-    if nl > 2 and not rs:Pages()[rs.page + 1] then error("the right page of a report in flow has no next leaf for its catchword") end
     y.pages[1].scroll.pageList = { { 0, 100 }, { 100, 200 }, { 200, 300 } }
     y.pages[2].scroll.pageList = { { 0, 100 }, { 100, 200 }, { 200, 300 } }
     UI.TurnPage(1)
@@ -2172,15 +2140,6 @@ step("page flow", function()
         end
         UI:RefreshFolio()
         if UI.shell.folio:GetText() ~= "fol. 2" then error("the second spread of a list says " .. tostring(UI.shell.folio:GetText())) end
-        -- the catchword of a list: the group its next leaf begins with, none inside a group
-        local sfx = b.list.sf
-        local head
-        for _, it in ipairs(b.list.items) do if it.kind == "head" and it.y > 20 then head = it break end end
-        if not head then error("the bestiary of the demo has only one group: the catchword is not checked") end
-        do
-            if sfx.catchword(head.y - 2) ~= head.title then error("the catchword before a new group is not its name") end
-            if sfx.catchword(head.y + 60) ~= false then error("a leaf inside a group has a catchword") end
-        end
     end
     -- a page that begins inside a group carries the group's heading again
     local box3 = env.CreateFrame("Frame", nil, env.UIParent)

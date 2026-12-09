@@ -1052,10 +1052,6 @@ function K.Report(parent)
                 t:SetSpacing(spacing)
                 t:SetWidth(inner)
                 t:SetText((table.concat(first, sep):gsub("^ ", "")))
-                -- (the catchword reads the line with its initial: "ag" stood at the foot of the page before
-                -- "Tag 12", play test 9.12.)
-                t.plain = letter .. table.concat(first, sep)
-                c.plain = t.plain
                 t:ClearAllPoints()
                 t:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + capW, -self.y)
                 local capH = max(framed and box or (c:GetStringHeight() - 4), t:GetStringHeight())
@@ -1081,7 +1077,6 @@ function K.Report(parent)
             t:SetSpacing(spacing)
             t:SetWidth(width)
             t:SetText(part)
-            t.plain = nil
             t:ClearAllPoints()
             t:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + (bar and 12 or 0), -self.y)
             local h = t:GetStringHeight()

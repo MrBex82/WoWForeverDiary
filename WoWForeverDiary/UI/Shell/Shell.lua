@@ -813,65 +813,6 @@ local function folioOf()
     local sf = K.MainScroll(v.host, false)
     return tostring(sf and sf.paged and sf.page or 1)
 end
--- the catchword (custos) at the foot of the right page: the first word of the next leaf, as in old prints
--- the word a catchword takes from the first line of the next leaf: the first one that is a word, not a number or a
--- sign ("291 kills" gives "kills", play test 5.12.); nil when the line has no word
--- (short units and abbreviations are no word for it: "5 Std. 16 Min." gave "Std", play test 6.12.; a word of up
--- to four letters with a full stop, or a unit of measure)
-local UNITS = { km = true, m = true, mi = true, yd = true, kg = true, g = true, h = true, s = true, min = true,
-    sek = true, sec = true, std = true, hr = true, hrs = true, ms = true }
-function UI.CatchwordOf(line)
-    for tok in tostring(line or ""):gmatch("[^%s]+") do
-        -- (a letter: a Latin one, or any other script, written in more than one byte)
-        if tok:find("%a") or tok:find("[\128-\255]") then
-            -- (without the signs around it: quotes, brackets, a colon)
-            local w = tok:gsub("^[%p]+", ""):gsub("[%p]+$", "")
-            local abbr = (tok:find("%.[%)\"']*$") and #w <= 4) or UNITS[w:lower()]
-            if w ~= "" and not abbr and (w:find("%a") or w:find("[\128-\255]")) then return w end
-        end
-    end
-    return nil
-end
-
-local function catchword()
-    local v = R.cur and views[R.cur.view]
-    if not (v and v.host and v.host:IsShown()) then return nil end
-    -- (on two pages: the right one; its next leaf begins the next spread)
-    local sf = K.RightScroll(v.host) or K.MainScroll(v.host, false)
-    if not (sf and sf.paged and sf.page) then return nil end
-    local pages = sf:Pages()
-    local nxt = pages[sf.page + 1]
-    if not nxt then return nil end
-    -- (a list of cards or lines names the group the next leaf begins with, or nothing; see Collection)
-    if sf.catchword then return sf.catchword(nxt[1]) or nil end
-    local top = sf.content:GetTop()
-    if not top then return nil end
-    local best, bestD, bestL
-    local function look(f, depth)
-        for _, r in ipairs({ f:GetRegions() }) do
-            if r.GetText and r:IsShown() then
-                local t, l = r:GetTop(), r:GetLeft()
-                local txt = r.plain or r:GetText()
-                if t and l and type(txt) == "string" and txt:find("%S") then
-                    local d = math.abs((top - t) - nxt[1])
-                    if d < 14 and (not best or d < bestD - 2 or (math.abs(d - bestD) <= 2 and l < bestL)) then
-                        best, bestD, bestL = txt, d, l
-                    end
-                end
-            end
-        end
-        if depth < 4 then
-            for _, c in ipairs({ f:GetChildren() }) do if c:IsShown() then look(c, depth + 1) end end
-        end
-    end
-    look(sf.content, 0)
-    if not best then return nil end
-    -- (the first word, without colours, links or pictures)
-    best = best:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h(.-)|h", "%1"):gsub("|T.-|t", "")
-    return UI.CatchwordOf(best)
-end
-UI.Catchword = catchword
-
 -- a tooltip of something on the pages stands beside the book, at the height of what it tells about: right of the
 -- book and its thumb tabs, else left of it where the screen has no room on the right; it covers neither page (play
 -- test 6.12.: the tip of a keepsake on the right page lay over the text of the left one). Returns false for what is
@@ -924,67 +865,9 @@ local function keepLiberPlace()
     UI.liberPlace[li] = { route = route, page = sf and sf.page or 1, spread = v and v.ShowSpread and v.spread or nil }
 end
 
--- the catchword stands at the right of the type area, clear of the dog's ear, in its own size; where a link to the
--- next entry or day stands at the foot of the right page ("Next >"), the catchword stands one line above it, right
--- over the link (beside it, it read as one with it: "Last Next >"); where the line at the foot ("~ Day 9 of 9 ~")
--- leaves it no room, one line above that line. It is never cut short while the page has room for it (play test 5.12.)
-local CUSTOS_Y = 12
-local function fitCustos()
-    local c, pr = S.custos, S.pageR
-    -- (left of where the link at the foot of the page stands, clear of the dog's ear: K.PlaceCornerArrows)
-    local CUSTOS_RIGHT = (K.CORNER_IN or 42) + (K.CornerArrowSize and K.CornerArrowSize() or 32) + 8
-    K.Recolor(c)                                     -- (back to its own size before it is measured)
-    c:SetWordWrap(false)
-    c:SetWidth(0)
-    local wide = (c.GetUnboundedStringWidth and c:GetUnboundedStringWidth() or c:GetStringWidth()) or 0
-    local pl, right, pw = pr:GetLeft(), pr:GetRight(), pr:GetWidth() or 460
-    local y, lifted = CUSTOS_Y, false
-    -- a link to the next entry at the foot of the right page: the catchword goes over it, flush with its right end
-    for b in pairs(K.CONTROLS or {}) do
-        if b:IsVisible() and (b.dir or 0) > 0 then
-            local pt, _, _, x, by = b:GetPoint(1)
-            if pt == "BOTTOMRIGHT" then
-                CUSTOS_RIGHT = math.abs(x or 0)
-                y = max(y, floor((by or 0) + (b:GetHeight() or 16) + 2))
-                lifted = true
-            end
-        end
-    end
-    local room, footTop = pw / 2 - CUSTOS_RIGHT - 10, nil
-    if pl and right and not lifted then
-        local cr = right - CUSTOS_RIGHT
-        for _, t in ipairs(K.FOOT_TEXTS or {}) do
-            local tl, tr = t:GetLeft(), t:GetRight()
-            local txt = t:GetText()
-            if t:IsVisible() and tl and tr and txt and txt ~= "" and tl >= pl - 1 and tl < cr then
-                room = min(room, cr - tr - 12)
-                footTop = max(footTop or 0, (t:GetTop() or 0) - (pr:GetBottom() or 0))
-            end
-        end
-    end
-    if wide > room and not lifted then
-        -- a line higher, over whatever stands at the foot, rather than cut short
-        y = footTop and floor(footTop + 4) or (CUSTOS_Y + 16)
-        lifted = true
-    end
-    -- (a line of its own has the width of the page; only a word longer than that is cut)
-    if lifted then room = pw - CUSTOS_RIGHT - 40 end
-    c:ClearAllPoints()
-    c:SetPoint("BOTTOMRIGHT", pr, "BOTTOMRIGHT", -CUSTOS_RIGHT, y)
-    if wide > room then c:SetWidth(max(24, room)) end
-    S.custosRoom, S.custosY = room, y
-end
-UI.FitCustos = fitCustos          -- (for the load test)
-
 function UI:RefreshFolio()
     if not (S and S.folio) then return end
     keepLiberPlace()
-    if S.custos then
-        local w = catchword()
-        S.custos:SetText(w or "")
-        S.custos:SetShown(w ~= nil)
-        if w then fitCustos() end
-    end
     local n = folioOf()
     -- (how many leaves the open part has, for the contents: the days of the diary are counted there)
     local cur = R.cur
@@ -1587,9 +1470,6 @@ function UI:BuildShell()
     fol:SetAllPoints(paper)
     fol:SetFrameLevel(content:GetFrameLevel() + 45)
     S.folio = K.Text(fol, "section", "rubric", "RIGHT")
-    S.custos = K.Text(fol, "small", "muted", "RIGHT")
-    S.custos:SetPoint("BOTTOMRIGHT", S.pageR, "BOTTOMRIGHT", -82, 12)
-    S.custos:Hide()
     S.folio:SetWordWrap(false)
     S.folio:SetPoint("TOPRIGHT", S.pageR, "TOPRIGHT", -28, -11)
 

@@ -833,7 +833,6 @@ function K.SectionHead(parent, text, right)
     end
     function f:Set(t, r)
         self.text:SetText(UI.Upper(t or "", 6))
-        self.text.plain = t                         -- (as written, for the catchword: "Als", not "ALS")
         self.right:SetText(r or "")
         self.rule:ClearAllPoints()
         self.rule:SetPoint("LEFT", self.text, "RIGHT", 8, 0)
@@ -864,7 +863,7 @@ end
 
 -- the area the keys and the dog-ears turn: the innermost one under the mouse (mouse = true), else the one of most
 -- pages (on equal pages the biggest) inside host
--- the leafed area on the right page under host (for the catchword: on two pages the right one shows the leaf before
+-- the leafed area on the right page under host (on two pages the right one shows the leaf before
 -- the next spread); nil if none is shown
 function K.RightScroll(host)
     local best, bestL
@@ -2083,9 +2082,6 @@ function K.Spread(parent)
         o.r:SetPoint("LEFT", o.dia, "RIGHT", 3, 0)
         o.text = K.Text(o, "small", "rubric", "CENTER")
         o.text:SetPoint("CENTER", 0, 1)
-        -- (the catchword of the shell keeps clear of these: K.FOOT_TEXTS)
-        K.FOOT_TEXTS = K.FOOT_TEXTS or {}
-        K.FOOT_TEXTS[#K.FOOT_TEXTS + 1] = o.text
         b.orn[i] = o
     end
     -- The worn look of the parchment, as in the old book: stains of a hard life (blood, sweat, tears) near the
