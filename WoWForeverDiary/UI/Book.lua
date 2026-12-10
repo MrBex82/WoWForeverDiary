@@ -261,7 +261,9 @@ function UI:RefreshCover()
     if C.obituary then
         cv.since:SetText(date(WFD.loc.date, C.born) .. "  -  " .. date(WFD.loc.date, C.obituary.t))
         cv.of:SetText(L["In memoriam"])
+        if cv.band then cv.band:Show() end
     else
+        if cv.band then cv.band:Hide() end
         cv.since:SetText(format(L["Begun on %s"], date(WFD.loc.date, C.born)))
         -- the title stands above the name where "of" stood: a long one shrinks to fit the plate
         cv.of:SetText(title or L["of"])
@@ -597,6 +599,29 @@ local function buildCover(holder)
     -- (the words on the panel stand over the map pressed into it)
     cv.hint:SetParent(deco)
     cv.demo:SetParent(deco)
+    -- the mourning band of a hardcore character who fell: a black ribbon across the upper right corner (a turned
+    -- strip in a frame that clips it to the cover; shown by UI:RefreshCover)
+    if cv.SetClipsChildren then
+        local clip = CreateFrame("Frame", nil, cv)
+        clip:SetAllPoints()
+        clip:SetClipsChildren(true)
+        clip:SetFrameLevel(cv:GetFrameLevel() + 6)
+        local inner = CreateFrame("Frame", nil, clip)
+        inner:SetAllPoints()
+        local function strip(w, col, layer)
+            local t = inner:CreateTexture(nil, "ARTWORK", nil, layer)
+            t:SetTexture(UI.WHITE)
+            t:SetVertexColor(col[1], col[2], col[3], col[4])
+            t:SetSize(260, w)
+            t:SetPoint("CENTER", cv, "TOPRIGHT", -52, -52)
+            t:SetRotation(-math.pi / 4)
+            return t
+        end
+        strip(30, { 0.55, 0.47, 0.36, 0.9 }, 0)       -- (a thin pale edge on both sides)
+        strip(26, { 0.04, 0.03, 0.03, 0.96 }, 1)
+        clip:Hide()
+        cv.band = clip
+    end
     cv.studs = {}
     -- (the studs flank the title and the name field)
     for i, p in ipairs({ { AX(124), AX(81) }, { AX(428), AX(81) }, { AX(124), AX(571) }, { AX(428), AX(571) } }) do

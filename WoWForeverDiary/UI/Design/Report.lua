@@ -546,6 +546,7 @@ function K.Report(parent)
         for _, s in pairs(st) do s.n = 0 end
         for _, p in pairs(pictures) do p:Hide() end
         if self.modelBox then self.modelBox:Hide() end
+        if self.inscription then self.inscription:Hide() end
         self.y = PAD
         self.w = w
         self.marks, self.keepUntil, self.sections, self.headList = {}, nil, {}, {}
@@ -912,6 +913,39 @@ function K.Report(parent)
         m:Show3D(npcId, why)
         place(m, h + 10)
         self.modelShown = true
+    end
+
+    -- one line to write on, centred (the inscription in memoriam): text now, onChange(text) as one writes
+    function rp:Inscription(text, onChange, hint, maxLetters)
+        flushHead(self)
+        local e = self.inscription
+        if not e then
+            e = K.Edit(area, 200)
+            e:SetJustifyH("CENTER")
+            e.hint = K.Text(e, "body", "muted", "CENTER")
+            e.hint:SetPoint("CENTER", 0, 1)
+            local function showHint(s) s.hint:SetShown((s:GetText() or "") == "" and not s:HasFocus()) end
+            e:HookScript("OnEditFocusGained", showHint)
+            e:HookScript("OnEditFocusLost", showHint)
+            e:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
+            e:SetScript("OnEnterPressed", function(s) s:ClearFocus() end)
+            e:SetScript("OnTextChanged", function(s, user)
+                showHint(s)
+                if user and s.onChange then s.onChange(s:GetText()) end
+            end)
+            e.showHint = showHint
+            self.inscription = e
+        end
+        e.onChange = onChange
+        e:SetMaxLetters(maxLetters or 120)
+        e:SetSize(floor(self.w), 30)
+        e:SetFrameLevel(area:GetFrameLevel() + 2)
+        if not e:HasFocus() then e:SetText(text or "") end
+        e.hint:SetText(hint or "")
+        e.showHint(e)
+        e:Show()
+        place(e, 38)
+        return e
     end
 
     function rp:Gap(n) self.y = self.y + (n or 12) end

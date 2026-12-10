@@ -189,6 +189,122 @@ function WFD:WriteObituary(by)
     C.obituary = {
         t = time(), day = self:DayIndex(), level = UnitLevel("player"), zone = self.zoneName,
         sub = GetSubZoneText(), by = by, map = map, x = x, y = y, gear = self:CaptureGear(),
+        gh = GetGameTime and GetGameTime() or nil,
     }
     self:Touch()
+end
+
+------------------------------------------------------------------------
+-- The page in memoriam: an inscription in one's own words, a life told from the diary, the last hour, the companions
+------------------------------------------------------------------------
+local MAX_EPITAPH = 120
+function WFD:Epitaph() return self.C.epitaph or "" end
+function WFD:SetEpitaph(text)
+    text = (text or ""):gsub("[\r\n]", " "):sub(1, MAX_EPITAPH)
+    self.C.epitaph = text ~= "" and text or nil
+    self:Touch()
+end
+WFD.MAX_EPITAPH = MAX_EPITAPH
+
+-- the companions met most often (by groups formed together): { name, n }
+function WFD:Mourners(max)
+    local out = {}
+    for _, e in pairs(self.C.companions or {}) do
+        if e.name and (e.groups or 0) > 0 then out[#out + 1] = { name = e.name, n = e.groups } end
+    end
+    table.sort(out, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.name < b.name end)
+    for i = #out, (max or 5) + 1, -1 do out[i] = nil end
+    return out
+end
+
+-- what happened in the last hour before the fall, from the moments, quests, spells and pieces the diary noted
+-- with their time: { t, s }, oldest first, at most n (the fall itself last)
+function WFD:LastHour(n)
+    local C, o = self.C, self.C.obituary
+    if not o then return {} end
+    local from, to = o.t - 3600, o.t
+    local out = {}
+    local function add(t, s) if t and t >= from and t < to and s and s ~= "" then out[#out + 1] = { t = t, s = s } end end
+    for _, ev in ipairs(C.events or {}) do if ev.k ~= "death" then add(ev.t, ev.s) end end
+    for _, q in pairs(C.quests or {}) do
+        if q.title then
+            add(q.acc, format(L["Quest taken: %s"], q.title))
+            add(q.done, format(L["Quest done: %s"], q.title))
+        end
+    end
+    for _, e in pairs(C.spells or {}) do if not e.seen then add(e.t, format(L["Learned: %s"], e.name or "?")) end end
+    for _, list in pairs(C.wardrobe or {}) do
+        for i, e in ipairs(list) do
+            if i > 1 and not e.seen then add(e.t, format(L["Put on: %s"], self:ItemName(e.link) or "?")) end
+        end
+    end
+    table.sort(out, function(a, b) return a.t < b.t end)
+    n = n or 6
+    while #out > n - 1 do table.remove(out, 1) end
+    out[#out + 1] = { t = o.t, s = o.by and format(L["Fell, slain by %s"], o.by) or L["Fell"], last = true }
+    return out
+end
+
+-- a life told in a few sentences, from what the diary holds; nothing it does not know
+function WFD:Eulogy()
+    local C, o = self.C, self.C.obituary
+    if not o then return {} end
+    local name = C.name or "?"
+    local paras, p = {}, {}
+    -- the beginning and the days
+    local days = o.day or self:NumDays()
+    if C.fresh and C.startZone then
+        p[#p + 1] = self:Count("%s came into the world in %s and lived %d days.", name, self:Place(C.startZone, "in"), days)
+    else
+        p[#p + 1] = self:Count("%s began this diary at level %d and kept it for %d days.", name, C.startLevel or 1, days)
+    end
+    -- the areas, and the one stayed in longest
+    local zt = {}
+    for _, d in pairs(C.days or {}) do
+        for z, t in pairs(d.zones or {}) do zt[z] = (zt[z] or 0) + t end
+    end
+    local nz, best, bestT = 0, nil, 0
+    for z, t in pairs(zt) do
+        nz = nz + 1
+        if t > bestT then best, bestT = z, t end
+    end
+    if nz > 1 and best then
+        p[#p + 1] = self:Count("The road led through %d areas, the longest stay was in %s.", nz, self:Place(best, "in"))
+    end
+    -- the last level reached, the last thing learned
+    local lvl, lt = nil, nil
+    for l, t in pairs(C.levelTimes or {}) do if not lvl or l > lvl then lvl, lt = l, t end end
+    if lvl and lt and lvl > (C.startLevel or 1) then
+        p[#p + 1] = format(L["Level %d came on day %d."], lvl, self:DayIndex(lt))
+    end
+    local last
+    for _, e in pairs(C.spells or {}) do
+        if not e.seen and e.name and e.t <= o.t and (not last or e.t > last.t) then last = e end
+    end
+    if last then p[#p + 1] = format(L["The last thing learned was %s."], last.name) end
+    paras[#paras + 1] = table.concat(p, " ")
+    -- company, the piece worn longest, what was done
+    p = {}
+    local m = self:Mourners(1)[1]
+    if m and m.n >= 2 then p[#p + 1] = self:Count("Most often in company with %s, %d times.", m.name, m.n) end
+    local oldest
+    for _, e in pairs(self:WornAt(o.t)) do
+        if e.day and not e.seen and (not oldest or e.t < oldest.t) then oldest = e end
+    end
+    if oldest then
+        local item = self:ItemName(oldest.link) or (self.ItemInfo and self:ItemInfo(oldest.id))
+        if item then p[#p + 1] = format(L["%s was worn from day %d to the end."], item, oldest.day) end
+    end
+    local tt = self:Totals()
+    if tt.kills + tt.quests > 0 then p[#p + 1] = self:Count("%d creatures slain, %d quests completed.", tt.kills, tt.quests) end
+    paras[#paras + 1] = table.concat(p, " ")
+    -- the end
+    local place = self:Place(o.zone or "?", "in")
+    local at = self.AtLight and self:AtLight(o.gh) or ""
+    if o.by then
+        paras[#paras + 1] = format(L["On day %d, %s fell%s in %s, slain by %s."], o.day or 0, name, at, place, o.by)
+    else
+        paras[#paras + 1] = format(L["On day %d, %s fell%s in %s."], o.day or 0, name, at, place)
+    end
+    return paras
 end

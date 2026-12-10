@@ -462,16 +462,38 @@ UI.ReportView({
         rp:Text(date(WFD.loc.date, C.born) .. "  -  " .. date(WFD.loc.date, o.t), "ink", "body", 12)
         local killerId
         if o.by then for id, m in pairs(C.mobs or {}) do if m.name == o.by then killerId = id break end end end
-        rp:Picture({ npc = killerId, gear = o.gear, s = o.by and format(L["Killed by %s"], o.by) or L["The last moment"] }, 150)
+        rp:Picture({ npc = killerId, gear = o.gear, s = o.by and format(L["Killed by %s"], o.by) or L["The last moment"] }, 190)
         rp:Text(format(L["Fell in %s"], (o.sub and o.sub ~= "" and (o.sub .. ", ") or "") .. (o.zone or "?"))
-            .. (o.by and ("\n" .. format(L["Slain by %s"], o.by)) or ""), "ink", "body", 10)
-        -- the life in figures and the last day on the right page
-        rp:Turn()
+            .. (WFD.AtLight and WFD:AtLight(o.gh) or "")
+            .. "\n" .. (o.by and format(L["Slain by %s"], o.by) or L["No foe was near."]), "ink", "body", 10)
         local tt = WFD:Totals()
-        rp:Text(WFD:Count("%d days of life, %d creatures slain, %d quests completed", tt.days, tt.kills, tt.quests), "soft", "body", 14)
+        rp:Text(WFD:Count("%d days of life, %d creatures slain, %d quests completed", tt.days, tt.kills, tt.quests)
+            .. "\n" .. format(L["%s in the diary"], WFD:DurationText(tt.online)), "soft", "body", 14)
+        -- the inscription, in one's own words
+        rp:Kicker(L["Inscription, in my own words"], "muted")
+        rp:Inscription(WFD:Epitaph(), function(text) WFD:SetEpitaph(text) end, L["A line for the stone ..."], WFD.MAX_EPITAPH)
+        -- a life told, the last hour and the companions on the right page
+        rp:Turn()
+        rp:Head(L["A life"])
+        for _, para in ipairs(WFD:Eulogy()) do rp:Paragraph(para) end
+        local hour = WFD:LastHour(6)
+        if #hour > 1 then
+            rp:Head(L["The last hour"])
+            for _, e in ipairs(hour) do
+                rp:Text(date("%H:%M", e.t) .. "   " .. e.s, e.last and "ink" or "soft", "body", 2)
+            end
+            rp:Gap(8)
+        end
+        local mourners = WFD:Mourners(5)
+        if #mourners > 0 then
+            rp:Head(L["Remembered by"])
+            local names = {}
+            for _, m in ipairs(mourners) do names[#names + 1] = WFD:Count("%s, %d times together", m.name, m.n) end
+            rp:Text(table.concat(names, "  -  "), "ink", "body", 10)
+        end
         rp:Paragraph(L["\"Here the journey ends, but not the story.\""], "muted")
         rp:Flourish()
         local last = o.t and WFD:DayIndex(o.t)
-        if UI.DayGo(last) then rp:Button(L["Click to read this day."], UI.DayGo(last), "ghost") end
+        if UI.DayGo(last) then rp:Button(L["Read the last day"], UI.DayGo(last), "ghost") end
     end,
 })

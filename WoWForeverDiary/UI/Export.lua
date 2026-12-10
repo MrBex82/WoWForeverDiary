@@ -48,6 +48,12 @@ function WFD:ExportText()
         end
         add("")
     end
+    -- a hardcore character who fell: the inscription and the life told close the diary
+    if C.obituary and self.Eulogy then
+        add(format("--- %s ---", L["In memoriam"]))
+        if (C.epitaph or "") ~= "" then add(C.epitaph) add("") end
+        for _, para in ipairs(self:Eulogy()) do add(para) add("") end
+    end
     return concat(out, "\n")
 end
 
@@ -113,7 +119,9 @@ function WFD:ExportJSON()
     local C = self.C
     local data = {
         character = { name = C.name, realm = C.realm, class = C.class, race = C.race, born = C.born, startZone = C.startZone,
-            startLevel = C.startLevel, prologue = C.prologue },
+            startLevel = C.startLevel, prologue = C.prologue, epitaph = C.epitaph },
+        obituary = C.obituary and { time = C.obituary.t, day = C.obituary.day, level = C.obituary.level, zone = C.obituary.zone,
+            by = C.obituary.by, story = self.Eulogy and self:Eulogy() or nil } or nil,
         totals = self:Totals(),
         days = {},
     }

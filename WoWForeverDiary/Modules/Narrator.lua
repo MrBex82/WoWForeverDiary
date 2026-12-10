@@ -337,6 +337,12 @@ local function lightOf(h)
     return nil
 end
 WFD.PhaseOf, WFD.LightOf = phaseOf, lightOf
+-- " by night", " at sunrise", " at dusk" for an hour, or ""
+function WFD:AtLight(h)
+    local l = lightOf(h)
+    local T = templates()
+    return l and T.at and T.at[l] or ""
+end
 
 -- the part of the day that holds most of the time (at least 60 % of 15 minutes or more), or nil
 function WFD:DayPhase(d)
@@ -589,8 +595,11 @@ function WFD:Narrate(idx)
     local today = (idx == self:DayIndex()) and not self.demo
     if sections == 0 then paras[#paras + 1] = pick(today and T.begun or T.quiet, seed + 12) end
 
-    -- closing
-    if today then
+    -- closing (the day a hardcore character fell closes the diary)
+    local ob = C.obituary
+    if ob and ob.day == idx then
+        paras[#paras + 1] = L["Here my diary ends."]
+    elseif today then
         if sections > 0 then paras[#paras + 1] = pick(T.ongoing, seed + 13) end
     elseif (d.online or 0) >= 3600 then
         paras[#paras + 1] = format(pick(T.closeLong, seed + 13), self:DurationText(d.online))

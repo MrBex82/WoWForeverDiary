@@ -2620,6 +2620,44 @@ step("before the diary", function()
     assert(C.prologue == nil, "before the diary: empty prologue kept")
     if wasDemo then WFD:ToggleDemo() end
 end)
+step("in memoriam", function()
+    -- a hardcore character falls: the page tells the life, the last hour and the companions, takes an inscription,
+    -- the last day closes the diary, the export ends with it, the cover wears the band
+    local wasDemo = WFD.demo
+    if wasDemo then WFD:ToggleDemo() end
+    local C = WFD.C
+    local now = os.time()
+    C.quests[990201] = { title = "Simlast", acc = now - 600, done = now - 300 }
+    C.companions = C.companions or {}
+    C.companions["Simfriend"] = { name = "Simfriend", groups = 3, kills = 5, days = {} }
+    C.obituary = { t = now, day = WFD:DayIndex(), level = 12, zone = "Elwynn", by = "Simwolf", gh = 23 }
+    local eu = WFD:Eulogy()
+    assert(#eu >= 2 and eu[#eu]:find("Simwolf", 1, true), "in memoriam: the end is not told")
+    local hour = WFD:LastHour(6)
+    assert(hour[#hour].last and hour[#hour].s:find("Simwolf", 1, true), "in memoriam: the last hour does not end with the fall")
+    local found
+    for _, e in ipairs(hour) do if e.s:find("Simlast", 1, true) then found = true end end
+    assert(found, "in memoriam: the quest of the last hour is missing")
+    assert(WFD:Mourners(5)[1].name == "Simfriend" or #WFD:Mourners(5) > 1, "in memoriam: no companions")
+    WFD:SetEpitaph("Simstone:\nalways west")
+    assert(C.epitaph == "Simstone: always west", "in memoriam: the inscription keeps a line break")
+    assert(WFD:Narrate(C.obituary.day):find(WFD.L["Here my diary ends."], 1, true), "in memoriam: the last day does not close")
+    local text = WFD:ExportText()
+    assert(text:find("Simstone", 1, true) and text:find("Simwolf", 1, true), "in memoriam: not in the export")
+    assert(WFD:ExportJSON():find("\"epitaph\"", 1, true), "in memoriam: no inscription in the JSON")
+    UI.Router.Go(UI.PartRoute("memoriam"))
+    if UI.Router.cur.view ~= "memoriam" then error("in memoriam: the page does not open: " .. tostring(UI.Router.cur.view)) end
+    UI:RefreshCover()
+    if UI.cover and UI.cover.band and not UI.cover.band:IsShown() then error("in memoriam: the cover has no band") end
+    C.obituary = nil
+    UI:RefreshCover()
+    if UI.cover and UI.cover.band and UI.cover.band:IsShown() then error("in memoriam: the band stays on a living book") end
+    WFD:SetEpitaph("")
+    assert(C.epitaph == nil, "in memoriam: empty inscription kept")
+    C.quests[990201] = nil
+    C.companions["Simfriend"] = nil
+    if wasDemo then WFD:ToggleDemo() end
+end)
 step("side windows", function()
     UI:ShowTranscript("text")
     UI:ShowTranscript("json")

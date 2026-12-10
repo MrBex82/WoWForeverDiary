@@ -687,6 +687,12 @@ local COUNTED_EN = {
     ["%d factions"] = "%d {faction|factions}",
     ["%d years ago today, %s brought me down in %s."] = "%d {year|years} ago today, %s brought me down in %s.",
     ["%d years ago today I fell in %s."] = "%d {year|years} ago today I fell in %s.",
+    ["The road led through %d areas, the longest stay was in %s."] = "The road led through %d {area|areas}, the longest stay was in %s.",
+    ["Most often in company with %s, %d times."] = "Most often in company with %s, %d {time|times}.",
+    ["%d creatures slain, %d quests completed."] = "%d {creature|creatures} slain, %d {quest|quests} completed.",
+    ["%s, %d times together"] = "%s, %d {time|times} together",
+    ["%s came into the world in %s and lived %d days."] = "%s came into the world in %s and lived %d {day|days}.",
+    ["%s began this diary at level %d and kept it for %d days."] = "%s began this diary at level %d and kept it for %d {day|days}.",
 }
 
 function WFD:Count(key, ...)
