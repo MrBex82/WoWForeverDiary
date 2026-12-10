@@ -1,6 +1,6 @@
 -- People and money on the travel desk: the companions and trading partners, the mounts, the reputation, and the
--- ledger as a dashboard - the purse, the savings goal, where the coins came from and went, the purse over the
--- days and every day in figures.
+-- ledger as an account book - the purse, the savings goal, the purse over the days, the days in columns, where the
+-- coins came from and went in one account, and the auction house.
 local ADDON, WFD = ...
 local UI = WFD.UI
 local L = WFD.L
@@ -328,20 +328,12 @@ UI.CollectionView({
 })
 
 ------------------------------------------------------------------------
--- The ledger: a dashboard
+-- The ledger: an account book
 ------------------------------------------------------------------------
 UI.PART_VIEW.ledger = "ledger"
 UI.VIEW_PLACE.ledger = { "people", "ledger" }
 UI.PART_LABEL.ledger = "Ledger"
 
-local CAT_ICONS = {
-    loot = { "INV_Misc_Bag_08" }, quest = { "INV_Scroll_03" }, sell = { "INV_Misc_Coin_02" },
-    mail = { "INV_Letter_15" }, trade = { "INV_Misc_Coin_03", "INV_Misc_Coin_01" }, ah = { "INV_Misc_Coin_01" },
-    repair = { "Trade_BlackSmithing", "INV_Hammer_20", "INV_Pick_02" }, vendor = { "INV_Misc_Bag_10" },
-    training = { "INV_Misc_Book_11", "INV_Misc_Book_09" },
-    flight = { "Ability_Mount_Gryphon_01", "Ability_Mount_Wyvern_01", "Spell_Nature_Swiftness" },
-    bank = { "INV_Misc_Bag_10" }, other = { "INV_Misc_QuestionMark" },
-}
 local PAD, GAP = 16, 14
 local DAYS_SHOWN = 14
 
@@ -520,29 +512,6 @@ local function makeChart(parent)
     return f
 end
 
--- one category: icon, name, share, a bar and the sum
-local function makeCat(parent)
-    local r = CreateFrame("Frame", nil, parent)
-    r.icon = r:CreateTexture(nil, "ARTWORK")
-    r.icon:SetSize(22, 22)
-    r.icon:SetPoint("TOPLEFT", 0, -2)
-    r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    r.name = K.Text(r, "body", "ink")
-    r.name:SetPoint("TOPLEFT", 30, -1)
-    r.name:SetWordWrap(false)
-    -- the share in a column of its own, so it does not run into the coins (B10, 8.12.)
-    r.pct = K.Text(r, "small", "muted", "RIGHT")
-    r.pct:SetPoint("TOPRIGHT", 0, -2)
-    r.pct:SetWidth(34)
-    r.value = K.Text(r, "small", "soft", "RIGHT")
-    r.value:SetPoint("TOPRIGHT", r.pct, "TOPLEFT", -10, 0)
-    r.bar = K.Bar(r, 4)
-    r.bar:SetPoint("TOPLEFT", 30, -20)
-    r.bar:SetPoint("RIGHT", r, "RIGHT", 0, 0)
-    r:SetHeight(30)
-    return r
-end
-
 -- one day: a diamond (green: profit, red: loss), the day, its income, expenses and the purse after it
 local function makeDayRow(parent)
     local r = CreateFrame("Button", nil, parent)
@@ -576,27 +545,43 @@ UI:RegisterView({
         scroll:SetAllPoints(host)
         local area = scroll.content
 
-        -- the purse: figures, the savings goal
-        local purse = card(area, L["Ledger"])
-        purse.tiles = {}
-        for i = 1, 4 do
-            local t = K.AsFigure(K.Box(purse, "inset", nil))
-            t.value = K.Text(t, "strong", "ink")
-            t.value:SetPoint("TOPLEFT", 10, -8)
-            t.label = K.Text(t, "small", "muted")
-            t.label:SetPoint("TOPLEFT", t.value, "BOTTOMLEFT", 0, -3)
-            purse.tiles[i] = t
+        -- the ledger is set like an account book (10.12.2026): sums stand right-aligned in columns, ruled in the ink of
+        -- the rubrics, the totals ruled twice; one big figure (what is in the purse) and no sums inside sentences
+        local function rulePool(parent, key, alpha)
+            local pool = { n = 0 }
+            function pool:Begin() self.n = 0 end
+            function pool:Put(x, y, w, h)
+                self.n = self.n + 1
+                local t = self[self.n]
+                if not t then
+                    t = K.Fill(parent, key, "ARTWORK", 2)
+                    t:SetAlpha(alpha)
+                    self[self.n] = t
+                end
+                t:ClearAllPoints()
+                t:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
+                t:SetSize(max(1, w), max(1, h or 1))
+                t:Show()
+            end
+            function pool:End() for i = self.n + 1, #self do self[i]:Hide() end end
+            return pool
         end
-        -- (in the book the four figures are one sentence, 8.12.)
-        purse.say = K.Text(purse, "body", "ink")
-        purse.say:SetJustifyH("LEFT")
-        purse.goalHead = K.Text(purse, "small", "gold")
-        purse.goalValue = K.Text(purse, "small", "soft", "RIGHT")
-        purse.goalBar = K.Bar(purse, 6)
-        purse.setGoal = K.Button(purse, L["Set a savings goal"], "secondary", function()
+        local function hideHeadInBook(c)
+            local book = K.IsBook()
+            c.head:SetShown(not book)
+            return book and 4 or (PAD + 18 + 12)
+        end
+
+        -- the purse: what is in it now, the mean of a day and the savings goal beside it
+        local purse = card(area, L["Ledger"])
+        purse.label = K.Text(purse, "small", "muted")
+        purse.big = K.Text(purse, "title", "ink")
+        purse.avg = K.Text(purse, "small", "soft", "RIGHT")
+        purse.goal = K.Text(purse, "small", "soft", "RIGHT")
+        purse.setGoal = K.Button(purse, L["Set a savings goal"], "ghost", function()
             local have = WFD.C.goldGoal
             UI:Ask({
-                title = L["Savings goal in gold:"], ok = OKAY or "OK",
+                title = L["Savings goal in gold (0 removes it):"], ok = OKAY or "OK",
                 input = { value = have and tostring(floor(have / 10000)) or "", numeric = true, max = 6 },
                 onOk = function(text)
                     local n = tonumber(text) or 0
@@ -605,56 +590,23 @@ UI:RegisterView({
                 end,
             })
         end)
-        purse.dropGoal = K.Button(purse, L["Remove"], "ghost", function()
-            local was = WFD.C.goldGoal
-            WFD.C.goldGoal = nil
-            v:Refresh()
-            if was then
-                UI:Notice(L["The savings goal is removed."], function()
-                    WFD.C.goldGoal = was
-                    v:Refresh()
-                end)
-            end
-        end)
-        function purse:Fill(t, days)
-            local bal = t.income - t.spend
-            local list = {
-                { "+" .. UI.CoinIcons(t.income, 12), L["Income"], "pos" },
-                { "-" .. UI.CoinIcons(t.spend, 12), L["Expenses"], "neg" },
-                { money(bal), L["Balance"], bal < 0 and "neg" or "ink" },
-                { signed(#days > 0 and bal / #days or 0), L["Per day"], bal < 0 and "neg" or "pos" },
-            }
-            local book = K.IsBook()
-            self.book = book
-            for i, tl in ipairs(self.tiles) do
-                tl.value:SetText(list[i][1])
-                K.Recolor(tl.value, list[i][3])
-                tl.label:SetText(list[i][2])
-                tl:SetShown(not book)
-            end
-            self.head:SetShown(not book)
-            self.say:SetShown(book)
-            if book then
-                -- (the words already say in and out: no + and - before those two sums)
-                self.say:SetText(UI.SayText(L["{1} came in, {2} went out, {3} on balance, {4} a day."],
-                    { { UI.CoinIcons(t.income, 12) }, { UI.CoinIcons(t.spend, 12) }, list[3], list[4] }))
-            end
-            self.setGoal.style = book and "ghost" or "secondary"
-            K.Repaint(self.setGoal)
+        function purse:Fill(days)
+            local last = days[#days]
+            local bal = last and last.saldo or 0
+            local have = (not WFD.demo and GetMoney) and GetMoney() or max(0, bal)
+            self.label:SetText(format(L["In the purse on day %d"], WFD:DayIndex()))
+            self.big:SetText(UI.CoinIcons(have, 13))
+            local mean = #days > 0 and bal / #days or 0
+            self.avg:SetText(format(L["%s a day on average"], signed(mean)))
+            K.Recolor(self.avg, mean < 0 and "neg" or "soft")
             local goal = WFD.C.goldGoal
             self.hasGoal = goal and goal > 0
-            self.goalHead:SetShown(self.hasGoal)
-            self.goalValue:SetShown(self.hasGoal)
-            self.goalBar:SetShown(self.hasGoal)
-            self.dropGoal:SetShown(self.hasGoal)
+            self.goal:SetShown(self.hasGoal and true or false)
             if self.hasGoal then
-                local have = WFD.demo and max(0, bal) or (GetMoney and GetMoney() or 0)
                 local done = have >= goal
-                self.goalHead:SetText(UI.Upper(done and L["Goal reached"] or L["Savings goal"]))
-                K.Recolor(self.goalHead, done and "pos" or "gold")
-                self.goalValue:SetText(UI.CoinIcons(min(have, goal), 11) .. "  /  " .. UI.CoinIcons(goal, 11))
-                self.goalBar:SetValue(have / goal)
-                self.goalBar:SetFill(done and "pos" or "gold")
+                self.goal:SetText(done and format(L["Savings goal of %s reached"], UI.CoinIcons(goal, 11))
+                    or format(L["Savings goal %s: %d %%"], UI.CoinIcons(goal, 11), floor(have * 100 / goal)))
+                K.Recolor(self.goal, done and "pos" or "soft")
                 self.setGoal:SetLabel(L["Change the goal"])
             else
                 self.setGoal:SetLabel(L["Set a savings goal"])
@@ -662,48 +614,29 @@ UI:RegisterView({
         end
         function purse:Measure(w)
             self:SetWidth(w)
-            local y
-            if self.book then
-                -- (the page head already says "Ledger": no second heading, the sentence right below it)
-                y = 4
-                self.say:SetWidth(w - 2 * PAD)
-                self.say:ClearAllPoints()
-                self.say:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-                y = y + self.say:GetStringHeight() + 10
-            else
-                y = PAD + 18 + 12
-                local per = (w >= 520) and 4 or 2
-                local tw = (w - 2 * PAD - (per - 1) * 8) / per
-                local th = 0
-                for _, t in ipairs(self.tiles) do
-                    t.value:SetWidth(tw - 16)
-                    t.label:SetWidth(tw - 16)
-                    th = max(th, 8 + t.value:GetStringHeight() + 3 + t.label:GetStringHeight() + 9)
-                end
-                for i, t in ipairs(self.tiles) do
-                    local c, r = (i - 1) % per, floor((i - 1) / per)
-                    t:SetSize(tw, th)
-                    t:ClearAllPoints()
-                    t:SetPoint("TOPLEFT", self, "TOPLEFT", PAD + c * (tw + 8), -(y + r * (th + 8)))
-                end
-                y = y + (floor((#self.tiles - 1) / per) + 1) * (th + 8) + 8
-            end
+            local y = hideHeadInBook(self)
+            local inner = w - 2 * PAD
+            self.label:ClearAllPoints()
+            self.label:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
+            self.big:ClearAllPoints()
+            self.big:SetPoint("TOPLEFT", self.label, "BOTTOMLEFT", 0, -3)
+            local left = max(self.label:GetStringWidth(), self.big:GetStringWidth())
+            local rightW = max(80, inner - left - 16)
+            self.avg:SetWidth(rightW)
+            self.goal:SetWidth(rightW)
+            self.avg:ClearAllPoints()
+            self.avg:SetPoint("TOPRIGHT", self, "TOPLEFT", PAD + inner, -(y + 2))
+            local ry = y + 2 + self.avg:GetStringHeight() + 4
             if self.hasGoal then
-                self.goalHead:ClearAllPoints()
-                self.goalHead:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-                self.goalValue:ClearAllPoints()
-                self.goalValue:SetPoint("TOPRIGHT", self, "TOPRIGHT", -PAD, -y)
-                y = y + max(self.goalHead:GetStringHeight(), self.goalValue:GetStringHeight()) + 6
-                self.goalBar:ClearAllPoints()
-                self.goalBar:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-                self.goalBar:SetWidth(w - 2 * PAD)
-                y = y + 16
+                self.goal:ClearAllPoints()
+                self.goal:SetPoint("TOPRIGHT", self, "TOPLEFT", PAD + inner, -ry)
+                ry = ry + self.goal:GetStringHeight() + 2
             end
             self.setGoal:ClearAllPoints()
-            self.setGoal:SetPoint("TOPLEFT", self, "TOPLEFT", self.book and PAD - 6 or PAD, -y)
-            self.dropGoal:ClearAllPoints()
-            self.dropGoal:SetPoint("LEFT", self.setGoal, "RIGHT", 8, 0)
-            return y + self.setGoal:GetHeight() + PAD
+            self.setGoal:SetPoint("TOPRIGHT", self, "TOPLEFT", PAD + inner + 6, -ry)
+            ry = ry + self.setGoal:GetHeight()
+            local ly = y + self.label:GetStringHeight() + 3 + self.big:GetStringHeight()
+            return max(ly, ry) + 10
         end
 
         -- the purse over the days
@@ -714,220 +647,63 @@ UI:RegisterView({
         function chart:Fill(days) self.days = days end
         function chart:Measure(w)
             self:SetWidth(w)
-            local y = PAD + 18 + 12
-            local h = max(140, min(260, floor(w * 0.32)))
+            local y = hideHeadInBook(self)
+            local h = K.IsBook() and max(110, min(150, floor(w * 0.3))) or max(140, min(260, floor(w * 0.32)))
             self.chart:ClearAllPoints()
             self.chart:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
             self.chart:Draw(self.days or {}, w - 2 * PAD, h)
             self.none:SetShown(#(self.days or {}) == 0)
             self.none:ClearAllPoints()
             self.none:SetPoint("CENTER", self.chart, "CENTER")
-            return y + h + PAD
+            return y + h + 8
         end
 
-        -- where it came from, where it went: every category
-        local function flow(title, which, key)
-            local c = card(area, title)
-            c.rows = {}
-            c.none = K.Text(c, "body", "muted")
-            c.none:SetText(L["Nothing here yet."])
-            function c:Fill()
-                local sums, total = {}, 0
-                for _, day in pairs(WFD.C.days or {}) do
-                    for cat, val in pairs(day[which] or {}) do sums[cat] = (sums[cat] or 0) + val end
-                end
-                local list = {}
-                for _, cat in ipairs(WFD.moneyCats or {}) do
-                    local val = sums[cat]
-                    if val and val > 0 then list[#list + 1] = { cat = cat, v = val } total = total + val end
-                end
-                table.sort(list, function(a, b) return a.v > b.v end)
-                for i, e in ipairs(list) do
-                    local r = self.rows[i] or makeCat(self)
-                    self.rows[i] = r
-                    r.icon:SetTexture(UI.IconPath(CAT_ICONS[e.cat], "coin"))
-                    r.name:SetText(WFD:CatName(e.cat))
-                    r.value:SetText(UI.CoinIcons(e.v, 11))
-                    local p = e.v * 100 / max(1, total)
-                    -- (the column is as wide as "100%" in the writing of the moment: at 150 % 34 px cut it, layoutcheck 8.12.)
-                    r.pct:SetText("100%")
-                    r.pct:SetWidth(ceil(r.pct:GetStringWidth()) + 2)
-                    r.pct:SetText(p < 1 and "<1%" or (floor(p + 0.5) .. "%"))
-                    r.bar:SetValue(e.v / list[1].v)
-                    r.bar:SetFill(key)
-                    r:Show()
-                end
-                UI.HideRest(self.rows, #list)
-                self.n = #list
-                self.head:Set(title, total > 0 and UI.CoinIcons(total, 11) or nil)
-            end
-            function c:Measure(w)
-                self:SetWidth(w)
-                local y = PAD + 18 + 12
-                for i = 1, self.n or 0 do
-                    local r = self.rows[i]
-                    r:ClearAllPoints()
-                    r:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-                    r:SetWidth(w - 2 * PAD)
-                    r.name:SetWidth(max(40, w - 2 * PAD - 30 - 44 - r.value:GetStringWidth() - 10))
-                    y = y + 34
-                end
-                self.none:SetShown((self.n or 0) == 0)
-                self.none:ClearAllPoints()
-                self.none:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-                if (self.n or 0) == 0 then y = y + 20 end
-                return y + PAD - 4
-            end
-            return c
-        end
-        local came = flow(L["Came from"], "income", "pos")
-        local went = flow(L["Went to"], "spend", "neg")
-
-        -- the auction house: what was sold and bought, the best sale, the latest trades
-        local AH_SHOWN = 8
-        local ah = card(area, L["Auction house"])
-        ah.say = K.Text(ah, "body", "ink")
-        ah.say:SetJustifyH("LEFT")
-        ah.rows = {}
-        function ah:Fill()
-            local s = WFD:AuctionSums()
-            local parts = {}
-            if s.nSold > 0 then
-                parts[#parts + 1] = UI.SayText(L["Sold {1} {1:lot|lots} for {2}; the auction house kept {3}."],
-                    { { s.nSold, n = s.nSold }, { UI.CoinIcons(s.sold, 12) }, { UI.CoinIcons(s.fees, 12) } })
-            end
-            if s.nBought > 0 then
-                parts[#parts + 1] = UI.SayText(L["Bought {1} {1:lot|lots} for {2}."],
-                    { { s.nBought, n = s.nBought }, { UI.CoinIcons(s.bought, 12) } })
-            end
-            if s.best then
-                parts[#parts + 1] = UI.SayText(L["Best sale: {1} for {2}."], { { s.best.item }, { UI.CoinIcons(s.best.bid or 0, 12) } })
-            end
-            if #parts == 0 then parts[1] = L["Every sale and purchase is noted here once I open its letter at the mailbox."] end
-            self.say:SetText(table.concat(parts, " "))
-            K.Recolor(self.say, #s.entries > 0 and "ink" or "soft")
-            -- newest first
-            local n = min(AH_SHOWN, #s.entries)
-            for i = 1, n do
-                local e = s.entries[#s.entries - i + 1]
-                local r = self.rows[i]
-                if not r then
-                    r = { name = K.Text(self, "body", "ink"), value = K.Text(self, "small", "ink", "RIGHT"), sub = K.Text(self, "small", "muted") }
-                    r.name:SetWordWrap(true)  -- (long names wrap, seen in the game 9.12.)
-                    r.sub:SetWordWrap(false)
-                    self.rows[i] = r
-                end
-                local sold = e.k == "sold"
-                r.name:SetText(((e.n or 1) > 1 and (e.n .. " ") or "") .. (e.item or "?"))
-                r.value:SetText((sold and "+" or "-") .. UI.CoinIcons(WFD:AuctionValue(e), 11))
-                K.Recolor(r.value, sold and "pos" or "neg", "small")
-                local who = e.who and format(sold and L["sold to %s"] or L["bought from %s"], e.who) or nil
-                r.sub:SetText(format(L["Day %d"], e.day or 1) .. (who and (", " .. who) or ""))
-                for _, fs in pairs(r) do fs:Show() end
-            end
-            for i = n + 1, #self.rows do for _, fs in pairs(self.rows[i]) do fs:Hide() end end
-            self.n = n
-            self.head:Set(L["Auction house"], #s.entries > 0 and tostring(#s.entries) or nil)
-        end
-        function ah:Measure(w)
-            self:SetWidth(w)
-            local y = PAD + 18 + 12
-            local inner = w - 2 * PAD
-            self.say:SetWidth(inner)
-            self.say:ClearAllPoints()
-            self.say:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-            y = y + self.say:GetStringHeight() + 10
-            for i = 1, self.n or 0 do
-                local r = self.rows[i]
-                r.value:ClearAllPoints()
-                r.value:SetPoint("TOPRIGHT", self, "TOPLEFT", PAD + inner, -y - 1)
-                r.name:ClearAllPoints()
-                r.name:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-                r.name:SetWidth(max(40, inner - r.value:GetStringWidth() - 10))
-                y = y + r.name:GetStringHeight() + 2
-                r.sub:ClearAllPoints()
-                r.sub:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-                r.sub:SetWidth(inner)
-                y = y + r.sub:GetStringHeight() + 8
-            end
-            return y + PAD - 4
-        end
-
-        -- the days: the best, the worst, the latest (all on request)
+        -- the days as lines of the book: newest first, as many as the page holds (all on request)
         local dayCard = card(area, L["Day"])
         dayCard.rows = {}
-        dayCard.facts = {}
-        for i = 1, 3 do
-            local t = K.AsFigure(K.Box(dayCard, "inset", nil, "Button"))
-            t.value = K.Text(t, "strong", "ink")
-            t.value:SetPoint("TOPLEFT", 10, -8)
-            t.label = K.Text(t, "small", "muted")
-            t.label:SetPoint("TOPLEFT", t.value, "BOTTOMLEFT", 0, -3)
-            t:SetScript("OnEnter", function(s) if s.day then s:SetSurface("hover", "gold") end end)
-            t:SetScript("OnLeave", function(s) s:rest() end)
-            t:SetScript("OnClick", function(s) if s.day then readDay(s.day) end end)
-            dayCard.facts[i] = t
-        end
-        dayCard.say = K.Text(dayCard, "body", "ink")
-        dayCard.say:SetJustifyH("LEFT")
+        dayCard.rubric = rulePool(dayCard, "rubric", 0.6)
+        -- the lines stand in a scroll area of their own: with all days shown it scrolls on the page instead of the
+        -- book leafing on (wish 10.12.)
+        dayCard.list = K.Scroll(dayCard, true)
+        dayCard.thin = rulePool(dayCard.list.content, "line", 0.5)
         dayCard.colHeads = {}
-        for i, key in ipairs({ "Income", "Expenses", "Balance" }) do
-            dayCard.colHeads[i] = K.Text(dayCard, "section", "gold", "RIGHT")
-            dayCard.colHeads[i]:SetText(UI.Upper(L[key]))
+        for i, key in ipairs({ "Day", "Income", "Expenses", "Balance" }) do
+            dayCard.colHeads[i] = K.Text(dayCard, "small", "muted", i == 1 and "LEFT" or "RIGHT")
+            dayCard.colHeads[i]:SetText(L[key])
         end
+        dayCard.hint = K.Text(dayCard, "small", "muted")
+        dayCard.hint:SetText(L["A click on a line opens the day."])
         dayCard.more = K.Button(dayCard, "", "ghost", function()
             v.all = not v.all
             v:Refresh()
         end)
         function dayCard:Fill(days)
-            local best, worst, net = nil, nil, 0
+            local best, worst
             for _, r in ipairs(days) do
                 local n = r.inc - r.sp
-                net = net + n
                 if not best or n > best.n then best = { n = n, day = r.day } end
                 if not worst or n < worst.n then worst = { n = n, day = r.day } end
             end
-            local facts = {
-                best and { signed(best.n), format(L["Best day: day %d"], best.day), best.n >= 0 and "pos" or "neg", best.day },
-                worst and { signed(worst.n), format(L["Worst day: day %d"], worst.day), worst.n >= 0 and "pos" or "neg", worst.day },
-                { signed(#days > 0 and net / #days or 0), L["Per day"], net >= 0 and "pos" or "neg" },
-            }
-            -- in the book: the best and the worst day as a sentence (the purse above already says the mean, 8.12.)
-            local book = K.IsBook() and best ~= nil
-            self.book = book
-            self.say:SetShown(book)
-            if book then
-                self.say:SetText(UI.SayText(format(L["My best day was day %d with {1}, my worst day %d with {2}."],
-                    best.day, worst.day), { { facts[1][1] }, { facts[2][1] } }))
-            end
-            for i, t in ipairs(self.facts) do
-                local f = facts[i]
-                t:SetShown(f ~= nil and #days > 0 and not book)
-                if f then
-                    t.value:SetText(f[1])
-                    K.Recolor(t.value, f[3])
-                    t.label:SetText(f[2])
-                    t.day = f[4]
-                end
-            end
-            -- newest first
+            if best and worst and best.day == worst.day then worst = nil end
             local shown = v.all and #days or min(DAYS_SHOWN, #days)
             local C = WFD.C
             for i = 1, shown do
                 local d = days[#days - i + 1]
-                local r = self.rows[i] or makeDayRow(self)
+                local r = self.rows[i] or makeDayRow(self.list.content)
                 self.rows[i] = r
-                local n = d.inc - d.sp
-                local col = n > 0 and "pos" or (n < 0 and "neg" or "muted")
-                r.dia:SetVertexColor(UI.Tok(col))
-                r.day:SetText(format(L["Day %d"], d.day))
-                r.date:SetText(date(WFD.loc.dayMonth, WFD:DayTime(d.day)))
-                r.cols[1]:SetText(d.inc > 0 and ("+" .. UI.CoinIcons(d.inc, 11)) or "-")
-                K.Recolor(r.cols[1], d.inc > 0 and "pos" or "muted", "small")
-                r.cols[2]:SetText(d.sp > 0 and ("-" .. UI.CoinIcons(d.sp, 11)) or "-")
-                K.Recolor(r.cols[2], d.sp > 0 and "neg" or "muted", "small")
+                r.dia:Hide()
+                r.mark = r.mark or K.Text(r, "small", "muted")
+                local isBest, isWorst = best and best.day == d.day, worst and worst.day == d.day
+                r.mark:SetText(isBest and L["best"] or (isWorst and L["worst"]) or "")
+                K.Recolor(r.mark, isBest and "pos" or "neg", "small")
+                r.day:SetText(tostring(d.day))
+                r.date:Hide()
+                r.cols[1]:SetText(d.inc > 0 and ("+" .. UI.CoinIcons(d.inc, 11)) or "")
+                K.Recolor(r.cols[1], "pos", "small")
+                r.cols[2]:SetText(d.sp > 0 and ("-" .. UI.CoinIcons(d.sp, 11)) or "")
+                K.Recolor(r.cols[2], "neg", "small")
                 r.cols[3]:SetText(money(d.saldo))
-                K.Recolor(r.cols[3], d.saldo < 0 and "neg" or "ink", "strong")
+                K.Recolor(r.cols[3], d.saldo < 0 and "neg" or "ink", "small")
                 -- the tooltip: the money of the day by category
                 local day = C.days[d.day]
                 local lines = {}
@@ -944,74 +720,347 @@ UI:RegisterView({
             UI.HideRest(self.rows, shown)
             self.n = shown
             self.total = #days
-            self.more:SetShown(#days > DAYS_SHOWN)
             self.more:SetLabel(v.all and L["Show fewer"] or format(L["Show all %d days"], #days))
             self.head:Set(L["Day"], tostring(#days))
         end
-        function dayCard:Measure(w)
+        -- room: the height left on the page (nil: no limit)
+        function dayCard:Measure(w, room)
+            self:SetWidth(w)
+            local y = hideHeadInBook(self)
+            local inner = w - 2 * PAD
+            local rh = floor(24 * max(1, UI.FONT_SCALE or 1) + 0.5)
+            self.rubric:Begin()
+            self.thin:Begin()
+            local any = (self.n or 0) > 0
+            -- as many lines as the page holds below the heads, with the foot line; all of them scroll in that room
+            local fit = self.n or 0
+            if room then fit = min(fit, max(3, floor((room - y - 22 - 34) / rh))) end
+            local scrolls = v.all and (self.n or 0) > fit
+            local iw = inner - (scrolls and 10 or 0)          -- (room for the scroll bar)
+            -- the columns: the day and its mark on the left, three sums on the right, each as wide as its widest sum
+            local cws = {}
+            for k = 1, 3 do
+                local cw = self.colHeads[k + 1]:GetStringWidth()
+                for i = 1, self.n or 0 do cw = max(cw, self.rows[i].cols[k]:GetStringWidth()) end
+                cws[k] = ceil(cw) + 14
+            end
+            local rights = { iw - cws[3] - cws[2], iw - cws[3], iw }
+            for i, hd in ipairs(self.colHeads) do
+                hd:SetShown(any)
+                hd:ClearAllPoints()
+                if i == 1 then
+                    hd:SetPoint("TOPLEFT", self, "TOPLEFT", PAD + 2, -y)
+                else
+                    hd:SetPoint("TOPRIGHT", self, "TOPLEFT", PAD + rights[i - 1] - 6, -y)
+                end
+            end
+            if any then
+                y = y + 18
+                self.rubric:Put(PAD, y, inner, 1)
+                y = y + 1
+            end
+            local top = y
+            local list = self.list
+            list:ClearAllPoints()
+            list:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -top)
+            list:SetSize(inner, max(1, fit * rh))
+            local ly = 0
+            for i = 1, self.n or 0 do
+                local r = self.rows[i]
+                if i > fit and not v.all then
+                    r:Hide()
+                else
+                    r:Show()
+                    r:ClearAllPoints()
+                    r:SetPoint("TOPLEFT", list.content, "TOPLEFT", 0, -ly)
+                    r:SetSize(iw, rh)
+                    r.day:ClearAllPoints()
+                    r.day:SetPoint("LEFT", 2, 0)
+                    r.mark:ClearAllPoints()
+                    r.mark:SetPoint("LEFT", r, "LEFT", 40, 0)
+                    r.mark:SetShown(40 + r.mark:GetStringWidth() + 6 <= rights[1] - cws[1])
+                    for k, t in ipairs(r.cols) do
+                        t:ClearAllPoints()
+                        t:SetPoint("RIGHT", r, "LEFT", rights[k] - 6, 0)
+                    end
+                    ly = ly + rh
+                    self.thin:Put(0, ly - 1, iw, 1)
+                end
+            end
+            list:SetContentHeight(ly)
+            if not scrolls then list:ScrollTo(0) end
+            y = top + fit * rh
+            -- the column rules run from the heads to the last line
+            if any then
+                for k = 1, 3 do self.rubric:Put(PAD + rights[k] - cws[k], top - 19, 1, y - top + 19) end
+            end
+            self.rubric:End()
+            self.thin:End()
+            y = y + 6
+            -- the button on the right, the hint in the room left of it (it ran under the button, play test 10.12.)
+            self.more:SetShown((self.total or 0) > fit or v.all)
+            self.more:ClearAllPoints()
+            self.more:SetPoint("TOPRIGHT", self, "TOPLEFT", PAD + inner + 6, -y)
+            local bw = self.more:IsShown() and (self.more:GetWidth() or 120) + 6 or 0
+            self.hint:SetShown(any)
+            self.hint:SetWidth(max(60, inner - bw - 8))
+            self.hint:ClearAllPoints()
+            self.hint:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -(y + 5))
+            local hh = any and (self.hint:GetStringHeight() + 10) or 0
+            return y + max(self.more:IsShown() and self.more:GetHeight() or 0, hh, 20) + 6
+        end
+
+        -- where the money came from and went to: one account in two columns, the sums ruled twice
+        local acct = card(area, L["Where from and where to"])
+        acct.rubric = rulePool(acct, "rubric", 0.6)
+        acct.thin = rulePool(acct, "line", 0.5)
+        acct.cols = {}
+        for i, spec in ipairs({ { "Came from", "income", "pos" }, { "Went to", "spend", "neg" } }) do
+            local col = { which = spec[2], key = spec[3], rows = {} }
+            col.title = K.Text(acct, "small", "muted")
+            col.title:SetText(L[spec[1]])
+            col.sumName = K.Text(acct, "small", spec[3])
+            col.sumName:SetText(L["Sum"])
+            col.sum = K.Text(acct, "small", spec[3], "RIGHT")
+            acct.cols[i] = col
+        end
+        acct.none = K.Text(acct, "body", "muted")
+        acct.none:SetText(L["Nothing here yet."])
+        acct.net = K.Text(acct, "small", "soft", "RIGHT")
+        function acct:Fill()
+            local nets = 0
+            for i, col in ipairs(self.cols) do
+                local sums, total = {}, 0
+                for _, day in pairs(WFD.C.days or {}) do
+                    for cat, val in pairs(day[col.which] or {}) do sums[cat] = (sums[cat] or 0) + val end
+                end
+                local list = {}
+                for _, cat in ipairs(WFD.moneyCats or {}) do
+                    local val = sums[cat]
+                    if val and val > 0 then list[#list + 1] = { cat = cat, v = val } total = total + val end
+                end
+                table.sort(list, function(a, b) return a.v > b.v end)
+                for j, e in ipairs(list) do
+                    local r = col.rows[j]
+                    if not r then
+                        r = { name = K.Text(self, "small", "ink"), pct = K.Text(self, "small", "muted"), value = K.Text(self, "small", "ink", "RIGHT") }
+                        r.name:SetWordWrap(false)
+                        col.rows[j] = r
+                    end
+                    r.name:SetText(WFD:CatName(e.cat))
+                    local p = e.v * 100 / max(1, total)
+                    r.pct:SetText(p < 1 and "<1 %" or (floor(p + 0.5) .. " %"))
+                    r.value:SetText(UI.CoinIcons(e.v, 11))
+                end
+                for j = #list + 1, #col.rows do for _, fs in pairs(col.rows[j]) do fs:Hide() end end
+                col.n = #list
+                col.total = total
+                col.sum:SetText(UI.CoinIcons(total, 11))
+                nets = nets + (i == 1 and total or -total)
+            end
+            self.empty = self.cols[1].n + self.cols[2].n == 0
+            self.net:SetText(format(L["Bottom line: %s"], signed(nets)))
+            K.Recolor(self.net, nets < 0 and "neg" or "soft")
+        end
+        function acct:Measure(w)
             self:SetWidth(w)
             local y = PAD + 18 + 12
             local inner = w - 2 * PAD
-            if self.book then
+            self.rubric:Begin()
+            self.thin:Begin()
+            self.none:SetShown(self.empty)
+            self.net:SetShown(not self.empty)
+            if self.empty then
+                self.none:ClearAllPoints()
+                self.none:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
+                for _, col in ipairs(self.cols) do
+                    col.title:Hide() col.sum:Hide() col.sumName:Hide()
+                end
+                self.rubric:End()
+                self.thin:End()
+                return y + 20 + PAD
+            end
+            local GUT = 14
+            local cw = (inner - 2 * GUT) / 2
+            local rh = floor(22 * max(1, UI.FONT_SCALE or 1) + 0.5)
+            local rows = max(self.cols[1].n, self.cols[2].n)
+            for i, col in ipairs(self.cols) do
+                local x = PAD + (i - 1) * (cw + 2 * GUT)
+                col.title:Show()
+                col.title:ClearAllPoints()
+                col.title:SetPoint("TOPLEFT", self, "TOPLEFT", x, -y)
+                local ry = y + 18
+                self.rubric:Put(x, ry, cw, 1)
+                ry = ry + 1
+                for j = 1, col.n do
+                    local r = col.rows[j]
+                    for _, fs in pairs(r) do fs:Show() end
+                    r.value:ClearAllPoints()
+                    r.value:SetPoint("RIGHT", self, "TOPLEFT", x + cw, -(ry + rh / 2))
+                    local vw = r.value:GetStringWidth()
+                    -- the share only where the whole name fits beside it (names were cut short, play test 10.12.)
+                    local pw = r.pct:GetStringWidth()
+                    r.name:SetWidth(0)
+                    local nw = (r.name.GetUnboundedStringWidth and r.name:GetUnboundedStringWidth()) or r.name:GetStringWidth()
+                    local withPct = nw + 5 + pw + 8 + vw <= cw
+                    r.pct:SetShown(withPct)
+                    r.name:SetWidth(max(30, min(ceil(nw) + 2, cw - vw - 8)))
+                    r.name:ClearAllPoints()
+                    r.name:SetPoint("LEFT", self, "TOPLEFT", x, -(ry + rh / 2))
+                    r.pct:ClearAllPoints()
+                    r.pct:SetPoint("LEFT", r.name, "LEFT", min(r.name:GetStringWidth(), r.name:GetWidth()) + 5, 0)
+                    ry = ry + rh
+                    self.thin:Put(x, ry - 1, cw, 1)
+                end
+                -- the sum stands at the same height in both columns, ruled twice below
+                ry = y + 19 + rows * rh + 4
+                col.sumName:Show()
+                col.sum:Show()
+                col.sumName:ClearAllPoints()
+                col.sumName:SetPoint("LEFT", self, "TOPLEFT", x, -(ry + rh / 2))
+                col.sum:ClearAllPoints()
+                col.sum:SetPoint("RIGHT", self, "TOPLEFT", x + cw, -(ry + rh / 2))
+                self.rubric:Put(x, ry + rh, cw, 1)
+                self.rubric:Put(x, ry + rh + 3, cw, 1)
+            end
+            -- the red line between the columns
+            self.rubric:Put(PAD + cw + GUT, y, 1, 19 + rows * rh + 4 + rh + 4)
+            self.rubric:End()
+            self.thin:End()
+            y = y + 19 + rows * rh + 4 + rh + 10
+            self.net:SetWidth(inner)
+            self.net:ClearAllPoints()
+            self.net:SetPoint("TOPRIGHT", self, "TOPLEFT", PAD + inner, -y)
+            return y + self.net:GetStringHeight() + PAD
+        end
+
+        -- the auction house: three figures, then the latest trades as lines
+        local AH_SHOWN = 6
+        local ah = card(area, L["Auction house"])
+        ah.thin = rulePool(ah, "line", 0.5)
+        ah.say = K.Text(ah, "body", "soft")
+        ah.say:SetJustifyH("LEFT")
+        ah.say:SetText(L["Every sale and purchase is noted here once I open its letter at the mailbox."])
+        ah.figs = {}
+        for i = 1, 3 do ah.figs[i] = { value = K.Text(ah, "strong", "ink"), label = K.Text(ah, "small", "soft") } end
+        ah.best = K.Text(ah, "small", "soft")
+        ah.rows = {}
+        function ah:Fill()
+            local s = WFD:AuctionSums()
+            self.any = #s.entries > 0
+            local figs = {}
+            if s.nSold > 0 then
+                figs[#figs + 1] = { "+" .. UI.CoinIcons(s.sold, 12), WFD:Count("%d lots sold", s.nSold), "pos" }
+                figs[#figs + 1] = { "-" .. UI.CoinIcons(s.fees, 12), L["kept as fees"], "neg" }
+            end
+            if s.nBought > 0 then
+                figs[#figs + 1] = { "-" .. UI.CoinIcons(s.bought, 12), WFD:Count("%d lots bought", s.nBought), "neg" }
+            end
+            for i, f in ipairs(self.figs) do
+                local e = figs[i]
+                f.value:SetShown(e ~= nil)
+                f.label:SetShown(e ~= nil)
+                if e then
+                    f.value:SetText(e[1])
+                    K.Recolor(f.value, e[3], "strong")
+                    f.label:SetText(e[2])
+                end
+            end
+            self.nFigs = #figs
+            self.best:SetText(s.best and UI.SayText(L["Best sale: {1} for {2}."], { { s.best.item }, { UI.CoinIcons(s.best.bid or 0, 11) } }) or "")
+            -- newest first
+            local n = min(AH_SHOWN, #s.entries)
+            for i = 1, n do
+                local e = s.entries[#s.entries - i + 1]
+                local r = self.rows[i]
+                if not r then
+                    r = { day = K.Text(self, "small", "muted"), name = K.Text(self, "small", "ink"),
+                        value = K.Text(self, "small", "ink", "RIGHT"), sub = K.Text(self, "small", "muted") }
+                    r.name:SetWordWrap(true)  -- (long names wrap, seen in the game 9.12.)
+                    r.sub:SetWordWrap(false)
+                    self.rows[i] = r
+                end
+                local sold = e.k == "sold"
+                r.day:SetText(format(L["Day %d"], e.day or 1))
+                r.name:SetText(((e.n or 1) > 1 and (e.n .. " ") or "") .. (e.item or "?"))
+                r.value:SetText((sold and "+" or "-") .. UI.CoinIcons(WFD:AuctionValue(e), 11))
+                K.Recolor(r.value, sold and "pos" or "neg", "small")
+                r.sub:SetText(e.who and format(sold and L["sold to %s"] or L["bought from %s"], e.who) or "")
+                for _, fs in pairs(r) do fs:Show() end
+            end
+            for i = n + 1, #self.rows do for _, fs in pairs(self.rows[i]) do fs:Hide() end end
+            self.n = n
+            self.head:Set(L["Auction house"], self.any and tostring(#s.entries) or nil)
+        end
+        function ah:Measure(w)
+            self:SetWidth(w)
+            local y = PAD + 18 + 12
+            local inner = w - 2 * PAD
+            self.thin:Begin()
+            self.say:SetShown(not self.any)
+            if not self.any then
                 self.say:SetWidth(inner)
                 self.say:ClearAllPoints()
                 self.say:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-                y = y + self.say:GetStringHeight() + 14
-            elseif (self.total or 0) > 0 then
-                local per = 3
-                local tw = (inner - (per - 1) * 8) / per
-                local th = 0
-                for _, t in ipairs(self.facts) do
-                    t.value:SetWidth(tw - 16)
-                    t.label:SetWidth(tw - 16)
-                    th = max(th, 8 + t.value:GetStringHeight() + 3 + t.label:GetStringHeight() + 9)
+                y = y + self.say:GetStringHeight() + 10
+            end
+            -- the figures side by side
+            if (self.nFigs or 0) > 0 then
+                local fw = (inner - 2 * 10) / 3
+                local fh = 0
+                for i, f in ipairs(self.figs) do
+                    if i <= self.nFigs then
+                        local x = PAD + (i - 1) * (fw + 10)
+                        f.value:ClearAllPoints()
+                        f.value:SetPoint("TOPLEFT", self, "TOPLEFT", x, -y)
+                        f.label:SetWidth(fw)
+                        f.label:ClearAllPoints()
+                        f.label:SetPoint("TOPLEFT", f.value, "BOTTOMLEFT", 0, -2)
+                        fh = max(fh, f.value:GetStringHeight() + 2 + f.label:GetStringHeight())
+                    end
                 end
-                for i, t in ipairs(self.facts) do
-                    t:SetSize(tw, th)
-                    t:ClearAllPoints()
-                    t:SetPoint("TOPLEFT", self, "TOPLEFT", PAD + (i - 1) * (tw + 8), -y)
-                end
-                y = y + th + 16
+                y = y + fh + 10
             end
-            -- the columns: the day on the left, three sums on the right
-            -- (each column as wide as its widest sum or heading, so the sums never run into one another, 8.12.)
-            local cws = {}
-            for k = 1, 3 do
-                local cw = self.colHeads[k]:GetStringWidth()
-                for i = 1, self.n or 0 do cw = max(cw, self.rows[i].cols[k]:GetStringWidth()) end
-                cws[k] = ceil(cw) + 12
-            end
-            local rights = { inner - cws[3] - cws[2], inner - cws[3], inner }
-            for i, hd in ipairs(self.colHeads) do
-                hd:SetShown((self.n or 0) > 0)
-                hd:ClearAllPoints()
-                hd:SetPoint("TOPRIGHT", self, "TOPLEFT", PAD + rights[i] - 4, -y)
-            end
-            if (self.n or 0) > 0 then y = y + 20 end
-            local rh = floor(26 * max(1, UI.FONT_SCALE or 1) + 0.5)
+            -- the trades: the day, the piece and to whom, the sum
+            local dayW = 0
+            for i = 1, self.n or 0 do dayW = max(dayW, self.rows[i].day:GetStringWidth()) end
+            dayW = ceil(dayW) + 10
             for i = 1, self.n or 0 do
                 local r = self.rows[i]
-                r:ClearAllPoints()
-                r:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-                r:SetSize(inner, rh)
-                for k, t in ipairs(r.cols) do
-                    t:ClearAllPoints()
-                    t:SetPoint("RIGHT", r, "LEFT", rights[k] - 4, 0)
+                local top = y + 4
+                r.value:ClearAllPoints()
+                r.value:SetPoint("TOPRIGHT", self, "TOPLEFT", PAD + inner, -top)
+                r.day:ClearAllPoints()
+                r.day:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -top)
+                local nw = max(40, inner - dayW - r.value:GetStringWidth() - 10)
+                r.name:SetWidth(nw)
+                r.name:ClearAllPoints()
+                r.name:SetPoint("TOPLEFT", self, "TOPLEFT", PAD + dayW, -top)
+                local h = r.name:GetStringHeight()
+                if r.sub:GetText() ~= "" then
+                    r.sub:SetWidth(nw)
+                    r.sub:ClearAllPoints()
+                    r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -1)
+                    h = h + 1 + r.sub:GetStringHeight()
                 end
-                -- the date only where it fits before the first sum (it stands in the tooltip anyway, 8.12.)
-                r.date:SetShown(16 + r.day:GetStringWidth() + 6 + r.date:GetStringWidth() + 8 <= rights[1] - cws[1])
-                y = y + rh
+                y = top + h + 4
+                self.thin:Put(PAD, y, inner, 1)
+                y = y + 1
             end
-            if self.more:IsShown() then
+            self.thin:End()
+            local hasBest = (self.best:GetText() or "") ~= ""
+            self.best:SetShown(hasBest)
+            if hasBest then
                 y = y + 6
-                self.more:ClearAllPoints()
-                self.more:SetPoint("TOPLEFT", self, "TOPLEFT", PAD - 6, -y)
-                y = y + self.more:GetHeight()
+                self.best:SetWidth(inner)
+                self.best:ClearAllPoints()
+                self.best:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
+                y = y + self.best:GetStringHeight()
             end
             return y + PAD
         end
 
-        -- the left page of the folio: the purse, the chart and the day; the right page: what came in and went out
+        -- the left page of the folio: the purse, the chart and the days; the right page: the account, the auction house
         function v:Arrange()
             local W = self.w or scroll:GetWidth() or 0
             if W <= 0 then return end
@@ -1021,29 +1070,32 @@ UI:RegisterView({
             local cw = min(half, W - half) - 40
             self.head = self.head or K.PageHead(area)
             local y = self.head:Place(20, 20, cw, UI.PartLabel("ledger"))
-            local function put(cd, x, at)
-                local h = cd:Measure(cw)
+            local function put(cd, x, at, room)
+                local h = cd:Measure(cw, room)
                 cd:ClearAllPoints()
                 cd:SetPoint("TOPLEFT", area, "TOPLEFT", x, -at)
                 cd:SetWidth(cw)
                 cd:SetHeight(h)
-                return at + h + GAP
+                return at + h + (K.IsBook() and 6 or GAP)
             end
             local yl = put(purse, 20, y)
             yl = put(chart, 20, yl)
-            yl = put(dayCard, 20, yl)
-            local yr = put(came, half + 20, 20)
-            yr = put(went, half + 20, yr)
+            -- in the book the days end on the page (the rest on request), out of it they run on
+            -- (the leaf is the height of the scroll area, less the foot of the page: 16 px left the hint of the days
+            -- on the next leaf, play test 10.12.)
+            local pageH = scroll:GetHeight() or host:GetHeight() or 0
+            local room = (K.IsBook() and pageH > 0) and (pageH - yl - 48) or nil
+            yl = put(dayCard, 20, yl, room)
+            local yr = put(acct, half + 20, 20)
             yr = put(ah, half + 20, yr)
             scroll:SetContentHeight(max(yl, yr) + 6)
         end
         function v:Refresh()
             local ok, err = pcall(function()
                 local days = ledgerDays()
-                purse:Fill(WFD:Totals(), days)
+                purse:Fill(days)
                 chart:Fill(days)
-                came:Fill()
-                went:Fill()
+                acct:Fill()
                 ah:Fill()
                 dayCard:Fill(days)
             end)

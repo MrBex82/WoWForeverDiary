@@ -691,6 +691,8 @@ local COUNTED_EN = {
     ["Most often in company with %s, %d times."] = "Most often in company with %s, %d {time|times}.",
     ["%d creatures slain, %d quests completed."] = "%d {creature|creatures} slain, %d {quest|quests} completed.",
     ["%s, %d times together"] = "%s, %d {time|times} together",
+    ["%d lots sold"] = "%d {lot|lots} sold",
+    ["%d lots bought"] = "%d {lot|lots} bought",
     ["%s came into the world in %s and lived %d days."] = "%s came into the world in %s and lived %d {day|days}.",
     ["%s began this diary at level %d and kept it for %d days."] = "%s began this diary at level %d and kept it for %d {day|days}.",
 }
