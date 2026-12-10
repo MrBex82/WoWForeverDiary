@@ -94,7 +94,9 @@ UI.CollectionView({
             traders = traders + 1
             got, gave = got + (t.got or 0), gave + (t.gave or 0)
         end
-        return { { n, L["Fellow adventurers"] }, { WFD:Int(kills), L["Kills"] }, { traders, L["Trading partners"] } }
+        local out = { { n, L["Fellow adventurers"] }, { WFD:Int(kills), L["Kills"], n = kills }, { traders, L["Trading partners"] } }
+        out.say = L["{1} {1:fellow adventurer|fellow adventurers}, {2} {2:kill|kills} together and {3} {3:trading partner|trading partners}."]
+        return out
     end,
     data = companionData,
     row = {
@@ -145,6 +147,20 @@ UI.CollectionView({
     },
     detail = companionReport,
     keyOf = function(x) return x.trader and ("t:" .. x.name) or x.key end,
+    -- the right page while nobody is here yet: what will stand here and how it comes (it was left blank)
+    waiting = function(rp, V)
+        rp:Kicker(L["Companions"])
+        if V.state and V.state.chip == "traders" then
+            rp:Title(L["Nobody has traded with me yet"])
+            rp:Paragraph(L["Everyone I trade with gets a line here: how often we traded, the gold that changed hands and where it was last."])
+            rp:Paragraph(L["The diary notes it by itself as soon as the trade window opens."])
+        else
+            rp:Title(L["Nobody has walked beside me yet"])
+            rp:Paragraph(L["Everyone I group with gets a page here: the day we met, how often we went together and how many foes fell at our side."])
+            rp:Paragraph(L["The diary notes it by itself as soon as someone joins my group."])
+        end
+        rp:Flourish()
+    end,
     empty = function(state)
         if state.chip == "traders" then
             if next(WFD.C.traders or {}) == nil then return L["No trades yet."] end
@@ -224,6 +240,14 @@ UI.CollectionView({
         if e.zone then rp:Text(e.zone, "soft", "body") end
     end,
     keyOf = function(m) return m.id end,
+    -- the right page while no mount was ridden yet: what will stand here and how it comes (it was left blank)
+    waiting = function(rp)
+        rp:Kicker(L["Mounts"])
+        rp:Title(L["The stable is still empty"])
+        rp:Paragraph(L["Every mount I ride gets a page here: the day and the place of the first ride and how often it carried me."])
+        rp:Paragraph(L["The diary notices a ride by itself as soon as I sit in the saddle. Flights with the flight master do not count."])
+        rp:Flourish()
+    end,
     empty = function()
         if #WFD:Mounts() == 0 then return L["The first ride is still to come."] end
         return L["Nothing matches this choice."]
@@ -880,16 +904,31 @@ UI:RegisterView({
                 self.thin:End()
                 return y + 20 + PAD
             end
-            local GUT = 14
-            local cw = (inner - 2 * GUT) / 2
+           local GUT = 14
             local rh = floor(22 * max(1, UI.FONT_SCALE or 1) + 0.5)
+            -- side by side where every name fits beside its sum, else one under the other over the whole width (in
+            -- big writing "Questbelohnungen" was cut, layoutcheck 10.12.)
+            local cw = (inner - 2 * GUT) / 2
+            local wide = true
+            for _, col in ipairs(self.cols) do
+                for j = 1, col.n do
+                    local r = col.rows[j]
+                    r.name:SetWidth(0)
+                    local nw = (r.name.GetUnboundedStringWidth and r.name:GetUnboundedStringWidth()) or r.name:GetStringWidth()
+                    if nw + 8 + r.value:GetStringWidth() > cw then wide = false end
+                end
+            end
+            if not wide then cw = inner end
             local rows = max(self.cols[1].n, self.cols[2].n)
+            local top = y
             for i, col in ipairs(self.cols) do
-                local x = PAD + (i - 1) * (cw + 2 * GUT)
+                local x = wide and PAD + (i - 1) * (cw + 2 * GUT) or PAD
+                if not wide and i > 1 then y = y + 12 end
+                local y0 = wide and top or y
                 col.title:Show()
                 col.title:ClearAllPoints()
-                col.title:SetPoint("TOPLEFT", self, "TOPLEFT", x, -y)
-                local ry = y + 18
+                col.title:SetPoint("TOPLEFT", self, "TOPLEFT", x, -y0)
+                local ry = y0 + 18
                 self.rubric:Put(x, ry, cw, 1)
                 ry = ry + 1
                 for j = 1, col.n do
@@ -912,8 +951,8 @@ UI:RegisterView({
                     ry = ry + rh
                     self.thin:Put(x, ry - 1, cw, 1)
                 end
-                -- the sum stands at the same height in both columns, ruled twice below
-                ry = y + 19 + rows * rh + 4
+                -- side by side the sum stands at the same height in both columns, ruled twice below
+                ry = (wide and y0 + 19 + rows * rh or ry) + 4
                 col.sumName:Show()
                 col.sum:Show()
                 col.sumName:ClearAllPoints()
@@ -922,12 +961,13 @@ UI:RegisterView({
                 col.sum:SetPoint("RIGHT", self, "TOPLEFT", x + cw, -(ry + rh / 2))
                 self.rubric:Put(x, ry + rh, cw, 1)
                 self.rubric:Put(x, ry + rh + 3, cw, 1)
+                if not wide then y = ry + rh + 3 end
             end
             -- the red line between the columns
-            self.rubric:Put(PAD + cw + GUT, y, 1, 19 + rows * rh + 4 + rh + 4)
+            if wide then self.rubric:Put(PAD + cw + GUT, top, 1, 19 + rows * rh + 4 + rh + 4) end
             self.rubric:End()
             self.thin:End()
-            y = y + 19 + rows * rh + 4 + rh + 10
+            y = wide and (top + 19 + rows * rh + 4 + rh + 10) or (y + 7)
             self.net:SetWidth(inner)
             self.net:ClearAllPoints()
             self.net:SetPoint("TOPRIGHT", self, "TOPLEFT", PAD + inner, -y)

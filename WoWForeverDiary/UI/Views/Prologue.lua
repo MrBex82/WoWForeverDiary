@@ -171,8 +171,25 @@ UI:RegisterView({
             y = y + 26
             local names = self.unseen.names
             local shown = min(#names, SHOW_QUESTS)
+            -- two columns where every name fits its half, else one with half as many names (they were cut in big
+            -- writing, layoutcheck 10.12.); the rows as high as the writing
+            local _, size = UI.TypeFont("small")
+            local rowH = max(16, floor((size or 11) * 1.4 + 0.5))
             local colW = (cw - 16) / 2
-            local rowsN = math.ceil(shown / 2)
+            local fits = true
+            for i = 1, shown do
+                local q = quests[i]
+                if not q then
+                    q = K.Text(area, "small", "ink")
+                    q:SetWordWrap(false)
+                    quests[i] = q
+                end
+                q:SetWidth(0)
+                q:SetText(names[i])
+                if (q.GetUnboundedStringWidth and q:GetUnboundedStringWidth() or q:GetStringWidth()) > colW then fits = false end
+            end
+            if not fits then colW, shown = cw, min(shown, SHOW_QUESTS / 2) end
+            local rowsN = fits and math.ceil(shown / 2) or shown
 
             for i = 1, shown do
                 local q = quests[i]
@@ -186,11 +203,11 @@ UI:RegisterView({
                 q:SetWidth(colW)
                 q:SetText(names[i])
                 q:ClearAllPoints()
-                q:SetPoint("TOPLEFT", area, "TOPLEFT", 20 + col * (colW + 16), -(y + (row - 1) * 16))
+                q:SetPoint("TOPLEFT", area, "TOPLEFT", 20 + col * (colW + 16), -(y + (row - 1) * rowH))
                 q:Show()
             end
             for i = shown + 1, #quests do quests[i]:Hide() end
-            y = y + rowsN * 16 + 4
+            y = y + rowsN * rowH + 4
             local rest = n - shown
             if n == 0 then
                 more:SetText(L["The game knows no quest the diary did not see."])
@@ -212,12 +229,19 @@ UI:RegisterView({
             already:SetText(L["Already there when I began:"])
             local x = 20 + already:GetStringWidth() + 8
             local labels = { format(L["%d spells"], self.spells), format(L["%d pieces worn"], self.pieces) }
+            -- (a link that would run over the fold goes on the next line, layoutcheck 10.12.)
+            local _, lsize = UI.TypeFont("strong")
+            local lineH = max(26, lsize + 16)
             for i, b in ipairs(links) do
                 b:SetLabel(labels[i])
                 b:SetShown((i == 1 and self.spells or self.pieces) > 0)
-                b:ClearAllPoints()
-                b:SetPoint("TOPLEFT", area, "TOPLEFT", x, -y)
-                if b:IsShown() then x = x + (b:GetWidth() or 100) + 6 end
+                if b:IsShown() then
+                    local bw = b:GetWidth() or 100
+                    if x > 20 and x + bw > 20 + cw then x, y = 20, y + lineH end
+                    b:ClearAllPoints()
+                    b:SetPoint("TOPLEFT", area, "TOPLEFT", x, -y)
+                    x = x + bw + 6
+                end
             end
             already:SetShown(self.spells + self.pieces > 0)
             local yl = y + 34

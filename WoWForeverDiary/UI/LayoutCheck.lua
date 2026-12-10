@@ -96,7 +96,11 @@ local function checkView(tag, issues)
                 issues[#issues + 1] = format("%s: über den Rand (%d) '%s'", tag, floor(over), short(fs))
             end
             -- over the fold of the open book: writing that starts on one page and runs onto the other
+            -- (writing on a map printed over both pages lies on the fold on purpose: frames with acrossFold)
             local book = spreadOf(fs)
+            local q = fs:GetParent()
+            while q and not q.acrossFold do q = q:GetParent() end
+            if q then book = nil end
             if book then
                 local bl = book:GetLeft()
                 if bl then
@@ -292,15 +296,16 @@ local function every(combos, run, small)
     end
     nextOne()
 end
-function UI:LayoutCheckAll(small)
+-- (styles: only these, e.g. { "codex", "parchment" } for /wfd layoutcheck book, the two styles of the book)
+function UI:LayoutCheckAll(small, styles)
     -- the book open first: opening it gives the window its kept size, which would undo the smallest one
     if not self.inShell then
         if self.OpenStart then self:OpenStart() end
-        C_Timer.After(0.6, function() if self.inShell then self:LayoutCheckAll(small) end end)
+        C_Timer.After(0.6, function() if self.inShell then self:LayoutCheckAll(small, styles) end end)
         return
     end
     local combos = {}
-    for _, st in ipairs(STYLES) do
+    for _, st in ipairs(styles or STYLES) do
         for _, k in ipairs({ 1, 1.2, 1.5 }) do combos[#combos + 1] = { st, k } end
     end
     WFD.S.layoutCheck = {}

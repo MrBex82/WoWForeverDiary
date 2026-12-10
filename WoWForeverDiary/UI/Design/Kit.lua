@@ -266,6 +266,24 @@ local function paintButton(b)
     if book and (style == "ghost" or style == "primary" or style == "secondary") then style = "link"
     elseif book and style == "danger" then style = "dangerLink" end
     local isLink = style == "link" or style == "dangerLink"
+    -- (an arrow that leads on: a link in ink needs none, its line says it already; drawn behind the line it did not
+    -- look like ink, Verbesserungsliste 8.12.)
+    if b.glyph and b.arrowShape == "right" then
+        local show = not isLink
+        if b.glyph:IsShown() ~= show or not b.arrowLaid then
+            b.arrowLaid = true
+            b.glyph:SetShown(show)
+            b.label:ClearAllPoints()
+            if show then
+                b.label:SetPoint("LEFT", 12, 0)
+                b.label:SetPoint("RIGHT", -26, 0)
+                b.label:SetJustifyH("LEFT")
+            else
+                b.label:SetPoint("CENTER", 0, 0)
+                b.label:SetJustifyH("CENTER")
+            end
+        end
+    end
     local st = BUTTON[style] or BUTTON.secondary
     local on = b:IsEnabled()
     local hot = b.hover and on
@@ -345,9 +363,10 @@ local function paintButton(b)
     end
     -- the width follows the label (it changes with the size of the writing and the language)
     if not b.fixedW then
-        local extra = b.glyph and 18 or 0
+        local arrow = b.glyph and b.glyph:IsShown()
+        local extra = arrow and 18 or 0
         -- a word without a box needs little room, but a link with an arrow keeps the room of a button for it
-        local pad = (not b.glyph and (b.style == "tab" or b.style == "tabOn" or isLink)) and 14 or 28
+        local pad = (not arrow and (b.style == "tab" or b.style == "tabOn" or isLink)) and 14 or 28
         b:SetWidth(floor(b.label:GetStringWidth() + pad + extra + 0.5))
     end
     local _, size = UI.TypeFont("strong")
@@ -383,6 +402,7 @@ function K.Button(parent, text, style, onClick, width)
     -- a small arrow behind the label (a choice that opens a list)
     function b:AddArrow(shape)
         self.glyph = K.Glyph(self, shape or "down", 12, "soft")
+        self.arrowShape = shape or "down"
         self.glyph:SetPoint("RIGHT", -10, 0)
         self.label:ClearAllPoints()
         self.label:SetPoint("LEFT", 12, 0)
@@ -978,7 +998,17 @@ local function cutPages(breaks, total, H, reserve, tail)
     -- most of its page (the diary ended on fol. 4 with one line, layoutcheck 9.12.)
     local n = #pages
     -- (the closing ornament at the end does not count as writing: one line and the ornament made 80 px)
-    if n >= 2 and pages[n][2] - (tail or 0) - pages[n][1] < 40 then
+    -- (also a leaf of one low piece with its margin below, a line in a card: 40 px missed it, while the audit counted
+    -- its one line; Kleiderpuppe and settings at 120 %, layoutcheck 10.12.)
+    local onePiece = false
+    if n >= 2 then
+        onePiece = true
+        for _, b in ipairs(breaks) do
+            if b > pages[n][1] + 1 and b < total - 1 then onePiece = false break end
+        end
+        onePiece = onePiece and pages[n][2] - (tail or 0) - pages[n][1] < 64
+    end
+    if n >= 2 and (pages[n][2] - (tail or 0) - pages[n][1] < 40 or onePiece) then
         local a, e = pages[n - 1][1], pages[n - 1][2]
         local room = H - ((reserve and a > 0) and reserve(a) or 0)
         local pick
@@ -1643,6 +1673,23 @@ function K.Divider(parent)
     return f
 end
 
+-- The gilt headpiece over the title of a page or a chapter (10.12.: the filigree of the cover carried onto the
+-- pages; Media/foliant/headpiece, drawn in the upper 18 rows of 32). In Modern and Strong contrast it is a flat
+-- piece in the accent. K.HEADPIECE_H: the room it takes, the gap below it included.
+K.HEADPIECE_H = 18 + 4
+function K.Headpiece(parent)
+    local t = parent:CreateTexture(nil, "ARTWORK", nil, 1)
+    t:SetTexture("Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\headpiece")
+    t:SetTexCoord(0, 1, 0, 18 / 32)
+    t:SetSize(128, 18)
+    UI.Skin.Add(t, function(s)
+        local flatStyle = not CLASSIC[UI.THEME or "codex"]
+        s:SetDesaturated(flatStyle)
+        if flatStyle then s:SetVertexColor(UI.Tok("gold")) else s:SetVertexColor(1, 1, 1, 1) end
+    end)
+    return t
+end
+
 -- the colour of the title of a page: the ink of the headings in the styles of the book (gold on leather, red on
 -- parchment), the colour of headings elsewhere
 function K.PageTitleKey()
@@ -1718,8 +1765,13 @@ end
 function K.PageHead(parent)
     local h = { title = K.Text(parent, "display", "title", "CENTER"), sub = K.Text(parent, "small", "muted", "CENTER") }
     h.div = K.Divider(parent)
+    h.orn = K.Headpiece(parent)
     function h:Place(x, y, w, title, sub)
         w = max(60, w)
+        self.orn:ClearAllPoints()
+        self.orn:SetPoint("TOP", parent, "TOPLEFT", x + w / 2, -y)
+        self.orn:Show()
+        y = y + K.HEADPIECE_H
         K.Recolor(self.title, K.PageTitleKey(), "display")
         self.title:SetWidth(w)
         self.title:SetText(title or "")
@@ -1743,6 +1795,7 @@ function K.PageHead(parent)
     end
     function h:SetShown(on)
         self.title:SetShown(on)
+        self.orn:SetShown(on)
         self.sub:SetShown(on and (self.sub:GetText() or "") ~= "")
         self.div:SetShown(on)
     end

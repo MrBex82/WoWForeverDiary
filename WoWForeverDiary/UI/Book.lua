@@ -166,26 +166,10 @@ function UI.Wear()
     return math.max(0, math.min(1, (WFD:NumDays() - 1) / 120))
 end
 
--- the binding grows with the honours: corner studs change metal with the honour points,
--- a gem is set into the lozenge for every ten tiers, the spine gets a gold mark for every ten levels
-UI.COVER_METALS = { { 150, 1 }, { 500, 2 }, { 1000, 3 }, { 1800, 4 }, { 2800, 5 } }
-local GEM_COLOURS = {
-    { 0.80, 0.12, 0.10 }, { 0.16, 0.38, 0.90 }, { 0.16, 0.70, 0.28 }, { 0.62, 0.22, 0.80 },
-    { 0.95, 0.70, 0.12 }, { 0.20, 0.75, 0.80 }, { 0.92, 0.92, 0.95 }, { 0.95, 0.38, 0.10 },
-}
-
+-- the binding grows with the life: the spine gets a gold mark for every ten levels
 function UI:CoverGrowth()
-    local _, sum = WFD:HonourState()
-    local metal = 0
-    for _, m in ipairs(UI.COVER_METALS) do if sum.points >= m[1] then metal = m[2] end end
-    local nextMetal
-    for _, m in ipairs(UI.COVER_METALS) do if sum.points < m[1] then nextMetal = m break end end
     local level = UnitLevel("player") or 1
-    return {
-        points = sum.points, metal = metal, nextMetal = nextMetal,
-        tiers = sum.tiers, gems = math.min(8, floor(sum.tiers / 10)),
-        marks = math.min(6, floor(level / 10)), level = level,
-    }
+    return { marks = math.min(6, floor(level / 10)), level = level }
 end
 
 function UI:RefreshCoverGrowth()
@@ -194,23 +178,6 @@ function UI:RefreshCoverGrowth()
     local ok, g = pcall(self.CoverGrowth, self)
     if not ok then return end
     cv.growth = g
-    for _, s in ipairs(cv.studs) do
-        local shown = g.metal > 0
-        s.shadow:SetShown(shown)
-        s.body:SetShown(shown)
-        s.shine:SetShown(shown)
-        if shown then s.body:SetVertexColor(col4(WFD.METALS[g.metal].col)) end
-    end
-    for i, gem in ipairs(cv.gems) do
-        local shown = i <= g.gems
-        gem.setting:SetShown(shown)
-        gem.stone:SetShown(shown)
-        gem.spark:SetShown(shown)
-        if shown then
-            local col = GEM_COLOURS[i]
-            gem.stone:SetVertexColor(col[1], col[2], col[3], 1)
-        end
-    end
     for i, d in ipairs(cv.spine) do d:SetShown(i <= g.marks) end
     -- the wear of the days
     local w = UI.Wear()
@@ -234,15 +201,7 @@ function UI:CoverTooltip(owner)
     if not g then return end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:SetText(L["The binding"], 1, 0.86, 0.5)
-    local metalName = g.metal > 0 and L[WFD.METALS[g.metal].name] or L["none yet"]
-    GameTooltip:AddDoubleLine(L["Corner studs"], metalName, 0.9, 0.9, 0.9, 1, 0.82, 0.4)
-    if g.nextMetal then
-        GameTooltip:AddLine(format(L["Next metal at %d honour points (now %d)."], g.nextMetal[1], g.points), 0.7, 0.7, 0.7, true)
-    end
-    GameTooltip:AddDoubleLine(L["Gems"], g.gems .. " / 8", 0.9, 0.9, 0.9, 1, 0.82, 0.4)
-    if g.gems < 8 then
-        GameTooltip:AddLine(format(L["One gem for every ten honour tiers (now %d)."], g.tiers), 0.7, 0.7, 0.7, true)
-    end
+    GameTooltip:AddLine(L["Click to open"], 0.8, 0.64, 0.36)
     GameTooltip:AddDoubleLine(L["Gold marks on the spine"], g.marks .. " / 6", 0.9, 0.9, 0.9, 1, 0.82, 0.4)
     if g.marks < 6 then GameTooltip:AddLine(L["One for every ten levels."], 0.7, 0.7, 0.7, true) end
     GameTooltip:Show()
@@ -289,9 +248,8 @@ function UI:RefreshCover()
     cv.demo:SetShown(WFD.demo and true or false)
 end
 
--- The map in the leather: the zone where the journey began (else the one I stand in), its tiles in dark ink at low
--- strength so they read as blind tooling, and a faint warm copy a pixel up and left that catches the light on the
--- edges (8.12.: a cover of its own for a travel diary)
+-- The map in the leather: the zone where the journey began (else the one I stand in), in the round medallion of the
+-- board as a faint warm print (8.12.: a cover of its own for a travel diary; 10.12.: round, light, under the rose)
 function UI:CoverMap()
     local cv = self.cover
     local f = cv and cv.mapf
@@ -307,7 +265,6 @@ function UI:CoverMap()
     end
     if f.map == map then return end
     for _, t in pairs(f.tiles) do t:Hide() end
-    for _, t in pairs(f.lights) do t:Hide() end
     local layers = map and C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayers(map)
     local info = layers and layers[1]
     local texs = map and C_Map and C_Map.GetMapArtLayerTextures and C_Map.GetMapArtLayerTextures(map, 1)
@@ -327,30 +284,23 @@ function UI:CoverMap()
             if texs[idx] then
                 local pw = (c < cols - 1) and tw or (lw - tw * (cols - 1))
                 local ph = (r < rows - 1) and th or (lh - th * (rows - 1))
-                for k, list in ipairs({ f.lights, f.tiles }) do
-                    local t = list[idx]
-                    if not t then
-                        t = f:CreateTexture(nil, "ARTWORK", nil, k)
-                        list[idx] = t
-                    end
-                    local d = (k == 1) and -1 or 0
-                    t:ClearAllPoints()
-                    t:SetPoint("TOPLEFT", f, "TOPLEFT", c * tw * scale - ox + d, -(r * th * scale - oy) - d)
-                    t:SetSize(pw * scale, ph * scale)
-                    t:SetTexture(texs[idx])
-                    t:SetTexCoord(0, pw / tw, 0, ph / th)
-                    t:SetDesaturated(true)
-                    -- (multiplied into the leather: its dark lines press in, its light land leaves the leather as it
-                    -- is; tried in the game 8.12., a dark tint over it could not be seen)
-                    if k == 1 then
-                        t:SetBlendMode("ADD")
-                        t:SetVertexColor(1.0, 0.80, 0.55, 0.10)
-                    else
-                        t:SetBlendMode("MOD")
-                        t:SetVertexColor(1, 1, 1, 1)
-                    end
-                    t:Show()
+                local t = f.tiles[idx]
+                if not t then
+                    t = f:CreateTexture(nil, "ARTWORK")
+                    if f.mask then t:AddMaskTexture(f.mask) end
+                    f.tiles[idx] = t
                 end
+                t:ClearAllPoints()
+                t:SetPoint("TOPLEFT", f, "TOPLEFT", c * tw * scale - ox, -(r * th * scale - oy))
+                t:SetSize(pw * scale, ph * scale)
+                t:SetTexture(texs[idx])
+                t:SetTexCoord(0, pw / tw, 0, ph / th)
+                t:SetDesaturated(true)
+                -- (10.12.: a faint warm print on the leather, as in the preview; multiplied in, the map turned the
+                -- whole field dark and the compass got lost on it)
+                t:SetBlendMode("BLEND")
+                t:SetVertexColor(1.0, 0.84, 0.58, 0.24)
+                t:Show()
             end
         end
     end
@@ -535,19 +485,35 @@ local function buildCover(holder)
     end
 
     -- the map of the land where the journey began, pressed into the panel of the board (UI:CoverMap)
+    -- (10.12.: in the round medallion of the painting, 140 px of the painting from the hub, cut round by a mask;
+    -- the compass rose lies over it as a picture of its own, Media/foliant/rose, so the map never hides it)
     if hasArt then
         local mapf = CreateFrame("Frame", nil, cv)
-        mapf:SetPoint("TOPLEFT", cv, "TOPLEFT", AX(99), AY(147))
-        mapf:SetPoint("BOTTOMRIGHT", cv, "TOPLEFT", AX(452), AY(497))
+        mapf:SetSize(AX(280), AX(280))
+        mapf:SetPoint("CENTER", cv, "TOP", cx, AY(322))
         mapf:SetFrameLevel(cv:GetFrameLevel() + 1)
-        if mapf.SetClipsChildren then mapf:SetClipsChildren(true) end
-        mapf.tiles, mapf.lights = {}, {}
+        mapf.tiles = {}
+        if UI.CanRound() and mapf.CreateMaskTexture then
+            local m = mapf:CreateMaskTexture()
+            m:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+            m:SetAllPoints(mapf)
+            mapf.mask = m
+        elseif mapf.SetClipsChildren then
+            mapf:SetClipsChildren(true)
+        end
         cv.mapf = mapf
+        local rosef = CreateFrame("Frame", nil, cv)
+        rosef:SetSize(AX(512), AX(512))
+        rosef:SetPoint("CENTER", mapf, "CENTER")
+        rosef:SetFrameLevel(cv:GetFrameLevel() + 2)
+        local rose = rosef:CreateTexture(nil, "ARTWORK")
+        rose:SetAllPoints()
+        rose:SetTexture("Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\rose")
     end
 
     -- crest in a gold medallion
     local medal = CreateFrame("Frame", nil, cv)
-    medal:SetFrameLevel(cv:GetFrameLevel() + 2)
+    medal:SetFrameLevel(cv:GetFrameLevel() + 3)
     medal:SetSize(160, 160)
     medal:SetPoint("CENTER", cv, "TOP", cx, CY)
     if not hasArt then
@@ -586,12 +552,13 @@ local function buildCover(holder)
     cv.hint = UI.Text(cv, 12, { 0.80, 0.64, 0.36, 1 }, "CENTER", UI.HEAD, true)
     cv.hint:SetPoint("TOP", cv, "TOP", cx, AY(hasArt and 478 or 511))      -- (under the rose, on the map)
     cv.hint:SetText(L["Click to open"])
+    -- (10.12.: on the painted cover the hint stands in the tooltip, the medallion stays clear)
+    if hasArt then cv.hint:Hide() end
     cv.demo = UI.Text(cv, 12, { 1, 0.45, 0.35, 1 }, "CENTER", UI.HEAD, true)
     cv.demo:SetPoint("TOP", cv, "TOP", cx, AY(616))
     cv.demo:SetText(L["DEMO MODE: invented data"])
 
-    -- what the binding gains over a life (see UI:RefreshCoverGrowth): metal studs in the corners,
-    -- gems set into the lozenge, gold marks on the spine - and the wear of many days
+    -- what the binding gains over a life (see UI:RefreshCoverGrowth): gold marks on the spine and the wear of many days
     local deco = CreateFrame("Frame", nil, cv)
     deco:SetAllPoints()
     deco:SetFrameLevel(cv:GetFrameLevel() + 5)
@@ -622,32 +589,8 @@ local function buildCover(holder)
         clip:Hide()
         cv.band = clip
     end
-    cv.studs = {}
-    -- (the studs flank the title and the name field)
-    for i, p in ipairs({ { AX(124), AX(81) }, { AX(428), AX(81) }, { AX(124), AX(571) }, { AX(428), AX(571) } }) do
-        local s = {}
-        s.shadow = UI.Circle(deco, 20, { 0, 0, 0, 0.55 }, "ARTWORK", 0)
-        s.shadow:SetPoint("CENTER", cv, "TOPLEFT", p[1] + 1, -p[2] - 2)
-        s.body = UI.Circle(deco, 17, BRASS, "ARTWORK", 1)
-        s.body:SetPoint("CENTER", cv, "TOPLEFT", p[1], -p[2])
-        s.shine = UI.Circle(deco, 7, { 1, 1, 1, 0.55 }, "ARTWORK", 2)
-        s.shine:SetPoint("CENTER", s.body, "CENTER", -3, 3)
-        cv.studs[i] = s
-    end
-    cv.gems = {}
-    -- (on the outer ring of the compass rose of the painting: 124 px of the painting from the hub)
-    local GR = hasArt and AX(124) or 124
-    local GD = hasArt and AX(88) or 88
-    for i, p in ipairs({ { 0, GR }, { GR, 0 }, { 0, -GR }, { -GR, 0 }, { GD, GD }, { GD, -GD }, { -GD, -GD }, { -GD, GD } }) do
-        local g = {}
-        g.setting = UI.Circle(deco, 15, { 0.55, 0.40, 0.14, 1 }, "ARTWORK", 3)
-        g.setting:SetPoint("CENTER", cv, "TOP", cx + p[1], CY + p[2])
-        g.stone = UI.Circle(deco, 11, c.red, "ARTWORK", 4)
-        g.stone:SetPoint("CENTER", g.setting, "CENTER")
-        g.spark = UI.Circle(deco, 4, { 1, 1, 1, 0.75 }, "ARTWORK", 5)
-        g.spark:SetPoint("CENTER", g.stone, "CENTER", -2, 2)
-        cv.gems[i] = g
-    end
+    -- (10.12.: no metal studs in the corners and no gems on the compass any more: they did not fit the painted
+    -- cover, the user's wish)
     cv.spine = {}
     for i = 1, 6 do
         local d = UI.Diamond(deco, 10, c.gold, "ARTWORK", 3)
@@ -659,11 +602,7 @@ local function buildCover(holder)
     for _, e in ipairs({ "TOP", "BOTTOM", "RIGHT", "LEFT" }) do
         cv.wear[#cv.wear + 1] = { tex = UI.EdgeFade(deco, e, 26, { 1, 0.82, 0.58 }, 0, "BACKGROUND", 0, 3), a = 0.10, edge = e }
     end
-    for _, p in ipairs({ { 14, 14 }, { CVW - 14, 14 }, { 14, CVH - 14 }, { CVW - 14, CVH - 14 } }) do
-        local rub = UI.Circle(deco, 64, { 1, 0.82, 0.58, 1 }, "BACKGROUND", 1)
-        rub:SetPoint("CENTER", cv, "TOPLEFT", p[1], -p[2])
-        cv.wear[#cv.wear + 1] = { tex = rub, a = 0.12 }
-    end
+    -- (10.12.: no rubbed circles in the corners any more; they showed as round patches over the gilding)
     if deco.CreateLine then
         for i, s in ipairs({ { 150, 120, 205, 150 }, { 320, 420, 380, 404 }, { 280, 520, 300, 560 }, { 90, 300, 120, 340 },
                              { 360, 190, 410, 230 }, { 200, 470, 230, 455 } }) do

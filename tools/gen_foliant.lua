@@ -1,7 +1,7 @@
 -- Usage: lua tools/gen_foliant.lua <outdir> [asset ...]
 -- Renders the textures of the folio into <outdir> as TGA, and a BMP preview of each next to it
 -- (<name>.bmp, drawn over a dark ground where the texture is transparent). Without assets: all of them.
--- Assets: cover_leder cover_allianz cover_horde binding_leder binding_allianz binding_horde
+-- Assets: cover_leder cover_allianz cover_horde binding_leder binding_allianz binding_horde fleuron crest headpiece rose
 --         page_dark page_light tab ribbon initial dogear edge
 -- Look: blind-tooled calf over boards, metal corners with bosses, two clasps, raised bands on the spine;
 -- quiet pages that tile; small grey pieces (tab, ribbon, initial frame, dog-ear) that the game tints.
@@ -121,11 +121,43 @@ local function groove(d, wd)                      -- depth of a tooled line of w
 end
 
 ---------------------------------------------------------------- bindings
+-- (10.12.: darker, cracked leather with embers glowing in the cracks and gilt filigree on every binding;
+-- the gilding differs a little: warm gold, pale gold, red gold)
 local BINDINGS = {
-    leder   = { leather = { 0.30, 0.165, 0.090 }, metal = { 0.86, 0.66, 0.30 }, patina = { 0.35, 0.27, 0.12 } },
-    allianz = { leather = { 0.120, 0.185, 0.340 }, metal = { 0.80, 0.82, 0.86 }, patina = { 0.30, 0.32, 0.36 } },
-    horde   = { leather = { 0.330, 0.100, 0.075 }, metal = { 0.58, 0.60, 0.63 }, patina = { 0.18, 0.17, 0.16 } },
+    leder   = { leather = { 0.215, 0.118, 0.066 }, metal = { 0.90, 0.68, 0.30 }, patina = { 0.36, 0.26, 0.10 } },
+    allianz = { leather = { 0.070, 0.120, 0.235 }, metal = { 0.92, 0.76, 0.40 }, patina = { 0.34, 0.28, 0.14 } },
+    horde   = { leather = { 0.230, 0.062, 0.050 }, metal = { 0.88, 0.60, 0.28 }, patina = { 0.32, 0.20, 0.10 } },
 }
+
+-- cracks: distance to the edge between the cells of a jittered grid (Voronoi), the coordinates bent a little
+local function cellEdge(x, y, cell, seed)
+    local wx = x + (fbm(x / 37, y / 37, seed + 5, 2) - 0.5) * cell * 0.6
+    local wy = y + (fbm(x / 37, y / 37, seed + 9, 2) - 0.5) * cell * 0.6
+    local cx, cy = floor(wx / cell), floor(wy / cell)
+    local f1, f2 = 1e9, 1e9
+    for j = -1, 1 do
+        for i = -1, 1 do
+            local px = (cx + i + 0.15 + 0.7 * hash(cx + i, cy + j, seed)) * cell
+            local py = (cy + j + 0.15 + 0.7 * hash(cx + i, cy + j, seed + 1)) * cell
+            local d = sqrt((wx - px) ^ 2 + (wy - py) ^ 2)
+            if d < f1 then f1, f2 = d, f1 elseif d < f2 then f2 = d end
+        end
+    end
+    return (f2 - f1) / 2
+end
+-- the crack depth (0..1) and the ember glow (0..1) at a point of the board
+local function crackAt(x, y)
+    local big = cellEdge(x, y, 48, 101)
+    local fine = cellEdge(x, y, 17, 131)
+    -- the cracks run only where the leather has dried out; the fine ones fade in and out
+    local dry = min(1, max(0, (fbm(x / 70, y / 70, 141, 3) - 0.36) * 4))
+    local fdry = min(1, max(0, (fbm(x / 40, y / 40, 151, 3) - 0.48) * 4))
+    local c = max(groove(big, 1.5) * dry, groove(fine, 0.9) * 0.55 * fdry)
+    -- embers: in the big cracks of some stretches only, with a soft glow beside them
+    local hot = min(1, max(0, (fbm(x / 95, y / 95, 161, 3) - 0.57) * 4)) * dry * 0.8
+    local glow = hot * (math.exp(-big / 1.4) + 0.35 * math.exp(-big / 6))
+    return c, min(1, glow)
+end
 
 ---------------------------------------------------------------- cover (closed book), 512x1024, art 506x644
 -- spine 0..45, board 46..505; the page is 5 : 7 (460 x 644)
@@ -145,13 +177,22 @@ end
 -- gold leaf on the board: a compass rose around the crest (eight points, two rings: the gems the honours bring are
 -- set on the outer one, UI/Book.lua) and a fillet with a diamond under the title and over the name
 local ROSE_R, HUB_R = 124, 36
+local MED_R = 140
 local function goldLeaf(x, y)
     local function line(d, wd) local t = 1 - d / wd return t > 0 and min(1, t * 1.8) or 0 end
     local g = 0
     local dx, dy = x - CX, y - CY
     local r = sqrt(dx * dx + dy * dy)
-    if r < 160 then
+    if r < 170 then
         g = max(g, line(abs(r - ROSE_R), 1.4), line(abs(r - HUB_R), 1.2), line(abs(r - ROSE_R + 6), 0.8))
+        -- the gilt rim of the medallion: a fillet, a row of beads, a fillet
+        g = max(g, line(abs(r - MED_R - 4), 1.6), line(abs(r - MED_R - 16), 1.0))
+        if abs(r - MED_R - 10) < 3 then
+            local a = math.atan(dy, dx)
+            local s = (a / (2 * pi) * 96) % 1
+            local bx = (s - 0.5) * (2 * pi * (MED_R + 10) / 96)
+            if sqrt(bx * bx + (r - MED_R - 10) ^ 2) < 2.2 then g = 1 end
+        end
         for i = 0, 7 do
             local a = i * pi / 4 - pi / 2
             local long = (i % 2 == 0)
@@ -181,30 +222,107 @@ local function goldLeaf(x, y)
     return g
 end
 
--- metal parts: returns height (0 = none) and a mask 0..1
-local function coverMetal(x, y)
-    -- corner pieces with a curved inner edge and a boss
+-- a raised gilt line: height (domed) and coverage for the edge pixels
+local function ridge(d, wd)
+    local cov = max(0, min(1, wd - d + 0.5))
+    if cov <= 0 then return 0, 0 end
+    local t = max(0, 1 - (d / (wd + 0.5)) ^ 2)
+    return sqrt(t), cov
+end
+-- a leaf of the filigree: from (ax, ay) to the tip (bx, by), widest (w) a third of the way, domed
+local function leaf(x, y, ax, ay, bx, by, w)
+    local dx, dy = bx - ax, by - ay
+    local len2 = dx * dx + dy * dy
+    local t = ((x - ax) * dx + (y - ay) * dy) / len2
+    if t < -0.1 or t > 1 then return 0, 0 end
+    local px, py = ax + t * dx - x, ay + t * dy - y
+    local d = sqrt(px * px + py * py)
+    local ww = w * (t < 0.33 and sqrt(max(0, (t + 0.1) / 0.43)) or (1 - t) / 0.67)
+    return ridge(d, ww)
+end
+
+-- the gilt filigree on the board: two frame lines with a running twist between them, a fleuron in each corner,
+-- a crest at the top and the foot and on the hinge side; returns height and coverage
+local FR_OUT, FR_IN = 11, 31                    -- the frame lines, from the edge of the board
+local function filigree(x, y)
+    if x < BX0 then return 0, 0 end
+    local H, C = 0, 0
+    local function put(h, c) if c > 0 then H, C = max(H, h), max(C, c) end end
+    local u0 = min(x - BX0, BX1 - x)                -- distance to the nearer side edge
+    local v0 = min(y, CH - 1 - y)                   -- distance to the top or the foot
+    -- the frame lines
+    put(ridge(abs(rectDist(x, y, BX0 + FR_OUT, FR_OUT, BX1 - FR_OUT, CH - 1 - FR_OUT)), 1.6))
+    put(ridge(abs(rectDist(x, y, BX0 + FR_IN, FR_IN, BX1 - FR_IN, CH - 1 - FR_IN)), 1.3))
+    put(ridge(abs(rectDist(x, y, BX0 + FR_IN + 5, FR_IN + 5, BX1 - FR_IN - 5, CH - 6 - FR_IN)), 0.6))
+    -- the twist: two waves crossing between the lines, along the side nearer to the point
+    local mid = (FR_OUT + FR_IN) / 2
+    local s, u
+    if u0 < v0 then s, u = y, u0 else s, u = x - BX0, v0 end
+    if u > FR_OUT + 2 and u < FR_IN - 2 then
+        local A, P = 6, 26
+        for _, ph in ipairs({ 0, pi }) do
+            local a = 2 * pi * s / P + ph
+            local slope = A * 2 * pi / P * cos(a)
+            put(ridge(abs(u - mid - A * sin(a)) / sqrt(1 + slope * slope), 0.9))
+        end
+        -- a dot in each eye of the twist
+        local e = (s / P * 2 + 0.5) % 1
+        if abs(e - 0.5) < 0.12 then put(ridge(sqrt(((e - 0.5) * P / 2) ^ 2 + (u - mid) ^ 2), 1.5)) end
+    end
+    -- the corner fleurons
     for _, c in ipairs({ { BX0, 0, 1, 1 }, { BX1, 0, -1, 1 }, { BX0, CH - 1, 1, -1 }, { BX1, CH - 1, -1, -1 } }) do
-        local u, v = (x - c[1]) * c[3], (y - c[2]) * c[4]
-        if u >= 0 and v >= 0 and u < 78 and v < 78 then
-            local inner = sqrt((78 - u) ^ 2 + (78 - v) ^ 2) - 58      -- concave cut towards the middle
-            if inner > 0 then
-                local edge = min(inner, u + 2, v + 2)
-                local h = 1.6 * min(1, edge / 3)
-                local d = sqrt((u - 30) ^ 2 + (v - 30) ^ 2)        -- boss
-                if d < 13 then h = h + 5 * cos(d / 13 * pi / 2) end
-                for _, r in ipairs({ { 62, 8 }, { 8, 62 } }) do     -- rivets
-                    local dr = sqrt((u - r[1]) ^ 2 + (v - r[2]) ^ 2)
-                    if dr < 3.5 then h = h + 1.5 * cos(dr / 3.5 * pi / 2) end
-                end
-                return h, 1
+        local cu, cv = (x - c[1]) * c[3], (y - c[2]) * c[4]
+        if cu >= 0 and cv >= 0 and cu < 96 and cv < 96 then
+            local r = sqrt((cu - 21) ^ 2 + (cv - 21) ^ 2)
+            if r < 11 then put(1.6 + 1.8 * cos(r / 11 * pi / 2), 1) end                -- boss over the frame corner
+            put(ridge(abs(r - 15), 1.3))
+            put(leaf(cu, cv, 32, 32, 74, 74, 8))                                         -- along the diagonal
+            put(leaf(cu, cv, 36, 21, 92, 21, 6))                                         -- along the top or foot
+            put(leaf(cu, cv, 21, 36, 21, 92, 6))                                         -- along the side
+            put(leaf(cu, cv, 34, 28, 66, 44, 4))                                         -- small leaves beside
+            put(leaf(cu, cv, 28, 34, 44, 66, 4))
+            local q = sqrt((cu - 21) ^ 2 + (cv - 21) ^ 2)
+            if cu > 30 and cv > 30 then put(ridge(abs(q - 62), 1.0)) end                 -- an arc across the corner
+        end
+    end
+    -- the crests at the top and the foot: a lozenge with a boss, a leaf to each side, a spike outward and inward
+    for _, cy in ipairs({ mid, CH - 1 - mid }) do
+        local dx, dy = x - CX, y - cy
+        if abs(dx) < 76 and abs(dy) < 30 then
+            local dia = abs(dx) / 22 + abs(dy) / 15
+            if dia < 1 then put(1.4 + 1.6 * (1 - dia) - (abs(dia - 0.62) < 0.07 and 1.2 or 0), 1) end
+            local r = sqrt(dx * dx + dy * dy)
+            if r < 6 then put(3.2 + 1.5 * cos(r / 6 * pi / 2), 1) end
+            for sx = -1, 1, 2 do
+                put(leaf(x, y, CX + sx * 18, cy, CX + sx * 74, cy, 5))
+                put(leaf(x, y, CX + sx * 24, cy, CX + sx * 48, cy + 13, 3))
+                put(leaf(x, y, CX + sx * 24, cy, CX + sx * 48, cy - 13, 3))
             end
         end
     end
+    -- on the hinge side, half way down: the same crest turned upright
+    do
+        local cx = BX0 + mid
+        local dx, dy = x - cx, y - CY
+        if abs(dx) < 30 and abs(dy) < 76 then
+            local dia = abs(dx) / 15 + abs(dy) / 22
+            if dia < 1 then put(1.4 + 1.6 * (1 - dia) - (abs(dia - 0.62) < 0.07 and 1.2 or 0), 1) end
+            local r = sqrt(dx * dx + dy * dy)
+            if r < 6 then put(3.2 + 1.5 * cos(r / 6 * pi / 2), 1) end
+            for sy = -1, 1, 2 do put(leaf(x, y, cx, CY + sy * 18, cx, CY + sy * 74, 5)) end
+        end
+    end
+    return H, C
+end
+
+-- metal parts: returns height (0 = none) and a coverage 0..1
+local function coverMetal(x, y)
+    -- (10.12.: gilt filigree in place of the plain brass corner plates)
+    local fh, fc = filigree(x, y)
     -- (8.12.: no medallion ring and no framed plates any more; the title and the name are stamped straight into
     -- the leather, the crest sits in the hub of a compass rose of gold leaf over the map pressed into the board)
     local gl = goldLeaf(x, y)
-    if gl > 0.35 then return 0.6 * gl, 1 end
+    if gl > 0.35 and gl * 0.6 >= fh then return 0.6 * gl, 1 end
     -- catches of the clasps on the fore-edge: a cast plate, domed with a bevelled rim, an engraved border, a
     -- boss in the middle and two rivets, so it catches the light like the corners
     for _, cy in ipairs(CLASPS) do
@@ -223,7 +341,7 @@ local function coverMetal(x, y)
             return h, 1
         end
     end
-    return 0, 0
+    return fh, fc
 end
 
 -- the leather: grain, wrinkles, tooling (pressed in), recessed fields, straps and bands (raised)
@@ -231,12 +349,13 @@ local function coverLeather(x, y)
     local h = fbm(x / 2.1, y / 2.1, 3, 3) * 0.9
     local w = fbm(x / 20, y / 15, 11, 4)
     h = h + abs(w - 0.5) * 3.2
-    local tool, strap = 0, 0
+    local tool, strap, crack, glow = 0, 0, 0, 0
     if x >= BX0 then
-        tool = max(tool, groove(rectDist(x, y, BX0 + 16, 16, BX1 - 16, CH - 17), 2.2))
-        tool = max(tool, groove(rectDist(x, y, BX0 + 24, 24, BX1 - 24, CH - 25), 1.4))
-        tool = max(tool, groove(rectDist(x, y, PANEL[1], PANEL[2], PANEL[3], PANEL[4]), 2.0))
-        tool = max(tool, groove(rectDist(x, y, PANEL[1] + 7, PANEL[2] + 7, PANEL[3] - 7, PANEL[4] - 7), 1.2))
+        -- (the old blind lines at 16 and 24 gave way to the gilt frame; 10.12.)
+        -- the medallion: a round field pressed into the board, the map of the land inside it
+        local mr = sqrt((x - CX) ^ 2 + (y - CY) ^ 2)
+        if mr < MED_R then h = h - 1.4 * min(1, (MED_R - mr) / 3) end
+        tool = max(tool, groove(mr - MED_R, 1.6))
         -- (the panel is left smooth: the game presses the map of the land where the journey began into it)
         -- the hub of the rose is pressed in a little, so the crest lies in a hollow
         local r = sqrt((x - CX) ^ 2 + (y - CY) ^ 2)
@@ -251,7 +370,16 @@ local function coverLeather(x, y)
                 strap, tool = 1, 0                                                    -- (lies over the tooling)
             end
         end
+        -- the cracked leather (not on the straps); in the panel, where the game presses the map in, fainter
+        if strap == 0 then
+            crack, glow = crackAt(x, y)
+            if sqrt((x - CX) ^ 2 + (y - CY) ^ 2) < MED_R then crack, glow = crack * 0.25, 0 end
+            h = h - crack * 2.4
+        end
     else
+        crack, glow = crackAt(x, y)
+        crack, glow = crack * 0.7, glow * 0.3
+        h = h - crack * 2.0
         -- spine: five raised bands and a recessed label
         for i = 0, 4 do
             local by = 96 + i * 120
@@ -262,27 +390,49 @@ local function coverLeather(x, y)
         if d < 0 then h = h - min(1, -d / 2) * 1.6 end
         h = h - (1 - min(1, x / 6)) * 3 - (1 - min(1, (SPINE - x) / 4)) * 1.5   -- rounded spine and hinge
     end
-    return h - tool * 2.8, tool, strap
+    return h - tool * 2.8, tool, strap, crack, glow
 end
 
 local function renderCover(name)
     local B = BINDINGS[name]
     local img = newImage(512, 1024)
     for y = 0, 1023 do for x = 0, 511 do img[y][x][4] = 1 end end   -- opaque, so it can be stored at 24 bit
-    local LH, MH, MM, TL, SL = {}, {}, {}, {}, {}
+    local LH, MH, MM, TL, SL, CR, GL = {}, {}, {}, {}, {}, {}, {}
     for y = -1, CH do
-        local lh, mh, mm, tl, sl = {}, {}, {}, {}, {}
-        SL[y] = sl
+        local lh, mh, mm, tl, sl, cr, gl = {}, {}, {}, {}, {}, {}, {}
+        SL[y], CR[y], GL[y] = sl, cr, gl
         for x = -1, CW do
-            lh[x], tl[x], sl[x] = coverLeather(x, y)
+            lh[x], tl[x], sl[x], cr[x], gl[x] = coverLeather(x, y)
             mh[x], mm[x] = coverMetal(x, y)
         end
         LH[y], MH[y], MM[y], TL[y] = lh, mh, mm, tl
     end
+    local function leatherAt(x, y)
+        local diff, spec = shade(LH[y][x + 1] - LH[y][x - 1], LH[y + 1][x] - LH[y - 1][x], 1.0)
+        local c = B.leather
+        local mott = 0.80 + 0.40 * fbm(x / 40, y / 40, 23, 3)
+        local rub = 0
+        -- rubbed lighter along the edges, the bands and around the metal
+        local edge = min(x - BX0 + (x < BX0 and 999 or 0), BX1 - x, y, CH - 1 - y)
+        if x >= BX0 and edge < 14 then rub = (14 - edge) / 14 * 0.35 end
+        -- the board a little lighter in its middle, darker towards the edges
+        local dx, dy = (x - CX) / (CW / 2), (y - CY) / (CH / 2)
+        local vig = 1.12 - 0.30 * min(1, dx * dx + dy * dy)
+        local k = (0.55 + diff * 0.62) * mott * (1 + rub) * vig
+        k = k * (1 - TL[y][x] * 0.38) * (1 - SL[y][x] * 0.42) * (1 - CR[y][x] * 0.55)
+        local r, g, b = c[1] * k + spec * 0.05, c[2] * k + spec * 0.04, c[3] * k + spec * 0.03
+        -- embers: a hot core in the crack, an orange glow beside it
+        local e = GL[y][x]
+        if e > 0 then
+            r, g, b = r + e * 1.05, g + e * e * 0.62 + e * 0.12, b + e * e * 0.16
+        end
+        return r, g, b
+    end
     for y = 0, CH - 1 do
         for x = 0, CW - 1 do
             local r, g, b
-            if MM[y][x] > 0 then
+            local cov = MM[y][x]
+            if cov > 0 then
                 local diff, spec = shade(MH[y][x + 1] - MH[y][x - 1], MH[y + 1][x] - MH[y - 1][x], 1.4)
                 local pat = fbm(x / 7, y / 7, 71, 3)
                 local wear = max(0, pat - 0.55) * 1.8
@@ -292,19 +442,17 @@ local function renderCover(name)
                 g = (m[2] * (1 - wear) + p[2] * wear) * k + spec * 0.85
                 b = (m[3] * (1 - wear) + p[3] * wear) * k + spec * 0.7
                 -- dark seam where metal meets leather
-                if MM[y][x - 1] == 0 or MM[y][x + 1] == 0 or MM[y - 1][x] == 0 or MM[y + 1][x] == 0 then r, g, b = r * 0.45, g * 0.45, b * 0.45 end
+                if MM[y][x - 1] == 0 or MM[y][x + 1] == 0 or MM[y - 1][x] == 0 or MM[y + 1][x] == 0 then r, g, b = r * 0.6, g * 0.6, b * 0.6 end
+                -- thin gilt lines cover a pixel only in part: the leather shows through at their edges
+                if cov < 1 then
+                    local lr, lg, lb = leatherAt(x, y)
+                    r, g, b = r * cov + lr * (1 - cov), g * cov + lg * (1 - cov), b * cov + lb * (1 - cov)
+                end
             else
-                local diff, spec = shade(LH[y][x + 1] - LH[y][x - 1], LH[y + 1][x] - LH[y - 1][x], 1.0)
-                local c = B.leather
-                local mott = 0.86 + 0.28 * fbm(x / 40, y / 40, 23, 3)
-                local rub = 0
-                -- rubbed lighter along the edges, the bands and around the metal
-                local edge = min(x - BX0 + (x < BX0 and 999 or 0), BX1 - x, y, CH - 1 - y)
-                if x >= BX0 and edge < 14 then rub = (14 - edge) / 14 * 0.35 end
-                local k = (0.55 + diff * 0.62) * mott * (1 + rub)
-                local tool = TL[y][x]
-                k = k * (1 - tool * 0.38) * (1 - SL[y][x] * 0.42)
-                r, g, b = c[1] * k + spec * 0.05, c[2] * k + spec * 0.04, c[3] * k + spec * 0.03
+                r, g, b = leatherAt(x, y)
+                -- a soft shadow beside the gilding (towards the lower right, away from the light)
+                local sh = max(MM[y - 1][x - 1], MM[y - 1][x] * 0.6, MM[y][x - 1] * 0.6)
+                if sh > 0 then r, g, b = r * (1 - sh * 0.45), g * (1 - sh * 0.45), b * (1 - sh * 0.45) end
             end
             local p = img[y][x]
             p[1], p[2], p[3], p[4] = r, g, b, 1
@@ -314,30 +462,156 @@ local function renderCover(name)
 end
 
 ---------------------------------------------------------------- binding tile (leather around the open pages), 256x256
+-- the cracks of the cover again, but wrapping at the edge of the tile (cells of a grid that repeats every n cells)
+local function cellEdgeTile(x, y, cell, seed, n)
+    local wx = x + (fbm(x / cell, y / cell, seed + 5, 2, n) - 0.5) * cell * 0.6
+    local wy = y + (fbm(x / cell, y / cell, seed + 9, 2, n) - 0.5) * cell * 0.6
+    local cx, cy = floor(wx / cell), floor(wy / cell)
+    local f1, f2 = 1e9, 1e9
+    for j = -1, 1 do
+        for i = -1, 1 do
+            local hx, hy = (cx + i) % n, (cy + j) % n
+            local px = (cx + i + 0.15 + 0.7 * hash(hx, hy, seed)) * cell
+            local py = (cy + j + 0.15 + 0.7 * hash(hx, hy, seed + 1)) * cell
+            local d = sqrt((wx - px) ^ 2 + (wy - py) ^ 2)
+            if d < f1 then f1, f2 = d, f1 elseif d < f2 then f2 = d end
+        end
+    end
+    return (f2 - f1) / 2
+end
+
 local function renderBinding(name)
     local B, N = BINDINGS[name], 256
     local img = newImage(N, N)
-    local H = {}
+    local H, CRK, GLO = {}, {}, {}
     for y = -1, N do
-        local row = {}
+        local row, cr, gl = {}, {}, {}
         for x = -1, N do
             local xx, yy = x % N, y % N
             local g = fbm(xx / 2, yy / 2, 3, 3, N / 2) * 0.9
             local w = fbm(xx / 32, yy / 32, 11, 4, N / 32)
-            row[x] = g + abs(w - 0.5) * 3.2
+            -- (10.12.: cracked like the cover, a few embers in the big cracks)
+            local big = cellEdgeTile(xx, yy, 32, 101, 8)
+            local fine = cellEdgeTile(xx, yy, 16, 131, 16)
+            local dry = min(1, max(0, (fbm(xx / 64, yy / 64, 141, 3, 4) - 0.36) * 4))
+            local c = max(groove(big, 1.4) * dry, groove(fine, 0.9) * 0.5)
+            local hot = min(1, max(0, (fbm(xx / 128, yy / 128, 161, 3, 2) - 0.58) * 4)) * dry * 0.6
+            cr[x], gl[x] = c, min(1, hot * (math.exp(-big / 1.4) + 0.35 * math.exp(-big / 6)))
+            row[x] = g + abs(w - 0.5) * 3.2 - c * 2.2
         end
-        H[y] = row
+        H[y], CRK[y], GLO[y] = row, cr, gl
     end
     for y = 0, N - 1 do
         for x = 0, N - 1 do
             local diff = shade(H[y][x + 1] - H[y][x - 1], H[y + 1][x] - H[y - 1][x], 1)
-            local mott = 0.86 + 0.28 * fbm(x / 64, y / 64, 23, 3, 4)
-            local k = (0.55 + diff * 0.6) * mott
+            local mott = 0.80 + 0.40 * fbm(x / 64, y / 64, 23, 3, 4)
+            local k = (0.55 + diff * 0.6) * mott * (1 - CRK[y][x] * 0.55)
             local p, c = img[y][x], B.leather
-            p[1], p[2], p[3], p[4] = c[1] * k, c[2] * k, c[3] * k, 1
+            local e = GLO[y][x]
+            p[1], p[2], p[3], p[4] = c[1] * k + e * 1.05, c[2] * k + e * e * 0.62 + e * 0.12, c[3] * k + e * e * 0.16, 1
         end
     end
     return img
+end
+
+---------------------------------------------------------------- gilt pieces for the binding of the open book
+-- (10.12.: the filigree of the cover carried onto the binding around the open pages: a fleuron for the corners,
+-- a crest for the head and the foot over the fold; drawn in gold with their own light, transparent around)
+local GILT = { 0.90, 0.68, 0.30 }
+local GILT_PATINA = { 0.36, 0.26, 0.10 }
+local function renderGilt(w, h, fn)
+    local img = newImage(w, h)
+    local HH, CC = {}, {}
+    for y = -1, h do
+        local hr, cr = {}, {}
+        for x = -1, w do hr[x], cr[x] = fn(x + 0.5, y + 0.5) end
+        HH[y], CC[y] = hr, cr
+    end
+    for y = 0, h - 1 do
+        for x = 0, w - 1 do
+            local p = img[y][x]
+            local cov = CC[y][x]
+            if cov > 0 then
+                local diff, spec = shade(HH[y][x + 1] - HH[y][x - 1], HH[y + 1][x] - HH[y - 1][x], 1.4)
+                local wear = max(0, fbm(x / 7, y / 7, 71, 3) - 0.55) * 1.8
+                local k = 0.42 + diff * 0.75
+                for i = 1, 3 do p[i] = (GILT[i] * (1 - wear) + GILT_PATINA[i] * wear) * k + spec * (i == 3 and 0.7 or 0.88) end
+                p[4] = cov
+            else
+                -- a soft shadow on the leather beside the gilding, towards the lower right
+                local sh = max(CC[y - 1][x - 1], CC[y - 1][x] * 0.6, CC[y][x - 1] * 0.6)
+                p[1], p[2], p[3], p[4] = 0, 0, 0, sh * 0.45
+            end
+        end
+    end
+    return img
+end
+-- the corner of the binding: 64 x 64, the corner of the book at the upper left, the band 22 wide
+local function renderFleuron()
+    return renderGilt(64, 64, function(x, y)
+        local H, C = 0, 0
+        local function put(h, c) if c > 0 then H, C = max(H, h), max(C, c) end end
+        local r = sqrt((x - 11) ^ 2 + (y - 11) ^ 2)
+        if r < 6.5 then put(1.6 + 1.8 * cos(r / 6.5 * pi / 2), 1) end
+        put(ridge(abs(r - 8.5), 1.0))
+        put(leaf(x, y, 17, 11, 60, 11, 3.6))
+        put(leaf(x, y, 11, 17, 11, 60, 3.6))
+        put(leaf(x, y, 16, 16, 22, 22, 3))
+        put(leaf(x, y, 18, 14, 34, 18, 2))
+        put(leaf(x, y, 14, 18, 18, 34, 2))
+        return H, C
+    end)
+end
+-- the crest at the head and the foot of the binding: 128 x 24 (in a texture of 128 x 32), its middle on the fold
+local function renderCrest()
+    return renderGilt(128, 32, function(x, y)  -- (drawn in the upper 24 rows; a texture needs 32)
+        local H, C = 0, 0
+        local function put(h, c) if c > 0 then H, C = max(H, h), max(C, c) end end
+        local dx, dy = x - 64, y - 12
+        local dia = abs(dx) / 15 + abs(dy) / 9.5
+        if dia < 1 then put(1.4 + 1.6 * (1 - dia) - (abs(dia - 0.62) < 0.08 and 1.2 or 0), 1) end
+        local r = sqrt(dx * dx + dy * dy)
+        if r < 4 then put(3.2 + 1.5 * cos(r / 4 * pi / 2), 1) end
+        for sx = -1, 1, 2 do
+            put(leaf(x, y, 64 + sx * 12, 12, 64 + sx * 60, 12, 3.4))
+            put(leaf(x, y, 64 + sx * 17, 12, 64 + sx * 36, 4, 2.2))
+            put(leaf(x, y, 64 + sx * 17, 12, 64 + sx * 36, 20, 2.2))
+        end
+        return H, C
+    end)
+end
+
+-- the headpiece over the title of a page or a chapter: 112 x 18 (in a texture of 128 x 32), the family of the crest
+-- but finer (10.12.)
+local function renderHeadpiece()
+    return renderGilt(128, 32, function(x, y)
+        local H, C = 0, 0
+        local function put(h, c) if c > 0 then H, C = max(H, h), max(C, c) end end
+        local dx, dy = x - 64, y - 9
+        local dia = abs(dx) / 10 + abs(dy) / 6.5
+        if dia < 1 then put(1.2 + 1.4 * (1 - dia) - (abs(dia - 0.6) < 0.1 and 1.0 or 0), 1) end
+        local r = sqrt(dx * dx + dy * dy)
+        if r < 2.6 then put(2.8 + 1.2 * cos(r / 2.6 * pi / 2), 1) end
+        for sx = -1, 1, 2 do
+            put(leaf(x, y, 64 + sx * 8, 9, 64 + sx * 54, 9, 2.4))
+            put(leaf(x, y, 64 + sx * 12, 9, 64 + sx * 26, 3, 1.6))
+            put(leaf(x, y, 64 + sx * 12, 9, 64 + sx * 26, 15, 1.6))
+            local dr = sqrt((x - 64 - sx * 58) ^ 2 + (y - 9) ^ 2)
+            if dr < 2 then put(1.5 + cos(dr / 2 * pi / 2), 1) end
+        end
+        return H, C
+    end)
+end
+
+-- the compass rose alone, to lie over the map in the medallion: 512 x 512, its hub in the middle
+local function renderRose()
+    return renderGilt(512, 512, function(x, y)
+        local cx, cy = x - 256 + CX, y - 256 + CY
+        if sqrt((cx - CX) ^ 2 + (cy - CY) ^ 2) > MED_R - 2 then return 0, 0 end
+        local g = goldLeaf(cx, cy)
+        if g <= 0.2 then return 0, 0 end
+        return 0.6 * g, min(1, g * 1.2)
+    end)
 end
 
 ---------------------------------------------------------------- page tiles, 512x512, quiet so writing stays easy to read
@@ -583,10 +857,10 @@ local JOBS = {
     page_dark = function() return renderPage("dark") end,
     page_light = function() return renderPage("light") end,
     tab = renderTab, ribbon = renderRibbon, initial = renderInitial, dogear = renderDogear, edge = renderEdge, fog = renderFog,
-    hatch = renderHatch, swords = renderSwords,
+    hatch = renderHatch, swords = renderSwords, fleuron = renderFleuron, crest = renderCrest, headpiece = renderHeadpiece, rose = renderRose,
 }
 local ORDER = { "cover_leder", "cover_allianz", "cover_horde", "binding_leder", "binding_allianz", "binding_horde",
-    "page_dark", "page_light", "tab", "ribbon", "initial", "dogear", "edge", "fog", "hatch", "swords" }
+    "page_dark", "page_light", "tab", "ribbon", "initial", "dogear", "edge", "fog", "hatch", "swords", "fleuron", "crest", "headpiece", "rose" }
 local list = {}
 for i = 2, #arg do list[#list + 1] = arg[i] end
 if #list == 0 then list = ORDER end

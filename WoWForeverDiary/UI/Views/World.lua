@@ -310,6 +310,7 @@ UI:RegisterView({
 
         -- the map printed on the plate: a thin dark rule around it, no mat
         v.mount = CreateFrame("Frame", nil, v.plate)
+        v.mount.acrossFold = true          -- (the map runs over the fold: see UI/LayoutCheck.lua)
         local mbg = UI.Fill(v.mount, { 0.20, 0.13, 0.07 }, "BACKGROUND", 0, 1)
         mbg:SetAllPoints()
         v.map = UI.MapSketch(v.mount, 600, 400)

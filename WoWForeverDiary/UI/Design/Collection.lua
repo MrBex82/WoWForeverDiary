@@ -232,6 +232,7 @@ end
 --   data = function(state) return { { title, right, frac, items = { entry, ... } }, ... } end,
 --   cell = { w, h, gap, make, fill }  (a grid of cards)   or   row = { h, make, fill }  (one line each)
 --   empty = function(state) return text end,
+--   waiting = function(rp, V) end,   -- optional: the right page while the part has nothing yet (what comes, how)
 
 --   detail = function(report, key)              (or a report of its own in that column, see Report.lua;
 --                                                V:Select(key) opens it)
@@ -274,6 +275,16 @@ end
 function UI.EntryName(def, e)
     local o = glanceLine(def, e)
     return o and o.name
+end
+
+-- true when one of the part's lists at a glance names anything: a glance of only its title leaves the right page
+-- blank (the gallery with no boss beside its second picture, which stood unseen on the next leaf, play test 10.12.)
+function UI.GlanceHasLines(def)
+    for _, g in ipairs(def.glance or {}) do
+        local head, list = UI.GlanceList(def, g, 1)
+        if head and list and #list > 0 then return true end
+    end
+    return false
 end
 
 -- the heading and the first n entries ({ e, key, o = what its line says }) of the list in the order or choice g
@@ -362,6 +373,7 @@ function UI.CollectionView(def)
             -- the title of the page, as in the old book: the name of the part, centred, with the ornament below
             V.ptitle = K.Text(V.top, "display", "title", "CENTER")
             V.pdiv = K.Divider(V.top)
+            V.porn = K.Headpiece(V.top)
             V.lead = K.Text(V.top, "body", "ink")
             -- in the styles of the book the figures are one line in the margin, as on the page of today
             V.figline = K.Text(V.top, "small", "rubric")
@@ -594,6 +606,14 @@ function UI.CollectionView(def)
                 if not self.glance then return end
                 local rp = self.glanceRp
                 rp:Begin()
+                -- (a part with nothing in it yet: what will stand here and how it comes, def.waiting, so the right
+                -- page of the open book is not left blank; Verbesserungsliste 8.12., the mounts)
+                if self.waiting then
+                    local ok, err = pcall(def.waiting, rp, self)
+                    if not ok then WFD:Error("view " .. def.key, err) end
+                    rp:End()
+                    return
+                end
                 -- (the right page while nothing is chosen, where a chosen entry will stand: the title of the part, its
                 -- telling and the list stay on the left page, so the list never changes sides, Einheit-Plan step 3)
                 rp:Title(L["At a glance"], "display")
@@ -758,6 +778,11 @@ function UI.CollectionView(def)
                 local bare = false          -- (the title and the telling head the list, beside the glance as well)
                 self.ptitle:SetShown(not bare)
                 self.pdiv:SetShown(not bare)
+                -- the gilt headpiece over the title (10.12.)
+                self.porn:SetShown(not bare)
+                self.porn:ClearAllPoints()
+                self.porn:SetPoint("TOP", self.top, "TOPLEFT", w / 2, y)
+                if not bare then y = y - K.HEADPIECE_H end
                 K.Recolor(self.ptitle, K.PageTitleKey(), "display")
                 self.ptitle:SetWidth(max(60, w - 2 * PAD))
                 self.ptitle:SetText(L[def.label])
@@ -1051,11 +1076,15 @@ function UI.CollectionView(def)
                 -- nothing chosen and room for two pages: the part at a glance on the right page
                 local was = self.glance
                 -- (a part with nothing in it yet has nothing to sum up: its empty page stands alone)
-                local any = self:Filtered()
-                for _, sec in ipairs(self.sections or {}) do if #(sec.items or {}) > 0 then any = true end end
+                local any, items = self:Filtered(), false
+                for _, sec in ipairs(self.sections or {}) do if #(sec.items or {}) > 0 then any, items = true, true end end
                 self.anyEntries = any
-                self.glance = any and (not self.detail:IsShown()) and K.TwoPages()
-                    and (def.overview ~= nil or def.glance ~= nil or (def.summary ~= nil and #def.summary() > 0)) or false
+                -- nothing listed and nothing searched for (a choice of chips may be on: "no trading partner yet"):
+                -- the part's waiting page, what will stand here and how it comes
+                self.waiting = def.waiting ~= nil and not items and (self.state.q or "") == ""
+                self.glance = (not self.detail:IsShown()) and K.TwoPages() and (self.waiting
+                    or any and (def.overview ~= nil or UI.GlanceHasLines(def) or (def.summary ~= nil and #def.summary() > 0)))
+                    or false
                 self.side:SetShown(self.glance)
                 -- the list on the left page; on the right one the entry, or the part at a glance while none is chosen
                 dw = W - K.Fold(W)

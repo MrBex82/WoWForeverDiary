@@ -475,6 +475,7 @@ function K.Report(parent)
             return t
         end),
         divider = stock(function(p) return K.Divider(p) end),
+        headpiece = stock(function(p) return K.Headpiece(p) end),
         bar2 = stock(function(p) return K.Fill(p, "gold", "ARTWORK", 1, 0.5) end),
         bprimary = stock(function(p) return K.Button(p, "", "primary") end),
         bghost = stock(function(p) return K.Button(p, "", "ghost") end),
@@ -575,9 +576,19 @@ function K.Report(parent)
 
     -- role: "title" (the default) or "display" (the big letters of a day or a chapter)
     -- The first title of a report is the title of its page: large, centred, in the ink of the headings.
-    function rp:Title(text, role, key)
+    -- (plain: no headpiece, where the page needs its room: the contents, play test 10.12.)
+    function rp:Title(text, role, key, plain)
         local page = self.head == "open"
         if not page then flushHead(self) end
+        -- the gilt headpiece over the title of the page and over a chapter (10.12.); a chapter stands centred under it
+        local chapter = page or role == "display"
+        if chapter and not plain then
+            local o = st.headpiece:Take(area)
+            o:ClearAllPoints()
+            o:SetPoint("TOP", area, "TOPLEFT", PAD + self.w / 2, -self.y)
+            o:Show()
+            self.y = self.y + K.HEADPIECE_H
+        end
         local t = st.title:Take(area)
         if page then
             K.Recolor(t, key or K.PageTitleKey(), "display")
@@ -586,7 +597,7 @@ function K.Report(parent)
             self.headKicker = nil
         else
             K.Recolor(t, key or "title", role or "title")
-            t:SetJustifyH("LEFT")
+            t:SetJustifyH(chapter and "CENTER" or "LEFT")
         end
         t:SetWidth(self.w)
         -- a word longer than the page (a long name in big writing) makes the title smaller, down to six tenths

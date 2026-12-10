@@ -42,16 +42,18 @@ UI.ReportView({
         local function rubric(roman, name, route)
             rp:Line({ name = UI.Upper(name, 6), lead = roman, bare = true, tight = true, indent = M,
                 nameKey = "rubric", go = route and function() UI.Router.Go(route) end or nil })
-            rp:Gap(2)
         end
-        rp:Title(L["Contents"], "display")
+        -- (without the gilt headpiece: with it Liber IV no longer fitted on the left page, play test 10.12.)
+        rp:Title(L["Contents"], "display", nil, true)
         for i, lb in ipairs(UI.LIBRI) do
             -- (Liber I to IV on the left page, V to VII and the rest on the right one)
             if i == 5 then
                 rp:Turn()
                 if v.cur and not v.flow then v.cur.head = "done" end
             end
-            if i > 1 and not (i == 5 and v.two and not v.flow) then rp:Gap(12) end
+            -- (6 between the books, not 12: with the gilt headpiece over the title Liber IV no longer fitted on the
+            -- left page and the contents ran over two spreads, play test 10.12.)
+            if i > 1 and not (i == 5 and v.two and not v.flow) then rp:Gap(6) end
             rubric(lb.roman, UI.LiberLabel(lb), UI.GroupRoute(UI.NAV_GROUP[lb.groups[1]]))
             for _, gk in ipairs(lb.groups) do
                 local g = UI.NAV_GROUP[gk]

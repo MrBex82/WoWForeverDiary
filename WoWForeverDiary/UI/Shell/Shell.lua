@@ -17,7 +17,8 @@ local BW, BH = 2 * PW + 2 * BRD, PH + 2 * BRD
 UI.FOLIO = { pw = PW, ph = PH, border = BRD, w = BW, h = BH }
 local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\"
 local TAB_W, TAB_H, TAB_STEP = 46, 38, 42
-local TAB_LEATHER = { 0.36, 0.25, 0.16 }
+-- the leather of the tabs, after the binding (10.12.: blue or red tabs on a faction binding, not brown)
+local TAB_LEATHER = { leder = { 0.36, 0.25, 0.16 }, allianz = { 0.16, 0.22, 0.36 }, horde = { 0.36, 0.13, 0.10 } }
 
 local S          -- the frames of the book
 local views = {}
@@ -54,7 +55,8 @@ end
 -- The binding and the paper
 ------------------------------------------------------------------------
 -- the leather: leather and gold, or the leather of the character's faction (WFD.S.binding = "faction")
-local METAL = { leder = { 0.86, 0.66, 0.30 }, allianz = { 0.80, 0.82, 0.86 }, horde = { 0.58, 0.60, 0.63 } }
+-- (10.12.: gilt on every binding, as on the cover)
+local METAL = { leder = { 0.90, 0.68, 0.30 }, allianz = { 0.92, 0.76, 0.40 }, horde = { 0.88, 0.60, 0.28 } }
 function UI.BindingKind()
     -- (Modern and strong contrast dye the leather themselves: there the faction leather would only turn muddy)
     if WFD.S.binding == "faction" and UI.THEME ~= "modern" and UI.THEME ~= "contrast" then
@@ -185,6 +187,8 @@ local function paintBook()
     UI.Gradient(S.close.metal, "VERTICAL", { m[1] * 0.45, m[2] * 0.45, m[3] * 0.45, 1 },
         { min(1, m[1] * 1.15), min(1, m[2] * 1.15), min(1, m[3] * 1.15), 1 })
     S.close.rivet:SetVertexColor(m[1] * 0.35, m[2] * 0.35, m[3] * 0.35, 1)
+    -- the gilding of the binding (as on the cover); Modern has no gold
+    for _, t in ipairs(S.gilt) do t:SetShown(UI.THEME ~= "modern") end
     if UI.RefreshTabs then UI:RefreshTabs() end
 end
 UI.PaintBook = paintBook
@@ -327,7 +331,7 @@ local function newTab(i)
         local grey = (c[1] + c[2] + c[3]) / 3
         local k = self.active and 1.6 or (self.hover and 1.4 or 1.2)
         local fl = flat()
-        local base = fl and fl.tab or TAB_LEATHER
+        local base = fl and fl.tab or TAB_LEATHER[UI.BindingKind()] or TAB_LEATHER.leder
         -- (in the flat styles the tab keeps less of its colour: a hint of the group on slate or black)
         local own = fl and 0.35 or 0.6
         local m = {}
@@ -1377,6 +1381,52 @@ function UI:BuildShell()
             end
         end
     end
+    -- the gilding of the cover carried onto the binding (10.12.): a gold fillet round the book, a fleuron in each
+    -- corner, a crest at the head and the foot over the fold (Media/foliant/fleuron, crest; the pages lie over them)
+    S.gilt = {}
+    for i, col in ipairs({ { 0, 0, 0, 0.45 }, { 0.90, 0.70, 0.34, 0.95 } }) do
+        local d = (i == 1) and 1 or 0          -- (the shadow a pixel further right and lower)
+        local IN = 5
+        for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+            local t = tex(f, "BACKGROUND", -1 + i)
+            t:SetVertexColor(col[1], col[2], col[3], col[4])
+            local a, b = (side == "TOP" or side == "LEFT") and "TOPLEFT" or "BOTTOMRIGHT", nil
+            if side == "TOP" then b = "TOPRIGHT" elseif side == "BOTTOM" then a, b = "BOTTOMLEFT", "BOTTOMRIGHT"
+            elseif side == "LEFT" then b = "BOTTOMLEFT" else a, b = "TOPRIGHT", "BOTTOMRIGHT" end
+            local function at(p)
+                local x = (p:find("LEFT") and IN or -IN) + d
+                local y = (p:find("TOP") and -IN or IN) - d
+                t:SetPoint(p, x, y)
+            end
+            at(a)
+            at(b)
+            if side == "TOP" or side == "BOTTOM" then t:SetHeight(1) else t:SetWidth(1) end
+            S.gilt[#S.gilt + 1] = t
+        end
+    end
+    for _, c in ipairs({ { "TOPLEFT", 0, 1, 0, 1 }, { "TOPRIGHT", 1, 0, 0, 1 }, { "BOTTOMLEFT", 0, 1, 1, 0 },
+                         { "BOTTOMRIGHT", 1, 0, 1, 0 } }) do
+        local t = f:CreateTexture(nil, "BACKGROUND", nil, 2)
+        t:SetTexture(MEDIA .. "fleuron")
+        t:SetTexCoord(c[2], c[3], c[4], c[5])
+        t:SetSize(64, 64)
+        t:SetPoint(c[1])
+        S.gilt[#S.gilt + 1] = t
+    end
+    for _, top in ipairs({ true, false }) do
+        local t = f:CreateTexture(nil, "BACKGROUND", nil, 2)
+        t:SetTexture(MEDIA .. "crest")
+        t:SetSize(128, 24)
+        if top then
+            t:SetTexCoord(0, 1, 0, 24 / 32)
+            t:SetPoint("TOP", f, "TOP", 0, 1)
+        else
+            t:SetTexCoord(0, 1, 24 / 32, 0)
+            t:SetPoint("BOTTOM", f, "BOTTOM", 0, -1)
+        end
+        S.gilt[#S.gilt + 1] = t
+    end
+
     -- the edges of the leaves at both outer sides of the pages, and the shadow of the page block on the leather
     S.leaves = {}
     for _, side in ipairs({ "LEFT", "RIGHT" }) do

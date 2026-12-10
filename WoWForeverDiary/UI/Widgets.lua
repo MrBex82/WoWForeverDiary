@@ -157,7 +157,8 @@ UI.ICONS = {
     album    = { I .. "INV_Misc_Gem_Variety_01", I .. "INV_Misc_Gem_Pearl_05" },
     atlas    = { I .. "INV_Misc_Map02", I .. "INV_Misc_Spyglass_02" },
     beast    = { I .. "Ability_Hunter_BeastTaming", I .. "INV_Misc_Bone_HumanSkull_01" },
-    party    = { I .. "Spell_Holy_PrayerOfFortitude", I .. "Ability_Warrior_RallyingCry" },
+    -- (the white Prayer of Fortitude alone turned into a white disc when the part was empty and greyed, play test 10.12.)
+    party    = { I .. "Ability_Warrior_BattleShout", I .. "Spell_Holy_PrayerOfFortitude", I .. "Ability_Warrior_RallyingCry" },
     kin      = { I .. "Spell_Holy_DivineSpirit", I .. "INV_Misc_Book_04" },
     settings = { I .. "INV_Misc_Gear_01", I .. "Trade_Engineering" },
     mount    = { I .. "Ability_Mount_RidingHorse", I .. "Ability_Mount_WhiteTiger" },

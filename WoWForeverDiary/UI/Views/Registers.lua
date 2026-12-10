@@ -236,7 +236,10 @@ UI.CollectionView({
                 if (n.talks or 0) >= REGULAR then regulars = regulars + 1 end
             end
         end
-        return { { total, L["People"] }, { regulars, L["Regulars"] }, { WFD:Int(talks), L["Conversations"] } }
+        local out = { { total, L["People"] }, { regulars, L["Regulars"] }, { WFD:Int(talks), L["Conversations"], n = talks } }
+        -- (as a sentence in the book, so one is one: "1 Personen" in the play test 10.12.)
+        out.say = L["{1} {1:person|people}, {2} {2:regular|regulars} and {3} {3:conversation|conversations}."]
+        return out
     end,
     data = peopleData,
     row = {

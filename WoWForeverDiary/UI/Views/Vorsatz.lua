@@ -57,6 +57,8 @@ local PAGE = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\page_light"
 local INK = { 0.23, 0.14, 0.07, 1 }
 local RED = { 0.56, 0.13, 0.08, 1 }
 local SEPIA = { 0.45, 0.33, 0.20, 1 }
+-- the marble of the endpaper, greyed and dyed in the colour of the binding (10.12.)
+local MARBLE_DYE = { leder = { 0.62, 0.47, 0.32 }, allianz = { 0.38, 0.46, 0.62 }, horde = { 0.60, 0.30, 0.24 } }
 
 -- four thin lines around a frame, inset from its edges (key: a colour token, or a colour { r, g, b, a })
 local function frameLines(parent, key, inset)
@@ -85,121 +87,148 @@ UI:RegisterView({
         local PW, PH = UI.FOLIO.pw, UI.FOLIO.ph
 
         ---------------------------------------------------------------- left: marble and bookplate
+        -- (10.12.: the marble muted and dyed in the colour of the binding, the leather of the binding turned in round
+        -- it with a gilt roll, the bookplate smaller and printed in one ink)
         local left = CreateFrame("Frame", nil, host)
         left:SetPoint("TOPLEFT", 0, 0)
         left:SetSize(PW, PH)
+        local T = 22          -- the width of the leather turned in
         local marble = left:CreateTexture(nil, "BACKGROUND", nil, 1)
-        marble:SetPoint("TOPLEFT", 6, -6)
-        marble:SetPoint("BOTTOMRIGHT", -2, 6)
+        marble:SetPoint("TOPLEFT", T, -T)
+        marble:SetPoint("BOTTOMRIGHT", -6, T)
         marble:SetTexture(MARBLE, "REPEAT", "REPEAT")
-        marble:SetTexCoord(0, (PW - 8) / 512, 0, (PH - 12) / 512)
+        marble:SetTexCoord(0, (PW - T - 6) / 512, 0, (PH - 2 * T) / 512)
+        marble:SetDesaturated(true)
         v.marble = marble
+        v.turnin = {}
+        for _, side in ipairs({ "TOP", "BOTTOM", "LEFT" }) do
+            local t = left:CreateTexture(nil, "BACKGROUND", nil, 0)
+            if side == "LEFT" then
+                t:SetPoint("TOPLEFT") t:SetPoint("BOTTOMLEFT") t:SetWidth(T)
+            else
+                t:SetPoint(side .. "LEFT") t:SetPoint(side .. "RIGHT") t:SetHeight(T)
+            end
+            v.turnin[#v.turnin + 1] = t
+        end
+        -- the edge of the paper on the leather, and the gilt roll on the leather beside it
+        local function edgeLines(inset, col, sub)
+            local l = {}
+            for i = 1, 3 do
+                l[i] = left:CreateTexture(nil, "BACKGROUND", nil, sub)
+                l[i]:SetColorTexture(col[1], col[2], col[3], col[4])
+            end
+            l[1]:SetPoint("TOPLEFT", inset, -inset) l[1]:SetPoint("TOPRIGHT", 0, -inset) l[1]:SetHeight(1)
+            l[2]:SetPoint("BOTTOMLEFT", inset, inset) l[2]:SetPoint("BOTTOMRIGHT", 0, inset) l[2]:SetHeight(1)
+            l[3]:SetPoint("TOPLEFT", inset, -inset) l[3]:SetPoint("BOTTOMLEFT", inset, inset) l[3]:SetWidth(1)
+            return l
+        end
+        edgeLines(T - 1, { 0, 0, 0, 0.7 }, 2)
+        edgeLines(T - 7, { 0.87, 0.67, 0.33, 0.9 }, 2)
         -- the paper shades into the fold
-        if UI.EdgeFade then UI.EdgeFade(left, "RIGHT", 34, { 0, 0, 0 }, 0.35, "BACKGROUND", 3) end
+        if UI.EdgeFade then UI.EdgeFade(left, "RIGHT", 34, { 0, 0, 0 }, 0.45, "BACKGROUND", 3) end
 
         local plate = CreateFrame("Frame", nil, left)
-        plate:SetSize(250, 300)
-        plate:SetPoint("CENTER", left, "CENTER", 0, 10)
+        plate:SetSize(210, 268)
+        plate:SetPoint("CENTER", left, "CENTER", T / 2 - 3, 0)
         local shadow = UI.Fill(plate, { 0, 0, 0 }, "BACKGROUND", 0, 0.35)
-        shadow:SetPoint("TOPLEFT", 4, -5)
-        shadow:SetPoint("BOTTOMRIGHT", 4, -5)
+        shadow:SetPoint("TOPLEFT", 3, -5)
+        shadow:SetPoint("BOTTOMRIGHT", 3, -5)
         local paper = plate:CreateTexture(nil, "BACKGROUND", nil, 1)
         paper:SetAllPoints()
         if paper:SetTexture(PAGE, "REPEAT", "REPEAT") == false then
             paper:SetColorTexture(PLATE[1], PLATE[2], PLATE[3], 1)
         else
-            paper:SetTexCoord(0.1, 0.1 + 250 / 512, 0.2, 0.2 + 300 / 512)
-            paper:SetVertexColor(0.93, 0.87, 0.74, 1)
+            paper:SetTexCoord(0.1, 0.1 + 210 / 512, 0.2, 0.2 + 268 / 512)
+            paper:SetVertexColor(0.86, 0.78, 0.60, 1)
         end
         -- yellowed towards its edges, as old paper is
         if UI.EdgeFade then
             for _, e in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-                UI.EdgeFade(plate, e, 22, { 0.45, 0.30, 0.12 }, 0.22, "BACKGROUND", 2)
+                UI.EdgeFade(plate, e, 22, { 0.45, 0.30, 0.12 }, 0.30, "BACKGROUND", 2)
             end
         end
-        frameLines(plate, { SEPIA[1], SEPIA[2], SEPIA[3], 0.9 }, 8)
-        frameLines(plate, { SEPIA[1], SEPIA[2], SEPIA[3], 0.5 }, 12)
+        frameLines(plate, { SEPIA[1], SEPIA[2], SEPIA[3], 0.95 }, 7)
+        frameLines(plate, { SEPIA[1], SEPIA[2], SEPIA[3], 0.5 }, 11)
         local function plateText(size, col, font)
             local fs = UI.Text(plate, size, col, "CENTER", font or UI.HEAD, false)
             fs:SetShadowOffset(0, 0)
             return fs
         end
-        v.exl = plateText(15, RED)
-        v.exl:SetPoint("TOP", 0, -28)
+        v.exl = plateText(14, RED)
+        v.exl:SetPoint("TOP", 0, -26)
         v.exl:SetText("EX LIBRIS")                      -- (Latin, the same in every language)
-        local ring = UI.Circle(plate, 92, RED, "ARTWORK", 0)
-        ring:SetPoint("TOP", 0, -56)
-        local disc = UI.Circle(plate, 88, { 0.90, 0.84, 0.70, 1 }, "ARTWORK", 1)
-        disc:SetPoint("CENTER", ring, "CENTER")
-        local inner = UI.Circle(plate, 80, RED, "ARTWORK", 1)
-        inner:SetPoint("CENTER", ring, "CENTER")
-        inner:SetAlpha(0.18)
-        -- the crest is printed: a light under-print set off a little gives it the depth of a pressed plate
-        v.crestLight = plate:CreateTexture(nil, "ARTWORK", nil, 2)
-        v.crestLight:SetSize(70, 70)
-        v.crestLight:SetPoint("CENTER", ring, "CENTER", -1, 1)
-        v.crest = plate:CreateTexture(nil, "ARTWORK", nil, 3)
-        v.crest:SetSize(70, 70)
+        -- the crest printed in sepia in a double ring line (no red disc any more)
+        local ring = UI.Circle(plate, 80, SEPIA, "ARTWORK", 0)
+        ring:SetPoint("TOP", 0, -50)
+        local ringIn = UI.Circle(plate, 78, { 0.86, 0.78, 0.60, 1 }, "ARTWORK", 1)
+        ringIn:SetPoint("CENTER", ring, "CENTER")
+        local ring2 = UI.Circle(plate, 72, { SEPIA[1], SEPIA[2], SEPIA[3], 0.55 }, "ARTWORK", 2)
+        ring2:SetPoint("CENTER", ring, "CENTER")
+        local ring2In = UI.Circle(plate, 70, { 0.86, 0.78, 0.60, 1 }, "ARTWORK", 3)
+        ring2In:SetPoint("CENTER", ring, "CENTER")
+        v.crest = plate:CreateTexture(nil, "ARTWORK", nil, 4)
+        v.crest:SetSize(54, 54)
         v.crest:SetPoint("CENTER", ring, "CENTER")
         v.from = plateText(10, SEPIA, UI.FONT)
-        v.from:SetPoint("TOP", ring, "BOTTOM", 0, -16)
-        v.owner = plateText(24, INK)
-        v.owner:SetPoint("TOP", v.from, "BOTTOM", 0, -8)
+        v.from:SetPoint("TOP", ring, "BOTTOM", 0, -14)
+        v.owner = plateText(21, INK)
+        v.owner:SetPoint("TOP", v.from, "BOTTOM", 0, -6)
         local rule = plate:CreateTexture(nil, "ARTWORK")
         rule:SetColorTexture(SEPIA[1], SEPIA[2], SEPIA[3], 0.8)
-        rule:SetSize(120, 1)
-        rule:SetPoint("TOP", v.owner, "BOTTOM", 0, -10)
+        rule:SetSize(110, 1)
+        rule:SetPoint("TOP", v.owner, "BOTTOM", 0, -8)
         v.plate = plate
 
         ---------------------------------------------------------------- right: the title page
+        -- (10.12.: three parts with a clear middle: at the head the gilt headpiece, the name and the line under it;
+        -- in the middle the portrait, the saying under it as the motto; at the foot the imprint. The way to the
+        -- contents is the link in the corner, as on every page)
         local right = CreateFrame("Frame", nil, host)
         right:SetPoint("TOPLEFT", PW, 0)
         right:SetSize(PW, PH)
         local box = CreateFrame("Frame", nil, right)
         box:SetPoint("TOPLEFT", 40, -40)
         box:SetPoint("BOTTOMRIGHT", -40, 40)
-        -- (8.12.: no frame round it any more, a title page as printed: the title, the portrait, a motto, and at the
-        -- foot the imprint with the crest as the printer's mark)
         local W = PW - 80 - 40
 
+        v.head = K.Headpiece(box)
         v.kicker = K.Text(box, "section", "muted", "CENTER")
         v.name = K.Text(box, "display", "rubric", "CENTER")
         v.who = K.Text(box, "small", "muted", "CENTER")
         -- the portrait in an oval gold frame
         local oval = CreateFrame("Frame", nil, box)
-        oval:SetSize(140, 168)
+        oval:SetSize(176, 212)
         v.oval = oval
-        local rim = UI.Circle(oval, 140, { 0.78, 0.60, 0.28, 1 }, "ARTWORK", 0)
+        local rim = UI.Circle(oval, 176, { 0.84, 0.64, 0.30, 1 }, "ARTWORK", 0)
         rim:SetAllPoints()
-        local back = UI.Circle(oval, 134, { 0.10, 0.07, 0.05, 1 }, "ARTWORK", 1)
+        local back = UI.Circle(oval, 170, { 0.11, 0.075, 0.05, 1 }, "ARTWORK", 1)
         back:SetPoint("TOPLEFT", 3, -3)
         back:SetPoint("BOTTOMRIGHT", -3, 3)
         v.portrait = oval:CreateTexture(nil, "ARTWORK", nil, 2)
-        v.portrait:SetPoint("TOPLEFT", 4, -4)
-        v.portrait:SetPoint("BOTTOMRIGHT", -4, 4)
+        v.portrait:SetPoint("TOPLEFT", 7, -7)
+        v.portrait:SetPoint("BOTTOMRIGHT", -7, 7)
         UI.Round(v.portrait, oval)
-        -- a small ornament under the portrait
-        v.orn = CreateFrame("Frame", nil, box)
-        v.orn:SetSize(120, 10)
-        local d = UI.Diamond(v.orn, 8, { 0.78, 0.60, 0.28, 1 }, "ARTWORK", 1)
-        d:SetPoint("CENTER")
+        v.saying = K.Text(box, "body", "muted", "CENTER")
+        -- the imprint: a gold line with the crest as the printer's mark, where and when it began, the books and days
+        v.imprint = CreateFrame("Frame", nil, box)
+        v.imprint:SetSize(190, 26)
+        v.mark = v.imprint:CreateTexture(nil, "ARTWORK")
+        v.mark:SetSize(26, 26)
+        v.mark:SetPoint("CENTER")
+        v.marklines = {}
         for s = -1, 1, 2 do
-            local ln = K.Rule(v.orn, "gold")
-            ln:SetWidth(44)
-            ln:SetPoint("CENTER", v.orn, "CENTER", s * 30, 0)
+            local ln = v.imprint:CreateTexture(nil, "ARTWORK")
+            ln:SetTexture(UI.WHITE)
+            ln:SetSize(70, 1)
+            ln:SetPoint("CENTER", v.imprint, "CENTER", s * 50, 0)
+            v.marklines[s] = ln
         end
         v.begun = K.Text(box, "body", "ink", "CENTER")
-        v.zone = K.Text(box, "small", "muted", "CENTER")
-        v.sayHead = K.Text(box, "section", "gold", "CENTER")
-        v.saying = K.Text(box, "body", "muted", "CENTER")
-        v.toc = K.Button(box, "", "ghost", function() R.Go({ view = "contents" }) end)
         v.foot = K.Text(box, "small", "muted", "CENTER")
-        v.foot:SetPoint("BOTTOM", box, "BOTTOM", 0, 10)
-        -- the imprint: the crest as the printer's mark, where and when the journey began, the line of the foot
-        v.mark = box:CreateTexture(nil, "ARTWORK")
-        v.mark:SetSize(46, 46)
-        v.zone:Hide()
-        v.sayHead:Hide()
+        v.foot:SetPoint("BOTTOM", box, "BOTTOM", 0, 12)
+        v.begun:SetPoint("BOTTOM", v.foot, "TOP", 0, 3)
+        v.imprint:SetPoint("BOTTOM", v.begun, "TOP", 0, 8)
+        v.toc = K.CornerArrow(right, 1, L["To the contents"], function() R.Go({ view = "contents" }) end)
 
         -- (more: room shared out over the gaps, so the page is filled evenly)
         local function stack(list, y, more)
@@ -218,16 +247,21 @@ UI:RegisterView({
             local C = WFD.C or {}
             local name = C.name or UnitName("player") or ""
             local path, tc = UI.FactionCrest()
-            for _, t in ipairs({ self.crestLight, self.crest }) do
-                t:SetTexture(path)
-                t:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
-                t:SetDesaturated(true)
+            self.crest:SetTexture(path)
+            self.crest:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
+            self.crest:SetDesaturated(true)
+            self.crest:SetVertexColor(INK[1] * 1.4, INK[2] * 1.4, INK[3] * 1.4, 1)
+            -- the endpaper in the colours of the binding
+            local kind = UI.BindingKind and UI.BindingKind() or "leder"
+            local dye = MARBLE_DYE[kind] or MARBLE_DYE.leder
+            self.marble:SetVertexColor(dye[1], dye[2], dye[3], 1)
+            for _, t in ipairs(self.turnin) do
+                t:SetTexture("Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\binding_" .. kind, "REPEAT", "REPEAT")
+                t:SetTexCoord(0, t:GetWidth() / 256, 0, t:GetHeight() / 256)
             end
-            self.crestLight:SetVertexColor(1, 0.97, 0.88, 0.7)
-            self.crest:SetVertexColor(RED[1] * 1.15, RED[2] * 1.2, RED[3] * 1.2, 1)
             self.from:SetText(L["FROM THE LIBRARY OF"])
             self.owner:SetText(name)
-            UI.FitText(self.owner, 210, 24, 14)
+            UI.FitText(self.owner, 176, 21, 12)
 
             self.kicker:SetText(L["THE TRAVEL DIARY OF"])
             self.name:SetText(name)
@@ -237,6 +271,9 @@ UI:RegisterView({
             self.mark:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
             self.mark:SetDesaturated(true)
             self.mark:SetVertexColor(UI.Tok("gold"))
+            local gr, gg, gb = UI.Tok("gold")
+            UI.Gradient(self.marklines[-1], "HORIZONTAL", { gr, gg, gb, 0 }, { gr, gg, gb, 0.85 })
+            UI.Gradient(self.marklines[1], "HORIZONTAL", { gr, gg, gb, 0.85 }, { gr, gg, gb, 0 })
             if SetPortraitTexture then SetPortraitTexture(self.portrait, "player") end
             local first = C.days and C.days[1]
             local zone = C.startZone or (first and WFD.MainZone and WFD:MainZone(first))
@@ -247,46 +284,37 @@ UI:RegisterView({
             else
                 self.begun:SetText("")
             end
-            self.zone:SetText("")
-            self.sayHead:SetText(L["SAYING OF THE DAY"])
             self.saying:SetText(WFD:Quote(WFD:SayingOfTheDay()))
-            self.toc:SetLabel(L["To the contents"])          -- (SetText left the link empty, a lone dot; 8.12.)
             local days = WFD.NumDays and WFD:NumDays() or 1
             self.foot:SetText(L["In seven books"] .. ", " .. format(L["%s on the road"], WFD:Count("%d days", days)))
         end
 
         function v:Arrange()
-            for _, fs in ipairs({ self.kicker, self.name, self.who, self.begun, self.zone, self.sayHead, self.saying, self.foot }) do
-                fs:SetWidth(W)
-            end
+            for _, fs in ipairs({ self.kicker, self.name, self.who, self.begun, self.foot }) do fs:SetWidth(W) end
+            self.saying:SetWidth(min(W, 300))
             UI.FitText(self.name, W, 40, 18)
             self.name:SetWidth(W)
-            -- (used: how far down the frame the title page reaches; the foot line keeps the last 40 px)
             local list = {
-                { self.kicker, 28 }, { self.name, 8 }, { self.who, 6 }, { self.orn, 12 }, { self.oval, 14 },
-                { self.saying, 14 }, { self.toc, 10 },
+                { self.head, 0 }, { self.kicker, 14 }, { self.name, 6 }, { self.who, 6 }, { self.oval, 24 },
+                { self.saying, 20 },
             }
             -- the imprint stands on the foot of the page, the rest above it
-            self.begun:ClearAllPoints()
-            self.begun:SetPoint("BOTTOM", self.foot, "TOP", 0, 4)
-            self.mark:ClearAllPoints()
-            self.mark:SetPoint("BOTTOM", self.begun, "TOP", 0, 4)
-            local imprint = 10 + self.foot:GetStringHeight() + 4 + self.begun:GetStringHeight() + 4 + 46 + 14
-            -- the portrait is as large as the draft (132 x 160 inside its rim); with large writing it gets smaller
+            local imprint = 12 + self.foot:GetStringHeight() + 3 + self.begun:GetStringHeight() + 8 + 26 + 16
+            -- with large writing the portrait gets smaller
             local room = PH - 80 - imprint
-            self.oval:SetSize(140, 168)
+            self.oval:SetSize(176, 212)
             self.used = stack(list, 0)
             if self.used > room then
-                local oh = max(96, 168 - (self.used - room))
-                self.oval:SetSize(floor(oh * 140 / 168 + 0.5), oh)
+                local oh = max(96, 212 - (self.used - room))
+                self.oval:SetSize(floor(oh * 176 / 212 + 0.5), oh)
                 self.used = stack(list, 0)
             elseif self.used < room - 8 then
-                -- what is left below is shared out: a little above the first line, the rest between the parts
+                -- a little of what is left above the portrait and below it, so the portrait is the middle
                 local extra = room - 8 - self.used
-                local top = floor(extra * 0.2)
-                local each = (extra - top) / #list
-                self.used = stack(list, top, each)
+                self.used = stack(list, 0, min(14, extra / #list))
             end
+            K.PlaceCornerArrows(nil, nil, self.toc, right)
+            self.toc:Show()
         end
 
         function v:Show()

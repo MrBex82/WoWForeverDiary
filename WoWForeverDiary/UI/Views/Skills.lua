@@ -91,7 +91,23 @@ UI:RegisterView({
             self:Arrange()
         end
 
+        -- (not twice at once: a new width while laying out began a second round inside the first, whose texts then lay
+        -- over the first ones, "Beschleuniger" on "Beschleuniger", layoutcheck 10.12.; the late width is laid out after)
+        local arrange
         function v:Arrange()
+            if self.arranging then self.again = true return end
+            self.arranging = true
+            local ok, err = pcall(arrange, self)
+            self.arranging = nil
+            if not ok then WFD:Error("view spells", err) end
+            -- (once more at most, with the width it has now)
+            if self.again then
+                self.arranging = true
+                pcall(arrange, self)
+                self.arranging, self.again = nil, nil
+            end
+        end
+        function arrange(self)
             local W = self.w or scroll:GetWidth() or 0
             if W <= 0 or not self.levels then return end
             for k in pairs(used) do used[k] = 0 end

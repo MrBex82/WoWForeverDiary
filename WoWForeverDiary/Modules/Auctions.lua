@@ -13,15 +13,18 @@ WFD.ahMail = {}
 
 local KIND = { seller = "sold", buyer = "bought" }
 
-local function known(list, e)
+-- used: the entries already matched by a letter of this visit; each entry stands for one letter only, so two
+-- equal sales (two stacks at the same price, run out together) stay two entries and not one (review 10.12.)
+local function known(list, e, used)
     for i = #list, 1, -1 do
         local o = list[i]
         -- (the name of the partner may come later than the rest of the invoice: seen in the game 9.12., the
         -- first reading had "" there; it is filled in then)
-        if o.k == e.k and o.item == e.item and o.bid == e.bid and o.n == e.n
+        if not used[o] and o.k == e.k and o.item == e.item and o.bid == e.bid and o.n == e.n
             and (o.who == e.who or not o.who or not e.who)
             and o.exp and abs(o.exp - e.exp) <= SAME_EXPIRY then
             o.who = o.who or e.who
+            used[o] = true
             return true
         end
         -- older than any letter can stay in the box: no need to look further
@@ -37,7 +40,7 @@ local function scan()
     C.auctions = C.auctions or {}
     local list = C.auctions
     local now = time()
-    local added = false
+    local added, used = false, {}
     for i = 1, GetInboxNumItems() do
         -- (seller_temp_invoice is the "sale pending" letter: its sale comes once more as "seller", counted then)
         -- (the fifth value, a buyout by the documentation, held the count in this client: not kept, 9.12.)
@@ -52,8 +55,9 @@ local function scan()
                 bid = bid or 0, dep = deposit or 0, fee = fee or 0,
                 exp = now + floor((daysLeft or 0) * 86400),
             }
-            if not WFD.paused and not WFD.demo and not known(list, e) then
+            if not WFD.paused and not WFD.demo and not known(list, e, used) then
                 list[#list + 1] = e
+                used[e] = true
                 added = true
             end
         end

@@ -633,7 +633,7 @@ step("cover and endpaper", function()
     UI:RefreshCover()
     if not art:find("cover_allianz", 1, true) and not art:find("cover_horde", 1, true) then error("faction cover " .. art) end
     local v = UI.ViewInstance("vorsatz")
-    if (v.owner:GetText() or "") == "" or (v.saying:GetText() or "") == "" or (v.toc.label:GetText() or "") == "" then
+    if (v.owner:GetText() or "") == "" or (v.saying:GetText() or "") == "" or (v.toc.text:GetText() or "") == "" then
         error("endpaper texts missing")
     end
     if not (v.marble:GetTexture() or ""):find("foliant\\marble", 1, true) then error("no marble") end
@@ -1975,7 +1975,10 @@ step("page flow", function()
         local breaks = {}
         for _, b in ipairs(sf.breaks) do breaks[#breaks + 1] = b end
         breaks[#breaks + 1] = orn - 2
+        -- (laid by hand: the cut itself now gives such a low last piece back to the leaf before, 10.12.)
         sf.pageList = K.CutPages(breaks, sf.contentH, H, nil, 0)
+        local pl = sf.pageList
+        if pl[#pl][1] < orn - 2 then pl[#pl][2] = orn - 2 pl[#pl + 1] = { orn - 2, sf.contentH } end
         local named = false
         for _, m in ipairs(K.PageAudit(sf)) do if m:find("ornament") then named = true end end
         if not named then error("a leaf with only the closing ornament is not reported") end
