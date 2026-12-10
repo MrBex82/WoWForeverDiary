@@ -103,10 +103,13 @@ UI:RegisterView({
         v.turnin = {}
         for _, side in ipairs({ "TOP", "BOTTOM", "LEFT" }) do
             local t = left:CreateTexture(nil, "BACKGROUND", nil, 0)
+            -- (the size kept with it: before the first layout the frame reports 0, the leather would be one pixel)
             if side == "LEFT" then
                 t:SetPoint("TOPLEFT") t:SetPoint("BOTTOMLEFT") t:SetWidth(T)
+                t.tw, t.th = T, PH
             else
                 t:SetPoint(side .. "LEFT") t:SetPoint(side .. "RIGHT") t:SetHeight(T)
+                t.tw, t.th = PW, T
             end
             v.turnin[#v.turnin + 1] = t
         end
@@ -257,7 +260,7 @@ UI:RegisterView({
             self.marble:SetVertexColor(dye[1], dye[2], dye[3], 1)
             for _, t in ipairs(self.turnin) do
                 t:SetTexture("Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\binding_" .. kind, "REPEAT", "REPEAT")
-                t:SetTexCoord(0, t:GetWidth() / 256, 0, t:GetHeight() / 256)
+                t:SetTexCoord(0, t.tw / 256, 0, t.th / 256)
             end
             self.from:SetText(L["FROM THE LIBRARY OF"])
             self.owner:SetText(name)
