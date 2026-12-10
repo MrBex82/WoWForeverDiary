@@ -156,7 +156,8 @@ local function paintBook()
             e:SetTexture(MEDIA .. "edge", "REPEAT", "REPEAT")
             e:SetTexCoord(0, 1, 0, (PH - 4) / 256)
             e:SetDesaturated(fl and true or false)
-            local d = fl and fl.leaves or { 1, 1, 1 }
+            -- (on the leather the edges in the tone of old paper, not a bright bar beside the gilding: 10.12.)
+            local d = fl and fl.leaves or { 0.80, 0.72, 0.58 }
             e:SetVertexColor(d[1], d[2], d[3], 1)
         end
     end
@@ -251,8 +252,13 @@ setLeaves = function()
     local fl = flat()
     if fl and fl.gold then return end
     local p = bookPlace()
-    S.leaves[1]:SetWidth(2 + floor(8 * p + 0.5))
-    S.leaves[2]:SetWidth(2 + floor(8 * (1 - p) + 0.5))
+    -- (the leaves drawn one pixel each, as many as the edge is wide: the whole texture pressed into a few pixels ran
+    -- into one bright bar, play test 10.12.)
+    for i, w in ipairs({ 2 + floor(8 * p + 0.5), 2 + floor(8 * (1 - p) + 0.5) }) do
+        local e = S.leaves[i]
+        e:SetWidth(w)
+        e:SetTexCoord(i == 1 and 1 - w / 16 or 0, i == 1 and 1 or w / 16, 0, (PH - 4) / 256)
+    end
 end
 
 -- where a Liber opens: Start for the first, the overview of its group for the others
@@ -1404,6 +1410,7 @@ function UI:BuildShell()
             S.gilt[#S.gilt + 1] = t
         end
     end
+    -- (the arm down the side ends at the corner of the page, see tools/gen_foliant.lua)
     for _, c in ipairs({ { "TOPLEFT", 0, 1, 0, 1 }, { "TOPRIGHT", 1, 0, 0, 1 }, { "BOTTOMLEFT", 0, 1, 1, 0 },
                          { "BOTTOMRIGHT", 1, 0, 1, 0 } }) do
         local t = f:CreateTexture(nil, "BACKGROUND", nil, 2)

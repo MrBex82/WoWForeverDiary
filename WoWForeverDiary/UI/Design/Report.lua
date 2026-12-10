@@ -548,6 +548,7 @@ function K.Report(parent)
         for _, p in pairs(pictures) do p:Hide() end
         if self.modelBox then self.modelBox:Hide() end
         if self.inscription then self.inscription:Hide() end
+        for _, f in pairs(self.pieces or {}) do f:Hide() end
         self.y = PAD
         self.w = w
         self.marks, self.keepUntil, self.sections, self.headList = {}, nil, {}, {}
@@ -924,6 +925,24 @@ function K.Report(parent)
         m:Show3D(npcId, why)
         place(m, h + 10)
         self.modelShown = true
+    end
+
+    -- a drawing of the part's own, as wide as the report and h high (the shelf of the library): made once by
+    -- make(parent) under key, then draw(frame, width) each time the report is written
+    function rp:Piece(key, h, make, draw)
+        flushHead(self)
+        self.pieces = self.pieces or {}
+        local f = self.pieces[key]
+        if not f then
+            f = make(area)
+            self.pieces[key] = f
+        end
+        f:SetSize(floor(self.w), h)
+        f:SetFrameLevel(area:GetFrameLevel() + 2)
+        f:Show()
+        draw(f, floor(self.w))
+        place(f, h + 10)
+        return f
     end
 
     -- one line to write on, centred (the inscription in memoriam): text now, onChange(text) as one writes

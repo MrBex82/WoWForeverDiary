@@ -4,6 +4,7 @@ local ADDON, WFD = ...
 local UI = WFD.UI
 local L = WFD.L
 local R = UI.Router
+local K = UI.Kit
 local floor, max, min, format = math.floor, math.max, math.min, string.format
 
 -- (labels are keys, translated when the view is built:
@@ -155,16 +156,290 @@ local LEATHER = {
     { 0.50, 0.38, 0.20 },
 }
 local function spine(id, b)
-    if b.kind == "plaque" then return { 0.46, 0.46, 0.48 } end
+    if b.kind == "plaque" then return { 0.18, 0.25, 0.34 } end      -- (a copy of a plaque: bound in blue cloth)
     if b.kind == "note" then return { 0.78, 0.68, 0.46 } end
     local h = 0
     for i = 1, #id do h = (h * 31 + id:byte(i)) % 9973 end
     return LEATHER[h % #LEATHER + 1]
 end
 local function kindWord(b)
-    if b.kind == "plaque" then return L["Plaque"] end
+    if b.kind == "plaque" then return L["Copy of a plaque"] end
     if b.kind == "note" then return L["Note"] end
     return L["Book"]
+end
+
+------------------------------------------------------------------------
+-- The shelf: the right page of the library (10.12., the plan of a shelf taken up again). Books stand as
+-- leather spines, as thick as they have pages, with the title on a label; the plaques stand beside them as a row
+-- of copies bound in blue cloth, numbered; notes lie flat in a pile. A spine shows its book on the mouse and
+-- opens it on a click; a book to read later has a red ribbon.
+------------------------------------------------------------------------
+local SHELF_H, BOARD, ROWS, INSET, CAP = 176, 12, 3, 12, 10
+local ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" }
+
+local function hashOf(id)
+    local h = 0
+    for i = 1, #id do h = (h * 31 + id:byte(i)) % 9973 end
+    return h
+end
+local function pageCount(b)
+    local n = 0
+    for _ in pairs(b.pages or {}) do n = n + 1 end
+    return n
+end
+
+local function spineTip(s)
+    local e = s.entry
+    if not e then return end
+    local b = e.b
+    local n = pageCount(b)
+    local lines = { kindWord(b) .. (b.zone and (", " .. b.zone) or "") .. (b.t and (", " .. date(WFD.loc.date, b.t)) or ""),
+        WFD:Count("%d {page|pages}", n) }
+    if b.later then lines[#lines + 1] = { L["To read later"], 0.9, 0.45, 0.4 } end
+    K.ShowTip(s, b.title or "?", lines, "ANCHOR_TOP")
+end
+
+-- the pictures (tools/gen_foliant.lua, shelf_*): spines in grey leather and cloth that take the colour of the book,
+-- their gilt apart; the bands and the label stand at these fractions of the height
+local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\"
+local SPINE_LABEL, CLOTH_LABEL = { 0.20, 0.80 }, { 0.22, 0.86 }
+local CLOTH_MARK = 0.115                   -- the middle of the field at the head of a copy, for its number
+
+local function picture(parent, name, layer, sub)
+    local t = parent:CreateTexture(nil, layer or "ARTWORK", nil, sub or 0)
+    t:SetTexture(MEDIA .. name)
+    return t
+end
+
+local function makeSpine(parent)
+    local s = CreateFrame("Button", nil, parent)
+    s.leather = picture(s, "shelf_spine", "ARTWORK", 0)
+    s.leather:SetAllPoints()
+    s.gilt = picture(s, "shelf_spine_gilt", "ARTWORK", 1)
+    s.gilt:SetAllPoints()
+    s.title = s:CreateFontString(nil, "OVERLAY")
+    s.title:SetWordWrap(false)
+    s.title:SetRotation(math.pi / 2)
+    s.mark = s:CreateFontString(nil, "OVERLAY")
+    s.ribbon = picture(s, "ribbon", "OVERLAY", 1)
+    s.ribbon:SetTexCoord(0, 0.5, 0, 100 / 128)
+    s.ribbon:SetVertexColor(0.62, 0.12, 0.10)
+    s.ribbon:SetSize(6, 38)
+    s.ribbon:SetPoint("TOPRIGHT", s, "TOPRIGHT", -5, 10)
+    -- the shadow it throws on the back of the shelf
+    s.cast = parent:CreateTexture(nil, "BORDER", nil, 3)
+    s.cast:SetColorTexture(0, 0, 0, 0.35)
+    s:SetScript("OnEnter", function(self)
+        self:SetPoint("BOTTOMLEFT", self.at[1], self.at[2] + 4)
+        self.leather:SetVertexColor(min(1, self.col[1] * 1.3), min(1, self.col[2] * 1.3), min(1, self.col[3] * 1.3))
+        spineTip(self)
+    end)
+    s:SetScript("OnLeave", function(self)
+        self:SetPoint("BOTTOMLEFT", self.at[1], self.at[2])
+        self.leather:SetVertexColor(self.col[1], self.col[2], self.col[3])
+        GameTooltip:Hide()
+    end)
+    s:SetScript("OnHide", function(self) self.cast:Hide() end)
+    s:SetScript("OnClick", function(self) if self.entry then UI.SelectIn("library", self.entry.id) end end)
+    return s
+end
+
+local function paintSpine(s, e, w, h, col, mark)
+    s.entry = e
+    s:SetSize(w, h)
+    local cloth = mark ~= nil
+    s.leather:SetTexture(MEDIA .. (cloth and "shelf_cloth" or "shelf_spine"))
+    s.gilt:SetTexture(MEDIA .. (cloth and "shelf_cloth_gilt" or "shelf_spine_gilt"))
+    -- (old leather: the colour of the book drawn a third towards brown, not as bright as on the list)
+    local function aged(i, brown) return min(1, (col[i] * 0.66 + brown * 0.34) * 0.92) end
+    s.col = { aged(1, 0.34), aged(2, 0.22), aged(3, 0.13) }
+    s.leather:SetVertexColor(s.col[1], s.col[2], s.col[3])
+    -- the title runs up the label (turned on its side, so its width is the height of the label)
+    local lab = cloth and CLOTH_LABEL or SPINE_LABEL
+    local top, bottom = floor(h * lab[1]), floor(h * (1 - lab[2]))
+    local size = cloth and 9 or (w >= 30 and 11 or 10)
+    s.title:SetFont(UI.HEAD, size, "")
+    s.title:SetTextColor(0.96, 0.84, 0.52)
+    s.title:SetShadowColor(0, 0, 0, 0.9)
+    s.title:SetShadowOffset(1, -1)
+    s.title:SetSize(max(10, h - top - bottom - 10), size + 4)
+    s.title:ClearAllPoints()
+    s.title:SetPoint("CENTER", s, "TOP", 0, -(top + (h - top - bottom) / 2))
+    s.title:SetText(e.b.title or "?")
+    s.mark:SetFont(UI.HEAD, 9, "")
+    s.mark:SetTextColor(0.96, 0.80, 0.45)
+    s.mark:SetShadowColor(0, 0, 0, 0.9)
+    s.mark:SetShadowOffset(1, -1)
+    s.mark:ClearAllPoints()
+    s.mark:SetPoint("CENTER", s, "TOP", 0, -floor(h * CLOTH_MARK))
+    s.mark:SetText(mark or "")
+    s.mark:SetShown(cloth)
+    s.ribbon:SetShown(e.b.later and true or false)
+    s:Show()
+end
+
+local function makeNote(parent)
+    local n = CreateFrame("Button", nil, parent)
+    n.paper = picture(n, "shelf_note", "ARTWORK", 0)
+    n.paper:SetAllPoints()
+    n.paper:SetTexCoord(0, 1, 0, 12 / 16)
+    n:SetScript("OnEnter", function(self) self.paper:SetVertexColor(1, 0.92, 0.75); spineTip(self) end)
+    n:SetScript("OnLeave", function(self) self.paper:SetVertexColor(1, 1, 1); GameTooltip:Hide() end)
+    n:SetScript("OnClick", function(self) if self.entry then UI.SelectIn("library", self.entry.id) end end)
+    return n
+end
+
+local function makeShelf(parent)
+    local f = CreateFrame("Frame", nil, parent)
+    f.back = picture(f, "shelf_back", "BACKGROUND", 0)
+    f.back:SetAllPoints()
+    f.sideL = picture(f, "shelf_post", "BORDER", 4)
+    f.sideR = picture(f, "shelf_post", "BORDER", 4)
+    f.sideR:SetTexCoord(1, 0, 0, 1)
+    f.capT = picture(f, "shelf_board", "BORDER", 5)       -- the top of the case
+    f.boards = {}
+    for i = 1, ROWS do
+        local b = { wood = picture(f, "shelf_board", "BORDER", 5), shadow = picture(f, "shelf_shade", "BORDER", 2),
+            under = picture(f, "shelf_shade", "BORDER", 6) }
+        b.shadow:SetAlpha(0.75)
+        b.under:SetAlpha(0.5)
+        f.boards[i] = b
+    end
+    f.spines, f.notes = {}, {}
+    f.more = K.Text(f, "small", "soft", "CENTER")
+    return f
+end
+
+local function drawShelf(f, w)
+    local list = WFD:Library()
+    local books, plaques, notes = {}, {}, {}
+    for _, e in ipairs(list) do
+        local kind = e.b.kind or "book"
+        if kind == "plaque" then plaques[#plaques + 1] = e
+        elseif kind == "note" then notes[#notes + 1] = e
+        else books[#books + 1] = e end
+    end
+    -- the thick books first, then the row of copies in the order they were read
+    table.sort(books, function(a, b) return pageCount(a.b) > pageCount(b.b) end)
+    local h = f:GetHeight()
+    local POST = 8
+    f.sideL:ClearAllPoints()
+    f.sideL:SetPoint("TOPLEFT", 0, CAP); f.sideL:SetPoint("BOTTOMLEFT"); f.sideL:SetWidth(POST)
+    f.sideR:ClearAllPoints()
+    f.sideR:SetPoint("TOPRIGHT", 0, CAP); f.sideR:SetPoint("BOTTOMRIGHT"); f.sideR:SetWidth(POST)
+    f.capT:ClearAllPoints()
+    f.capT:SetPoint("BOTTOMLEFT", f, "TOPLEFT", -3, 0); f.capT:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", 3, 0)
+    f.capT:SetHeight(CAP)
+    local rows = f.rows or 1
+    for i, b in ipairs(f.boards) do
+        local shown = i <= rows
+        for _, t in pairs(b) do t:SetShown(shown) end
+        if shown then
+            local y = h - i * (SHELF_H + BOARD)       -- (from the bottom of the frame)
+            b.wood:ClearAllPoints()
+            b.wood:SetPoint("BOTTOMLEFT", -3, y); b.wood:SetPoint("BOTTOMRIGHT", 3, y); b.wood:SetHeight(BOARD)
+            -- the board above throws its shadow on the back; this one darkens what stands just under it
+            b.shadow:ClearAllPoints()
+            b.shadow:SetPoint("TOPLEFT", POST, -(i - 1) * (SHELF_H + BOARD)); b.shadow:SetPoint("TOPRIGHT", -POST, -(i - 1) * (SHELF_H + BOARD))
+            b.shadow:SetHeight(46)
+            b.under:ClearAllPoints()
+            b.under:SetPoint("TOPLEFT", b.wood, "BOTTOMLEFT", 3, 0); b.under:SetPoint("TOPRIGHT", b.wood, "BOTTOMRIGHT", -3, 0)
+            b.under:SetHeight(8)
+            if i == rows then b.under:Hide() end
+        end
+    end
+    -- set the pieces row by row, left to right; what does not fit is told below
+    local row, x, ns, nn, left = 1, INSET, 0, 0, 0
+    local inner = w - INSET
+    local function base(r) return h - r * (SHELF_H + BOARD) + BOARD - 2 end
+    local function room(width)
+        if x + width > inner then
+            row, x = row + 1, INSET
+        end
+        return row <= rows
+    end
+    local function put(e, width, height, col, mark, lean)
+        if not room(width) then left = left + 1 return end
+        ns = ns + 1
+        local s = UI.Take(f.spines, ns, function() return makeSpine(f) end)
+        s:SetFrameLevel(f:GetFrameLevel() + 2)
+        paintSpine(s, e, width, height, col, mark)
+        s.at = { x, base(row) }
+        s:ClearAllPoints()
+        s:SetPoint("BOTTOMLEFT", x, base(row))
+        -- a thin shadow on the back of the shelf to the right of the spine (the light comes from the upper left)
+        s.cast:ClearAllPoints()
+        s.cast:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", x + width, base(row))
+        s.cast:SetSize(3, height - 6)
+        s.cast:Show()
+        x = x + width + 1
+    end
+    for _, e in ipairs(books) do
+        local n = pageCount(e.b)
+        local width = min(46, max(22, 18 + n * 2))
+        local height = SHELF_H - 14 - (hashOf(e.id) % 5) * 8
+        put(e, width, height, spine(e.id, e.b))
+    end
+    if #books > 0 and #plaques > 0 then x = x + 6 end
+    for i, e in ipairs(plaques) do
+        put(e, 26, SHELF_H - 36, spine(e.id, e.b), ROMAN[(i - 1) % #ROMAN + 1])
+    end
+    -- the notes in piles of up to six, beside the rest
+    if #notes > 0 then x = x + 8 end
+    local pile = 0
+    for i, e in ipairs(notes) do
+        if pile == 0 and not room(76) then left = left + (#notes - i + 1) break end
+        nn = nn + 1
+        local n = UI.Take(f.notes, nn, function() return makeNote(f) end)
+        n:SetFrameLevel(f:GetFrameLevel() + 2 + pile)
+        n.entry = e
+        n:SetSize(72 - (pile % 2) * 4, 12)
+        n:ClearAllPoints()
+        n:SetPoint("BOTTOMLEFT", x + (pile % 2) * 3, base(row) + pile * 8)
+        n:Show()
+        pile = pile + 1
+        if pile == 6 then pile = 0; x = x + 78 end
+    end
+    UI.HideRest(f.spines, ns)
+    UI.HideRest(f.notes, nn)
+    if left > 0 then
+        f.more:SetText(WFD:Count("%d more {stands|stand} in the list on the left.", left))
+        f.more:ClearAllPoints()
+        f.more:SetPoint("TOP", f, "BOTTOM", 0, -4)
+        f.more:Show()
+    else
+        f.more:Hide()
+    end
+end
+
+local function shelfPage(rp)
+    local list = WFD:Library()
+    rp:Title(L["My shelf"], "display")
+    -- as many boards as the shelf needs (a book of average thickness), up to three
+    local perRow = max(1, floor((rp.w - INSET) / 30))
+    local rows = min(ROWS, max(1, math.ceil(#list / perRow)))
+    if #list == 0 then rows = 1 end
+    local h = rows * (SHELF_H + BOARD)
+    rp:Gap(CAP)
+    local f = rp:Piece("shelf", h, makeShelf, function(fr, w)
+        fr.rows = rows
+        drawShelf(fr, w)
+    end)
+    if f.more:IsShown() then rp:Gap(14) end
+    local thick, pages
+    for _, e in ipairs(list) do
+        local n = pageCount(e.b)
+        if (e.b.kind or "book") == "book" and n > (pages or 1) then thick, pages = e, n end
+    end
+    if thick then
+        rp:Say(L["The thickest is {1} with {2} {2:page|pages}."],
+            { { thick.b.title or "?", nil, function() UI.SelectIn("library", thick.id) end }, { pages } })
+    end
+    if #list == 0 then
+        rp:Text(L["The shelf is empty. Every book, note and plaque I read will stand here."], "soft", "body", 8)
+    else
+        rp:Text(L["A spine shows its book, a click opens it."], "soft", "small", 8)
+    end
 end
 
 UI.CollectionView({
@@ -219,6 +494,7 @@ UI.CollectionView({
         end,
     },
     detail = function(rp, id) UI.BookReport(rp, id) end,          -- (Parts.lua, Cards)
+    page = function(rp) shelfPage(rp) end,
     keyOf = function(e) return e.id end,
     empty = function()
         if #WFD:Library() == 0 then return L["The shelf is empty. Every book, note and plaque I read will stand here."] end

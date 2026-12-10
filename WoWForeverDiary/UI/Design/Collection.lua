@@ -232,6 +232,7 @@ end
 --   data = function(state) return { { title, right, frac, items = { entry, ... } }, ... } end,
 --   cell = { w, h, gap, make, fill }  (a grid of cards)   or   row = { h, make, fill }  (one line each)
 --   empty = function(state) return text end,
+--   page = function(rp, V) end,      -- optional: the right page set by the part itself, in place of the glance
 --   waiting = function(rp, V) end,   -- optional: the right page while the part has nothing yet (what comes, how)
 
 --   detail = function(report, key)              (or a report of its own in that column, see Report.lua;
@@ -610,6 +611,13 @@ function UI.CollectionView(def)
                 -- page of the open book is not left blank; Verbesserungsliste 8.12., the mounts)
                 if self.waiting then
                     local ok, err = pcall(def.waiting, rp, self)
+                    if not ok then WFD:Error("view " .. def.key, err) end
+                    rp:End()
+                    return
+                end
+                -- (a part that sets its right page itself: the shelf of the library, 10.12.)
+                if def.page then
+                    local ok, err = pcall(def.page, rp, self)
                     if not ok then WFD:Error("view " .. def.key, err) end
                     rp:End()
                     return
@@ -1083,7 +1091,7 @@ function UI.CollectionView(def)
                 -- the part's waiting page, what will stand here and how it comes
                 self.waiting = def.waiting ~= nil and not items and (self.state.q or "") == ""
                 self.glance = (not self.detail:IsShown()) and K.TwoPages() and (self.waiting
-                    or any and (def.overview ~= nil or UI.GlanceHasLines(def) or (def.summary ~= nil and #def.summary() > 0)))
+                    or any and (def.page ~= nil or def.overview ~= nil or UI.GlanceHasLines(def) or (def.summary ~= nil and #def.summary() > 0)))
                     or false
                 self.side:SetShown(self.glance)
                 -- the list on the left page; on the right one the entry, or the part at a glance while none is chosen

@@ -1,7 +1,8 @@
 -- Usage: lua tools/gen_foliant.lua <outdir> [asset ...]
 -- Renders the textures of the folio into <outdir> as TGA, and a BMP preview of each next to it
 -- (<name>.bmp, drawn over a dark ground where the texture is transparent). Without assets: all of them.
--- Assets: cover_leder cover_allianz cover_horde binding_leder binding_allianz binding_horde fleuron crest headpiece rose
+-- Assets (also shelf_spine shelf_spine_gilt shelf_cloth shelf_cloth_gilt shelf_board shelf_post shelf_back
+--         shelf_shade shelf_note): cover_leder cover_allianz cover_horde binding_leder binding_allianz binding_horde fleuron crest headpiece rose
 --         page_dark page_light tab ribbon initial dogear edge
 -- Look: blind-tooled calf over boards, metal corners with bosses, two clasps, raised bands on the spine;
 -- quiet pages that tile; small grey pieces (tab, ribbon, initial frame, dog-ear) that the game tints.
@@ -555,10 +556,11 @@ local function renderFleuron()
         if r < 6.5 then put(1.6 + 1.8 * cos(r / 6.5 * pi / 2), 1) end
         put(ridge(abs(r - 8.5), 1.0))
         put(leaf(x, y, 17, 11, 60, 11, 3.6))
-        put(leaf(x, y, 11, 17, 11, 60, 3.6))
+        -- (the arm down the side ends at the corner of the page: running on beside the edges of the leaves it was a
+        -- broad bright bar, play test 10.12.; along the head and the foot there are no leaves, that arm stays long)
+        put(leaf(x, y, 11, 17, 11, 30, 3.0))
         put(leaf(x, y, 16, 16, 22, 22, 3))
         put(leaf(x, y, 18, 14, 34, 18, 2))
-        put(leaf(x, y, 14, 18, 18, 34, 2))
         return H, C
     end)
 end
@@ -846,6 +848,218 @@ local function renderSwords()
     return img
 end
 
+---------------------------------------------------------------- the shelf of the library (10.12.)
+-- spines of books in grey leather (the game tints them) with raised bands, a sunk label and gilt in a picture of
+-- its own; copies of plaques in grey cloth; the wood of the shelf; a pile of notes. The fractions of the bands and
+-- the label are also in UI/Views/Keepsakes.lua (SPINE, CLOTH).
+local SPINE = { bands = { 0.06, 0.13, 0.87, 0.94 }, label = { 0.20, 0.80 }, orn = { 0.165, 0.835 } }
+local CLOTH = { bands = {}, label = { 0.22, 0.86 }, rules = { 0.035, 0.195, 0.895, 0.955 } }
+local GOLD = { 0.95, 0.77, 0.40 }
+
+-- the round of a spine across its width: height 0..1 and its slope
+local function round(u) local t = 2 * u - 1 return sqrt(max(0, 1 - t * t * 0.85)) end
+
+local function spineHeight(kind, x, y, W, H)
+    local h = round((x + 0.5) / W) * 6
+    local L = kind.label
+    local inset = 7
+    local d = rectDist(x, y, inset, L[1] * H, W - 1 - inset, L[2] * H)
+    if d < 0 then h = h - min(1.6, -d * 0.8) end            -- the label is sunk into the leather
+    for _, b in ipairs(kind.bands) do
+        local dy = abs(y - b * H)
+        if dy < 5 then h = h + 3.2 * cos(dy / 5 * pi / 2)     -- a raised band (a cord under the leather)
+        elseif dy < 7 then h = h - 0.8 * sin((dy - 5) / 2 * pi) end   -- pressed in beside it
+    end
+    return h
+end
+
+local function renderSpine(kind, cloth)
+    local W, H = 64, 256
+    local img = newImage(W, H)
+    local L = kind.label
+    for y = 0, H - 1 do
+        for x = 0, W - 1 do
+            local hx = spineHeight(kind, x + 1, y, W, H) - spineHeight(kind, x - 1, y, W, H)
+            local hy = spineHeight(kind, x, y + 1, W, H) - spineHeight(kind, x, y - 1, W, H)
+            local diff, spec = shade(hx, hy, 1.4)
+            local u = (x + 0.5) / W
+            local k
+            if cloth then
+                -- a fine weave, a little uneven
+                local weave = 0.90 + 0.05 * ((x % 2) + ((y + floor(x / 2)) % 2)) / 2 + 0.06 * fbm(x / 1.5, y / 1.5, 21, 2)
+                k = (0.30 + diff * 0.62) * weave * (0.88 + 0.12 * fbm(x / 8, y / 14, 22, 3)) + spec * 0.05
+            else
+                -- calf: a soft grain, pores, darker where hands held it
+                local grain = 0.80 + 0.20 * fbm(x / 3, y / 3, 11, 4) - ((hash(x, y, 12) < 0.06) and 0.07 or 0)
+                local worn = 0.92 + 0.10 * fbm(x / 10, y / 30, 13, 3)
+                k = (0.26 + diff * 0.66) * grain * worn + spec * 0.22
+            end
+            -- the edges of the round fall into shadow, the head and the foot are rubbed lighter
+            k = k * (0.55 + 0.45 * round(u))
+            local rub = max(0, 1 - min(y, H - 1 - y) / 6) * fbm(x / 2, y / 2, 14, 2)
+            k = k + rub * 0.25
+            k = min(1, k * 1.55)              -- (light: the game tints it with the colour of the book)
+            if rectDist(x, y, 7, L[1] * H, W - 8, L[2] * H) < 0 then k = k * 0.52 end   -- the label: a darker skin
+            -- the cap at the head is rounded a little
+            local a = 1
+            local cr = 4
+            if y < cr then
+                local cx = x < cr and cr or (x > W - 1 - cr and W - 1 - cr or x)
+                a = max(0, min(1, cr + 0.5 - sqrt((x - cx) ^ 2 + (y - cr) ^ 2)))
+            end
+            local p = img[y][x]
+            p[1], p[2], p[3], p[4] = k, k, k, a
+        end
+    end
+    return img
+end
+
+-- the gilt of a spine: rules beside the bands, a double frame round the label, a small ornament between band and
+-- label; worn away here and there; shaded with the round so it sits on the leather
+local function renderSpineGilt(kind)
+    local W, H = 64, 256
+    local img = newImage(W, H)
+    local L = kind.label
+    local function line(d, wd) local t = 1 - d / wd return t > 0 and min(1, t * 1.8) or 0 end
+    for y = 0, H - 1 do
+        for x = 0, W - 1 do
+            local g = 0
+            local xm = x >= 3 and x <= W - 4
+            for _, b in ipairs(kind.bands) do
+                if xm then g = max(g, line(abs(y - (b * H - 6)), 0.9), line(abs(y - (b * H + 6)), 0.9)) end
+            end
+            for _, r in ipairs(kind.rules or {}) do
+                if xm then g = max(g, line(abs(y - r * H), 0.9)) end
+            end
+            -- the frame of the label: an outer rule and a fine inner one
+            local d = rectDist(x, y, 7, L[1] * H, W - 8, L[2] * H)
+            g = max(g, line(abs(d - 2), 0.9), line(abs(d + 2.5), 0.6) * 0.8)
+            -- the ornament: a lozenge with a dot either side
+            for _, oy in ipairs(kind.orn or {}) do
+                local cy = oy * H
+                local dd = abs(x - (W - 1) / 2) / 7 + abs(y - cy) / 3.2
+                if dd < 1 then g = max(g, 1) end
+                for _, sx in ipairs({ -12, 12 }) do
+                    if (x - (W - 1) / 2 - sx) ^ 2 + (y - cy) ^ 2 < 2.6 then g = 1 end
+                end
+            end
+            if g > 0 then
+                -- worn: the gold is rubbed off where the noise is low
+                local wear = fbm(x / 2.5, y / 2.5, 31, 3)
+                g = g * min(1, max(0, (wear - 0.16) * 6))
+                local k = 0.70 + 0.45 * round((x + 0.5) / W) + 0.15 * fbm(x, y, 32, 2)
+                local p = img[y][x]
+                p[1], p[2], p[3], p[4] = GOLD[1] * k, GOLD[2] * k, GOLD[3] * k, g
+            end
+        end
+    end
+    return img
+end
+
+-- wood: grain running along x (a board) or along y (a post, the back)
+local function woodColour(a, b, seed, dark)
+    local v = fbm(a / 70, b / 5, seed, 4)
+    local ring = 0.5 + 0.5 * sin((b + v * 16) * 0.9)
+    local fleck = fbm(a / 3, b / 1.5, seed + 1, 2)
+    local k = (0.70 + 0.22 * ring + 0.10 * fleck) * dark
+    return 0.50 * k, 0.315 * k, 0.17 * k
+end
+local function renderBoard()
+    local W, H = 256, 32
+    local img = newImage(W, H)
+    for y = 0, H - 1 do
+        for x = 0, W - 1 do
+            local r, g, b
+            if y < 9 then
+                r, g, b = woodColour(x, y * 3, 41, 1.12)                 -- the top of the board, in the light
+            else
+                r, g, b = woodColour(x, y, 42, 0.86)                     -- its front edge
+                if y < 11 then r, g, b = r * 1.35, g * 1.35, b * 1.35 end   -- the arris catches the light
+                if y > 27 then local s = 1 - (y - 27) * 0.17 r, g, b = r * s, g * s, b * s end
+            end
+            local p = img[y][x]
+            p[1], p[2], p[3], p[4] = r, g, b, 1
+        end
+    end
+    return img
+end
+local function renderPost()
+    local W, H = 32, 256
+    local img = newImage(W, H)
+    for y = 0, H - 1 do
+        for x = 0, W - 1 do
+            local r, g, b = woodColour(y, x * 1.4, 43, 0.80)
+            local s = 1
+            if x < 2 then s = 1.30 elseif x > W - 4 then s = 0.55 end
+            s = s * (0.85 + 0.15 * sin((x + 0.5) / W * pi))
+            local p = img[y][x]
+            p[1], p[2], p[3], p[4] = r * s, g * s, b * s, 1
+        end
+    end
+    return img
+end
+-- the back of the shelf: dark planks standing upright, a seam between them
+local function renderBack()
+    local W, H = 256, 256
+    local img = newImage(W, H)
+    for y = 0, H - 1 do
+        for x = 0, W - 1 do
+            local plank = floor(x / 64)
+            local r, g, b = woodColour(y + plank * 97, x * 1.1, 44 + plank, 0.36)
+            local sx = x % 64
+            if sx == 0 then r, g, b = r * 0.35, g * 0.35, b * 0.35
+            elseif sx == 1 then r, g, b = r * 1.25, g * 1.25, b * 1.25 end
+            local p = img[y][x]
+            p[1], p[2], p[3], p[4] = r, g, b, 1
+        end
+    end
+    return img
+end
+-- a shadow that fades: black, dense at the top
+local function renderShade()
+    local img = newImage(16, 64)
+    for y = 0, 63 do
+        for x = 0, 15 do
+            local p = img[y][x]
+            p[1], p[2], p[3], p[4] = 0, 0, 0, (1 - y / 63) ^ 2.2
+        end
+    end
+    return img
+end
+-- a note lying flat, seen from the front: a folded sheet, its edges a little uneven, a seal of red wax (art 64x12)
+local function renderNote()
+    local img = newImage(64, 16)
+    for y = 0, 15 do
+        for x = 0, 63 do
+            local top = 1 + 1.2 * fbm(x / 6, 0, 51, 2)
+            local a = max(0, min(1, y + 0.5 - top)) * (y < 12 and 1 or 0)
+            if a > 0 then
+                local k = 0.86 + 0.10 * fbm(x / 3, y / 2, 52, 3)
+                if y < top + 1.5 then k = k * 1.08 end                 -- the fold in the light
+                if y > 9 then k = k * 0.80 end                          -- the sheets below
+                if y == 6 or y == 9 then k = k * 0.86 end
+                local r, g, b = 0.93 * k, 0.86 * k, 0.68 * k
+                local dx, dy = x - 50, y - 6
+                local rr = sqrt(dx * dx + dy * dy)
+                if rr < 4.6 then
+                    local s = 0.60 + 0.40 * max(0, (-dx - dy) / 6.5 + 0.5)
+                    if rr > 3.4 then s = s * 0.80 end
+                    r, g, b = 0.62 * s, 0.13 * s, 0.10 * s
+                    a = min(1, 4.6 - rr + 0.3)
+                    if a < 1 then
+                        -- the rim of the seal over the paper
+                        r, g, b = r * a + 0.93 * k * (1 - a), g * a + 0.86 * k * (1 - a), b * a + 0.68 * k * (1 - a)
+                        a = 1
+                    end
+                end
+                local p = img[y][x]
+                p[1], p[2], p[3], p[4] = r, g, b, a
+            end
+        end
+    end
+    return img, 64, 12
+end
+
 ---------------------------------------------------------------- run
 local JOBS = {
     cover_leder = function() return renderCover("leder") end,
@@ -857,10 +1071,17 @@ local JOBS = {
     page_dark = function() return renderPage("dark") end,
     page_light = function() return renderPage("light") end,
     tab = renderTab, ribbon = renderRibbon, initial = renderInitial, dogear = renderDogear, edge = renderEdge, fog = renderFog,
+    shelf_spine = function() return renderSpine(SPINE, false) end,
+    shelf_spine_gilt = function() return renderSpineGilt(SPINE) end,
+    shelf_cloth = function() return renderSpine(CLOTH, true) end,
+    shelf_cloth_gilt = function() return renderSpineGilt(CLOTH) end,
+    shelf_board = renderBoard, shelf_post = renderPost, shelf_back = renderBack, shelf_shade = renderShade, shelf_note = renderNote,
     hatch = renderHatch, swords = renderSwords, fleuron = renderFleuron, crest = renderCrest, headpiece = renderHeadpiece, rose = renderRose,
 }
 local ORDER = { "cover_leder", "cover_allianz", "cover_horde", "binding_leder", "binding_allianz", "binding_horde",
-    "page_dark", "page_light", "tab", "ribbon", "initial", "dogear", "edge", "fog", "hatch", "swords", "fleuron", "crest", "headpiece", "rose" }
+    "page_dark", "page_light", "tab", "ribbon", "initial", "dogear", "edge", "fog", "hatch", "swords", "fleuron", "crest", "headpiece", "rose",
+    "shelf_spine", "shelf_spine_gilt", "shelf_cloth", "shelf_cloth_gilt", "shelf_board", "shelf_post", "shelf_back", "shelf_shade",
+    "shelf_note" }
 local list = {}
 for i = 2, #arg do list[#list + 1] = arg[i] end
 if #list == 0 then list = ORDER end
