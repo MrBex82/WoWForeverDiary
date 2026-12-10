@@ -165,14 +165,14 @@ function WFD:MarginNote(id, m)
     return self.L[list[h % #list + 1]]
 end
 
--- collector stages of one kind: a sketch at first, in colour from 10 slain, a connoisseur's card from 50
-WFD.STAGE_COLOUR, WFD.STAGE_MASTER = 10, 50
+-- collector stages of one kind: in colour from the first kill, a connoisseur's card from 50
+WFD.STAGE_MASTER = 50
 function WFD:MobStage(m)
     local k = m and m.kills or 0
+    -- (every card is in colour from the first kill, no sketch under a wash first: the user's wish 10.12.; 2 is the
+    -- card in colour, 3 the connoisseur's)
     if k >= self.STAGE_MASTER then return 3 end
-    -- rare creatures and bosses are never a sketch: they are in colour from the first sighting
-    if k >= self.STAGE_COLOUR or (m and (m.boss or m.rare or m.cls == "rare" or m.cls == "rareelite")) then return 2 end
-    return 1
+    return 2
 end
 
 -- what a kind of creature left behind: up to a dozen different things, and the best of them

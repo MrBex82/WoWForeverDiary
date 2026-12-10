@@ -273,7 +273,7 @@ function UI:UpdateCompanion(relayout)
     for _, m in pairs(C.mobs or {}) do
         local stage = WFD:MobStage(m)
         if stage < 3 then
-            local goal = stage == 1 and WFD.STAGE_COLOUR or WFD.STAGE_MASTER
+            local goal = WFD.STAGE_MASTER
             local left = goal - (m.kills or 0)
             if not near or left < near.left then near = { m = m, goal = goal, left = left, stage = stage } end
         end
@@ -281,7 +281,7 @@ function UI:UpdateCompanion(relayout)
     if near then
         y = y - 4
         place(comp.capNext, L["Almost there"])
-        local what = format(near.stage == 1 and L["%d more, then in colour"] or L["%d more, then a connoisseur"], near.left)
+        local what = format(L["%d more, then a connoisseur"], near.left)
         row(near.m.name or "?", (near.m.kills or 0) .. "/" .. near.goal, (near.m.kills or 0) / near.goal, false,
             { near.m.name or "?", what }, { view = "bestiary", sort = "next" })
     end

@@ -378,15 +378,9 @@ local function newCard(parent)
         d:SetPoint("CENTER", f, pt[1], pt[2], pt[3])
         f.corners[i] = d
     end
-    -- a sketch until ten are slain: the picture lies under a wash of paper
     f.over = CreateFrame("Frame", nil, f.window)
     f.over:SetAllPoints()
     f.over:SetFrameLevel(f.model:GetFrameLevel() + 3)
-    f.wash = f.over:CreateTexture(nil, "ARTWORK", nil, 0)
-    f.wash:SetTexture(UI.WHITE)
-    f.wash:SetPoint("TOPLEFT", 1, -1)
-    f.wash:SetPoint("BOTTOMRIGHT", -1, 1)
-    UI.Gradient(f.wash, "VERTICAL", { 0.62, 0.50, 0.32, 0.62 }, { 0.80, 0.68, 0.46, 0.50 })
     -- a connoisseur's card: gold rim and a word on the picture
     f.rim = UI.Frame(f.over)
     f.rim:SetPoint("TOPLEFT", -2, 2)
@@ -402,7 +396,7 @@ local function newCard(parent)
     f.skull:SetPoint("TOPLEFT", 3, -3)
     -- rare creatures and bosses are "shiny": light sweeps over the picture and stars twinkle
     f.shiny = UI.Shiny(f.window)
-    -- the "new" mark and the count stay above the wash
+    -- the "new" mark and the count stay above the picture
     f.new:SetParent(f.over)
     f.badge:SetFrameLevel(f.over:GetFrameLevel() + 2)
     f.sil = UI.Text(f.window, 34, { 0.55, 0.45, 0.30, 0.55 }, "CENTER", UI.HEAD)
@@ -476,9 +470,7 @@ local function newCard(parent)
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(WFD:Count("Slain %d times", m.kills), 0.9, 0.9, 0.9)
         local stage = WFD:MobStage(m)
-        if stage == 1 then
-            GameTooltip:AddLine(format(L["A sketch: %d more and it is in colour."], WFD.STAGE_COLOUR - m.kills), 0.75, 0.65, 0.45, true)
-        elseif stage == 2 then
+        if stage == 2 then
             GameTooltip:AddLine(format(L["%d more and I am a connoisseur."], WFD.STAGE_MASTER - m.kills), 0.75, 0.65, 0.45, true)
         else
             GameTooltip:AddLine(L["Connoisseur of this kind"], 1, 0.82, 0.3)
@@ -611,7 +603,6 @@ local function newCard(parent)
             d:SetVertexColor(col4(r.border))
         end
         local stage = WFD:MobStage(m)
-        self.wash:SetShown(stage == 1)
         self.shiny:SetShiny(rk == "rare" or rk == "boss", r.border)
         self.rim:SetShown(stage == 3)
         self.master:SetText(stage == 3 and L["CONNOISSEUR"] or "")

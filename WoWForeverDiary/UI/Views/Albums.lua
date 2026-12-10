@@ -8,7 +8,7 @@ local R = UI.Router
 local format = string.format
 
 -- (the labels of chips, orders and buttons are keys, translated when the view is built:
--- L["Rare and bosses"] L["Connoisseurs"] L["Sketches"] L["Nemeses"] L["Still to find"] L["By area"] L["By kind"]
+-- L["Rare and bosses"] L["Connoisseurs"] L["Nemeses"] L["Still to find"] L["By area"] L["By kind"]
 -- L["Most slain"] L["Closest to the next card"] L["Last slain"] L["Hunting grounds"] L["Fish"] L["Treasure"] L["Junk"]
 -- L["Odds and ends"] L["By water"] L["Most caught"] L["Newest first"] L["Waters and tackle"] L["All"] L["All characters"])
 
@@ -157,7 +157,7 @@ local function bestiaryData(state)
             local m = e.m
             local rk, st = UI.RarityOf(m), WFD:MobStage(m)
             local ok = chip == "all" or (chip == "rare" and (rk == "rare" or rk == "boss"))
-                or (chip == "master" and st == 3) or (chip == "sketch" and st == 1) or (chip == "nemesis" and nemesisOf(m))
+                or (chip == "master" and st == 3) or (chip == "nemesis" and nemesisOf(m))
             if ok and matches(q, m.name, m.zone, m.ctype) then
                 e.zone = m.zone or "?"
                 own[#own + 1] = e
@@ -188,7 +188,7 @@ local function bestiaryData(state)
         local list = {}
         for _, e in ipairs(own) do if WFD:MobStage(e.m) < 3 then list[#list + 1] = e end end
         local function left(m)
-            return (WFD:MobStage(m) == 1 and WFD.STAGE_COLOUR or WFD.STAGE_MASTER) - (m.kills or 0)
+            return WFD.STAGE_MASTER - (m.kills or 0)
         end
         return sortedSection(L["Almost there"], list, function(a, b) return left(a.m) < left(b.m) end)
     elseif sort == "kind" then
@@ -221,7 +221,7 @@ UI.CollectionView({
         return { name = m.name or "?", sub = m.zone, right = WFD:Count("%d kills", m.kills or 0) }
     end,
     chips = { { "all", "All" }, { "rare", "Rare and bosses" }, { "master", "Connoisseurs" },
-        { "sketch", "Sketches" }, { "nemesis", "Nemeses" }, { "find", "Still to find" }, { "account", "All characters" } },
+{ "nemesis", "Nemeses" }, { "find", "Still to find" }, { "account", "All characters" } },
     sorts = { { "zone", "By area" }, { "kind", "By kind" }, { "kills", "Most slain" },
         { "next", "Closest to the next card" }, { "last", "Last slain" } },
     lead = function()
