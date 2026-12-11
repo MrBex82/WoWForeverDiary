@@ -91,7 +91,7 @@ UI.MomentLinks = momentLinks
 
 UI.CollectionView({
     key = "milestones", label = "Milestones", group = "chronicle",
-    glance = { { sort = "old" } },
+    glance = { { sort = "old", one = "My first milestone" } },
     chips = { { "all", "All" }, { "level", "Levels" }, { "fight", "Bosses and rares" }, { "find", "Finds" },
         { "honour", "Honours" }, { "place", "Places" } },
     sorts = { { "new", "Newest first" }, { "old", "Oldest first" } },

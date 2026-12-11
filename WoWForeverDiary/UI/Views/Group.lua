@@ -324,7 +324,10 @@ UI:RegisterView({
                         rp:Head(UI.PartLabel(key))
                         local o, entry = x.o, x.key
                         rp:Line({ name = o.name, nameKey = o.nameKey, icon = o.icon, coords = o.coords, col = o.ring or o.col,
-                            sub = head, right = o.right, link = o.link, wrap = true,     -- (whole, not cut: B9, 8.12.)
+                            -- (under the one entry: what it is, def.glance[1].one, not the name of the order: "Oldest
+                            -- first" under the first milestone read as a mistake, 11.12.; L["My first milestone"]
+                            -- L["Fastest through"] L["My best find"] L["Next tier soon"] L["Most recent"])
+                            sub = g.one and L[g.one] or head, right = o.right, link = o.link, wrap = true,     -- (whole, not cut: B9, 8.12.)
                             go = function()
                                 local route = UI.PartRoute(key)
                                 if def.keyOf then route.key = entry end

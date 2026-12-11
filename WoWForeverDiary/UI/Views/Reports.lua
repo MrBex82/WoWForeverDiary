@@ -157,7 +157,7 @@ end
 
 UI.CollectionView({
     key = "runs", label = "Dungeon reports", group = "world",
-    glance = { { sort = "fast" }, { sort = "kills" } },
+    glance = { { sort = "fast", one = "Fastest through" }, { sort = "kills" } },
     chips = { { "all", "All" }, { "clean", "Nobody fell" }, { "fallen", "With fallen" } },
     sorts = { { "new", "Newest first" }, { "name", "By dungeon" }, { "fast", "Fastest first" }, { "kills", "Most kills" } },
     lead = function()

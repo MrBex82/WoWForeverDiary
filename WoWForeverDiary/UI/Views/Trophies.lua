@@ -154,7 +154,7 @@ end
 
 UI.CollectionView({
     key = "treasures", label = "Treasures", group = "hunt",
-    glance = { { sort = "best" }, { sort = "new" } },
+    glance = { { sort = "best", one = "My best find" }, { sort = "new" } },
     glanceLine = function(a)
         local ink = UI.TreasureInk(min(5, a.q or 1)) or { 1, 1, 1 }
         return { name = "|cff" .. UI.Hex(ink) .. WFD:ItemName(a.link) .. "|r", icon = WFD:ItemIcon(a.link), link = a.link,
@@ -372,7 +372,7 @@ end
 
 UI.CollectionView({
     key = "honour", label = "Book of honour", group = "goals",
-    glance = { { sort = "next" } },
+    glance = { { sort = "next", one = "Next tier soon" } },
     glanceLine = function(e)
         if e.hidden or not e.next then return end
         return { name = L[e.def.name], icon = UI.IconPath(e.def.icon), right = UI.HonourProgressText(e) }
