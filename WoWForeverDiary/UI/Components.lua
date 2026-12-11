@@ -1808,7 +1808,9 @@ function UI.Painting(parent, w, h)
         self.haze:SetShown(land and true or false)
         self.sun:SetShown(not land)
         self.sunCore:SetShown(not land)
-        local alone = not ev.npc
+        -- (a foe known only by its name, as in a dungeon where the game hides who it is, has no model: the hero stands
+        -- alone, else half the picture stays empty with the sun in it, 11.12.; the plaque still names the foe)
+        local alone = type(ev.npc) ~= "number"
         self.hero:ClearAllPoints()
         self.foe:ClearAllPoints()
         -- the figures stand above the plaque, so it never lies on their feet
