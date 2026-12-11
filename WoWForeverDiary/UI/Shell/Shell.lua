@@ -379,6 +379,20 @@ local TAB_NAME = {
     function() return L["Keepsakes"] end,
 }
 
+-- the name that slides out of a tab under the mouse (Bedienung-Plan U3.1: the tabs with a symbol as well as the books,
+-- wish 11.12.); the symbol keeps its place at the left while the tab grows
+local function tabName(b, text)
+    if b.icon then
+        b.icon:ClearAllPoints()
+        b.icon:SetPoint("CENTER", b, "LEFT", TAB_W / 2 + 5, 0)
+    end
+    b.name = b:CreateFontString(nil, "OVERLAY")
+    b.name:SetFont(UI.FONT, 12, "")
+    b.name:SetText(text)
+    b.name:SetPoint("LEFT", b, "LEFT", TAB_W - 6, 0)
+    b.name:Hide()
+end
+
 local function buildTabs()
     S.tabs = {}
     -- the contents first, above the seven books, set off from them by a little gap (S.contentsTab, built at the end
@@ -451,6 +465,7 @@ local function buildTabs()
     reg.icon:SetPoint("CENTER", 5, 0)
     reg.icon:SetTexture(UI.Icon("search"))
     reg.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    tabName(reg, L["Search"])
     placeTab(reg, y)
     y = y + TAB_STEP
     reg.tip = function() return L["Search the diary"] end
@@ -471,6 +486,7 @@ local function buildTabs()
     gear.icon:SetPoint("CENTER", 5, 0)
     gear.icon:SetTexture(UI.Icon("settings"))
     gear.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    tabName(gear, L["Settings"])
     placeTab(gear, y)
     gear.tip = function() return L["Settings"] .. ", " .. L["Help"] end
     gear.tipLines = function() return { L["Keys, mouse and commands"], { L["Click to open. Right-click: its parts."], 0.6, 0.6, 0.6 } } end
@@ -492,6 +508,7 @@ local function buildTabs()
     quill.icon:SetPoint("CENTER", 5, 0)
     quill.icon:SetTexture(UI.Icon("quill"))
     quill.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    tabName(quill, L["Notebook"])
     placeTab(quill, y)
     quill.tip = function() return L["Notebook"] end
     quill.tipLines = function() return { L["Pages of my own, for all my characters"] } end
@@ -505,6 +522,7 @@ local function buildTabs()
     toc.icon:SetPoint("CENTER", 5, 0)
     toc.icon:SetTexture(UI.Icon("journal"))
     toc.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    tabName(toc, L["Contents"])
     placeTab(toc, BRD + 30)
     toc.tip = function() return L["Contents"] end
     toc.tipLines = function() return { L["The seven books and their parts, with their leaves"] } end
