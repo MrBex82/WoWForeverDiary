@@ -234,10 +234,11 @@ UI.CollectionView({
         rp:Kicker(L["Mounts"])
         rp:Title(e.name or "?")
         if e.icon then rp:Icons({ { e.icon } }) end
-        rp:Tiles({ { WFD:Int(e.rides or 0), L["Rides"] }, { format(L["Day %d"], e.day or 1), L["First ride"] } }, nil,
-            L["{1} {1:ride|rides}, the first on {2}."])
-        rp:DayLink(e.day, e.first, L["First ride"])
-        if e.zone then rp:Text(e.zone, "soft", "body") end
+        -- (the first ride in the entry head, the number of rides named under it: D1, D3)
+        rp:Kicker(L["First ride"], "soft")
+        rp:EntryHead({ zone = e.zone, t = e.first, day = e.day, terms = { e.name } })
+        rp:Text(WFD:Count("%d rides", e.rides or 0), "ink", "body")
+        rp:OpenDay(e.day)
     end,
     keyOf = function(m) return m.id end,
     -- the right page while no mount was ridden yet: what will stand here and how it comes (it was left blank)
