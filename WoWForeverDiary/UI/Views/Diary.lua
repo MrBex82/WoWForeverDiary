@@ -495,9 +495,8 @@ UI:RegisterView({
                 rp:Text(ch.sub, "muted", "small", 10)
                 rp:Flourish()
                 chapterSummary(rp, ch)
-            elseif ch then
-                rp:Kicker(L["Chapter"] .. " " .. ch.roman .. "  -  " .. ch.title)
             end
+            -- (on the other days of a chapter the running head names it: "Tag 15 - VI. Tage in Sturmwind"; D2)
             -- rubrics: the date and the place of the day in red (UI.TOKENS red; plain in the reading version)
             rp:Title(WFD:LongDate(day), "title", "red")
             local where = f.mainZone or ""
@@ -514,7 +513,6 @@ UI:RegisterView({
             rp:Text(format(L["Day %d"], day) .. (where ~= "" and (", " .. where) or "") .. (tl and (", " .. tl) or ""), "soft", "small", way and 2 or 10)
             -- the way of the day, for days from this version on
             if way then rp:Text(way, "soft", "small", 10) end
-            rp:Chips(factChips(f))
 
             -- the newest day looks back
             if day == WFD:NumDays() then
@@ -599,6 +597,13 @@ UI:RegisterView({
                     rp:Line({ name = WFD:ChallengeText(task), wrap = true, nameKey = done and "soft" or "ink",
                         mark = done and "check" or nil, markKey = "white", col = done and { 0.30, 0.62, 0.30 } or nil, right = right })
                 end
+            end
+            -- the figures of the day as ways on into the book (the story tells them already, so they stand at the
+            -- end and not above it: D2, 11.12.)
+            local further = factChips(f)
+            if #further > 0 then
+                rp:Head(L["Further in the book"])
+                rp:Chips(further)
             end
             -- the last day of a closed chapter (a later one has begun) is sealed
             local chs = self.chapters or {}

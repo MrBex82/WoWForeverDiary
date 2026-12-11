@@ -1739,3 +1739,4 @@ L["Click anywhere to close."] = "Щелкните в любом месте, чт
 L["Click: enlarge. Right-click: the day."] = "Щелчок: увеличить. Правый щелчок: этот день."
 L["{1} {1:person|people} and {2} {2:conversation|conversations}."] = "{1} {1:человек|человека|человек} и {2} {2:разговор|разговора|разговоров}."
 L["Since day %d"] = "С дня %d"
+L["Further in the book"] = "Дальше в книге"
