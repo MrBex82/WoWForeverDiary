@@ -53,7 +53,7 @@ end
 local function taskLine(parent)
     local r = K.Box(parent, nil, nil, "Button")
     UI.TaskLink(r)
-    r.box = K.CheckBox(r)
+    r.box = K.StatusMark(r)
     r.text = K.Text(r, "body", "ink")
     r.text:SetSpacing(2)
     r.value = K.Text(r, "small", "soft", "RIGHT")

@@ -2372,6 +2372,45 @@ function K.CheckBox(parent)
     return b
 end
 
+-- The state of a task, written in ink: an open one has a small diamond, as a line of a list, a done one a tick.
+-- No ring: in the book a ring is a switch one ticks (Bedienung-Plan U2.1, 11.12.); a task is ticked by the game.
+-- The same calls as K.CheckBox (SetDone, Fit, Beside), so a row can take either.
+function K.StatusMark(parent)
+    local b = CreateFrame("Frame", nil, parent)
+    b:EnableMouse(false)
+    b.dia = UI.Diamond(b, 6, { 1, 1, 1, 1 }, "ARTWORK", 1)
+    b.dia:SetPoint("CENTER")
+    b.tick = K.Glyph(b, "check", 12, "pos")
+    b.tick:SetPoint("CENTER", 0, 0)
+    local function paint(s)
+        s.dia:SetVertexColor(UI.Tok("muted"))
+        s.dia:SetShown(not s.done)
+        s.tick:SetShown(s.done and true or false)
+    end
+    UI.Skin.Add(b, paint)
+    function b:SetDone(done)
+        self.done = done and true or false
+        paint(self)
+    end
+    function b:Fit(size)
+        self:SetSize(size, size)
+        local d = max(5, floor(size * 0.4 + 0.5))
+        self.dia:SetSize(d, d)
+        self.tick:SetSize(size - 3, size - 3)
+    end
+    b:Fit(16)
+    function b:Beside(fs, x)
+        local size = floor(16 * UI.FK() + 0.5)
+        self:Fit(size)
+        local _, fsize = fs:GetFont()
+        local line = (fsize or 12) * 1.15
+        self:ClearAllPoints()
+        self:SetPoint("TOPLEFT", fs:GetParent(), "TOPLEFT", x or 0, -floor(max(0, (line - size) / 2) + 0.5))
+        return size
+    end
+    return b
+end
+
 -- every style is a book (Einheit-Plan 8.12.): links, tabs and switches instead of boxed buttons, figures without
 -- boxes, the same double page. The styles differ only in paper, ink and writing (CLASSIC: the textured materials)
 function K.IsBook() return true end
