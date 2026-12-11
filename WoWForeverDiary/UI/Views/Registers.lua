@@ -140,6 +140,16 @@ local function letterOf(name)
     return UI.Raise(l)
 end
 
+-- who was spoken to more: on a tie the one met last, then by name, so that the list, its glance and the lead sentence
+-- always name the same person (a tie went to whichever pairs() gave first, 11.12.)
+function UI.MoreTalks(a, b)
+    local ta, tb = a.talks or 0, b.talks or 0
+    if ta ~= tb then return ta > tb end
+    local la, lb = a.last or a.first or 0, b.last or b.first or 0
+    if la ~= lb then return la > lb end
+    return (a.name or "") < (b.name or "")
+end
+
 local function peopleData(state)
     local list = {}
     for key, n in pairs(WFD.C.npcs or {}) do
@@ -158,7 +168,7 @@ local function peopleData(state)
         end)
         return groupBy(list, function(e) return e.n.zone or L["Other"] end)
     elseif sort == "talks" then
-        table.sort(list, function(a, b) return (a.n.talks or 0) > (b.n.talks or 0) end)
+        table.sort(list, function(a, b) return UI.MoreTalks(a.n, b.n) end)
         return { { items = list } }
     elseif sort == "new" then
         table.sort(list, function(a, b) return (a.n.first or 0) > (b.n.first or 0) end)
@@ -221,7 +231,7 @@ UI.CollectionView({
         for _, n in pairs(WFD.C.npcs or {}) do
             if not n.obj then
                 total = total + 1
-                if n.name and (not best or (n.talks or 0) > (best.talks or 0)) then best = n end
+                if n.name and (not best or UI.MoreTalks(n, best)) then best = n end
             end
         end
         if total == 0 or not best then return nil end
