@@ -1111,6 +1111,7 @@ local function showResults()
     if not typed then res:Hide() return end
     if WFD.S then WFD.S.searched = true end
     res:Show()
+    res.moved = nil
     paintChips()
     local y = res.chipsBottom or -44
     -- with all kinds, the results come in groups, each below a line with its kind
@@ -1173,12 +1174,15 @@ local function showResults()
             y = y - res.widen:GetHeight() - 4
         end
     end
-    res.more:SetShown(#hits > MAX_ROWS)
-    if #hits > MAX_ROWS then
-        res.more:SetText(format(L["%d more results, type a little more"], #hits - MAX_ROWS))
-        res.more:ClearAllPoints()
-        res.more:SetPoint("TOPLEFT", res, "TOPLEFT", 14, y - 4)
-        y = y - 22
+    -- every hit on a double page of its own, the register (U3.4): from the first hit on, not only when there are
+    -- more than the list shows (the sentence of a day is read there)
+    res.more:Hide()
+    res.all:SetShown(#hits > 0)
+    if #hits > 0 then
+        res.all:SetLabel(format(L["All %d hits in the register"], #hits))
+        res.all:ClearAllPoints()
+        res.all:SetPoint("TOPLEFT", res, "TOPLEFT", 10, y - 4)
+        y = y - 4 - res.all:GetHeight() - 2
     end
     res.hint:ClearAllPoints()
     res.hint:SetPoint("TOPLEFT", res, "TOPLEFT", 14, y - 8)
@@ -1281,13 +1285,18 @@ local function buildSearch(top)
     end)
     box:SetScript("OnEnterPressed", function()
         local res = S.results
-        if res:IsShown() and res.sel then openRow(res.rows[res.sel]) end
+        -- (Enter opens the register, U3.4; a hit chosen with the arrow keys or Tab opens itself)
+        if res:IsShown() and res.sel and res.moved then openRow(res.rows[res.sel])
+        elseif res:IsShown() and res.all:IsShown() then res.all:Click() end
     end)
-    box:SetScript("OnTabPressed", function() if S.results:IsShown() then chooseRow((S.results.sel or 0) + 1) end end)
+    box:SetScript("OnTabPressed", function()
+        if S.results:IsShown() then S.results.moved = true chooseRow((S.results.sel or 0) + 1) end
+    end)
     if box.SetAltArrowKeyMode then box:SetAltArrowKeyMode(false) end
     box:SetScript("OnArrowPressed", function(_, key)
         local res = S.results
         if not res:IsShown() then return end
+        res.moved = true
         if key == "DOWN" then chooseRow((res.sel or 0) + 1) elseif key == "UP" then chooseRow((res.sel or 2) - 1) end
     end)
 
@@ -1341,6 +1350,16 @@ local function buildSearch(top)
     end)
     res.widen.minH = 26
     res.more = K.Text(res, "small", "soft")
+    res.all = K.Button(res, "", "link", function()
+        local from = R.cur
+        if from and from.view == "register" then from = from.from end
+        local text, kind = box:GetText() or "", res.kind
+        closeResults()
+        box:ClearFocus()
+        UI:CloseSearch()
+        R.Go({ view = "register", q = text, kind = kind, from = from })
+    end)
+    res.all.minH = 24
     res.hint = K.Text(res, "small", "muted")
     res.hint:SetWidth(460 - 28)
     res.hint:SetText(L["Narrow down the days: z:region  lv:20-30  d:30 (the last 30 days)"])

@@ -81,3 +81,54 @@ UI.ReportView({
         part(L["Colophon"], "kolophon", { view = "kolophon" })
     end,
 })
+
+------------------------------------------------------------------------
+-- The register: every hit of a search, by kind, over as many leaves as it needs (Bedienung-Plan U3.4). The list
+-- under the search field shows the first few; this is the whole of it. A day shows the sentence the word stands in,
+-- and the first line leads back to where one was before searching.
+------------------------------------------------------------------------
+UI.ReportView({
+    key = "register", label = "Search", spread = true,
+    fill = function(rp, v)
+        local route = v.route or {}
+        local text = route.q or ""
+        local hits, q = UI.Search.Find(text, route.kind)
+        q = q or ""
+        rp:Title(L["Search"], "display", nil, true)
+        local from = route.from
+        local place = from and UI.VIEW_PLACE and UI.VIEW_PLACE[from.view]
+        local back = place and place[2] and UI.PartLabel(place[2]) or nil
+        if from then
+            rp:Link(back and format(L["Back to %s"], back) or L["Back to where I was"], nil, function() UI.Router.Go(from) end)
+        end
+        rp:Text(format(L["%d hits for \"%s\""], #hits, text), "soft", "small", 10)
+        if #hits == 0 then
+            rp:Text(L["Nothing found. Try a shorter word, or a name the way the diary writes it."], "soft", "body")
+            return
+        end
+        -- (in groups of one kind, in the order the search ranks them)
+        local order, groups = {}, {}
+        for _, h in ipairs(hits) do
+            local k = h.e.kind
+            if not groups[k] then
+                groups[k] = {}
+                order[#order + 1] = k
+            end
+            local g = groups[k]
+            g[#g + 1] = h
+        end
+        for _, k in ipairs(order) do
+            rp:Head(UI.Search.KindLabel(k), tostring(#groups[k]))
+            for _, h in ipairs(groups[k]) do
+                local e = h.e
+                local sub
+                if e.kind == "day" and q ~= "" and e.full then
+                    sub = UI.Search.Mark(UI.Search.Snippet(e.full, e.hay, q), q)
+                elseif e.kind == "day" then
+                    sub = e.zone
+                end
+                rp:Line({ icon = e.icon, name = e.kind == "day" and e.text or UI.Search.Mark(e.text, q), sub = sub, go = e.go })
+            end
+        end
+    end,
+})
