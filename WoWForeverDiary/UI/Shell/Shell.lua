@@ -182,7 +182,8 @@ local function paintBook()
     -- (dog: the dog's ears, where the paper itself is too dark to show them)
     local pc = fl and (fl.dog or fl.page) or PAGE_COL[light and "light" or "dark"]
     for _, d in ipairs({ S.dogL, S.dogR }) do
-        local k = d.hover and 1.45 or 1.25
+        -- (lighter than the page, so the corner reads as one to turn: Bedienung-Plan U3.2, before 1.25 / 1.45)
+        local k = d.hover and 1.75 or 1.5
         d.art:SetVertexColor(min(1, pc[1] * k), min(1, pc[2] * k), min(1, pc[3] * k), 1)
     end
     local m = METAL[kind]
@@ -974,6 +975,8 @@ local function newDogear(page, dir)
     b.art = b:CreateTexture(nil, "ARTWORK")
     b.art:SetTexture(MEDIA .. "dogear")
     b.art:SetAllPoints()
+    -- the mouse finds the corner from a little before it, towards the page (U3.2: 34 px were hard to hit)
+    b:SetHitRectInsets(dir > 0 and -10 or 0, dir < 0 and -10 or 0, -10, 0)
     if dir > 0 then
         b:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
         b.art:SetTexCoord(24 / 64, 1, 24 / 64, 1)
