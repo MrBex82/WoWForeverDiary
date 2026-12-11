@@ -983,18 +983,19 @@ function UI.CollectionView(def)
                 if self.sort then self.sort:Hide() end
                 for _, b in ipairs(self.extra) do b:Hide() end
                 local inUse = (self.state.q or "") ~= "" or (self.state.sort ~= SORT0)
-                local bare = self.anyEntries == false and not inUse
-                -- line 1: the chips (folded into one word where they would need two lines), "See also:" on the right
+                local bare = (self.anyEntries == false or self.fewEntries) and not inUse
+                -- line 1: the chips, one pattern in every list (U2.2, 11.12.): two to four as a row of words, five and
+                -- more (or where they would need two lines) folded into "Showing:" with a menu
                 local x, rowH = PAD, 0
                 local need = 0
                 for _, b in ipairs(self.chips) do need = need + b:GetWidth() + 4 end
-                local fold = #self.chips > 3 and need > w - 2 * PAD
+                local fold = not bare and (#self.chips >= 5 or (#self.chips > 1 and need > w - 2 * PAD))
                 for _, b in ipairs(self.chips) do
                     local on = b.key == self.state.chip
                     b.style = on and "tabOn" or "tab"
                     K.Repaint(b)
-                    b:SetShown(not fold)
-                    if not fold then
+                    b:SetShown(not fold and not bare)
+                    if not fold and not bare then
                         b:ClearAllPoints()
                         b:SetPoint("TOPLEFT", self.top, "TOPLEFT", x, y)
                         x = x + b:GetWidth() + 4
@@ -1112,8 +1113,15 @@ function UI.CollectionView(def)
                 local was = self.glance
                 -- (a part with nothing in it yet has nothing to sum up: its empty page stands alone)
                 local any, items = self:Filtered(), false
-                for _, sec in ipairs(self.sections or {}) do if #(sec.items or {}) > 0 then any, items = true, true end end
+                local total = 0
+                for _, sec in ipairs(self.sections or {}) do
+                    if #(sec.items or {}) > 0 then any, items = true, true end
+                    total = total + #(sec.items or {})
+                end
                 self.anyEntries = any
+                -- (a short list needs no filter and no order: they come from six entries on, U2.2 11.12.; a filter in
+                -- use keeps them, so it can be undone)
+                self.fewEntries = not self:Filtered() and total < 6
                 -- nothing listed and nothing searched for (a choice of chips may be on: "no trading partner yet"):
                 -- the part's waiting page, what will stand here and how it comes
                 self.waiting = def.waiting ~= nil and not items and (self.state.q or "") == ""

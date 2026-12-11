@@ -711,11 +711,16 @@ for _, theme in ipairs({ "parchment", "modern", "contrast", "codex" }) do
         UI.Router.Go({ view = "help" })
         UI.Router.Go(UI.PartRoute("treasures"))
         local v = UI.ViewInstance("treasures")
-        -- (in the book the folded chips are one word in gold, v.bk.filter)
-        local f = (v.bk and v.bk.filter:IsShown()) and v.bk.filter or v.filter
-        if not f:IsShown() then error("seven chips in a small window with big writing did not fold") end
-        f:Click()
-        UI.Kit.CloseMenu()
+        -- (in the book the folded chips are one word in gold, v.bk.filter; a list of fewer than six entries shows
+        -- no filter at all, U2.2)
+        if v.fewEntries then
+            for _, b in ipairs(v.chips) do if b:IsShown() then error("a short list shows its filter") end end
+        else
+            local f = (v.bk and v.bk.filter:IsShown()) and v.bk.filter or v.filter
+            if not f:IsShown() then error("seven chips in a small window with big writing did not fold") end
+            f:Click()
+            UI.Kit.CloseMenu()
+        end
     end)
 end
 step("back to normal", function()
