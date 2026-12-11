@@ -168,11 +168,55 @@ function K.Virtual(parent)
         self.kinds.head.fill(c, { title = (h.title or "") .. " " .. L["(continued)"], short = h.short and (h.short .. " " .. L["(continued)"]) or nil,
             right = h.right, frac = h.frac, w = h.w })
     end
+    -- the catchword at the foot of a leaf, as in the old books: the name of the first entry of the next leaf
+    -- ("next: Young Wendigo"), so one sees the list goes on and with what (Bedienung-Plan U3.2). The name is read
+    -- from a hidden row of that kind filled with the entry: the rows of the next leaf are not made.
+    function v:PlaceCatch()
+        local c = self.catch
+        local pages = sf.paged and sf:IsShown() and not sf.blank and sf:Pages()
+        local nxt = pages and sf.page and pages[sf.page + 1]
+        local first
+        if nxt then
+            for _, it in ipairs(self.items) do
+                if it.kind ~= "head" and it.y >= nxt[1] - 1 and (not first or it.y < first.y) then first = it end
+            end
+        end
+        local kind = first and self.kinds[first.kind]
+        if not kind then
+            if c then c:Hide() end
+            return
+        end
+        self.probes = self.probes or {}
+        local pr = self.probes[first.kind]
+        if not pr then
+            pr = kind.make(sf.slot)
+            pr:Hide()
+            self.probes[first.kind] = pr
+        end
+        kind.fill(pr, first)
+        local name = pr.name and pr.name:GetText()
+        name = name and name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        if not name or name == "" then
+            if c then c:Hide() end
+            return
+        end
+        if not c then
+            c = K.Text(sf.slot, "small", "muted", "RIGHT")
+            c:SetWordWrap(false)
+            self.catch = c
+        end
+        c:ClearAllPoints()
+        c:SetPoint("TOPRIGHT", sf.slot, "BOTTOMRIGHT", 0, -3)
+        c:SetWidth(max(60, (sf.slot:GetWidth() or 200) - 20))
+        c:SetText(format(L["next: %s"], name))
+        c:Show()
+    end
     sf.onScroll = function()
         v:Update()
         v:PlaceContinued()
+        v:PlaceCatch()
     end
-    sf:HookScript("OnHide", function() if v.cont then v.cont:Hide() end end)
+    sf:HookScript("OnHide", function() if v.cont then v.cont:Hide() end if v.catch then v.catch:Hide() end end)
     sf:HookScript("OnShow", function() v:PlaceContinued() end)
     return v
 end
