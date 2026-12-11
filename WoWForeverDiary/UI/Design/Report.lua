@@ -1602,7 +1602,10 @@ function UI.DaySentence(day, terms)
     end
     if type(story) ~= "string" or story == "" then return nil end
     story = story:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("\n+", " ")
-    for sentence in (story .. " "):gmatch("(.-[%.!%?])%s+") do
+    -- the ends of sentences marked with \1: a stop followed by a space ("0.5 km" is no end), and the full stops of
+    -- the East Asian languages, which need no space after them (review 11.12.)
+    story = story:gsub("([%.!%?])%s+", "%1\1"):gsub("。", "。\1"):gsub("！", "！\1"):gsub("？", "？\1")
+    for sentence in (story .. "\1"):gmatch("([^\1]+)\1") do
         sentence = sentence:gsub("^%s+", "")
         for _, term in ipairs(terms) do
             local i, j

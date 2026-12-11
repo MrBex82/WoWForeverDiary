@@ -1134,6 +1134,11 @@ function UI.CollectionView(def)
                 bk.clear:SetShown(self:Filtered())
                 if self:Filtered() then
                     bk.clear:SetLabel(L["Reset filter"])
+                    -- (on the line of the chips it may not fit any more: then on the next one, review 11.12.)
+                    if x > PAD and x + bk.clear:GetWidth() > w - PAD then
+                        y = y - h2 - 6
+                        x, h2 = PAD, 0
+                    end
                     bk.clear:ClearAllPoints()
                     bk.clear:SetPoint("TOPLEFT", self.top, "TOPLEFT", x, y)
                     x = x + bk.clear:GetWidth() + 14
