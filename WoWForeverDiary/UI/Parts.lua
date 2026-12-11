@@ -1425,25 +1425,104 @@ end
 ------------------------------------------------------------------------
 -- A book of the library
 ------------------------------------------------------------------------
--- a book, note or plaque as a report in the column of the library: the whole text flows in the column and scrolls
--- with the report; "read later" is a button
-function UI.BookReport(rp, id)
-    local b = WFD:Book(id)
-    if not b then return end
-    local kind = b.kind == "plaque" and L["Plaque"] or (b.kind == "note" and L["Note"] or L["Book"])
-    rp:Kicker(kind .. (b.zone and (", " .. b.zone) or ""))
-    rp:Title(b.title or "?")
-    rp:Text(format(L["Read by %s on %s"], b.who or "?", b.t and date(WFD.loc.date, b.t) or "?"), "muted", "small", 8)
-    if not WFD:BookComplete(b) then rp:Text(L["Pages are missing: read the rest to complete this book."], "neg", "small", 8) end
-    rp:Button(b.later and L["No longer read later"] or L["Read later"], function()
+-- a book, note or plaque as a report in the column of the library: the title on a leather plate in the colour of
+-- the book, what it is below; a ribbon at the right marks it to read later (a click lays it in or takes it out);
+-- the text with an initial
+local K = UI.Kit
+local floor, min, format = math.floor, math.min, string.format
+local PLATE_H = 104
+local function makePlate(parent)
+    local f = CreateFrame("Frame", nil, parent)
+    local media = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\"
+    f.leather = f:CreateTexture(nil, "ARTWORK", nil, 0)
+    f.leather:SetTexture(media .. "shelf_spine")
+    f.leather:SetTexCoord(0.15, 0.85, 0.32, 0.68)
+    f.rules = {}
+    for i = 1, 8 do f.rules[i] = f:CreateTexture(nil, "ARTWORK", nil, 2) end
+    f.title = f:CreateFontString(nil, "OVERLAY")
+    f.title:SetJustifyH("CENTER")
+    f.title:SetMaxLines(2)
+    f.meta = K.Text(f, "small", "soft", "CENTER")
+    f.later = K.Text(f, "small", "muted", "CENTER")
+    f.ribbon = CreateFrame("Button", nil, f)
+    f.ribbon.t = f.ribbon:CreateTexture(nil, "ARTWORK")
+    f.ribbon.t:SetAllPoints()
+    f.ribbon.t:SetTexture(media .. "ribbon")
+    f.ribbon.t:SetTexCoord(0, 0.5, 0, 100 / 128)
+    f.ribbon:SetScript("OnEnter", function(self)
+        K.ShowTip(self, self.isLater and L["No longer read later"] or L["Read later"], { L["A click on the ribbon."] }, "ANCHOR_LEFT")
+    end)
+    f.ribbon:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return f
+end
+local function drawPlate(f, w, b, id)
+    local col = UI.BookLeather and UI.BookLeather(id, b) or { 0.30, 0.18, 0.10 }
+    f.title:SetFont(UI.HEAD, 17, "")
+    f.title:SetTextColor(0.96, 0.84, 0.52)
+    f.title:SetShadowColor(0, 0, 0, 0.9)
+    f.title:SetShadowOffset(1, -1)
+    f.title:SetWidth(w - 120)
+    f.title:SetText(b.title or "?")
+    local tw = min(w - 120, f.title:GetStringWidth() + 2)
+    local th = f.title:GetStringHeight()
+    local pw, ph = floor(tw + 48), floor(th + 22)
+    f.leather:ClearAllPoints()
+    f.leather:SetPoint("TOP", f, "TOP", 0, -6)
+    f.leather:SetSize(pw, ph)
+    f.leather:SetVertexColor(min(1, col[1] * 0.8), min(1, col[2] * 0.8), min(1, col[3] * 0.8))
+    f.title:ClearAllPoints()
+    f.title:SetPoint("CENTER", f.leather, "CENTER", 0, 0)
+    f.title:SetWidth(tw)
+    -- two gilt frames round the plate: a rule and a finer one inside it
+    local r = f.rules
+    for i, inset in ipairs({ 2, 5 }) do
+        local a = (i - 1) * 4
+        local alpha = i == 1 and 0.95 or 0.55
+        for k = 1, 4 do r[a + k]:SetColorTexture(0.90, 0.72, 0.38, alpha); r[a + k]:ClearAllPoints() end
+        r[a + 1]:SetPoint("TOPLEFT", f.leather, inset, -inset); r[a + 1]:SetPoint("TOPRIGHT", f.leather, -inset, -inset); r[a + 1]:SetHeight(1)
+        r[a + 2]:SetPoint("BOTTOMLEFT", f.leather, inset, inset); r[a + 2]:SetPoint("BOTTOMRIGHT", f.leather, -inset, inset); r[a + 2]:SetHeight(1)
+        r[a + 3]:SetPoint("TOPLEFT", f.leather, inset, -inset); r[a + 3]:SetPoint("BOTTOMLEFT", f.leather, inset, inset); r[a + 3]:SetWidth(1)
+        r[a + 4]:SetPoint("TOPRIGHT", f.leather, -inset, -inset); r[a + 4]:SetPoint("BOTTOMRIGHT", f.leather, -inset, inset); r[a + 4]:SetWidth(1)
+    end
+    local kind = b.kind == "plaque" and L["Copy of a plaque"] or (b.kind == "note" and L["Note"] or L["Book"])
+    f.meta:SetWidth(w - 40)
+    f.meta:SetText(kind .. (b.zone and (", " .. b.zone) or "") .. ", "
+        .. format(L["Read by %s on %s"], b.who or "?", b.t and date(WFD.loc.date, b.t) or "?"))
+    f.meta:ClearAllPoints()
+    f.meta:SetPoint("TOP", f.leather, "BOTTOM", 0, -8)
+    f.later:SetWidth(w - 40)
+    f.later:SetText(b.later and L["Marked to read later. A click on the ribbon takes it out."]
+        or L["A click on the ribbon marks it to read later."])
+    K.Recolor(f.later, b.later and "neg" or "muted")
+    f.later:ClearAllPoints()
+    f.later:SetPoint("TOP", f.meta, "BOTTOM", 0, -3)
+    -- the ribbon hangs from the head of the page: long and red while the book waits, short and dull when not
+    local rb = f.ribbon
+    rb.isLater = b.later and true or false
+    rb:ClearAllPoints()
+    rb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, 0)
+    rb:SetSize(14, b.later and 80 or 38)
+    if b.later then rb.t:SetVertexColor(0.66, 0.14, 0.11) else rb.t:SetVertexColor(0.42, 0.24, 0.17) end
+    rb:SetScript("OnClick", function()
         b.later = (not b.later) or nil
         UI.SelectIn("library", id)
         local lib = UI.ViewInstance and UI.ViewInstance("library")
         if lib and lib.host:IsShown() then lib:Refresh(true) end
-    end, "ghost")
+    end)
+end
+
+function UI.BookReport(rp, id)
+    local b = WFD:Book(id)
+    if not b then return end
+    rp:Piece("bookplate", PLATE_H, makePlate, function(f, w) drawPlate(f, w, b, id) end)
+    if not WFD:BookComplete(b) then rp:Text(L["Pages are missing: read the rest to complete this book."], "neg", "small", 8) end
     rp:Flourish()
+    local first = true
     for p in (WFD:BookText(b) .. "\n\n"):gmatch("(.-)\n\n") do
-        if p:find("%S") then rp:Paragraph(p, "ink") end
+        if p:find("%S") then
+            rp:Paragraph(p, "ink", first)
+            first = false
+        end
     end
 end
 

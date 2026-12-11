@@ -1,7 +1,7 @@
 -- Usage: lua tools/gen_foliant.lua <outdir> [asset ...]
 -- Renders the textures of the folio into <outdir> as TGA, and a BMP preview of each next to it
 -- (<name>.bmp, drawn over a dark ground where the texture is transparent). Without assets: all of them.
--- Assets (also shelf_spine shelf_spine_gilt shelf_cloth shelf_cloth_gilt shelf_board shelf_post shelf_back
+-- Assets (also shelf_spine shelf_spine_gilt shelf_spine2 shelf_spine2_gilt shelf_crown shelf_plate shelf_cloth shelf_cloth_gilt shelf_board shelf_post shelf_back
 --         shelf_shade shelf_note): cover_leder cover_allianz cover_horde binding_leder binding_allianz binding_horde fleuron crest headpiece rose
 --         page_dark tab ribbon initial dogear edge
 -- Look: blind-tooled calf over boards, metal corners with bosses, two clasps, raised bands on the spine;
@@ -853,6 +853,7 @@ end
 -- its own; copies of plaques in grey cloth; the wood of the shelf; a pile of notes. The fractions of the bands and
 -- the label are also in UI/Views/Keepsakes.lua (SPINE, CLOTH).
 local SPINE = { bands = { 0.06, 0.13, 0.87, 0.94 }, label = { 0.20, 0.80 }, orn = { 0.165, 0.835 } }
+local SPINE2 = { bands = { 0.09, 0.89 }, label = { 0.17, 0.83 }, orn = { 0.135, 0.855 } }
 local CLOTH = { bands = {}, label = { 0.22, 0.86 }, rules = { 0.035, 0.195, 0.895, 0.955 } }
 local GOLD = { 0.95, 0.77, 0.40 }
 
@@ -1015,6 +1016,50 @@ local function renderBack()
     end
     return img
 end
+-- the crown of the case: a cornice in the light, a cove in shadow, a bead, then a flat frieze with grain
+local function renderCrown()
+    local W, H = 256, 32
+    local img = newImage(W, H)
+    for y = 0, H - 1 do
+        for x = 0, W - 1 do
+            local r, g, b = woodColour(x, y * 2, 45, 1)
+            local s
+            if y < 3 then s = 1.45                                   -- the top edge of the cornice
+            elseif y < 8 then s = 1.15 - (y - 3) * 0.04
+            elseif y < 13 then s = 0.55 + (y - 8) * 0.07              -- the cove
+            elseif y < 15 then s = 1.40                               -- the bead
+            elseif y == 15 then s = 0.50
+            elseif y < 29 then s = 0.92                               -- the frieze
+            else s = 0.55 end
+            local p = img[y][x]
+            p[1], p[2], p[3], p[4] = r * s, g * s, b * s, 1
+        end
+    end
+    return img
+end
+-- a brass plate for the name of a board (art 64x16): domed a little, a dark rim, two pins
+local function renderPlate()
+    local W, H = 64, 16
+    local img = newImage(W, H)
+    for y = 0, H - 1 do
+        for x = 0, W - 1 do
+            local d = rectDist(x + 0.5, y + 0.5, 1, 1, W - 1, H - 1)
+            local a = max(0, min(1, 0.5 - d))
+            if a > 0 then
+                local v = (y + 0.5) / H
+                local k = 0.95 - abs(v - 0.35) * 0.9 + 0.08 * fbm(x / 2, y, 61, 2)
+                if d > -1.2 then k = k * 0.55 end
+                for _, px in ipairs({ 4, W - 5 }) do
+                    local pd = sqrt((x - px) ^ 2 + (y - 7.5) ^ 2)
+                    if pd < 1.8 then k = 0.45 + (pd < 0.9 and 0.5 or 0) end
+                end
+                local p = img[y][x]
+                p[1], p[2], p[3], p[4] = 0.95 * k, 0.76 * k, 0.40 * k, a
+            end
+        end
+    end
+    return img
+end
 -- a shadow that fades: black, dense at the top
 local function renderShade()
     local img = newImage(16, 64)
@@ -1072,6 +1117,9 @@ local JOBS = {
     tab = renderTab, ribbon = renderRibbon, initial = renderInitial, dogear = renderDogear, edge = renderEdge, fog = renderFog,
     shelf_spine = function() return renderSpine(SPINE, false) end,
     shelf_spine_gilt = function() return renderSpineGilt(SPINE) end,
+    shelf_spine2 = function() return renderSpine(SPINE2, false) end,
+    shelf_spine2_gilt = function() return renderSpineGilt(SPINE2) end,
+    shelf_crown = renderCrown, shelf_plate = renderPlate,
     shelf_cloth = function() return renderSpine(CLOTH, true) end,
     shelf_cloth_gilt = function() return renderSpineGilt(CLOTH) end,
     shelf_board = renderBoard, shelf_post = renderPost, shelf_back = renderBack, shelf_shade = renderShade, shelf_note = renderNote,
@@ -1079,7 +1127,7 @@ local JOBS = {
 }
 local ORDER = { "cover_leder", "cover_allianz", "cover_horde", "binding_leder", "binding_allianz", "binding_horde",
     "page_dark", "tab", "ribbon", "initial", "dogear", "edge", "fog", "hatch", "swords", "fleuron", "crest", "headpiece", "rose",
-    "shelf_spine", "shelf_spine_gilt", "shelf_cloth", "shelf_cloth_gilt", "shelf_board", "shelf_post", "shelf_back", "shelf_shade",
+    "shelf_spine", "shelf_spine_gilt", "shelf_spine2", "shelf_spine2_gilt", "shelf_crown", "shelf_plate", "shelf_cloth", "shelf_cloth_gilt", "shelf_board", "shelf_post", "shelf_back", "shelf_shade",
     "shelf_note" }
 local list = {}
 for i = 2, #arg do list[#list + 1] = arg[i] end
