@@ -154,9 +154,28 @@ end
 -- Tooltips: always the game's own, with a title and lines
 ------------------------------------------------------------------------
 -- the owner of a tooltip: beside the book where the owner lies on its pages (UI.TipBeside), else as asked
+-- The game's comparison with the gear worn (ShoppingTooltip1/2) stays away from tooltips out of the book, unless the
+-- compare key (Shift) is held: with "always compare items" on it lay over the open page, and a find of long ago
+-- compared with today's gear tells nothing (11.12.; the setting of the game itself is left as it is)
+local tipInBook, compareHooked = false, false
+local function hookCompare()
+    if compareHooked then return end
+    compareHooked = true
+    local function keepAway(self)
+        if tipInBook and not (IsModifiedClick and IsModifiedClick("COMPAREITEMS")) then self:Hide() end
+    end
+    for _, t in ipairs({ ShoppingTooltip1, ShoppingTooltip2 }) do
+        if t and t.HookScript then t:HookScript("OnShow", keepAway) end
+    end
+    GameTooltip:HookScript("OnHide", function() tipInBook = false end)
+end
+
 function K.TipOwner(owner, anchor, x, y)
-    if UI.TipBeside and UI.TipBeside(owner) then return end
-    GameTooltip:SetOwner(owner, anchor or "ANCHOR_BOTTOM", x, y)
+    hookCompare()
+    if not (UI.TipBeside and UI.TipBeside(owner)) then
+        GameTooltip:SetOwner(owner, anchor or "ANCHOR_BOTTOM", x, y)
+    end
+    tipInBook = UI.InBook and UI.InBook(owner) or false
 end
 
 function K.ShowTip(owner, title, lines, anchor)

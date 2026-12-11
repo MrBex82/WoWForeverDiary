@@ -830,15 +830,20 @@ end
 -- test 6.12.: the tip of a keepsake on the right page lay over the text of the left one). Returns false for what is
 -- not on the pages, or where the screen has room on neither side: the tooltip then keeps its own place.
 local TIP_ROOM = 240
-function UI.TipBeside(owner)
+-- true when owner lies on the pages of the open book
+function UI.InBook(owner)
     if not (S and S.content and S.content:IsVisible() and owner) then return false end
-    local p, inside = owner, false
+    local p = owner
     for _ = 1, 40 do
         if not p then break end
-        if p == S.content then inside = true break end
+        if p == S.content then return true end
         p = p.GetParent and p:GetParent()
     end
-    if not inside then return false end
+    return false
+end
+
+function UI.TipBeside(owner)
+    if not UI.InBook(owner) then return false end
     local f = S.frame
     local left, right, top = f:GetLeft(), f:GetRight(), owner:GetTop()
     if not (left and right and top) then return false end
