@@ -268,7 +268,11 @@ local function stepsText(e)
         if t then steps[#steps + 1] = WFD:StandingName(st) .. " " .. format(L["Day %d"], WFD:DayIndex(t)) end
     end
     if #steps > 0 then return table.concat(steps, ", ") end
-    return format(L["Seen on day %d as %s"], (WFD:DayIndex(e.first or time())) or e.day or 1, WFD:StandingName(e.st0 or e.st))
+    local day = (WFD:DayIndex(e.first or time())) or e.day or 1
+    -- (the standing stands on the right of the line already: only the day, where it has not changed; D8, it was cut
+    -- off as "als Wohlwoll...")
+    if (e.st0 or e.st) == e.st then return format(L["Since day %d"], day) end
+    return format(L["Seen on day %d as %s"], day, WFD:StandingName(e.st0 or e.st))
 end
 
 -- the colour of a standing: red when hated, through yellow, to green and gold
@@ -290,6 +294,8 @@ UI.CollectionView({
         local list = WFD:Factions()
         local high = 0
         for _, f in ipairs(list) do if (f.e.st or 0) >= 7 then high = high + 1 end end
+        -- (no "0 of them see me as Revered or better": the lead says how many there are; D10, 11.12.)
+        if high == 0 then return {} end
         local out = { { #list, L["Reputation"] }, { high, WFD:StandingName(7) .. "+" } }
         out.say = format(L["{2} of them {2:sees|see} me as %s or better."], WFD:StandingName(7))
         return out
