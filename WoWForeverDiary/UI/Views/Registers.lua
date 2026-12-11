@@ -250,6 +250,11 @@ UI.CollectionView({
         local out = { { total, L["People"] }, { regulars, L["Regulars"] }, { WFD:Int(talks), L["Conversations"], n = talks } }
         -- (as a sentence in the book, so one is one: "1 Personen" in the play test 10.12.)
         out.say = L["{1} {1:person|people}, {2} {2:regular|regulars} and {3} {3:conversation|conversations}."]
+        -- (no "0 regulars" in the sentence: D10, 11.12.)
+        if regulars == 0 then
+            out = { out[1], out[3] }
+            out.say = L["{1} {1:person|people} and {2} {2:conversation|conversations}."]
+        end
         return out
     end,
     data = peopleData,

@@ -94,7 +94,7 @@ local function momentReport(rp, key)
     rp:Title(ev.s or "?")
     local day = ev.day or WFD:DayIndex(ev.t)
     rp:EntryHead({ zone = ev.zone, t = ev.t, day = day, terms = momentTerms(ev.s, ev.k), noLevel = ev.k == "level" })
-    if ev.gear and next(ev.gear) then rp:Gap(4) rp:Picture(ev, 140) end
+    if ev.gear and next(ev.gear) then rp:Gap(4) rp:Picture(ev, 140, true) end
     rp:OpenDay(day)
     -- (the name of the file only outside the book: in the book the picture says enough; 8.12.)
     if ev.shot and not UI.Kit.IsBook() then rp:Text(L["Screenshot:"] .. " " .. ev.shot, "muted", "small") end
@@ -257,7 +257,7 @@ UI.CollectionView({
         for _, ev in ipairs(WFD.C.events or {}) do
             if ev.k == "first" and ev.first == key then kept = ev break end
         end
-        if kept and kept.gear and next(kept.gear) then rp:Gap(4) rp:Picture(kept, 140) end
+        if kept and kept.gear and next(kept.gear) then rp:Gap(4) rp:Picture(kept, 140, true) end
         rp:OpenDay(f.day)
         if kept then momentLinks(rp, kept) end
     end,

@@ -926,7 +926,8 @@ function K.Report(parent)
     end
 
     -- a painting of a moment (UI.Painting is built for one height: one per height, the width follows the page)
-    function rp:Picture(ev, h)
+    -- (bare: no plaque with the moment's words, where the title above already says them: D2)
+    function rp:Picture(ev, h, bare)
         local w = floor(self.w)
         h = h or 120
         local p = pictures[h]
@@ -938,6 +939,7 @@ function K.Report(parent)
         p:SetFrameLevel(area:GetFrameLevel() + 2)
         p:Show()
         p:Paint(ev)
+        if p.plaque then p.plaque:SetShown(not bare) end
         place(p, h + 10)
     end
 
