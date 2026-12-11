@@ -542,10 +542,24 @@ function UI.CollectionView(def)
                 end
                 if f.newMark then f.newMark:SetShown(on) end
             end
+            -- the entry open on the right page: a gold rule at its left edge (K.ChosenMark)
+            local function markChosen(f, item)
+                local key = item.entry
+                if def.keyOf and key ~= nil then key = def.keyOf(key) end
+                K.ChosenMark(f, V.selected ~= nil and key == V.selected)
+            end
+            function V:PaintChosen()
+                for _, l in ipairs({ self.list, self.list2 }) do
+                    for item, f in pairs(l.active or {}) do
+                        if item.kind == "row" or item.kind == "cell" then markChosen(f, item) end
+                    end
+                end
+            end
             local function marked(fill)
                 return function(f, item)
                     fill(f, item)
                     markNew(f, item)
+                    markChosen(f, item)
                 end
             end
             if def.cell then kinds.cell = { make = def.cell.make, fill = marked(def.cell.fill) } end
@@ -673,6 +687,7 @@ function UI.CollectionView(def)
                 self:FillDetail()
                 self.report.scroll:ScrollTo(0)
                 self:ShowingCard(key)
+                self:PaintChosen()
             end
 
             -- the card of Parts.lua (Cards) opens in the column while this view is on the desk
@@ -685,6 +700,7 @@ function UI.CollectionView(def)
             end
             function V:CloseDetail()
                 self.selected = nil
+                self:PaintChosen()
                 note("key", nil)
                 self.detail:Hide()
                 self.book:SetFolio(nil, nil)

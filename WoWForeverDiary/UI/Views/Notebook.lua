@@ -164,8 +164,8 @@ UI:RegisterView({
             r.title:SetWordWrap(false)
             r.when = K.Text(r, "small", "muted")
             r.when:SetPoint("TOPLEFT", r.title, "BOTTOMLEFT", 0, -3)
-            r:SetScript("OnEnter", function(self) if not self.active then self:SetSurface("hover") end end)
-            r:SetScript("OnLeave", function(self) self:SetSurface(self.active and "hover" or nil) end)
+            r:SetScript("OnEnter", function(self) K.HoverTint(self, true) end)
+            r:SetScript("OnLeave", function(self) K.HoverTint(self, false) end)
             r:SetScript("OnClick", function(self) R.Go({ view = "notebook", page = self.id }, { noHistory = true }) end)
             v.rows[i] = r
             return r
@@ -185,7 +185,8 @@ UI:RegisterView({
                 r.title:SetText(p.title ~= "" and p.title or L["Untitled"])
                 K.Recolor(r.title, r.active and "title" or "ink")
                 r.when:SetText(format(L["Changed %s"], date(WFD.loc and WFD.loc.date or "%d.%m.%Y", p.t or time())))
-                r:SetSurface(r.active and "hover" or nil)
+                K.ChosenMark(r, r.active)
+                K.HoverTint(r, r:IsMouseOver())
                 local h = 7 + r.title:GetStringHeight() + 3 + r.when:GetStringHeight() + 8
                 r:ClearAllPoints()
                 r:SetPoint("TOPLEFT", list.content, "TOPLEFT", 0, -y)

@@ -91,6 +91,23 @@ function K.Box(parent, bg, border, kind)
     return f
 end
 
+-- The chosen line of a list: a fine gold rule at its left edge, as the thumb index of the settings; under the
+-- mouse a line only takes a light tint (K.HoverTint), so the chosen one and the one under the mouse never look alike
+-- (Bedienung-Plan U2.4, 11.12.)
+function K.ChosenMark(f, on)
+    if on and not f.chosenMark then
+        f.chosenMark = f:CreateTexture(nil, "OVERLAY", nil, 5)
+        f.chosenMark:SetWidth(3)
+        f.chosenMark:SetPoint("TOPLEFT", 0, -5)
+        f.chosenMark:SetPoint("BOTTOMLEFT", 0, 5)
+    end
+    if f.chosenMark then
+        f.chosenMark:SetShown(on and true or false)
+        if on then f.chosenMark:SetColorTexture(Tok("gold")) end
+    end
+end
+function K.HoverTint(f, on) f:SetSurface(on and "hover" or nil, nil, on and 0.5 or nil) end
+
 -- a card on the desk: its own surface with a soft sheen, a fine gold edge and gold corner pieces
 function K.Card(parent)
     local c = K.Box(parent, nil, "line")
@@ -728,7 +745,8 @@ local function placeMenuRows()
             r.value, r.chosen = it[1], it[1] == m.cur
             r.text:SetText(it[2])
             K.Recolor(r.text, r.chosen and "title" or "ink")
-            r:SetSurface(r.chosen and "inset" or (r:IsMouseOver() and "hover" or nil))
+            K.ChosenMark(r, r.chosen)
+            K.HoverTint(r, r:IsMouseOver())
             r:Show()
         elseif r then
             r:Hide()
@@ -792,10 +810,10 @@ local function openMenu(owner, items, cur, onPick, side)
             r.text:SetPoint("RIGHT", -10, 0)
             r.text:SetWordWrap(false)
             r:SetScript("OnEnter", function(self)
-                self:SetSurface("hover")
+                K.HoverTint(self, true)
                 if self.text:IsTruncated() then K.ShowTip(self, self.text:GetText(), nil, "ANCHOR_RIGHT") end
             end)
-            r:SetScript("OnLeave", function(self) self:SetSurface(self.chosen and "inset" or nil) GameTooltip:Hide() end)
+            r:SetScript("OnLeave", function(self) K.HoverTint(self, false) GameTooltip:Hide() end)
             r:SetScript("OnClick", function(self)
                 menu:Hide()
                 if menu.onPick then menu.onPick(self.value) end
