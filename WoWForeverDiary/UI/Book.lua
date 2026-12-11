@@ -199,7 +199,8 @@ end
 function UI:CoverTooltip(owner)
     local g = self.cover and self.cover.growth
     if not g then return end
-    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    -- (at the mouse: anchored to the whole binding it stood far up at its top right corner, 11.12.)
+    GameTooltip:SetOwner(owner, "ANCHOR_CURSOR_RIGHT", 8, -4)
     GameTooltip:SetText(L["The binding"], 1, 0.86, 0.5)
     GameTooltip:AddLine(L["Click to open"], 0.8, 0.64, 0.36)
     GameTooltip:AddDoubleLine(L["Gold marks on the spine"], g.marks .. " / 6", 0.9, 0.9, 0.9, 1, 0.82, 0.4)
