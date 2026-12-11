@@ -35,7 +35,11 @@ UI.ReportView({
         local M = margin()
         local function part(name, key, route)
             local n = (key and counts[key]) or 0
-            rp:Line({ name = name, new = n > 0, tip = n > 0 and { name, format(L["%d new"], n) } or nil,
+            -- how much a part holds, at the right after the dots as in a printed contents (Bedienung-Plan U3.6: the
+            -- number of leaves would need every part laid out; only plain counts, the coins of the ledger stay off)
+            local stat = key and UI.PartStat and UI.PartStat(key)
+            local right = type(stat) == "number" and stat > 0 and tostring(stat) or nil
+            rp:Line({ name = name, new = n > 0, tip = n > 0 and { name, format(L["%d new"], n) } or nil, right = right,
                 bare = true, tight = true, indent = M, go = route and function() UI.Router.Go(route) end or nil })
         end
         -- the rubric of a book: its numeral in the margin, its name in capitals; itself the way to its overview
