@@ -34,6 +34,12 @@ local function makeLine(parent)
     r.icon = r:CreateTexture(nil, "ARTWORK", nil, 2)
     r.icon:SetSize(18, 18)
     r.icon:SetPoint("CENTER", r.disc, "CENTER")
+    -- (an icon sits in a square frame of the line's colour, not on the round disc: the square on the circle showed
+    -- the disc at its sides and looked cut off, play test 11.12.)
+    r.iframe = r:CreateTexture(nil, "ARTWORK", nil, 1)
+    r.iframe:SetColorTexture(1, 1, 1, 1)
+    r.iframe:SetSize(20, 20)
+    r.iframe:SetPoint("CENTER", r.disc, "CENTER")
     -- (a line with nothing to show in its disc: in the book a small diamond in the ink of the headings, not an
     -- empty grey disc, 8.12.)
     r.dia = UI.Diamond(r, 6, { 1, 1, 1, 1 }, "ARTWORK", 2)
@@ -100,7 +106,9 @@ local function makeLine(parent)
         self.disc:ClearAllPoints()
         self.disc:SetPoint("TOPLEFT", 4 + ind, -6)
         local plain = K.IsBook() and not (o.col or o.icon or o.num or o.mark)
-        self.disc:SetShown(not o.bare and not plain)
+        self.disc:SetShown(not o.bare and not plain and not o.icon)
+        self.iframe:SetShown(not o.bare and o.icon ~= nil)
+        if o.icon then self.iframe:SetVertexColor(col[1], col[2], col[3], o.col and 1 or 0.6) end
         self.dia:SetShown(not o.bare and plain)
         if plain then self.dia:SetVertexColor(UI.Tok("rubric")) end
         self.name:ClearAllPoints()
@@ -149,7 +157,7 @@ local function makeLine(parent)
         end
         -- in the book: dots lead from a one line name to the figure on the right, as in an index
         local nameW = math.min(self.name:GetStringWidth() or 0, room)
-        local dots = K.IsBook() and (o.right or "") ~= "" and not o.wrap and nameW > 0
+        local dots = K.IsBook() and o.dots ~= false and (o.right or "") ~= "" and not o.wrap and nameW > 0
         self.dots:SetShown(dots)
         self.right:ClearAllPoints()
         if dots then
