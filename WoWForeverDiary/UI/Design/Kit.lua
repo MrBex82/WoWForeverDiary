@@ -611,6 +611,19 @@ function K.CloseOnClickAway(frame, keep)
         end
         wasDown = down
     end)
+    -- (also on the game's own event of a click anywhere: a click shorter than one frame slipped past the watch above,
+    -- 11.12.; the event is there in this client, checked in game)
+    if C_EventUtils and C_EventUtils.IsEventValid and C_EventUtils.IsEventValid("GLOBAL_MOUSE_DOWN") then
+        watch:RegisterEvent("GLOBAL_MOUSE_DOWN")
+        watch:SetScript("OnEvent", function()
+            if not frame:IsShown() or wasDown then return end
+            local inside = frame:IsMouseOver()
+            for _, f in ipairs(keep and keep() or {}) do
+                if f and f.IsShown and f:IsShown() and f:IsMouseOver() then inside = true end
+            end
+            if not inside then frame:Hide() end
+        end)
+    end
     return frame
 end
 

@@ -292,6 +292,8 @@ end
 
 local function openMenu(owner, items, go, cur)
     if #items == 0 then return end
+    -- (the tooltip of the tab would stay over the top of the menu, 11.12.)
+    GameTooltip:Hide()
     K.Menu(owner, items, cur, function(key)
         local to = go[key]
         if type(to) == "function" then to() elseif to then R.Go(to) end
