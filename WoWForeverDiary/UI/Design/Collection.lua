@@ -695,6 +695,10 @@ function UI.CollectionView(def)
                 -- (the right page while nothing is chosen, where a chosen entry will stand: the title of the part, its
                 -- telling and the list stay on the left page, so the list never changes sides, Einheit-Plan step 3)
                 rp:Title(L["At a glance"], "display")
+                -- the cross reference of the part (beside the chips while a report stands here)
+                for _, x in ipairs(def.extra or {}) do
+                    rp:Link(L["See also:"] .. " " .. L[x[1]], nil, function() x[2]() end)
+                end
                 self.glanceShown = {}
                 local tiles = def.summary and def.summary() or {}
                 if #tiles > 0 then rp:Tiles(tiles, 2, tiles.say) end
@@ -1067,9 +1071,11 @@ function UI.CollectionView(def)
                 -- (measured anew: a word keeps the width of the writing it was labelled in, and at another size it ran
                 -- over the fold, layoutcheck 8.12.)
                 for _, wd in ipairs(bk.see) do wd:SetLabel(wd.fs:GetText() or "") sw = sw + wd:GetWidth() + 10 end
-                local hasSee = #bk.see > 0
+                -- (while the right page sums the part up, the cross reference stands there, under its title: the tools
+                -- then fit on one line and the list gets the room, Bedienung-Plan D5, 11.12.)
+                local hasSee = #bk.see > 0 and not self.glance
                 bk.seePre:SetShown(hasSee)
-                for _, wd in ipairs(bk.see) do wd:Show() end
+                for _, wd in ipairs(bk.see) do wd:SetShown(hasSee) end
                 if hasSee then
                     sw = sw + bk.seePre:GetStringWidth() + 6
                     local sy = y - 4
@@ -1088,13 +1094,28 @@ function UI.CollectionView(def)
                     end
                     rowH = max(rowH, bk.seePre:GetStringHeight() + 8)
                 end
-                if rowH > 0 then y = y - rowH - 6 end
-                -- line 2: "Sorted:" with the order in gold, the reset where a filter is set, the search on the right
+                -- line 2: "Sorted:" with the order in gold, the reset where a filter is set, the search on the right;
+                -- on the line of the chips where no cross reference stands there
                 local any2 = not bare and (self.sort ~= nil or self.search ~= nil)
+                local h2 = 0
+                if hasSee or rowH == 0 then
+                    if rowH > 0 then y = y - rowH - 6 end
+                    x = PAD
+                else
+                    x = x + 16
+                    h2 = rowH
+                end
                 bk.sortPre:SetShown(any2 and self.sort ~= nil)
                 bk.sort:SetShown(any2 and self.sort ~= nil)
-                x = PAD
-                local h2 = 0
+                if any2 and self.sort then
+                    local label
+                    for _, so in ipairs(def.sorts or {}) do if so[1] == self.state.sort then label = L[so[2]] end end
+                    bk.sort:SetLabel(label or "")
+                    if x > PAD and x + bk.sortPre:GetStringWidth() + 5 + bk.sort:GetWidth() > w - PAD then
+                        y = y - h2 - 6
+                        x, h2 = PAD, 0
+                    end
+                end
                 if any2 and self.sort then
                     local label
                     for _, so in ipairs(def.sorts or {}) do if so[1] == self.state.sort then label = L[so[2]] end end
@@ -1122,7 +1143,7 @@ function UI.CollectionView(def)
                         local r, g, b = UI.Tok("muted")
                         self.search.under:SetColorTexture(r, g, b, 0.6)
                         self.search:SetSurface(nil, nil)
-                        local sw2 = floor(150 * UI.FK() + 0.5)
+                        local sw2 = floor(125 * UI.FK() + 0.5)          -- (narrow enough to stand beside the order)
                         -- the search is written in the small writing of the line beside it, on a hairline
                         local font, fsz = UI.TypeFont("small")
                         self.search:SetFont(font, fsz, "")
