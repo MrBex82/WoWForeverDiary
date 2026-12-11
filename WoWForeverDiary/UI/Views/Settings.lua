@@ -78,6 +78,7 @@ end
 local function resetWindow()
     S().shellSize = nil
     UI:ResetPosition()
+    UI:SetScale(1)
     if UI.holder and UI.inShell then UI:SetHolderMode("shell") end
 end
 
@@ -168,7 +169,7 @@ function UI.SettingsSchema()
         key = "window", label = L["The window"], sub = L["Size, place, keys, companion"],
         items = {
             { type = "stepper", label = L["Size of the window"], lo = 0.6, hi = 1.4, step = 0.05,
-                get = function() return S().scale or 0.9 end,
+                get = function() return S().scale or 1 end,
                 set = function(v) UI:SetScale(floor(v * 100 + 0.5) / 100) if UI.LayoutShell then UI.LayoutShell() end end,
                 fmt = function(v) return floor(v * 100 + 0.5) .. "%" end,
                 hint = L["The whole book grows or shrinks: with Ctrl + mouse wheel, or drag its corner at the bottom right."] },

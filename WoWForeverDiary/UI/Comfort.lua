@@ -250,7 +250,7 @@ end
 local sizeLabel, relayout
 function UI:StepScale(delta)
     local S = WFD.S
-    local s = floor(((S.scale or 0.9) + (delta > 0 and 0.05 or -0.05)) * 100 + 0.5) / 100
+    local s = floor(((S.scale or 1) + (delta > 0 and 0.05 or -0.05)) * 100 + 0.5) / 100
     s = max(0.6, min(UI.MaxBookScale and UI.MaxBookScale() or 1.4, s))
     S.scale = s
     -- the book grows around its middle (it may have been anchored at a corner when its corner was dragged)

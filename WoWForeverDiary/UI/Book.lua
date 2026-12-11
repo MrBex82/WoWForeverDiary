@@ -669,7 +669,7 @@ function UI:Build()
     h:SetFrameStrata("HIGH")
     h:SetMovable(true)
     h:SetClampedToScreen(true)
-    h:SetScale(WFD.S.scale or 0.9)
+    h:SetScale(min(WFD.S.scale or 1, UI.MaxBookScale and UI.MaxBookScale() or 1.4))
     tinsert(UISpecialFrames, "WoWForeverDiaryFrame")
     self.holder = h
     self.frame = h
@@ -712,7 +712,7 @@ function UI:DataSwitched()
 end
 
 function UI:SetScale(s)
-    s = max(0.6, min(UI.MaxBookScale and UI.MaxBookScale() or 1.4, s or 0.9))
+    s = max(0.6, min(UI.MaxBookScale and UI.MaxBookScale() or 1.4, s or 1))
     WFD.S.scale = s
     if self.holder then self.holder:SetScale(s) end
     UI.ClearCaches()

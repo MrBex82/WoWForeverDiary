@@ -317,7 +317,7 @@ WFD:On("ADDON_LOADED", function(_, name)
     if S.itemTip == nil then S.itemTip = true end
     if S.unitTip == nil then S.unitTip = true end
     S.angle = S.angle or 215
-    S.scale = S.scale or 0.9
+    S.scale = S.scale or 1          -- (new books open at full size; 90 % looked small on 1920x1080, 11.12.)
     WFD.S = S
     WFD:PerfResume()
     -- refusals that happened before the settings were loaded
