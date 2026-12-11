@@ -81,16 +81,17 @@ UI.CollectionView({
         if not found then return end
         rp:Kicker(L[group.def.label])
         rp:Title(found.name)
-        rp:Icons({ { UI.IconPath({ found.icon }, "sight") } })
-        rp:DayLink(found.day, found.t)
-        for _, ev in ipairs(WFD.C.events or {}) do
-            if ev.k == "landmark" and ev.landmark == id then
-                if ev.gear and next(ev.gear) then rp:Picture(ev, 140) end
-                if ev.map then
-                    rp:Link(L["Show on the world map"], nil, function() UI.Router.Go({ view = "world", map = ev.map }) end)
-                end
-                break
-            end
+        -- the entry head as at milestones: where, level, day and hour in one line, the sentence of that day that
+        -- names the place, then the picture without a plaque and the ways on (D1, Bedienung-Plan 11.12.)
+        local ev
+        for _, e in ipairs(WFD.C.events or {}) do
+            if e.k == "landmark" and e.landmark == id then ev = e break end
+        end
+        rp:EntryHead({ zone = ev and ev.zone, t = found.t, day = found.day, terms = { found.name } })
+        if ev and ev.gear and next(ev.gear) then rp:Picture(ev, 140, true) end
+        rp:OpenDay(found.day)
+        if ev and ev.map then
+            rp:Link(L["Show on the world map"], nil, function() UI.Router.Go({ view = "world", map = ev.map }) end)
         end
     end,
     keyOf = function(it) return it.id end,
@@ -649,6 +650,7 @@ UI.CollectionView({
     },
     detail = function(rp, id)                                     -- (Parts.lua, Cards)
         stripOver(rp, id)
+        rp:Link(L["Read it over both pages"], nil, function() UI.Router.Go({ view = "reading", book = id }) end)
         UI.BookReport(rp, id)
     end,
     page = function(rp) shelfPage(rp) end,
@@ -656,6 +658,37 @@ UI.CollectionView({
     empty = function()
         if #WFD:Library() == 0 then return L["The shelf is empty. Every book, note and plaque I read will stand here."] end
         return L["Nothing matches this choice."]
+    end,
+})
+
+------------------------------------------------------------------------
+-- A book read as a book: its text runs over both pages, the left one first, and turns leaf by leaf (D6,
+-- Bedienung-Plan 11.12.: in the column of the library the text stood on the right page only). The reading
+-- ribbon leads back to the shelf.
+------------------------------------------------------------------------
+UI.ReportView({
+    key = "reading", part = "reading", label = "Library", group = "keep", spread = true,
+    fill = function(rp, v)
+        local id = v.route and v.route.book
+        local b = id and WFD:Book(id)
+        if not b then rp:Text(L["Nothing matches this choice."], "muted") return end
+        rp:Kicker(kindWord(b))
+        rp:Title(b.title or "?", "display")
+        local meta = {}
+        if b.zone then meta[#meta + 1] = b.zone end
+        if b.t then meta[#meta + 1] = format(L["Read by %s on %s"], b.who or "?", date(WFD.loc.date, b.t)) end
+        if #meta > 0 then rp:Text(table.concat(meta, ", "), "soft", "small", 6) end
+        if not WFD:BookComplete(b) then rp:Text(L["Pages are missing: read the rest to complete this book."], "neg", "small", 8) end
+        rp:Flourish()
+        local first = true
+        for para in (WFD:BookText(b) .. "\n\n"):gmatch("(.-)\n\n") do
+            if para:find("%S") then
+                rp:Paragraph(para, "ink", first)
+                first = false
+            end
+        end
+        rp:Flourish()
+        rp:Link(L["Back to the shelf"], nil, function() UI.Router.Go({ view = "library", key = id }) end)
     end,
 })
 

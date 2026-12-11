@@ -729,8 +729,10 @@ function UI.CollectionView(def)
                     local o = x.o
                     if o and o.name then
                         local key = x.key
+                        -- (a long name runs onto a second line instead of ending in "...": "Erste Quest abgeschlossen:
+                        -- Die Be...", D8 Bedienung-Plan 11.12.)
                         rp:Line({ name = o.name, nameKey = o.nameKey, sub = o.sub, icon = o.icon, coords = o.coords,
-                            col = o.ring or o.col, right = o.right, link = o.link,
+                            col = o.ring or o.col, right = o.right, link = o.link, wrap = true,
                             go = def.keyOf and function()
                                 if def.detail then V:Select(key) else V:Spotlight(key) end
                             end or nil })
@@ -1160,6 +1162,10 @@ function UI.CollectionView(def)
                         self.search.hint:ClearAllPoints()
                         self.search.hint:SetPoint("LEFT", 0, 0)
                         local sh = max(20, fsz + 8)
+                        -- (narrower where the rest of the line still holds its hint: the search stood alone on a line
+                        -- of its own under the milestones and the quest book, Bedienung-Plan 11.12.)
+                        local least = floor((self.search.hint:GetStringWidth() or 0) + 11)
+                        if x > PAD and x + sw2 > w - PAD and w - PAD - x >= least then sw2 = floor(w - PAD - x) end
                         self.search:SetSize(sw2, sh)
                         self.search:ClearAllPoints()
                         if x + sw2 > w - PAD then

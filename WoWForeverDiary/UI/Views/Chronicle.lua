@@ -400,7 +400,15 @@ UI.ReportView({
         end
         rp:Turn()
         rp:Head(L["Levels"], tostring(#steps))
+        local prev
         for _, s in ipairs(steps) do
+            -- levels the diary did not see (played without it): said in a line, not left as a silent gap
+            -- (D3, Bedienung-Plan 11.12.: levels 12, 13 and 18 to 21 were missing without a word)
+            if prev and s.level > prev + 1 then
+                local a, z = prev + 1, s.level - 1
+                rp:Text(a == z and format(L["Level %d: not in the diary."], a) or format(L["Levels %d to %d: not in the diary."], a, z), "muted", "small", 6)
+            end
+            prev = s.level
             local col = { 0.86, 0.62, 0.18 }
             local note
             if s.running then col, note = { 0.62, 0.55, 0.44 }, L["Still on the way."]
@@ -470,10 +478,10 @@ UI.ReportView({
         for _, y in ipairs(list) do
             rp:Head(format(L["Year %d"], y.year))
             rp:Tiles({
-                { y.days, L["Days"] }, { y.kills, L["Kills"] }, { y.quests, L["Quests"] },
+                { y.days, L["Days with entries"] }, { y.kills, L["Kills"] }, { y.quests, L["Quests"] },
                 { WFD:Dec(y.steps * 0.9144 / 1000), L["Kilometres"] }, { UI.CoinIcons(y.income, 12), L["Income"], nil, "pos" },
                 { y.deaths, L["Deaths"], nil, y.deaths > 0 and "neg" or nil },
-            }, 3, L["{1} {1:day|days} with {2} {2:kill|kills} and {3} {3:quest|quests}, {4} km on foot, {5} earned and {6} {6:death|deaths}."])
+            }, 3, L["{1} {1:day|days} with entries, {2} {2:kill|kills} and {3} {3:quest|quests}, {4} km on foot, {5} earned and {6} {6:death|deaths}."])
             local lines = {}
             if y.busiest then
                 rp:Line({ name = format(L["Busiest day: %s with %d kills"], WFD:DateStr(y.busiest.day), y.busiest.kills), wrap = true,

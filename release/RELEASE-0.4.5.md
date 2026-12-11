@@ -8,7 +8,7 @@ WoW Forever Diary writes a travel diary for your character while you play: every
 - **A wardrobe.** Your character in 3D, in what you wore at any level. Each slot tells you since when you have worn the piece, where it came from and what you wore there before.
 - **The auction house in the ledger.** Every sale and purchase is read from the auction mail. The ledger is now an account book with columns and totals.
 - **Before the diary.** A first page holds what the game still knows from before day 1, and room for a prologue in your own words.
-- **A bookcase.** The library stands on shelves. A click pulls a book out, and a ribbon marks it to read later.
+- **A bookcase.** The library stands on shelves. A click pulls a book out to read over both pages, and a ribbon marks it to read later.
 - **Easier to use.** One way of using the whole book:
   - leaf numbers on every page;
   - a search that opens an index;
@@ -41,7 +41,7 @@ WoW Forever Diary schreibt ein Reisetagebuch für deinen Charakter, während du 
 - **Eine Kleiderpuppe.** Dein Charakter in 3D, in dem, was du auf jeder Stufe trugst. Jeder Platz sagt, seit wann du das Teil trägst, woher es kam und was du dort vorher trugst.
 - **Das Auktionshaus im Kassenbuch.** Jeder Verkauf und Kauf wird aus den Briefen des Auktionshauses gelesen. Das Kassenbuch ist jetzt ein Kontobuch mit Spalten und Summen.
 - **Vor dem Tagebuch.** Eine erste Seite hält fest, was das Spiel von vor Tag 1 noch weiß, und lässt Platz für einen Prolog in eigenen Worten.
-- **Ein Bücherregal.** Die Bibliothek steht auf Brettern. Ein Klick zieht ein Buch heraus, ein Bändchen merkt es zum späteren Lesen vor.
+- **Ein Bücherregal.** Die Bibliothek steht auf Brettern. Ein Klick zieht ein Buch heraus, zum Lesen über beide Seiten, ein Bändchen merkt es zum späteren Lesen vor.
 - **Leichter zu bedienen.** Eine Bedienung für das ganze Buch:
   - Blattzahlen auf jeder Seite;
   - eine Suche, die ein Register öffnet;

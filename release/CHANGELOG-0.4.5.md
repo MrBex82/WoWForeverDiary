@@ -11,7 +11,7 @@
 - Before the diary (Diary): the first part shows what the game still knows from before day 1. This is your played time, the quests you finished, your level when the diary began, and room for a prologue in your own words.
 - Time of day: each day notes at what hour of the game world you played, and the story says so when most of it was at night or at dawn.
 - In memoriam (Hardcore): a double page with a stone, the last moment, an inscription in your own words and a life told from the diary.
-- The library is a bookcase. Books stand as leather spines, copies of plaques as numbered volumes, and notes lie flat with a seal. A click pulls a book out. A ribbon marks one to read later.
+- The library is a bookcase. Books stand as leather spines, copies of plaques as numbered volumes, and notes lie flat with a seal. A click pulls a book out, and it can be read over both pages, leaf by leaf. A ribbon marks one to read later.
 
 **Easier to use**
 - One way to use the book:
@@ -23,10 +23,12 @@
 - The right page names its leaf: "Leaf 2 of 4". Under a leaf that goes on, a small "next:" names the first entry of the next leaf, as in old books.
 - Filters, order and search share one line where there is room.
 - The search opens an index over a double page with every hit, sorted by kind.
-- Milestones, first times and mounts start with one line saying where, at which level, on which day and at what time. Below it stands the sentence of that day's story that tells of it.
+- Milestones, first times, landmarks and mounts start with one line saying where, at which level, on which day and at what time. Below it stands the sentence of that day's story that tells of it.
 - The gallery: a click lays the picture large over both pages, and a right-click opens the day.
 - The first time you open a part, a short note at the foot of the page tells you what you cannot see, for example that a right-click opens the day.
 - The contents show how many entries each part holds.
+- The level timeline says which levels the diary did not see, and the year book counts "days with entries".
+- "At a glance" lets a long name run onto a second line instead of cutting it.
 - The tabs show their name under the mouse.
 - A new diary opens at 100 %.
 - The bookplate on the endpaper is larger, in brown leather with gold lines. Below it stands "Volume I, begun on" and the date.
@@ -54,7 +56,7 @@
 - Vor dem Tagebuch (Tagebuch): Der erste Teil zeigt, was das Spiel von vor Tag 1 noch weiß. Das sind deine Spielzeit, die erledigten Quests, deine Stufe beim Beginn und Platz für einen Prolog in eigenen Worten.
 - Tageszeit: Jeder Tag merkt sich, zu welcher Stunde der Spielwelt du gespielt hast, und die Geschichte erzählt es, wenn das meiste nachts oder im Morgengrauen war.
 - In memoriam (Hardcore): eine Doppelseite mit dem Stein, dem letzten Moment, einer Inschrift in eigenen Worten und einem Leben, erzählt aus dem Tagebuch.
-- Die Bibliothek ist ein Bücherregal. Bücher stehen als Lederrücken, Abschriften von Tafeln als nummerierte Bände, und Notizen liegen flach mit einem Siegel. Ein Klick zieht ein Buch heraus. Ein Bändchen merkt eins zum späteren Lesen vor.
+- Die Bibliothek ist ein Bücherregal. Bücher stehen als Lederrücken, Abschriften von Tafeln als nummerierte Bände, und Notizen liegen flach mit einem Siegel. Ein Klick zieht ein Buch heraus, und es lässt sich über beide Seiten lesen, Blatt für Blatt. Ein Bändchen merkt eins zum späteren Lesen vor.
 
 **Leichter zu bedienen**
 - Eine Bedienung für das ganze Buch:
@@ -66,10 +68,12 @@
 - Die rechte Seite nennt ihr Blatt: "Blatt 2 von 4". Unter einem Blatt, auf das noch eines folgt, nennt ein kleines "weiter:" den ersten Eintrag des nächsten Blatts, wie in alten Büchern.
 - Filter, Ordnung und Suche stehen in einer Zeile, wo Platz ist.
 - Die Suche öffnet ein Register über eine Doppelseite mit allen Treffern, nach Art geordnet.
-- Meilensteine, Premieren und Reittiere beginnen mit einer Zeile, die sagt, wo, auf welcher Stufe, an welchem Tag und um wie viel Uhr. Darunter steht der Satz aus der Geschichte des Tages, der davon erzählt.
+- Meilensteine, Premieren, Sehenswürdigkeiten und Reittiere beginnen mit einer Zeile, die sagt, wo, auf welcher Stufe, an welchem Tag und um wie viel Uhr. Darunter steht der Satz aus der Geschichte des Tages, der davon erzählt.
 - Die Galerie: Ein Klick legt das Bild groß über beide Seiten, ein Rechtsklick schlägt den Tag auf.
 - Wenn du einen Teil zum ersten Mal öffnest, sagt eine kurze Notiz am Fuß der Seite, was man nicht sieht, zum Beispiel, dass ein Rechtsklick den Tag aufschlägt.
 - Der Inhalt zeigt, wie viele Einträge jeder Teil hat.
+- Der Stufen-Zeitstrahl sagt, welche Stufen das Tagebuch nicht gesehen hat, und das Jahrbuch zählt "Tage mit Einträgen".
+- "Auf einen Blick" bricht lange Namen in eine zweite Zeile um, statt sie zu kürzen.
 - Die Reiter zeigen unter der Maus ihren Namen.
 - Ein neues Tagebuch öffnet mit 100 %.
 - Das Exlibris auf dem Vorsatz ist größer, in braunem Leder mit Goldlinien. Darunter steht "Band I, begonnen am" und das Datum.
