@@ -1,6 +1,6 @@
 # ENGLISH
 
-> **Version 0.4.4:** a binding in the colours of your faction, a wax seal at the end of a chapter, the sounds of a book and clearer contents. Your diary survives updates; when the way it is saved changes, the addon keeps a copy of the old state for 30 days ("/wfd backup" brings it back). If you notice something, a comment helps a lot.
+> **Version 0.4.5:** new parts for your spells and talents, a wardrobe with your character in 3D, the auction house in the ledger and a page for what came before the diary; the library is a bookcase now, and the whole book is easier to use. Your diary survives updates; when the way it is saved changes, the addon keeps a copy of the old state for 30 days ("/wfd backup" brings it back). If you notice something, a comment helps a lot.
 
 **WoW Forever Diary** writes a book about your character while you play. You log in, you play, and it takes notes. Each evening there is a page in plain sentences, like "Today I helped three people in Elwynn Forest, lost 40 copper to a vendor and died once to a Defias Pillager", instead of a table of numbers.
 
@@ -28,11 +28,11 @@ I made it because I never remember where I first met someone, which quest dragge
 
 - **I. The diary:** opens on today, with what is new since you last read. One day per page, written as a short story, with a painted moment and what you kept. Chapters open with what they held, and each day notes your way ("My way: Dun Morogh > Ironforge > Loch Modan").
 - **II. Goals and honour:** daily, weekly and monthly tasks, your own goals, collections, and honours from bronze to legend, some secret. Pick one as your title.
-- **III. Chronicle:** milestones, first times, records, how long each level took, a year book, the week in review and a gallery of painted moments.
+- **III. Chronicle:** milestones, first times, records, how long each level took, every spell and talent by level, a year book, the week in review and a gallery of painted moments.
 - **IV. The world:** one map for the whole journey, with layers for your route, kill sites, people, graves and gathering spots. A play button lets the journey grow day by day. Dungeon reports with the whole group, every boss and all the loot.
-- **V. Hunt and loot:** the bestiary and the angler's log as card albums. Creature cards start as sketches and turn to colour as your kill count grows. Treasures, and fate: every death and the nemeses that keep getting you.
-- **VI. People and money:** everyone you talked to, companions and trade partners, mounts, reputation, and a ledger with a savings goal and a chart of your purse.
-- **VII. Keepsakes:** a library of the books and notes you read in the world, a family book of all your characters, and a time capsule for letters to your future self.
+- **V. Hunt and loot:** the bestiary and the angler's log as card albums. Every creature card is in colour from the first kill. Treasures, a wardrobe with your character in 3D in what you wore at any level, and fate: every death and the nemeses that keep getting you.
+- **VI. People and money:** everyone you talked to, companions and trade partners, mounts, reputation, and a ledger with a savings goal, a chart of your purse and every sale at the auction house.
+- **VII. Keepsakes:** a bookcase of the books and notes you read in the world, a family book of all your characters, and a time capsule for letters to your future self.
 
 Beside them: a **search** (Ctrl + F) through everything, also the creatures and catches of your other characters, and a **notebook** with what is due today.
 
@@ -63,7 +63,7 @@ The diary never writes into your chat on its own.
 
 # DEUTSCH
 
-> **Version 0.4.4:** ein Einband in den Farben deiner Fraktion, ein Wachssiegel am Ende eines Kapitels, die Klänge eines Buchs und ein übersichtlicherer Inhalt. Dein Tagebuch übersteht Updates; ändert sich die Art der Speicherung, legt das Addon 30 Tage lang eine Kopie des alten Stands an („/wfd backup“ holt sie zurück). Wenn dir etwas auffällt, hilft ein Kommentar sehr.
+> **Version 0.4.5:** neue Teile für Zauber und Talente, eine Kleiderpuppe mit deinem Charakter in 3D, das Auktionshaus im Kassenbuch und eine Seite für das, was vor dem Tagebuch war; die Bibliothek ist jetzt ein Regal, und das ganze Buch ist leichter zu bedienen. Dein Tagebuch übersteht Updates; ändert sich die Art der Speicherung, legt das Addon 30 Tage lang eine Kopie des alten Stands an („/wfd backup“ holt sie zurück). Wenn dir etwas auffällt, hilft ein Kommentar sehr.
 
 **WoW Forever Diary** schreibt ein Buch über deinen Charakter, während du spielst. Du loggst dich ein, spielst, und es schreibt mit. Am Abend steht eine Seite in ganz normalen Sätzen da, zum Beispiel „Heute habe ich drei Leuten im Wald von Elwynn geholfen, 40 Kupfer an einen Händler verloren und bin einmal an einem Defias-Räuber gestorben“, statt einer Tabelle voller Zahlen.
 
@@ -91,11 +91,11 @@ Ich habe es gebaut, weil ich mir nie merke, wo ich jemanden zum ersten Mal getro
 
 - **I. Das Tagebuch:** öffnet beim Heute, mit dem, was seit dem letzten Lesen neu ist. Pro Tag eine Seite, als kleine Geschichte geschrieben, mit einem gemalten Moment und deinen Andenken. Kapitel beginnen mit dem, was sie enthielten, und jeder Tag merkt sich deinen Weg („Mein Weg: Dun Morogh > Ironforge > Loch Modan“).
 - **II. Ziele und Ruhm:** Tages-, Wochen- und Monatsaufgaben, eigene Ziele, Sammlungen und Ehrungen von Bronze bis Legende, einige geheim. Eine davon kannst du zum Titel machen.
-- **III. Chronik:** Meilensteine, Premieren, Rekorde, wie lange jede Stufe gedauert hat, ein Jahrbuch, der Wochenrückblick und eine Galerie gemalter Momente.
+- **III. Chronik:** Meilensteine, Premieren, Rekorde, wie lange jede Stufe gedauert hat, jeder Zauber und jedes Talent nach Stufen, ein Jahrbuch, der Wochenrückblick und eine Galerie gemalter Momente.
 - **IV. Die Welt:** eine Karte für die ganze Reise, mit Ebenen für Route, Kampfplätze, Personen, Gräber und Fundorte. Ein Abspielknopf lässt die Reise Tag für Tag wachsen. Dungeon-Berichte mit der ganzen Gruppe, jedem Boss und der ganzen Beute.
-- **V. Jagd und Beute:** Bestiarium und Anglerbuch als Sammelkarten-Alben. Kreaturenkarten beginnen als Skizze und werden mit den Kills farbig. Schätze, und das Schicksal: jeder Tod und die Erzfeinde, die dich immer wieder erwischen.
-- **VI. Leute und Geld:** alle, mit denen du gesprochen hast, Gefährten und Handelspartner, Reittiere, Ruf und ein Kassenbuch mit Sparziel und Kurve deines Geldbeutels.
-- **VII. Andenken:** eine Bibliothek der Bücher und Notizen, die du in der Welt liest, ein Familienbuch aller Charaktere und eine Zeitkapsel für Briefe an dein späteres Ich.
+- **V. Jagd und Beute:** Bestiarium und Anglerbuch als Sammelkarten-Alben. Jede Kreaturenkarte ist vom ersten Kill an farbig. Schätze, eine Kleiderpuppe mit deinem Charakter in 3D in dem, was du auf jeder Stufe trugst, und das Schicksal: jeder Tod und die Erzfeinde, die dich immer wieder erwischen.
+- **VI. Leute und Geld:** alle, mit denen du gesprochen hast, Gefährten und Handelspartner, Reittiere, Ruf und ein Kassenbuch mit Sparziel, Kurve deines Geldbeutels und jedem Verkauf im Auktionshaus.
+- **VII. Andenken:** ein Bücherregal der Bücher und Notizen, die du in der Welt liest, ein Familienbuch aller Charaktere und eine Zeitkapsel für Briefe an dein späteres Ich.
 
 Daneben: eine **Suche** (Strg + F) durch alles, auch durch Kreaturen und Fänge deiner anderen Charaktere, und ein **Notizbuch** mit dem, was heute ansteht.
 
