@@ -1723,3 +1723,6 @@ L["Right-click: all its parts"] = "Правый щелчок: все разде�
 L["Leaf %d of %d"] = "Лист %d из %d"
 L["Search"] = "Поиск"
 L["next: %s"] = "далее: %s"
+L["This week"] = "Эта неделя"
+L["Last week"] = "Прошлая неделя"
+L["%d weeks ago"] = "%d нед. назад"

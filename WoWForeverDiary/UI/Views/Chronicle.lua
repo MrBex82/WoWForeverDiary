@@ -625,7 +625,9 @@ UI.ReportView({
         local from, to = WFD:WeekRange(week)
         local s = UI.WeekStats(from, to)
         rp:Title(L["The week in review"], "display")
-        rp:Text(UI.WeekTitle(from, to), "soft", "small", 10)
+        -- (which week, in words before the dates: the dates alone did not say it was the last one, Bedienung-Plan U3.6)
+        local which = week == 0 and L["This week"] or week == 1 and L["Last week"] or format(L["%d weeks ago"], week)
+        rp:Text(which .. ", " .. UI.WeekTitle(from, to), "soft", "small", 10)
         rp:Tiles({
             { s.kills, L["Creatures slain"] }, { s.quests, L["Quests"] },
             { #s.levels > 0 and ("+" .. #s.levels) or "0", L["Levels"], n = #s.levels },
