@@ -29,7 +29,7 @@ local views = {}
 -- the biggest scale at which the whole book, with its tabs and ribbons, fits on the screen
 function UI.MaxBookScale()
     local w, h = UIParent:GetWidth() or 1600, UIParent:GetHeight() or 900
-    -- (room for the tabs with their names on the right, U3.1)
+    -- (room for a tab with its name slid out on the right, U3.1)
     return max(0.6, min(1.4, w / (BW + 70 + 2 * ((S and S.tabNameW or 60) + 14)), h / (BH + 110)))
 end
 
@@ -348,10 +348,14 @@ local function newTab(i)
         for i = 1, 3 do m[i] = min(1, ((c[i] * 0.55 + grey * 0.45) * own + base[i] * (1 - own)) * k) end
         self.art:SetVertexColor(m[1], m[2], m[3], 1)
         self.cap:SetVertexColor(m[1], m[2], m[3], 1)
-        -- a tab of a book always shows its short name beside its number, all as wide as the longest name: found
-        -- without hovering over each (Bedienung-Plan U3.1, 11.12.; before, the name came only under the mouse)
-        local out = self.name and ((S.tabNameW or self.name:GetStringWidth() or 0) + 14) or 0
-        if self.name then self.name:Show() end
+        -- a tab shows its number only; the short name slides out beside it only while the tab is
+        -- hovered or active, measured with its own name width plus 14 (Bedienung-Plan U3.1; play
+        -- test 11.12.: the names always shown made the edge too wide)
+        local showName = self.name and (self.hover or self.active)
+        local out = showName and ((self.name:GetStringWidth() or 0) + 14) or 0
+        if self.name then
+            if showName then self.name:Show() else self.name:Hide() end
+        end
         self:SetWidth(TAB_W + (self.active and 7 or 0) + out)
         local f = (self.active or self.hover) and 0.97 or 0.80
         self.text:SetTextColor(f, f * 0.90, f * 0.70, 1)
