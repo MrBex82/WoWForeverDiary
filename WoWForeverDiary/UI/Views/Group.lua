@@ -24,6 +24,14 @@ local function partInfo(key)
     return VIEW_ICON[key] or "journal", VIEW_SUB[key] or (lay and lay[3])
 end
 
+-- the line under a part: what it holds, or for an empty part that the diary fills it; a part I write myself (the
+-- time capsule) keeps its own line, it does not fill by itself (11.12.)
+local SELF_WRITTEN = { capsule = true }
+local function emptyLine(key, empty, sub)
+    if empty and not SELF_WRITTEN[key] then return L["Fills as soon as there is something to tell."] end
+    return sub and L[sub] or ""
+end
+
 -- the picture of a part (its empty page shows it too)
 function UI.PartIcon(key) return UI.Icon((partInfo(key))) end
 
@@ -129,7 +137,7 @@ local function newCard(parent)
         self.icon:SetTexture(UI.Icon(icon))
         self.icon:SetDesaturated(empty and true or false)
         self.name:SetText(UI.PartLabel(key))
-        self.sub:SetText(empty and L["Fills as soon as there is something to tell."] or (sub and L[sub] or ""))
+        self.sub:SetText(emptyLine(key, empty, sub))
         K.Recolor(self.sub, empty and "muted" or "soft")
         local v = UI.PartStat and UI.PartStat(key)
         self.stat:SetText(v ~= nil and tostring(v) or "")
@@ -193,7 +201,7 @@ local function newEntry(parent)
         self.icon:SetDesaturated(empty and true or false)
         self.name:SetText(UI.PartLabel(key))
         K.Recolor(self.name, "title")
-        self.sub:SetText(empty and L["Fills as soon as there is something to tell."] or (sub and L[sub] or ""))
+        self.sub:SetText(emptyLine(key, empty, sub))
         K.Recolor(self.sub, empty and "muted" or "soft")
         local v = UI.PartStat and UI.PartStat(key)
         self.stat:SetText(v ~= nil and tostring(v) or "")
