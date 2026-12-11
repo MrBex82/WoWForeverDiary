@@ -136,7 +136,7 @@ local function checkView(tag, issues)
         local a = rects[i]
         for j = i + 1, #rects do
             local b = rects[j]
-            if a.area.frame == b.area.frame then
+            if a.area.frame == b.area.frame and not (a.fs.turned or b.fs.turned or a.fs.overlay or b.fs.overlay) then
                 local w = min(a.r, b.r) - max(a.l, b.l)
                 local h = min(a.t, b.t) - max(a.b, b.b)
                 -- a single letter or sign (an initial, a counter, "?") may lie on other writing

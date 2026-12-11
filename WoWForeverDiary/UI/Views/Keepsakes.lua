@@ -283,6 +283,9 @@ local function makeSpine(parent)
     s.title = s:CreateFontString(nil, "OVERLAY")
     s.title:SetWordWrap(false)
     s.title:SetRotation(math.pi / 2)
+    -- (the tooltip of the spine names the whole book; turned writing is measured upright, so the layout check
+    -- leaves it out of its overlaps, U5 11.12.)
+    s.title.mayCut, s.title.turned = true, true
     s.mark = s:CreateFontString(nil, "OVERLAY")
     s.ribbon = picture(s, "ribbon", "OVERLAY", 1)
     s.ribbon:SetTexCoord(0, 0.5, 0, 100 / 128)

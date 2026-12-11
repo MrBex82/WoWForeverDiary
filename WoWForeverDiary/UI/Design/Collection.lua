@@ -165,7 +165,8 @@ function K.Virtual(parent)
         c:SetPoint("TOPLEFT", sf.slot, "TOPLEFT", h.x, -(off - HEAD_ROOM + 2))
         c:SetSize(h.w, h.h)
         c:Show()
-        self.kinds.head.fill(c, { title = (h.title or "") .. " " .. L["(continued)"], short = h.short and (h.short .. " " .. L["(continued)"]) or nil,
+        -- (where the heading and "(continued)" do not fit, the heading alone: "Wald von Elwynn" at 150 %, U5 11.12.)
+        self.kinds.head.fill(c, { title = (h.title or "") .. " " .. L["(continued)"], short = h.short and (h.short .. " " .. L["(continued)"]) or h.title,
             right = h.right, frac = h.frac, w = h.w })
     end
     -- the catchword at the foot of a leaf, as in the old books: the name of the first entry of the next leaf
@@ -195,7 +196,8 @@ function K.Virtual(parent)
         end
         kind.fill(pr, first)
         local name = pr.name and pr.name:GetText()
-        name = name and name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        -- (a card breaks a long name with a hyphen: "Koboldhilf-" / "sarbeiter" is one word at the foot)
+        name = name and name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("%-\n", ""):gsub("\n", " ")
         if not name or name == "" then
             if c then c:Hide() end
             return
@@ -203,6 +205,7 @@ function K.Virtual(parent)
         if not c then
             c = K.Text(sf.slot, "small", "muted", "RIGHT")
             c:SetWordWrap(false)
+            c.mayCut = true              -- (a foretaste: cut on purpose, the next leaf shows it whole)
             self.catch = c
         end
         c:ClearAllPoints()

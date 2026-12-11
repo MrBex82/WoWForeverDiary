@@ -222,6 +222,12 @@ UI:RegisterView({
                     local chosen = i == self.tree
                     K.Recolor(b.name, chosen and "gold" or (t.pts > 0 and "ink" or "muted"))
                     K.Recolor(b.pts, chosen and "gold" or (t.pts > 0 and "ink" or "muted"))
+                    -- (a long name of a tree is set smaller, not cut: "Dämonologie" at 150 %, layout check 11.12.)
+                    local font, size, flags = b.name:GetFont()
+                    while size and size > 9 and b.name.GetUnboundedStringWidth and (b.name:GetUnboundedStringWidth() or 0) > tw - 8 do
+                        size = size - 1
+                        b.name:SetFont(font, size, flags)
+                    end
                     th = max(th, b.name:GetStringHeight() + b.pts:GetStringHeight() + 26)
                     b:SetSurface(chosen and "hover" or "inset", nil)
                     if chosen then b:SetBackdropBorderColor(UI.Tok("gold")) end

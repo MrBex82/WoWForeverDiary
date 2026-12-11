@@ -1847,6 +1847,7 @@ function UI:Notice(text, fn, label)
         n:SetFrameStrata("DIALOG")
         n:EnableMouse(true)
         n.text = K.Text(n, "body", "ink")
+        n.text.overlay = true            -- (a notice lies over the page for a moment: the layout check lets it)
         n.text:SetPoint("LEFT", 14, 0)
         n.act = K.Button(n, "", "ghost")
         n.act.minH = 26
