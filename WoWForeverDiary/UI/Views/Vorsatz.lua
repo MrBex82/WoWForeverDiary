@@ -51,13 +51,14 @@ function WFD:SayingOfTheDay()
     return L[list[((self:DayIndex() - 1) + seed % #list) % #list + 1]]
 end
 
--- the bookplate is pasted paper: the same light paper and dark ink in every style
-local PLATE = { 0.86, 0.79, 0.63, 1 }          -- (old cream: the light page, a little yellowed)
-local PAGE = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\page_light"
-local INK = { 0.23, 0.14, 0.07, 1 }
-local RED = { 0.56, 0.13, 0.08, 1 }
-local SEPIA = { 0.45, 0.33, 0.20, 1 }
+-- the bookplate is a field of the book's own dark paper with its letters tooled in gold, as on the leather (D11,
+-- 11.12.: the light cream slip looked pasted on from another book, glaring on the dark marble)
+local PLATE = { 0.33, 0.26, 0.19, 1 }
+local GOLD = { 0.86, 0.69, 0.35, 1 }
+local SOFT = { 0.80, 0.72, 0.56, 1 }
 -- the marble of the endpaper, greyed and dyed in the colour of the binding (10.12.)
+-- the portrait about as large as the game gives it, so it stays sharp (D11, 11.12.: at 176 x 212 it was blurred)
+local OVW, OVH = 112, 136
 local MARBLE_DYE = { leder = { 0.62, 0.47, 0.32 }, allianz = { 0.38, 0.46, 0.62 }, horde = { 0.60, 0.30, 0.24 } }
 
 -- four thin lines around a frame, inset from its edges (key: a colour token, or a colour { r, g, b, a })
@@ -140,50 +141,48 @@ UI:RegisterView({
         shadow:SetPoint("BOTTOMRIGHT", 3, -5)
         local paper = plate:CreateTexture(nil, "BACKGROUND", nil, 1)
         paper:SetAllPoints()
-        if paper:SetTexture(PAGE, "REPEAT", "REPEAT") == false then
-            paper:SetColorTexture(PLATE[1], PLATE[2], PLATE[3], 1)
-        else
-            paper:SetTexCoord(0.1, 0.1 + PLW / 512, 0.1, 0.1 + PLH / 512)
-            paper:SetVertexColor(0.86, 0.78, 0.60, 1)
-        end
+        -- (a flat field in the brown of the title page: the dark paper texture dyed came out nearly black, 11.12.)
+        paper:SetColorTexture(PLATE[1], PLATE[2], PLATE[3], 1)
         -- yellowed towards its edges, as old paper is
         if UI.EdgeFade then
             for _, e in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-                UI.EdgeFade(plate, e, 22, { 0.45, 0.30, 0.12 }, 0.30, "BACKGROUND", 2)
+                UI.EdgeFade(plate, e, 22, { 0, 0, 0 }, 0.30, "BACKGROUND", 2)
             end
         end
-        frameLines(plate, { SEPIA[1], SEPIA[2], SEPIA[3], 0.95 }, 7)
-        frameLines(plate, { SEPIA[1], SEPIA[2], SEPIA[3], 0.5 }, 11)
+        -- (two pixels: lines of one were lost at the top and foot where the book is scaled down, 11.12.)
+        for _, fl in ipairs({ frameLines(plate, { GOLD[1], GOLD[2], GOLD[3], 0.9 }, 7), frameLines(plate, { GOLD[1], GOLD[2], GOLD[3], 0.45 }, 12) }) do
+            fl[1]:SetHeight(2) fl[2]:SetHeight(2) fl[3]:SetWidth(2) fl[4]:SetWidth(2)
+        end
         local function plateText(size, col, font)
             local fs = UI.Text(plate, size, col, "CENTER", font or UI.HEAD, false)
             fs:SetShadowOffset(0, 0)
             return fs
         end
-        v.exl = plateText(18, RED)
+        v.exl = plateText(18, GOLD)
         v.exl:SetPoint("TOP", 0, -50)
         v.exl:SetText("EX LIBRIS")                      -- (Latin, the same in every language)
         -- the crest printed in sepia in a double ring line (no red disc any more)
-        local ring = UI.Circle(plate, 112, SEPIA, "ARTWORK", 0)
+        local ring = UI.Circle(plate, 112, GOLD, "ARTWORK", 0)
         ring:SetPoint("TOP", 0, -86)
-        local ringIn = UI.Circle(plate, 110, { 0.86, 0.78, 0.60, 1 }, "ARTWORK", 1)
+        local ringIn = UI.Circle(plate, 110, PLATE, "ARTWORK", 1)
         ringIn:SetPoint("CENTER", ring, "CENTER")
-        local ring2 = UI.Circle(plate, 102, { SEPIA[1], SEPIA[2], SEPIA[3], 0.55 }, "ARTWORK", 2)
+        local ring2 = UI.Circle(plate, 102, { GOLD[1], GOLD[2], GOLD[3], 0.5 }, "ARTWORK", 2)
         ring2:SetPoint("CENTER", ring, "CENTER")
-        local ring2In = UI.Circle(plate, 100, { 0.86, 0.78, 0.60, 1 }, "ARTWORK", 3)
+        local ring2In = UI.Circle(plate, 100, PLATE, "ARTWORK", 3)
         ring2In:SetPoint("CENTER", ring, "CENTER")
         v.crest = plate:CreateTexture(nil, "ARTWORK", nil, 4)
         v.crest:SetSize(76, 76)
         v.crest:SetPoint("CENTER", ring, "CENTER")
-        v.from = plateText(12, SEPIA, UI.FONT)
+        v.from = plateText(12, SOFT, UI.FONT)
         v.from:SetPoint("TOP", ring, "BOTTOM", 0, -20)
-        v.owner = plateText(30, INK)
+        v.owner = plateText(30, GOLD)
         v.owner:SetPoint("TOP", v.from, "BOTTOM", 0, -8)
         local rule = plate:CreateTexture(nil, "ARTWORK")
-        rule:SetColorTexture(SEPIA[1], SEPIA[2], SEPIA[3], 0.8)
+        rule:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.7)
         rule:SetSize(150, 1)
         rule:SetPoint("TOP", v.owner, "BOTTOM", 0, -12)
         -- the volume and the day it was begun, under the line, as written into a bookplate by hand
-        v.vol = plateText(13, SEPIA, UI.FONT)
+        v.vol = plateText(13, SOFT, UI.FONT)
         v.vol:SetPoint("TOP", rule, "BOTTOM", 0, -10)
         v.plate = plate
 
@@ -205,7 +204,7 @@ UI:RegisterView({
         v.who = K.Text(box, "small", "muted", "CENTER")
         -- the portrait in an oval gold frame
         local oval = CreateFrame("Frame", nil, box)
-        oval:SetSize(176, 212)
+        oval:SetSize(OVW, OVH)
         v.oval = oval
         local rim = UI.Circle(oval, 176, { 0.84, 0.64, 0.30, 1 }, "ARTWORK", 0)
         rim:SetAllPoints()
@@ -258,7 +257,7 @@ UI:RegisterView({
             self.crest:SetTexture(path)
             self.crest:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
             self.crest:SetDesaturated(true)
-            self.crest:SetVertexColor(INK[1] * 1.4, INK[2] * 1.4, INK[3] * 1.4, 1)
+            self.crest:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1)
             -- the endpaper in the colours of the binding
             local kind = UI.BindingKind and UI.BindingKind() or "leder"
             local dye = MARBLE_DYE[kind] or MARBLE_DYE.leder
@@ -323,11 +322,11 @@ UI:RegisterView({
             local imprint = 12 + self.foot:GetStringHeight() + 3 + self.begun:GetStringHeight() + 8 + 26 + 16
             -- with large writing the portrait gets smaller
             local room = PH - 80 - imprint
-            self.oval:SetSize(176, 212)
+            self.oval:SetSize(OVW, OVH)
             self.used = stack(list, 0)
             if self.used > room then
-                local oh = max(96, 212 - (self.used - room))
-                self.oval:SetSize(floor(oh * 176 / 212 + 0.5), oh)
+                local oh = max(80, OVH - (self.used - room))
+                self.oval:SetSize(floor(oh * OVW / OVH + 0.5), oh)
                 self.used = stack(list, 0)
             elseif self.used < room - 8 then
                 -- a little of what is left above the portrait and below it, so the portrait is the middle
