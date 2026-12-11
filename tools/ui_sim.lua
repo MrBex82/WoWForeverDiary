@@ -2106,7 +2106,9 @@ step("page flow", function()
     local y = UI.ViewInstance("yearbook")
     if y.spread ~= 1 then error("a report did not open on its first spread") end
     UI:RefreshFolio()
-    if UI.shell.folio:GetText() ~= "fol. 1" then error("the report leaf says " .. tostring(UI.shell.folio:GetText())) end
+    -- (a report of one spread shows no number, U3.2; one of more says "Leaf 1 of n")
+    local ft = UI.shell.folio:GetText() or ""
+    if ft ~= "" and not ft:find("^" .. WFD.L["Leaf %d of %d"]:gsub("%%d", "1", 1):gsub("%%d", "%%d+")) then error("the report leaf says " .. ft) end
     -- F6 Chronik: a report too long for its page runs as one text over both pages (left fol. n, right n + 1), with
     -- no right page left empty beside a full left one
     if not y.flow then error("the year book, longer than its leaf, does not run over both pages") end
@@ -2163,7 +2165,7 @@ step("page flow", function()
             error("the second spread is not the next leaf of the list beside the part at a glance: " .. tostring(b.spread) .. " " .. tostring(b.list.sf.page))
         end
         UI:RefreshFolio()
-        if UI.shell.folio:GetText() ~= "fol. 2" then error("the second spread of a list says " .. tostring(UI.shell.folio:GetText())) end
+        if not (UI.shell.folio:GetText() or ""):find("^" .. WFD.L["Leaf %d of %d"]:gsub("%%d", "2", 1):gsub("%%d", "%%d+")) then error("the second spread of a list says " .. tostring(UI.shell.folio:GetText())) end
     end
     -- a page that begins inside a group carries the group's heading again
     local box3 = env.CreateFrame("Frame", nil, env.UIParent)

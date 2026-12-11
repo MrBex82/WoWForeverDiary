@@ -829,9 +829,10 @@ UI.TurnPage = turnPage
 local function folioOf()
     local v = R.cur and views[R.cur.view]
     if not (v and v.host and v.host:IsShown()) then return nil end
-    if v.Folio then return v:Folio() end
+    -- (with the number of leaves where a view counts them, v:Folios: "Leaf 2 of 3", Bedienung-Plan U3.2)
+    if v.Folio then return v:Folio(), v.Folios and v:Folios() end
     local sf = K.MainScroll(v.host, false)
-    return tostring(sf and sf.paged and sf.page or 1)
+    return tostring(sf and sf.paged and sf.page or 1), sf and sf.paged and sf:NumPages() or 1
 end
 -- a tooltip of something on the pages stands beside the book, at the height of what it tells about: right of the
 -- book and its thumb tabs, else left of it where the screen has no room on the right; it covers neither page (play
@@ -895,8 +896,15 @@ end
 function UI:RefreshFolio()
     if not (S and S.folio) then return end
     keepLiberPlace()
-    local n = folioOf()
-    S.folio:SetText(n and ("fol. " .. n) or "")          -- (Latin, as "Liber": the same in every language)
+    local n, of = folioOf()
+    -- a part of several leaves says where one is in it ("Leaf 2 of 3"); one of a single leaf needs no number; the
+    -- diary keeps its Latin "fol. 12 b", the number of the day (as "Liber": the same in every language)
+    if of and tonumber(n) then
+        n = of > 1 and format(L["Leaf %d of %d"], tonumber(n), of) or nil
+    elseif n then
+        n = "fol. " .. n
+    end
+    S.folio:SetText(n or "")
     S.folio:SetShown(n ~= nil and not S.search:IsShown())
     setLeaves()
 end

@@ -807,6 +807,7 @@ function UI.CollectionView(def)
             function V:Folio()
                 return tostring(self:Flowing() and (self.spread or 1) or (self.list.sf.page or 1))
             end
+            function V:Folios() return self:NumSpreads() end
 
             function V:PlaceTop(w)
                 local x, y, rowH = PAD, -12, 0

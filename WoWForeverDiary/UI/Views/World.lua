@@ -390,6 +390,7 @@ UI:RegisterView({
         end
         function v:FolioAt(k) return tostring(k) end
         function v:Folio() return self:FolioAt(self.spread or 1) end
+        function v:Folios() return self:NumSpreads() end
 
         ------------------------------------------------------------------------
         -- choosing what to show

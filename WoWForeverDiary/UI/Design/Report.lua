@@ -1489,6 +1489,7 @@ function UI.ReportView(def)
                 return false
             end
             function v:Folio() return tostring(self.spread or 1) end
+            function v:Folios() return self:NumSpreads() end
             -- (the whole text, for the load test: the leaves of the left page, or of both in flow)
             function v:Leaves() return self.pages[1].scroll:NumPages() end
             -- def.step = { before label, after label, function(view, dir), function(view, dir) -> possible }: in the

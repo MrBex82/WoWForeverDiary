@@ -1803,9 +1803,9 @@ end
 -- left and "Next >" right of the leaf's number, clear of the dog's ears (34 px in the outer corners) and as far in
 -- on both sides. One that leads nowhere stays, dimmed. (Book controls S2: they replace the yellow arrow buttons.)
 K.CORNER_IN = 34 + 8
--- room kept free at each side of the running head of the right page: its leaf number ("fol. 12 b", some 78 px at the
--- size of the writing, 28 from the edge) and a clear gap of 14 before it
-function K.HeadClear() return floor(28 + 78 * UI.FK() + 14 + 0.5) end
+-- room kept free at each side of the running head of the right page: its leaf number ("Blatt 12 von 14", some 100 px
+-- at the size of the writing, 28 from the edge) and a clear gap of 14 before it
+function K.HeadClear() return floor(28 + 100 * UI.FK() + 14 + 0.5) end
 
 function K.CornerArrowSize() return floor(18 * UI.FK() + 0.5) end          -- (the height of the line they take)
 function K.PlaceCornerArrows(prev, prevPage, nxt, nextPage)
