@@ -272,7 +272,10 @@ UI:RegisterView({
             beforeHead:ClearAllPoints()
             beforeHead:SetPoint("TOPLEFT", area, "TOPLEFT", x, -yr)
             beforeHead:SetWidth(cw)
-            yr = yr + 28
+            -- (an empty place has no before: no heading over nothing, rundgang 11.12.)
+            local hasBefore = (self.n or 0) > 0 or none:IsShown()
+            beforeHead:SetShown(hasBefore)
+            if hasBefore then yr = yr + 28 end
             local dw = 70
             for i = 1, self.n or 0 do
                 local r = rows[i]

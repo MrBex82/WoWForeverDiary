@@ -1509,12 +1509,14 @@ local function drawPlate(f, w, b, id)
         local lib = UI.ViewInstance and UI.ViewInstance("library")
         if lib and lib.host:IsShown() then lib:Refresh(true) end
     end)
+    -- the height it all takes: the leather, the line under it and the hint (each may run to two lines)
+    return 6 + ph + 8 + f.meta:GetStringHeight() + 3 + f.later:GetStringHeight() + 4
 end
 
 function UI.BookReport(rp, id)
     local b = WFD:Book(id)
     if not b then return end
-    rp:Piece("bookplate", PLATE_H, makePlate, function(f, w) drawPlate(f, w, b, id) end)
+    rp:Piece("bookplate", PLATE_H, makePlate, function(f, w) return drawPlate(f, w, b, id) end)
     if not WFD:BookComplete(b) then rp:Text(L["Pages are missing: read the rest to complete this book."], "neg", "small", 8) end
     rp:Flourish()
     local first = true

@@ -970,7 +970,9 @@ function K.Report(parent)
         f:SetSize(floor(self.w), h)
         f:SetFrameLevel(area:GetFrameLevel() + 2)
         f:Show()
-        draw(f, floor(self.w))
+        -- (draw may give back the height it needs, at least h: a long title on two lines, rundgang 11.12.)
+        local need = draw(f, floor(self.w))
+        if type(need) == "number" and need > h then h = ceil(need) f:SetHeight(h) end
         place(f, h + 10)
         return f
     end
