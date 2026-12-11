@@ -60,8 +60,22 @@ local function makeLine(parent)
     r.lead = K.Text(r, "section", "rubric", "LEFT")
     r.lead:SetWordWrap(false)
     r.newDot = UI.Circle(r, 6, { 1, 1, 1, 1 }, "ARTWORK", 2)
+    -- (a link: the words in the gold of the links with a line under them, as every link of the book; no round
+    -- button with an arrow, Bedienung-Plan U2.5, 11.12.)
+    r.under = r:CreateTexture(nil, "ARTWORK")
+    r.under:SetTexture(UI.WHITE)
+    r.under:SetHeight(1)
+    r.under:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -1)
+    r.under:Hide()
+    function r:PaintLink(hot)
+        if not self.asLink then return end
+        K.Recolor(self.name, hot and "title" or "rubric")
+        local cr, cg, cb = UI.Tok(hot and "title" or "rubric")
+        self.under:SetVertexColor(cr, cg, cb, hot and 0.9 or 0.45)
+    end
     r:SetScript("OnEnter", function(self)
-        if self.go then self.hl:Show() end
+        if self.go and not self.asLink then self.hl:Show() end
+        self:PaintLink(true)
         if self.link then
             UI.Kit.TipOwner(self, "ANCHOR_LEFT")
             pcall(GameTooltip.SetHyperlink, GameTooltip, self.link)
@@ -74,7 +88,7 @@ local function makeLine(parent)
             K.ShowFull(self, "ANCHOR_LEFT", self.name, self.sub, self.right)
         end
     end)
-    r:SetScript("OnLeave", function(self) self.hl:Hide() GameTooltip:Hide() end)
+    r:SetScript("OnLeave", function(self) self.hl:Hide() self:PaintLink(false) GameTooltip:Hide() end)
     r:SetScript("OnClick", function(self) if self.go then self.go() end end)
     -- o = { name, sub, right, col, num, mark, markKey, icon, coords, frac, barCol, nameKey, subKey, wrap, go, tip, link }
     function r:Set(o, w)
@@ -121,6 +135,12 @@ local function makeLine(parent)
         K.Recolor(self.sub, o.subKey or "muted")
         self.sub:SetShown(o.sub ~= nil)
         self.go, self.tip, self.link = o.go, o.tip, o.link
+        self.asLink = o.asLink and true or nil
+        self.under:SetShown(self.asLink and true or false)
+        if self.asLink then
+            self.under:SetWidth(max(1, math.min(self.name:GetStringWidth() or 0, room)))
+            self:PaintLink(false)
+        end
         self.newDot:SetShown(o.new and true or false)
         if o.new then
             self.newDot:SetVertexColor(0.82, 0.29, 0.19)
@@ -1187,8 +1207,11 @@ function K.Report(parent)
     -- a line that leads somewhere: name, a line below, where to go (go), what the click does (hint, a whole
     -- sentence). The same look in every report, so a link is always recognised.
     function rp:Link(name, sub, go, hint, icon)
-        return self:Line({ name = name, sub = sub, icon = icon, mark = (not icon) and "right" or nil, markKey = "white",
-            col = { 0.55, 0.40, 0.16 }, go = go, tip = go and hint and { name, { hint, 0.5, 0.8, 1 } } or nil })
+        if not go then
+            return self:Line({ name = name, sub = sub, icon = icon })
+        end
+        return self:Line({ name = name, sub = sub, icon = icon, bare = not icon, asLink = true, go = go,
+            tip = hint and { name, { hint, 0.5, 0.8, 1 } } or nil })
     end
 
     -- the day a thing happened, as a link to that page of the diary

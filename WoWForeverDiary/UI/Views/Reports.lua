@@ -297,8 +297,7 @@ local function fateReport(rp, key)
             { lastDay and format(L["Day %d"], lastDay) or "-", L["Last death"], lastDay and UI.DayGo(lastDay) },
         }, nil, (lastDay and e.n.zone) and L["It killed me {1} {1:time|times}, last on {4} in {3}. I slew it {2} {2:time|times}."] or nil)
         if id then
-            rp:Line({ name = L["Click for the wanted poster."], mark = "right", markKey = "white", col = { 0.55, 0.40, 0.16 },
-                go = function() R.Go({ view = "bestiary", key = id }) end })
+            rp:Link(L["Click for the wanted poster."], nil, function() R.Go({ view = "bestiary", key = id }) end)
         end
         -- every death they caused
         local mine = {}
@@ -326,8 +325,7 @@ local function fateReport(rp, key)
         tip = go and { L["Fate"], L["Click to read this day."] } or nil })
     if f.map then
         local map = f.map
-        rp:Line({ name = L["Show on the world map"], sub = f.zone, mark = "right", markKey = "white", col = { 0.40, 0.55, 0.30 },
-            go = function() R.Go({ view = "world", map = map, layer = "graves" }) end })
+        rp:Link(L["Show on the world map"], f.zone, function() R.Go({ view = "world", map = map, layer = "graves" }) end)
     end
     if f.by then
         local id = mobByName(f.by)
