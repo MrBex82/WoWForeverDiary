@@ -84,6 +84,9 @@ local function makeRow(parent)
         local unb = (self.name.GetUnboundedStringWidth and self.name:GetUnboundedStringWidth()) or self.name:GetStringWidth() or 0
         local long = K.IsBook() and hasRight and unb > room + 1 and full > room
         self.right2:SetShown(not long)
+        -- (down on the line under it the figure takes that line's small writing: in the large one it stood
+        -- higher and bigger than the words beside it, "12:06" in the milestones, D8 11.12.)
+        K.Recolor(self.right, "soft", long and "small" or "strong")
         if long then
             local rw = self.right:GetStringWidth() or 0
             self.name:SetWidth(full)
