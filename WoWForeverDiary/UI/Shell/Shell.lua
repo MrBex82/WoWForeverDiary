@@ -29,7 +29,8 @@ local views = {}
 -- the biggest scale at which the whole book, with its tabs and ribbons, fits on the screen
 function UI.MaxBookScale()
     local w, h = UIParent:GetWidth() or 1600, UIParent:GetHeight() or 900
-    return max(0.6, min(1.4, w / (BW + 70), h / (BH + 110)))
+    -- (room for the tabs with their names on the right, U3.1)
+    return max(0.6, min(1.4, w / (BW + 70 + 2 * ((S and S.tabNameW or 60) + 14)), h / (BH + 110)))
 end
 
 -- the book has one size (kept for the layout check, which set the smallest window before)
@@ -346,10 +347,10 @@ local function newTab(i)
         for i = 1, 3 do m[i] = min(1, ((c[i] * 0.55 + grey * 0.45) * own + base[i] * (1 - own)) * k) end
         self.art:SetVertexColor(m[1], m[2], m[3], 1)
         self.cap:SetVertexColor(m[1], m[2], m[3], 1)
-        -- under the mouse a tab of a book slides out and shows the book's name beside its number (Einheit-Plan
-        -- step 5: the names always shown made the edge of the book too busy, 9.12.)
-        local out = (self.name and self.hover) and ((self.name:GetStringWidth() or 0) + 14) or 0
-        if self.name then self.name:SetShown(self.hover and true or false) end
+        -- a tab of a book always shows its short name beside its number, all as wide as the longest name: found
+        -- without hovering over each (Bedienung-Plan U3.1, 11.12.; before, the name came only under the mouse)
+        local out = self.name and ((S.tabNameW or self.name:GetStringWidth() or 0) + 14) or 0
+        if self.name then self.name:Show() end
         self:SetWidth(TAB_W + (self.active and 7 or 0) + out)
         local f = (self.active or self.hover) and 0.97 or 0.80
         self.text:SetTextColor(f, f * 0.90, f * 0.70, 1)
@@ -390,7 +391,7 @@ local function buildTabs()
         b.name:SetFont(UI.FONT, 12, "")
         b.name:SetText(TAB_NAME[i]())
         b.name:SetPoint("LEFT", b, "LEFT", TAB_W - 6, 0)
-        b.name:Hide()
+        S.tabNameW = max(S.tabNameW or 0, b.name:GetStringWidth() or 0)
         placeTab(b, y)
         y = y + TAB_STEP
         b.tip = function() return UI.LiberName(lb) end
@@ -402,7 +403,14 @@ local function buildTabs()
                 for _, p in ipairs(UI.PartsOf(UI.NAV_GROUP[g])) do new = new + (counts[p] or 0) end
             end
             if new > 0 then lines[#lines + 1] = { format(L["%d new since I last read"], new), 1, 0.6, 0.45 } end
-            lines[#lines + 1] = { L["Click to open. Right-click: its parts."], 0.6, 0.6, 0.6 }
+            -- where the click leads: the part the book was left open at (Bedienung-Plan U3.3)
+            local kept = UI.liberPlace[i]
+            if kept and kept.part then
+                lines[#lines + 1] = { format(L["Click: back to %s"], UI.PartLabel(kept.part)), 0.6, 0.6, 0.6 }
+                lines[#lines + 1] = { L["Right-click: all its parts"], 0.6, 0.6, 0.6 }
+            else
+                lines[#lines + 1] = { L["Click to open. Right-click: its parts."], 0.6, 0.6, 0.6 }
+            end
             return lines
         end
         b:SetScript("OnClick", function(self, button)
@@ -872,14 +880,16 @@ end
 UI.liberPlace = UI.liberPlace or {}
 local function keepLiberPlace()
     local cur = R.cur
-    local g = cur and openPlace()
+    local g, part
+    if cur then g, part = openPlace() end
     local li = g and LIBER_OF[g]
     if not li then return end
     local route = {}
     for k, val in pairs(cur) do if type(val) ~= "table" and type(val) ~= "function" then route[k] = val end end
     local v = views[cur.view]
     local sf = v and v.host and v.host:IsShown() and K.MainScroll(v.host, false)
-    UI.liberPlace[li] = { route = route, page = sf and sf.page or 1, spread = v and v.ShowSpread and v.spread or nil }
+    UI.liberPlace[li] = { route = route, part = part, page = sf and sf.page or 1,
+        spread = v and v.ShowSpread and v.spread or nil }
 end
 
 function UI:RefreshFolio()
