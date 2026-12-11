@@ -1726,3 +1726,5 @@ L["Click: enlarge. Right-click: the day."] = "클릭: 확대. 오른쪽 클릭: 
 L["{1} {1:person|people} and {2} {2:conversation|conversations}."] = "인물 {1}, 대화 {2}."
 L["Since day %d"] = "%d일째부터"
 L["Further in the book"] = "책에서 더 보기"
+L["So far I have slain %d {creature|creatures} of %d {kind|kinds}."] = "지금까지 생물 %d마리, %d종을 처치했다."
+L["{5} {5:kind still waits|kinds still wait} for me."] = "아직 {5}종이 나를 기다린다."

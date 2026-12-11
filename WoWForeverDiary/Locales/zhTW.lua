@@ -1729,3 +1729,5 @@ L["Click: enlarge. Right-click: the day."] = "點擊：放大。右鍵：當天�
 L["{1} {1:person|people} and {2} {2:conversation|conversations}."] = "人物 {1}，對話 {2}。"
 L["Since day %d"] = "自第 %d 天起"
 L["Further in the book"] = "書中更多"
+L["So far I have slain %d {creature|creatures} of %d {kind|kinds}."] = "到目前為止我擊殺了 %d 隻生物，共 %d 種。"
+L["{5} {5:kind still waits|kinds still wait} for me."] = "還有 {5} 種在等著我。"

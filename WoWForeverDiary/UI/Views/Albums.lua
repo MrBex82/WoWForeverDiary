@@ -232,7 +232,8 @@ UI.CollectionView({
             if m.name and (not best or (m.kills or 0) > (best.kills or 0)) then best = m end
         end
         if kinds == 0 or not best then return nil end
-        return WFD:Count("So far I have slain %d {creature|creatures} of %d {kind|kinds}. I met %s most often.", kills, kinds, best.name)
+        -- (the one met most often stands first on the right page, "most slain": not twice; D2/D5, 11.12.)
+        return WFD:Count("So far I have slain %d {creature|creatures} of %d {kind|kinds}.", kills, kinds)
     end,
     summary = function()
         local C = WFD.C
@@ -249,6 +250,11 @@ UI.CollectionView({
             { rare, L["Rare and bosses"] }, { hidden or 0, L["To discover"] } }
         -- (the lead already tells the kills and kinds; a sentence, not captions in capitals, 8.12.)
         out.say = L["I know {3} {3:kind|kinds} well, {4} rare ones and bosses, and {5} still to discover."]
+        -- (no "0 kinds I know well, 0 rare ones": D10, 11.12.)
+        if masters == 0 and rare == 0 then
+            out.say = (hidden or 0) > 0 and L["{5} {5:kind still waits|kinds still wait} for me."] or nil
+            if not out.say then return {} end
+        end
         return out
     end,
     data = bestiaryData,

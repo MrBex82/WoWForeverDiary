@@ -1740,3 +1740,5 @@ L["Click: enlarge. Right-click: the day."] = "Щелчок: увеличить. 
 L["{1} {1:person|people} and {2} {2:conversation|conversations}."] = "{1} {1:человек|человека|человек} и {2} {2:разговор|разговора|разговоров}."
 L["Since day %d"] = "С дня %d"
 L["Further in the book"] = "Дальше в книге"
+L["So far I have slain %d {creature|creatures} of %d {kind|kinds}."] = "Пока я одолел %d {существо|существа|существ} %d {вида|видов|видов}."
+L["{5} {5:kind still waits|kinds still wait} for me."] = "Меня ещё ждут видов: {5}."

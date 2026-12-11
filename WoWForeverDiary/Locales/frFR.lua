@@ -1733,3 +1733,5 @@ L["Click: enlarge. Right-click: the day."] = "Clic : agrandir. Clic droit : le j
 L["{1} {1:person|people} and {2} {2:conversation|conversations}."] = "{1} {1:personne|personnes} et {2} {2:conversation|conversations}."
 L["Since day %d"] = "Depuis le jour %d"
 L["Further in the book"] = "Plus loin dans le livre"
+L["So far I have slain %d {creature|creatures} of %d {kind|kinds}."] = "Jusqu'ici, j'ai abattu %d {créature|créatures} de %d {espèce|espèces}."
+L["{5} {5:kind still waits|kinds still wait} for me."] = "{5} {5:espèce m'attend|espèces m'attendent} encore."
