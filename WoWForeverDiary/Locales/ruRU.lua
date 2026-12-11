@@ -1733,3 +1733,5 @@ L["%d hits for \"%s\""] = "Результатов: %d по запросу «%s»
 L["%d creatures"] = "существ: %d"
 L["Volume I, begun on %s"] = "Том I, начат %s"
 L["Volume I"] = "Том I"
+L["From the diary"] = "Из дневника"
+L["Open day %d"] = "Открыть день %d"

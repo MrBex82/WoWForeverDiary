@@ -74,14 +74,28 @@ local function momentLinks(rp, ev)
     end
 end
 
+-- the words the day's story names a moment by: the name after the colon ("Rare creature slain: Mother Fang"), a
+-- level as the story writes it ("Level 10")
+local function momentTerms(s, k)
+    if not s then return nil end
+    if k == "level" then
+        local lv = tonumber(s:match("%d+"))
+        return lv and { format(L["Level %d"], lv) } or nil
+    end
+    local name = s:match("^.-:%s*(.+)$")
+    return name and { (name:gsub("!$", "")) } or nil
+end
+UI.MomentTerms = momentTerms
+
 local function momentReport(rp, key)
     local ev = momentBy(key)
     if not ev then return end
     rp:Kicker(L[UI.SEAL_LABEL[ev.k] or "Moment"])
     rp:Title(ev.s or "?")
-    if ev.gear and next(ev.gear) then rp:Picture(ev, 140) end
-    rp:DayLink(ev.day or WFD:DayIndex(ev.t), ev.t)
-    rp:Text(date("%H:%M", ev.t), "muted", "small")
+    local day = ev.day or WFD:DayIndex(ev.t)
+    rp:EntryHead({ zone = ev.zone, t = ev.t, day = day, terms = momentTerms(ev.s, ev.k), noLevel = ev.k == "level" })
+    if ev.gear and next(ev.gear) then rp:Gap(4) rp:Picture(ev, 140) end
+    rp:OpenDay(day)
     -- (the name of the file only outside the book: in the book the picture says enough; 8.12.)
     if ev.shot and not UI.Kit.IsBook() then rp:Text(L["Screenshot:"] .. " " .. ev.shot, "muted", "small") end
     rp:Gap(4)
@@ -238,15 +252,14 @@ UI.CollectionView({
             return
         end
         if f.s and f.s ~= "" then rp:Text(f.s, "ink", "body") end
-        if f.zone then rp:Text(f.zone, "soft", "body") end
-        rp:DayLink(f.day, f.t)
+        rp:EntryHead({ zone = f.zone, t = f.t, day = f.day, terms = momentTerms(f.s) })
+        local kept
         for _, ev in ipairs(WFD.C.events or {}) do
-            if ev.k == "first" and ev.first == key then
-                if ev.gear and next(ev.gear) then rp:Picture(ev, 140) end
-                momentLinks(rp, ev)
-                break
-            end
+            if ev.k == "first" and ev.first == key then kept = ev break end
         end
+        if kept and kept.gear and next(kept.gear) then rp:Gap(4) rp:Picture(kept, 140) end
+        rp:OpenDay(f.day)
+        if kept then momentLinks(rp, kept) end
     end,
     keyOf = function(e) return e.def and e.def.key end,
     newAt = function(e) return e.f and e.f.t end,

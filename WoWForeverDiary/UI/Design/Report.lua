@@ -1231,6 +1231,33 @@ function K.Report(parent)
         return self:Link(when, nil, go, go and L["Click to read this day."])
     end
 
+    -- the head of an entry in a collection (Bedienung-Plan D1): where, at which level, on which day and when, in
+    -- one line; under it the sentence of that day's story that names the entry, only where there is one (never one
+    -- made up). o: { zone, t, day, level, terms = { words the sentence must hold } }
+    function rp:EntryHead(o)
+        local day = o.day or (o.t and WFD:DayIndex(o.t))
+        local parts = {}
+        if o.zone and o.zone ~= "" then parts[#parts + 1] = o.zone end
+        local level = not o.noLevel and (o.level or (o.t and WFD.LevelAt and WFD:LevelAt(o.t)))
+        if level and level > 0 then parts[#parts + 1] = format(L["Level %d"], level) end
+        if day then parts[#parts + 1] = format(L["Day %d"], day) end
+        if o.t then parts[#parts + 1] = date(WFD.loc.date, o.t) .. ", " .. date("%H:%M", o.t) end
+        if #parts > 0 then self:Text(table.concat(parts, ", "), "muted", "small") end
+        local said = day and UI.DaySentence(day, o.terms)
+        if said then
+            self:Gap(4)
+            self:Text(L["From the diary"], "soft", "small")
+            self:Text(WFD:Quote(said), "ink", "body")
+        end
+    end
+
+    -- the way to the day itself, under an entry
+    function rp:OpenDay(day)
+        local go = day and UI.DayGo(day)
+        if not go then return end
+        return self:Link(format(L["Open day %d"], day), nil, go, L["Click to read this day."])
+    end
+
     -- a few small diamonds in the middle: the end of an entry
     -- an empty place in the middle: a sign, what belongs here, how it fills, a button to start (see K.Empty)
     function rp:Empty(icon, title, hint, label, onClick)
@@ -1560,4 +1587,30 @@ function UI.ReportView(def)
             return v
         end,
     })
+end
+
+-- the sentence of a day's story that holds one of the terms (as written: names keep their case), or nil
+-- (the entry head of the collections; the story names bosses, rares, finds, places and levels by themselves)
+function UI.DaySentence(day, terms)
+    if not day or not terms or not WFD.C or not WFD.C.days or not WFD.C.days[day] then return nil end
+    local story = UI.storyCache and UI.storyCache[day]
+    if not story then
+        local ok, s = pcall(WFD.Narrate, WFD, day)
+        story = ok and s or nil
+    end
+    if type(story) ~= "string" or story == "" then return nil end
+    story = story:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("\n+", " ")
+    for sentence in (story .. " "):gmatch("(.-[%.!%?])%s+") do
+        sentence = sentence:gsub("^%s+", "")
+        for _, term in ipairs(terms) do
+            local i, j
+            if type(term) == "string" and #term >= 3 then i, j = sentence:find(term, 1, true) end
+            -- (a number ends there: "Stufe 1" is not found in "Stufe 10")
+            if i and not (term:find("%d$") and sentence:sub(j + 1, j + 1):find("%d")) then
+                if #sentence > 240 then return nil end
+                return sentence
+            end
+        end
+    end
+    return nil
 end
