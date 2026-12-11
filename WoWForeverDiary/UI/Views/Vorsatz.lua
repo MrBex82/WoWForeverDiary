@@ -277,7 +277,16 @@ UI:RegisterView({
             local gr, gg, gb = UI.Tok("gold")
             UI.Gradient(self.marklines[-1], "HORIZONTAL", { gr, gg, gb, 0 }, { gr, gg, gb, 0.85 })
             UI.Gradient(self.marklines[1], "HORIZONTAL", { gr, gg, gb, 0.85 }, { gr, gg, gb, 0 })
-            if SetPortraitTexture then SetPortraitTexture(self.portrait, "player") end
+            if SetPortraitTexture then
+                SetPortraitTexture(self.portrait, "player")
+                -- (the game draws the portrait as a disc in a square: outside the disc the square holds no picture,
+                -- in the oval it showed as a white patch at the upper right, 11.12.; only the middle of the disc is
+                -- shown, as wide as the oval asks, so the face is not stretched)
+                local ow, oh = self.oval:GetWidth() - 14, self.oval:GetHeight() - 14
+                local hy = 0.37
+                local hx = hy * (ow > 0 and oh > 0 and ow / oh or 1)
+                self.portrait:SetTexCoord(0.5 - hx, 0.5 + hx, 0.5 - hy, 0.5 + hy)
+            end
             local first = C.days and C.days[1]
             local zone = C.startZone or (first and WFD.MainZone and WFD:MainZone(first))
             if C.born and type(zone) == "string" and zone ~= "" then
