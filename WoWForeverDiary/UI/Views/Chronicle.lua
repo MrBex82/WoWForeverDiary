@@ -553,6 +553,59 @@ local function galleryList()
     return evs
 end
 
+-- a picture of the gallery large over the whole spread (Bedienung-Plan D4): a click on it, or beside it, closes it
+local BIG_W, BIG_H = 680, 380
+local viewer
+local function showLarge(cell, ev)
+    local book = cell
+    while book and not book.book do book = book:GetParent() end
+    book = book and book.book
+    if not book then return end
+    if not viewer then
+        viewer = CreateFrame("Button", nil, book)
+        viewer:SetAllPoints(book)
+        viewer:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        viewer:SetScript("OnClick", function(s) s:Hide() end)
+        -- (it goes with the gallery: another part opened, or the book closed, takes it away)
+        viewer:SetScript("OnUpdate", function(s) if not (s.cell and s.cell:IsVisible()) then s:Hide() end end)
+        local shade = viewer:CreateTexture(nil, "BACKGROUND")
+        shade:SetAllPoints()
+        shade:SetColorTexture(0.06, 0.04, 0.03, 0.92)
+        viewer.pic = UI.Painting(viewer, BIG_W, BIG_H)
+        viewer.pic:SetPoint("TOP", viewer, "TOP", 0, -70)
+        viewer.pic:EnableMouse(false)
+        viewer.title = K.Text(viewer, "display", "rubric", "CENTER")
+        viewer.title:SetPoint("TOP", viewer.pic, "BOTTOM", 0, -16)
+        viewer.title:SetWidth(BIG_W)
+        viewer.sub = K.Text(viewer, "body", "soft", "CENTER")
+        viewer.sub:SetPoint("TOP", viewer.title, "BOTTOM", 0, -6)
+        viewer.sub:SetWidth(BIG_W)
+        viewer.day = K.Button(viewer, "", "link", function() viewer:Hide() if viewer.go then viewer.go() end end)
+        viewer.day:SetPoint("TOP", viewer.sub, "BOTTOM", 0, -12)
+        viewer.hint = K.Text(viewer, "small", "muted", "CENTER")
+        viewer.hint:SetPoint("BOTTOM", viewer, "BOTTOM", 0, 26)
+    end
+    viewer.cell = cell
+    viewer:SetParent(book)
+    viewer:SetAllPoints(book)
+    viewer:SetFrameLevel(book:GetFrameLevel() + 60)
+    viewer:Show()
+    viewer.pic:Paint(ev)
+    viewer.pic.plaque:Hide()
+    viewer.title:SetText(ev.s or "?")
+    local parts = {}
+    if ev.zone and ev.zone ~= "" then parts[#parts + 1] = ev.zone end
+    local lv = ev.k ~= "level" and ev.t and WFD:LevelAt(ev.t)
+    if lv and lv > 0 then parts[#parts + 1] = format(L["Level %d"], lv) end
+    parts[#parts + 1] = date(WFD.loc.date, ev.t) .. ", " .. date("%H:%M", ev.t)
+    viewer.sub:SetText(table.concat(parts, ", "))
+    local day = ev.day or WFD:DayIndex(ev.t)
+    viewer.go = dayGo(day)
+    viewer.day:SetLabel(format(L["Open day %d"], day))
+    viewer.day:SetShown(viewer.go and true or false)
+    viewer.hint:SetText(L["Click anywhere to close."])
+end
+
 UI.CollectionView({
     key = "gallery", label = "Gallery", group = "chronicle",
     glance = { { chip = "fight" } },
@@ -597,9 +650,13 @@ UI.CollectionView({
             f.title.mayCut = true          -- (the tooltip of the picture shows the whole moment; see UI/LayoutCheck.lua)
             f.sub = K.Text(f, "small", "muted", "CENTER")
             f.sub:SetPoint("TOP", f.title, "BOTTOM", 0, -2)
-            f:SetScript("OnClick", function(s) if s.go then s.go() end end)
+            f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            f:SetScript("OnClick", function(s, button)
+                if button == "RightButton" then if s.go then s.go() end return end
+                if s.ev then GameTooltip:Hide() showLarge(s, s.ev) end
+            end)
             f:SetScript("OnEnter", function(s)
-                K.ShowTip(s, s.ev and s.ev.s or "?", { L["Click to read this day."] }, "ANCHOR_RIGHT")
+                K.ShowTip(s, s.ev and s.ev.s or "?", { L["Click: enlarge. Right-click: the day."] }, "ANCHOR_RIGHT")
             end)
             f:SetScript("OnLeave", function() GameTooltip:Hide() end)
             return f
