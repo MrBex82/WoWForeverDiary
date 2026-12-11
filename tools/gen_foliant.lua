@@ -3,7 +3,7 @@
 -- (<name>.bmp, drawn over a dark ground where the texture is transparent). Without assets: all of them.
 -- Assets (also shelf_spine shelf_spine_gilt shelf_cloth shelf_cloth_gilt shelf_board shelf_post shelf_back
 --         shelf_shade shelf_note): cover_leder cover_allianz cover_horde binding_leder binding_allianz binding_horde fleuron crest headpiece rose
---         page_dark page_light tab ribbon initial dogear edge
+--         page_dark tab ribbon initial dogear edge
 -- Look: blind-tooled calf over boards, metal corners with bosses, two clasps, raised bands on the spine;
 -- quiet pages that tile; small grey pieces (tab, ribbon, initial frame, dog-ear) that the game tints.
 local OUTDIR = assert(arg[1], "usage: lua tools/gen_foliant.lua <outdir> [asset ...]")
@@ -616,10 +616,10 @@ local function renderRose()
     end)
 end
 
----------------------------------------------------------------- page tiles, 512x512, quiet so writing stays easy to read
+---------------------------------------------------------------- page tile (leather), 512x512, quiet so writing stays easy to read
+-- (11.12.: page_light, the parchment, is a painted picture now and no longer drawn here)
 local PAGES = {
     dark  = { col = { 0.205, 0.150, 0.105 }, mott = 0.10, fibre = 0.05, dots = -0.06 },
-    light = { col = { 0.925, 0.875, 0.755 }, mott = 0.06, fibre = 0.035, dots = -0.10 },
 }
 local function renderPage(name)
     local P, N = PAGES[name], 512
@@ -1069,7 +1069,6 @@ local JOBS = {
     binding_allianz = function() return renderBinding("allianz") end,
     binding_horde = function() return renderBinding("horde") end,
     page_dark = function() return renderPage("dark") end,
-    page_light = function() return renderPage("light") end,
     tab = renderTab, ribbon = renderRibbon, initial = renderInitial, dogear = renderDogear, edge = renderEdge, fog = renderFog,
     shelf_spine = function() return renderSpine(SPINE, false) end,
     shelf_spine_gilt = function() return renderSpineGilt(SPINE) end,
@@ -1079,7 +1078,7 @@ local JOBS = {
     hatch = renderHatch, swords = renderSwords, fleuron = renderFleuron, crest = renderCrest, headpiece = renderHeadpiece, rose = renderRose,
 }
 local ORDER = { "cover_leder", "cover_allianz", "cover_horde", "binding_leder", "binding_allianz", "binding_horde",
-    "page_dark", "page_light", "tab", "ribbon", "initial", "dogear", "edge", "fog", "hatch", "swords", "fleuron", "crest", "headpiece", "rose",
+    "page_dark", "tab", "ribbon", "initial", "dogear", "edge", "fog", "hatch", "swords", "fleuron", "crest", "headpiece", "rose",
     "shelf_spine", "shelf_spine_gilt", "shelf_cloth", "shelf_cloth_gilt", "shelf_board", "shelf_post", "shelf_back", "shelf_shade",
     "shelf_note" }
 local list = {}
