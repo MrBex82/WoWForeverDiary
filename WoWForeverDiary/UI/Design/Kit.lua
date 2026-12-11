@@ -546,26 +546,59 @@ end
 function K.Segmented(parent, items, get, set)
     local f = CreateFrame("Frame", nil, parent)
     f.buttons = {}
-    -- the buttons side by side; where they would run over maxW (big writing, a narrow page) they go on in a
-    -- second row
+    -- the buttons side by side in one row; where they would run over maxW (big writing, a narrow page, long words)
+    -- they stand one below the other, each with a round mark before it, the chosen one filled: wrapped into a
+    -- second row the first choice looked like the label of the others (Bedienung-Plan U2.6, 11.12.)
+    local function radio(b)
+        if b.radio then return b.radio end
+        local r = CreateFrame("Frame", nil, f)
+        r:SetSize(14, 14)
+        r.ring = UI.Circle(r, 14, { 1, 1, 1, 1 }, "ARTWORK", 0)
+        r.ring:SetPoint("CENTER")
+        r.hole = UI.Circle(r, 10, { 1, 1, 1, 1 }, "ARTWORK", 1)
+        r.hole:SetPoint("CENTER")
+        r.dot = UI.Circle(r, 6, { 1, 1, 1, 1 }, "ARTWORK", 2)
+        r.dot:SetPoint("CENTER")
+        b.radio = r
+        return r
+    end
     function f:Refresh()
         local cur = get()
         local x, y, widest = 0, 0, 0
         local bh = self.buttons[1] and self.buttons[1]:GetHeight() or 30
         local book = K.IsBook()
+        local total = 0
         for _, b in ipairs(self.buttons) do
-            -- in the book the choices are tabs (the chosen one underlined), elsewhere buttons
             local on = b.value == cur
             b.style = book and (on and "tabOn" or "tab") or (on and "primary" or "secondary")
             paintButton(b)
-            local bw = b:GetWidth()
-            if self.maxW and x > 0 and x + bw > self.maxW then x, y = 0, y + bh + 6 end
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", self, "TOPLEFT", x, -y)
-            x = x + bw - 1
-            widest = max(widest, x + 1)
+            total = total + b:GetWidth() - 1
         end
-        self:SetSize(max(1, widest), y + bh)
+        local list = self.maxW and total + 1 > self.maxW
+        for _, b in ipairs(self.buttons) do
+            local on = b.value == cur
+            b:ClearAllPoints()
+            if list then
+                local r = radio(b)
+                local ir, ig, ib = UI.Tok(on and "gold" or "muted")
+                r.ring:SetVertexColor(ir, ig, ib, 1)
+                r.hole:SetVertexColor(UI.Tok("inset"))
+                r.dot:SetVertexColor(UI.Tok("gold"))
+                r.dot:SetShown(on)
+                r:ClearAllPoints()
+                r:SetPoint("LEFT", self, "TOPLEFT", 2, -y - bh / 2)
+                r:Show()
+                b:SetPoint("TOPLEFT", self, "TOPLEFT", 18, -y)
+                widest = max(widest, 18 + b:GetWidth())
+                y = y + bh + 2
+            else
+                if b.radio then b.radio:Hide() end
+                b:SetPoint("TOPLEFT", self, "TOPLEFT", x, -y)
+                x = x + b:GetWidth() - 1
+                widest = max(widest, x + 1)
+            end
+        end
+        self:SetSize(max(1, widest), list and max(bh, y - 2) or (y + bh))
     end
     function f:Measure(w)
         self.maxW = w
