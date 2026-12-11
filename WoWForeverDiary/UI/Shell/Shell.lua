@@ -1793,6 +1793,24 @@ function UI:ShowRoute(route)
     if place and UI.PartSeen then UI.PartSeen(place[2]) end
     self:RefreshTabs()
     self:RefreshHead()
+    if place then UI.PartHint(place[2]) end
+end
+
+-- once per part, the first time it is opened, a short note at the foot says what is not to be seen on it
+-- (Bedienung-Plan U3.5): only what the part really does. Kept for the whole account (WFD.S.hints).
+local function HINT_DAY() return L["Right-click a line to read its day."] end
+local PART_HINT = {
+    milestones = HINT_DAY, firsts = HINT_DAY, landmarks = HINT_DAY, companions = HINT_DAY,
+    stable = HINT_DAY, quests = HINT_DAY, treasures = HINT_DAY,
+}
+function UI.PartHint(part)
+    local text = part and PART_HINT[part]
+    local St = WFD.S
+    if not text or not St or WFD.demo then return end
+    St.hints = St.hints or {}
+    if St.hints[part] then return end
+    St.hints[part] = true
+    UI:Notice(text())
 end
 
 ------------------------------------------------------------------------

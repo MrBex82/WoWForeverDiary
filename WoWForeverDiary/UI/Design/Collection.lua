@@ -207,7 +207,8 @@ function K.Virtual(parent)
         end
         c:ClearAllPoints()
         c:SetPoint("TOPRIGHT", sf.slot, "BOTTOMRIGHT", 0, -3)
-        c:SetWidth(max(60, (sf.slot:GetWidth() or 200) - 20))
+        -- (in the outer half of the foot only: from the middle it ran into the ornament of the folio, play test 11.12.)
+        c:SetWidth(max(60, (sf.slot:GetWidth() or 200) / 2 - 40))
         c:SetText(format(L["next: %s"], name))
         c:Show()
     end
