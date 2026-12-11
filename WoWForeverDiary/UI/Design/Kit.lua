@@ -42,7 +42,7 @@ end
 -- a text changes its colour or its role (and keeps it through the next change of style)
 function K.Recolor(fs, key, role)
     -- (a name lit up under the mouse stays lit; what it was given meanwhile is its colour after, K.HoverGold)
-    if fs.goldOn and key and key ~= "title" then fs.restKey, key = key, "title" end
+    if fs.goldOn and key and key ~= "gold" then fs.restKey, key = key, "gold" end
     fs.colorKey = key or fs.colorKey
     fs.role = role or fs.role
     paintText(fs)
@@ -115,7 +115,8 @@ function K.HoverGold(fs, on)
     if not fs then return end
     if on and not fs.goldOn then
         fs.restKey = fs.colorKey
-        K.Recolor(fs, "title")
+        -- (the gold of the links, not the light "title": that one lay too near the ink, 11.12.)
+        K.Recolor(fs, "gold")
         fs.goldOn = true
     elseif not on and fs.goldOn then
         fs.goldOn = nil
