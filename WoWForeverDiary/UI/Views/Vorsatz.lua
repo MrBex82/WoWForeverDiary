@@ -130,8 +130,10 @@ UI:RegisterView({
         -- the paper shades into the fold
         if UI.EdgeFade then UI.EdgeFade(left, "RIGHT", 34, { 0, 0, 0 }, 0.45, "BACKGROUND", 3) end
 
+        -- (larger, so the plate carries the page and does not stand lost on the marble: Bedienung-Plan D11, 11.12.)
+        local PLW, PLH = 290, 372
         local plate = CreateFrame("Frame", nil, left)
-        plate:SetSize(210, 268)
+        plate:SetSize(PLW, PLH)
         plate:SetPoint("CENTER", left, "CENTER", T / 2 - 3, 0)
         local shadow = UI.Fill(plate, { 0, 0, 0 }, "BACKGROUND", 0, 0.35)
         shadow:SetPoint("TOPLEFT", 3, -5)
@@ -141,7 +143,7 @@ UI:RegisterView({
         if paper:SetTexture(PAGE, "REPEAT", "REPEAT") == false then
             paper:SetColorTexture(PLATE[1], PLATE[2], PLATE[3], 1)
         else
-            paper:SetTexCoord(0.1, 0.1 + 210 / 512, 0.2, 0.2 + 268 / 512)
+            paper:SetTexCoord(0.1, 0.1 + PLW / 512, 0.1, 0.1 + PLH / 512)
             paper:SetVertexColor(0.86, 0.78, 0.60, 1)
         end
         -- yellowed towards its edges, as old paper is
@@ -157,29 +159,32 @@ UI:RegisterView({
             fs:SetShadowOffset(0, 0)
             return fs
         end
-        v.exl = plateText(14, RED)
-        v.exl:SetPoint("TOP", 0, -26)
+        v.exl = plateText(18, RED)
+        v.exl:SetPoint("TOP", 0, -50)
         v.exl:SetText("EX LIBRIS")                      -- (Latin, the same in every language)
         -- the crest printed in sepia in a double ring line (no red disc any more)
-        local ring = UI.Circle(plate, 80, SEPIA, "ARTWORK", 0)
-        ring:SetPoint("TOP", 0, -50)
-        local ringIn = UI.Circle(plate, 78, { 0.86, 0.78, 0.60, 1 }, "ARTWORK", 1)
+        local ring = UI.Circle(plate, 112, SEPIA, "ARTWORK", 0)
+        ring:SetPoint("TOP", 0, -86)
+        local ringIn = UI.Circle(plate, 110, { 0.86, 0.78, 0.60, 1 }, "ARTWORK", 1)
         ringIn:SetPoint("CENTER", ring, "CENTER")
-        local ring2 = UI.Circle(plate, 72, { SEPIA[1], SEPIA[2], SEPIA[3], 0.55 }, "ARTWORK", 2)
+        local ring2 = UI.Circle(plate, 102, { SEPIA[1], SEPIA[2], SEPIA[3], 0.55 }, "ARTWORK", 2)
         ring2:SetPoint("CENTER", ring, "CENTER")
-        local ring2In = UI.Circle(plate, 70, { 0.86, 0.78, 0.60, 1 }, "ARTWORK", 3)
+        local ring2In = UI.Circle(plate, 100, { 0.86, 0.78, 0.60, 1 }, "ARTWORK", 3)
         ring2In:SetPoint("CENTER", ring, "CENTER")
         v.crest = plate:CreateTexture(nil, "ARTWORK", nil, 4)
-        v.crest:SetSize(54, 54)
+        v.crest:SetSize(76, 76)
         v.crest:SetPoint("CENTER", ring, "CENTER")
-        v.from = plateText(10, SEPIA, UI.FONT)
-        v.from:SetPoint("TOP", ring, "BOTTOM", 0, -14)
-        v.owner = plateText(21, INK)
-        v.owner:SetPoint("TOP", v.from, "BOTTOM", 0, -6)
+        v.from = plateText(12, SEPIA, UI.FONT)
+        v.from:SetPoint("TOP", ring, "BOTTOM", 0, -20)
+        v.owner = plateText(30, INK)
+        v.owner:SetPoint("TOP", v.from, "BOTTOM", 0, -8)
         local rule = plate:CreateTexture(nil, "ARTWORK")
         rule:SetColorTexture(SEPIA[1], SEPIA[2], SEPIA[3], 0.8)
-        rule:SetSize(110, 1)
-        rule:SetPoint("TOP", v.owner, "BOTTOM", 0, -8)
+        rule:SetSize(150, 1)
+        rule:SetPoint("TOP", v.owner, "BOTTOM", 0, -12)
+        -- the volume and the day it was begun, under the line, as written into a bookplate by hand
+        v.vol = plateText(13, SEPIA, UI.FONT)
+        v.vol:SetPoint("TOP", rule, "BOTTOM", 0, -10)
         v.plate = plate
 
         ---------------------------------------------------------------- right: the title page
@@ -264,7 +269,8 @@ UI:RegisterView({
             end
             self.from:SetText(L["FROM THE LIBRARY OF"])
             self.owner:SetText(name)
-            UI.FitText(self.owner, 176, 21, 12)
+            UI.FitText(self.owner, PLW - 50, 30, 14)
+            self.vol:SetText(C.born and format(L["Volume I, begun on %s"], date(WFD.loc.date, C.born)) or L["Volume I"])
 
             self.kicker:SetText(L["THE TRAVEL DIARY OF"])
             self.name:SetText(name)
@@ -298,7 +304,10 @@ UI:RegisterView({
             end
             self.saying:SetText(WFD:Quote(WFD:SayingOfTheDay()))
             local days = WFD.NumDays and WFD:NumDays() or 1
-            self.foot:SetText(L["In seven books"] .. ", " .. format(L["%s on the road"], WFD:Count("%d days", days)))
+            -- (three figures of the journey under where it began, D11)
+            local t = WFD.Totals and WFD:Totals() or {}
+            self.foot:SetText(format(L["%s on the road"], WFD:Count("%d days", days)) .. ", "
+                .. WFD:Count("%d creatures", t.kills or 0) .. ", " .. WFD:Count("%d quests", t.quests or 0))
         end
 
         function v:Arrange()

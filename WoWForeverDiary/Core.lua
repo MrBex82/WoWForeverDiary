@@ -660,6 +660,7 @@ local COUNTED_EN = {
     ["%d levels gained"] = "%d {level|levels} gained",
     ["%d days with entries"] = "%d {day|days} with entries",
     ["%d quests"] = "%d {quest|quests}",
+    ["%d creatures"] = "%d {creature|creatures}",
     ["%d days"] = "%d {day|days}",
     ["%d casts"] = "%d {cast|casts}",
     ["%d caught in %d casts"] = "%d caught in %d {cast|casts}",

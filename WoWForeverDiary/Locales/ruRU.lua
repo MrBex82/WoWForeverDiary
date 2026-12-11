@@ -1730,3 +1730,6 @@ L["Right-click a line to read its day."] = "Правый щелчок по ст�
 L["All %d hits in the register"] = "Все результаты в указателе: %d"
 L["Back to where I was"] = "Вернуться, где я был"
 L["%d hits for \"%s\""] = "Результатов: %d по запросу «%s»"
+L["%d creatures"] = "существ: %d"
+L["Volume I, begun on %s"] = "Том I, начат %s"
+L["Volume I"] = "Том I"

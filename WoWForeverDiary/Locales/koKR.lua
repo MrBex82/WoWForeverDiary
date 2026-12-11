@@ -1716,3 +1716,6 @@ L["Right-click a line to read its day."] = "줄을 오른쪽 클릭하면 그날
 L["All %d hits in the register"] = "색인에서 결과 %d개 모두 보기"
 L["Back to where I was"] = "있던 곳으로 돌아가기"
 L["%d hits for \"%s\""] = "검색 결과 %d개: „%s“"
+L["%d creatures"] = "생물 %d마리"
+L["Volume I, begun on %s"] = "제1권, %s 시작"
+L["Volume I"] = "제1권"

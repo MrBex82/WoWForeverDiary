@@ -1723,3 +1723,6 @@ L["Right-click a line to read its day."] = "Clic droit sur une ligne pour lire s
 L["All %d hits in the register"] = "Les %d résultats dans le registre"
 L["Back to where I was"] = "Revenir où j'étais"
 L["%d hits for \"%s\""] = "%d résultats pour « %s »"
+L["%d creatures"] = "%d {créature|créatures}"
+L["Volume I, begun on %s"] = "Tome I, commencé le %s"
+L["Volume I"] = "Tome I"

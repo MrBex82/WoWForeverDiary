@@ -1719,3 +1719,6 @@ L["Right-click a line to read its day."] = "右鍵點擊一行，翻到那一天
 L["All %d hits in the register"] = "在索引中查看全部 %d 筆結果"
 L["Back to where I was"] = "回到原處"
 L["%d hits for \"%s\""] = "共 %d 筆結果：「%s」"
+L["%d creatures"] = "%d隻生物"
+L["Volume I, begun on %s"] = "第一卷，始於 %s"
+L["Volume I"] = "第一卷"
