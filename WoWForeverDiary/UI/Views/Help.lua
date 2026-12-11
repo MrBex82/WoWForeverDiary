@@ -67,7 +67,7 @@ UI.ReportView({
         rp:Text(L["Help"], "soft", "small", 12)
         rp:Paragraph(L["This book is your diary. It writes itself while you play: every day, every place, every foe."], "ink", true)
         rp:Paragraph(L["Turn the leaves with the dog's ears at the lower corners or the arrow keys. The tabs at the right edge open the seven books; under the mouse they show their names."], "ink")
-        rp:Paragraph(L["What can be clicked is written in gold and underlined. Choices stand side by side, the chosen one underlined. A circle with a tick switches something on or off."], "ink")
+        rp:Paragraph(L["Links are written in gold and underlined; a line that leads somewhere turns gold under the mouse. Choices stand side by side, the chosen one underlined, or one below the other with a dot before the chosen one. A circle with a tick switches something on or off; a diamond marks a task still open."], "ink")
         for _, sec in ipairs(sections()) do
             -- (a short heading, what it holds below it: the long one was cut, layoutcheck 9.12.)
             rp:Head(sec[1], tostring(#sec[2]))

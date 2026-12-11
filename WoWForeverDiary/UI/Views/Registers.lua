@@ -53,10 +53,11 @@ local function makeRow(parent)
     r.dots:SetText(string.rep(" .", 80))
     r.dots.mayCut = true          -- (filler, cut where the figure begins; see UI/LayoutCheck.lua)
     r:SetScript("OnEnter", function(self)
-        self:SetSurface("hover")
+        K.HoverTint(self, true)
+        if self.go then K.HoverGold(self.name, true) end
         if self.tip then self.tip(self) else K.ShowFull(self, "ANCHOR_RIGHT", self.name, self.sub) end
     end)
-    r:SetScript("OnLeave", function(self) self:SetSurface(nil) GameTooltip:Hide() end)
+    r:SetScript("OnLeave", function(self) K.HoverTint(self, false) K.HoverGold(self.name, false) GameTooltip:Hide() end)
     r:SetScript("OnClick", function(self, button) if self.go then self.go(button) end end)
     function r:Set(o)
         self.icon:SetTexture(o.icon)

@@ -562,8 +562,19 @@ function UI.CollectionView(def)
                     markChosen(f, item)
                 end
             end
-            if def.cell then kinds.cell = { make = def.cell.make, fill = marked(def.cell.fill) } end
-            if def.row then kinds.row = { make = def.row.make, fill = marked(def.row.fill) } end
+            -- a line of the list lights its name in gold under the mouse, as every line that leads somewhere (U2.3)
+            local function lit(make)
+                return function(...)
+                    local f = make(...)
+                    if f and f.HookScript and f.name and f.name.SetTextColor then
+                        f:HookScript("OnEnter", function(s) K.HoverGold(s.name, true) end)
+                        f:HookScript("OnLeave", function(s) K.HoverGold(s.name, false) end)
+                    end
+                    return f
+                end
+            end
+            if def.cell then kinds.cell = { make = lit(def.cell.make), fill = marked(def.cell.fill) } end
+            if def.row then kinds.row = { make = lit(def.row.make), fill = marked(def.row.fill) } end
             V.list:SetKinds(kinds)
             -- the same list goes on on the right page while nothing is chosen (the next page of it)
             V.list2 = K.Virtual(host)

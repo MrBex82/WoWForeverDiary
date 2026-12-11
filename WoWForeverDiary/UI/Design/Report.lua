@@ -26,7 +26,7 @@ end
 -- one line: a badge (a coloured disc with a number or a mark, or an icon), a name, a line below, a figure right
 local function makeLine(parent)
     local r = CreateFrame("Button", nil, parent)
-    r.hl = K.Fill(r, "hover", "BACKGROUND", 1)
+    r.hl = K.Fill(r, "hover", "BACKGROUND", 1, 0.5)          -- (a light tint, as K.HoverTint)
     r.hl:SetAllPoints()
     r.hl:Hide()
     r.disc = UI.Circle(r, 20, { 1, 1, 1, 1 }, "ARTWORK", 1)
@@ -74,7 +74,7 @@ local function makeLine(parent)
         self.under:SetVertexColor(cr, cg, cb, hot and 0.9 or 0.45)
     end
     r:SetScript("OnEnter", function(self)
-        if self.go and not self.asLink then self.hl:Show() end
+        if self.go and not self.asLink then self.hl:Show() K.HoverGold(self.name, true) end
         self:PaintLink(true)
         if self.link then
             UI.Kit.TipOwner(self, "ANCHOR_LEFT")
@@ -88,7 +88,7 @@ local function makeLine(parent)
             K.ShowFull(self, "ANCHOR_LEFT", self.name, self.sub, self.right)
         end
     end)
-    r:SetScript("OnLeave", function(self) self.hl:Hide() self:PaintLink(false) GameTooltip:Hide() end)
+    r:SetScript("OnLeave", function(self) self.hl:Hide() K.HoverGold(self.name, false) self:PaintLink(false) GameTooltip:Hide() end)
     r:SetScript("OnClick", function(self) if self.go then self.go() end end)
     -- o = { name, sub, right, col, num, mark, markKey, icon, coords, frac, barCol, nameKey, subKey, wrap, go, tip, link }
     function r:Set(o, w)

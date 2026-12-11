@@ -30,10 +30,11 @@ end
 function UI.TaskLink(r)
     r:SetScript("OnEnter", function(self)
         if not self.go then return end
-        self:SetSurface("hover")
+        K.HoverTint(self, true)
+        K.HoverGold(self.text, true)
         K.ShowTip(self, self.text:GetText(), { { format(L["Click: %s"], self.where or ""), 0.5, 0.8, 1 } }, "ANCHOR_RIGHT")
     end)
-    r:SetScript("OnLeave", function(self) self:SetSurface(nil) GameTooltip:Hide() end)
+    r:SetScript("OnLeave", function(self) K.HoverTint(self, false) K.HoverGold(self.text, false) GameTooltip:Hide() end)
     r:SetScript("OnClick", function(self) if self.go then self.go() end end)
     function r:SetTask(task)
         self.go, self.where = UI.TaskGo(task)

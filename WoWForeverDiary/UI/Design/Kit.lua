@@ -41,6 +41,8 @@ end
 
 -- a text changes its colour or its role (and keeps it through the next change of style)
 function K.Recolor(fs, key, role)
+    -- (a name lit up under the mouse stays lit; what it was given meanwhile is its colour after, K.HoverGold)
+    if fs.goldOn and key and key ~= "title" then fs.restKey, key = key, "title" end
     fs.colorKey = key or fs.colorKey
     fs.role = role or fs.role
     paintText(fs)
@@ -107,6 +109,19 @@ function K.ChosenMark(f, on)
     end
 end
 function K.HoverTint(f, on) f:SetSurface(on and "hover" or nil, nil, on and 0.5 or nil) end
+-- What can be clicked shows it under the mouse: a line of a list or the contents lights its name in the gold of the
+-- links (Bedienung-Plan U2.3, 11.12.; links themselves are gold all the time)
+function K.HoverGold(fs, on)
+    if not fs then return end
+    if on and not fs.goldOn then
+        fs.restKey = fs.colorKey
+        K.Recolor(fs, "title")
+        fs.goldOn = true
+    elseif not on and fs.goldOn then
+        fs.goldOn = nil
+        K.Recolor(fs, fs.restKey or "ink")
+    end
+end
 
 -- a card on the desk: its own surface with a soft sheen, a fine gold edge and gold corner pieces
 function K.Card(parent)
