@@ -22,6 +22,21 @@ local function sortedSection(title, list, cmp)
     return { { title = title, items = list } }
 end
 
+-- the group of the area I am standing in goes first, so the album opens where I am
+local function hereFirst(out)
+    -- (the catches name their water by the map they were caught on, the zone's or a cave's within it)
+    local here, map = WFD.zoneName, C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    local onMap = map and WFD:MapName(map)
+    if not here and not onMap then return out end
+    for i, g in ipairs(out) do
+        if g.title == here or g.title == onMap then
+            if i > 1 then table.remove(out, i) table.insert(out, 1, g) end
+            break
+        end
+    end
+    return out
+end
+
 ------------------------------------------------------------------------
 -- The whole account: under the tab "All characters" both albums show every kind any of my characters knows, with
 -- the kills or catches of all of them added up (WFDiaryDB.creatures / .catches, field by = { [character] = count };
@@ -123,7 +138,7 @@ local function accountCreatures(state)
     local out = groupBy(list, function(e) return e.zone end)
     table.sort(out, function(a, b) return a.title < b.title end)
     for _, g in ipairs(out) do g.right = UI.KindsText(#g.items) end
-    return out
+    return hereFirst(out)
 end
 
 -- the card of a kind for the whole account: who of my characters slew it how often
@@ -210,7 +225,7 @@ local function bestiaryData(state)
         g.right = UI.KindsText(mine) .. (hidden > 0 and (", " .. format(L["%d to discover"], hidden)) or "")
         g.frac = (mine + hidden > 0) and mine / (mine + hidden) or nil
     end
-    return out
+    return hereFirst(out)
 end
 
 UI.CollectionView({
@@ -330,7 +345,7 @@ local function accountCatches(state)
     local out = groupBy(list, function(a) return a.zone end)
     table.sort(out, function(a, b) return a.title < b.title end)
     for _, g in ipairs(out) do g.right = UI.KindsText(#g.items) end
-    return out
+    return hereFirst(out)
 end
 
 -- the card of a catch for the whole account: who of my characters caught it how often
@@ -396,7 +411,7 @@ local function fishData(state)
         g.right = UI.KindsText(mine) .. (hidden > 0 and (", " .. format(L["%d to discover"], hidden)) or "")
         g.frac = (mine + hidden > 0) and mine / (mine + hidden) or nil
     end
-    return out
+    return hereFirst(out)
 end
 
 UI.CollectionView({
