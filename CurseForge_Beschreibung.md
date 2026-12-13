@@ -1,6 +1,6 @@
 # ENGLISH
 
-> **Version 0.4.5:** new parts for your spells and talents, a wardrobe with your character in 3D, the auction house in the ledger and a page for what came before the diary; the library is a bookcase now, and the whole book is easier to use. Your diary survives updates; when the way it is saved changes, the addon keeps a copy of the old state for 30 days ("/wfd backup" brings it back). If you notice something, a comment helps a lot.
+> **Version 0.4.6:** the bestiary and the angler's log open at the area you are in, and two small fixes. Since 0.4.5: new parts for your spells and talents, a wardrobe with your character in 3D, the auction house in the ledger and a page for what came before the diary; the library is a bookcase now, and the whole book is easier to use. Your diary survives updates; when the way it is saved changes, the addon keeps a copy of the old state for 30 days ("/wfd backup" brings it back). If you notice something, a comment helps a lot.
 
 **WoW Forever Diary** writes a book about your character while you play. You log in, you play, and it takes notes. Each evening there is a page in plain sentences, like "Today I helped three people in Elwynn Forest, lost 40 copper to a vendor and died once to a Defias Pillager", instead of a table of numbers.
 
@@ -63,7 +63,7 @@ The diary never writes into your chat on its own.
 
 # DEUTSCH
 
-> **Version 0.4.5:** neue Teile für Zauber und Talente, eine Kleiderpuppe mit deinem Charakter in 3D, das Auktionshaus im Kassenbuch und eine Seite für das, was vor dem Tagebuch war; die Bibliothek ist jetzt ein Regal, und das ganze Buch ist leichter zu bedienen. Dein Tagebuch übersteht Updates; ändert sich die Art der Speicherung, legt das Addon 30 Tage lang eine Kopie des alten Stands an („/wfd backup“ holt sie zurück). Wenn dir etwas auffällt, hilft ein Kommentar sehr.
+> **Version 0.4.6:** Bestiarium und Anglerbuch schlagen beim Gebiet auf, in dem du bist, dazu zwei kleine Fehlerbehebungen. Seit 0.4.5: neue Teile für Zauber und Talente, eine Kleiderpuppe mit deinem Charakter in 3D, das Auktionshaus im Kassenbuch und eine Seite für das, was vor dem Tagebuch war; die Bibliothek ist jetzt ein Regal, und das ganze Buch ist leichter zu bedienen. Dein Tagebuch übersteht Updates; ändert sich die Art der Speicherung, legt das Addon 30 Tage lang eine Kopie des alten Stands an („/wfd backup“ holt sie zurück). Wenn dir etwas auffällt, hilft ein Kommentar sehr.
 
 **WoW Forever Diary** schreibt ein Buch über deinen Charakter, während du spielst. Du loggst dich ein, spielst, und es schreibt mit. Am Abend steht eine Seite in ganz normalen Sätzen da, zum Beispiel „Heute habe ich drei Leuten im Wald von Elwynn geholfen, 40 Kupfer an einen Händler verloren und bin einmal an einem Defias-Räuber gestorben“, statt einer Tabelle voller Zahlen.
 
