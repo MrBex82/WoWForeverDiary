@@ -5,7 +5,8 @@ local L = WFD.L
 
 local lastPos
 local acc = 0
-local inAir = false      -- on a flight path right now
+local inAir              -- on a flight path right now (nil until the first tick: a flight under way at login or
+                         -- after /reload was counted when it began)
 
 local function worldPos(map, x, y)
     if not (C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return end
@@ -36,6 +37,7 @@ local function Tick(el)
     end
     -- time in a land counts only on the ground: the lands below a flight path are not visited
     local onTaxi = UnitOnTaxi and UnitOnTaxi("player") or false
+    if inAir == nil then inAir = onTaxi end
     local zone = WFD.zoneName
     if zone and zone ~= "" and not onTaxi then
         d.zones[zone] = (d.zones[zone] or 0) + el

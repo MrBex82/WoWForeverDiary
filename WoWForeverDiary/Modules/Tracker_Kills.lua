@@ -220,8 +220,11 @@ local function countKill(id, destName)
     if boss then m.boss = true end
     if rare then m.rare = true end
 
-    if boss and m.kills == 1 and WFD:FirstBossNoted(destName) then
-        WFD:Milestone("boss", format(L["First victory over the boss %s!"], destName or "?"), true, { npc = id })
+    -- (the first kill of a boss whose encounter end came first is no "defeated again (1x)": the milestone is there)
+    if boss and m.kills == 1 then
+        if WFD:FirstBossNoted(destName) then
+            WFD:Milestone("boss", format(L["First victory over the boss %s!"], destName or "?"), true, { npc = id })
+        end
     elseif rare and m.kills == 1 then
         WFD:Milestone("rare", format(L["Rare creature slain: %s"], destName or "?"), true, { npc = id })
     elseif boss then

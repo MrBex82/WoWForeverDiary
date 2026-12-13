@@ -27,7 +27,7 @@ end
 local settled = false
 local scan
 
--- the area a map belongs to: a zone or a place inside one, never a continent or the world (map type 3 and up)
+-- the area a map belongs to: a zone or a place inside one, never a continent or the world (map types below 3)
 local function zoneMap(map)
     if not map then return nil end
     local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(map)
