@@ -687,21 +687,30 @@ local function renderTab()
     return img, 48, 40
 end
 
--- ribbon: 32x128 silk with a V-cut end, art 16x100
+-- ribbon: 32x128 silk with a V-cut end, art 20x100 (0.4.7, draft B): an 18 px band that sways a pixel along its
+-- length, a selvedge at both edges (a dark thread, a light one inside), a sheen across the band left of the middle,
+-- fine weft lines and the shadow where it comes out of the block of leaves
 local function renderRibbon()
     local img = newImage(32, 128)
-    local W, H = 16, 100
+    local W, H, B = 20, 100, 18
     for y = 0, H - 1 do
+        local off = 1 + sin(y / (H - 1) * pi * 1.1) * 0.9          -- the sway: where the band starts in this row
         for x = 0, W - 1 do
-            local cut = H - 1 - 14 + abs(x - (W - 1) / 2) / ((W - 1) / 2) * 14   -- V notch
-            if y < cut then
-                local u = (x + 0.5) / W
-                local sheen = 0.62 + 0.38 * sin(u * pi) + 0.06 * sin(y / 3 + u * 9)
-                local weave = 0.94 + 0.06 * ((x + y) % 2)
-                local k = sheen * weave * (0.9 + 0.1 * fbm(x / 2, y / 6, 5, 2))
-                local a = min(1, cut - y)
-                local p = img[y][x]
-                p[1], p[2], p[3], p[4] = k, k, k, a
+            local u = (x + 0.5 - off) / B                            -- across the band, 0 .. 1
+            if u > -0.06 and u < 1.06 then
+                local cut = H - 1 - 13 + abs(u - 0.5) * 2 * 13       -- V notch
+                if y < cut then
+                    local sheen = 0.58 + 0.34 * sin(min(1, max(0, u)) * pi) + 0.22 * math.exp(-((u - 0.38) / 0.12) ^ 2)
+                    local weft = 0.97 + 0.03 * ((y % 3 == 0) and -1 or 1)
+                    local k = sheen * weft * (0.92 + 0.08 * fbm(x / 2, y / 6, 5, 2))
+                    local edge = min(u, 1 - u) * B                    -- pixels from the nearer edge
+                    if edge < 1.2 then k = k * 0.55
+                    elseif edge < 2.2 then k = min(1, k * 1.18) end
+                    if y < 12 then k = k * (0.6 + 0.4 * y / 12) end   -- the root in the block
+                    local a = min(1, cut - y, (u + 0.06) * B, (1.06 - u) * B)
+                    local px = img[y][x]
+                    px[1], px[2], px[3], px[4] = k, k, k, max(0, a)
+                end
             end
         end
     end

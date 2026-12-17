@@ -23,6 +23,29 @@ local function stock(make)
     return s
 end
 
+-- the red wax of the seal of an explored land, and the compass rose pressed into it (0.4.7, the user's choice 17.12.)
+UI.WAX_RED = { 0.55, 0.13, 0.09 }
+UI.ROSE = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\rose"
+-- a wax seal of the size s: a darker rim, the wax, the rose (pressed in a little lighter), a shadow on the paper
+function UI.WaxSeal(parent, s)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(s, s)
+    local w = UI.WAX_RED
+    f.shadow = UI.Circle(f, s, { 0, 0, 0, 0.45 }, "BORDER", 0)
+    f.shadow:SetPoint("CENTER", 2, -2)
+    f.rim = UI.Circle(f, s, { w[1] * 0.6, w[2] * 0.6, w[3] * 0.6, 1 }, "ARTWORK", 0)
+    f.rim:SetPoint("CENTER")
+    f.wax = UI.Circle(f, floor(s * 0.8), { w[1], w[2], w[3], 1 }, "ARTWORK", 1)
+    f.wax:SetPoint("CENTER")
+    f.rose = f:CreateTexture(nil, "ARTWORK", nil, 2)
+    f.rose:SetTexture(UI.ROSE)
+    f.rose:SetSize(floor(s * 1.5), floor(s * 1.5))
+    f.rose:SetPoint("CENTER")
+    f.rose:SetDesaturated(true)
+    f.rose:SetVertexColor(1, 0.78, 0.66, 0.85)
+    return f
+end
+
 -- one line: a badge (a coloured disc with a number or a mark, or an icon), a name, a line below, a figure right
 local function makeLine(parent)
     local r = CreateFrame("Button", nil, parent)
@@ -48,6 +71,13 @@ local function makeLine(parent)
     r.num:SetPoint("CENTER", r.disc, "CENTER", 0, 0)
     r.mark = K.Glyph(r, "check", 12, "pos")
     r.mark:SetPoint("CENTER", r.disc, "CENTER")
+    -- the wax seal of a land explored to the last place: the disc in red wax, the compass rose pressed into it
+    r.rose = r:CreateTexture(nil, "ARTWORK", nil, 3)
+    r.rose:SetTexture(UI.ROSE)
+    r.rose:SetSize(30, 30)
+    r.rose:SetPoint("CENTER", r.disc, "CENTER")
+    r.rose:SetDesaturated(true)
+    r.rose:SetVertexColor(1, 0.78, 0.66, 0.9)
     r.right = K.Text(r, "small", "soft", "RIGHT")
     r.right:SetPoint("TOPRIGHT", -6, -7)
     r.name = K.Text(r, "body", "ink")
@@ -129,6 +159,8 @@ local function makeLine(parent)
             else self.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
         end
         self.num:SetText(o.num and tostring(o.num) or "")
+        self.rose:SetShown(o.seal and true or false)
+        if o.seal then self.disc:SetVertexColor(UI.WAX_RED[1], UI.WAX_RED[2], UI.WAX_RED[3], 1) end
         self.mark:SetShown(o.mark ~= nil)
         if o.mark then self.mark:SetShape(o.mark) self.mark:SetColorKey(o.markKey or "pos") end
         self.right:SetText(o.right or "")

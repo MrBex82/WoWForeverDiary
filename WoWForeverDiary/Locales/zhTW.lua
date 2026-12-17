@@ -1745,3 +1745,5 @@ L["{1} {1:purchase|purchases} from me, {2} for me in all."] = "向我買了{1}�
 L["Bought from me"] = "向我買的"
 L["No regular customers yet"] = "還沒有老主顧"
 L["Whoever buys my auctions more than once gets a line here: how often, what and for how much."] = "誰買過我的拍賣品不只一次，就會在這裡有一行：幾次、買了什麼、花了多少。"
+L["Explored to the last of %d places."] = "%d個地點已探索到最後一個。"
+L["Explored to the last place: the last of the %d places came on day %d."] = "完全探索：%d個地點中的最後一個在第%d天找到。"

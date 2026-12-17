@@ -1742,3 +1742,5 @@ L["{1} {1:purchase|purchases} from me, {2} for me in all."] = "나에게서 {1}�
 L["Bought from me"] = "나에게서 산 것"
 L["No regular customers yet"] = "아직 단골손님이 없다"
 L["Whoever buys my auctions more than once gets a line here: how often, what and for how much."] = "내 경매품을 두 번 이상 산 사람은 여기에 한 줄을 얻는다: 몇 번, 무엇을, 얼마에."
+L["Explored to the last of %d places."] = "%d곳을 마지막 하나까지 탐험했다."
+L["Explored to the last place: the last of the %d places came on day %d."] = "모두 탐험함: %d곳 중 마지막 장소를 %d일째에 찾았다."

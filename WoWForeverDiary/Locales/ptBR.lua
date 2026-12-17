@@ -1748,3 +1748,5 @@ L["{1} {1:purchase|purchases} from me, {2} for me in all."] = "{1} {1:compra|com
 L["Bought from me"] = "Comprou de mim"
 L["No regular customers yet"] = "Ainda sem clientes fiéis"
 L["Whoever buys my auctions more than once gets a line here: how often, what and for how much."] = "Quem compra meus leilões mais de uma vez ganha uma linha aqui: quantas vezes, o quê e por quanto."
+L["Explored to the last of %d places."] = "Explorada até o último de %d lugares."
+L["Explored to the last place: the last of the %d places came on day %d."] = "Explorada por inteiro: o último dos %d lugares veio no dia %d."

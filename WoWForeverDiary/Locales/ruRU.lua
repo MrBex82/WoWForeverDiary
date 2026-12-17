@@ -1756,3 +1756,5 @@ L["{1} {1:purchase|purchases} from me, {2} for me in all."] = "{1} {1:покуп
 L["Bought from me"] = "Куплено у меня"
 L["No regular customers yet"] = "Постоянных покупателей пока нет"
 L["Whoever buys my auctions more than once gets a line here: how often, what and for how much."] = "Кто покупает мои лоты больше одного раза, получает здесь строку: сколько раз, что и за сколько."
+L["Explored to the last of %d places."] = "Исследовано до последнего из мест: %d."
+L["Explored to the last place: the last of the %d places came on day %d."] = "Исследовано полностью: последнее из %d мест найдено в день %d."

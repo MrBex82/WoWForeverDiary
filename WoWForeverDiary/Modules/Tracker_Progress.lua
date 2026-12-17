@@ -189,6 +189,18 @@ function WFD:ZonePlaces(zone, mapID)
     return out, found
 end
 
+-- a land explored to the last place (the wax seal of 0.4.7): how many places it has and when the last was found,
+-- else nil. Only lands whose places the game names count (a land known only by what was found is never whole)
+function WFD:ZoneSealed(zone, mapID)
+    local ids = mapID and self.ZONE_PLACES and self.ZONE_PLACES[mapID]
+    if not (ids and #ids > 0) then return nil end
+    local list, found = self:ZonePlaces(zone, mapID)
+    if found == 0 or found < #list then return nil end
+    local last = 0
+    for i = 1, found do last = math.max(last, list[i].t or 0) end
+    return #list, last > 0 and last or nil
+end
+
 for _, ev in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA" }) do
     WFD:On(ev, refreshZone)
 end

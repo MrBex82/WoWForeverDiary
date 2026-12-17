@@ -571,6 +571,25 @@ UI:RegisterView({
             rp:Title(ch.name)
             rp:Text(st and (format(L["Day %d"], st.first) .. ", " .. format(L["%s spent here"], WFD:DurationText(st.sec)))
                 or L["Not yet explored"], "soft", "small", 12)
+            -- explored to the last place: the wax seal beside the words, with the day the last place came
+            local whole, lastT = WFD:ZoneSealed(ch.name, self.mapID)
+            if whole then
+                local text = lastT and format(L["Explored to the last place: the last of the %d places came on day %d."], whole, WFD:DayIndex(lastT))
+                    or format(L["Explored to the last of %d places."], whole)
+                rp:Piece("waxseal", 46, function(p)
+                    local f = CreateFrame("Frame", nil, p)
+                    f.seal = UI.WaxSeal(f, 40)
+                    f.seal:SetPoint("LEFT", 2, 0)
+                    f.text = K.Text(f, "body", "ink")
+                    f.text:SetPoint("LEFT", f.seal, "RIGHT", 12, 0)
+                    f.text:SetJustifyH("LEFT")
+                    return f
+                end, function(f, w)
+                    f.text:SetWidth(w - 60)
+                    f.text:SetText(text)
+                    return f.text:GetStringHeight() + 6
+                end)
+            end
             -- the region in eight figures; a figure with something behind it opens the list of it, filtered by the region
             local q = (ch.name or ""):lower()
             local function list(view, extra)
@@ -685,12 +704,16 @@ UI:RegisterView({
             rp:Head(e.id == OTHER and L["Other places"] or L["Where I have been"])
             for _, z in ipairs(e.zones) do
                 local zid = z.id
+                -- a land explored to the last place carries the wax seal instead of the tick
+                local whole = z.visited and WFD:ZoneSealed(z.name, zid)
                 rp:Line({
                     name = z.name, nameKey = z.visited and "ink" or "muted",
                     sub = z.visited and (format(L["Day %d"], z.day or 1) .. ", " .. WFD:DurationText(z.secs)) or L["Not yet explored"],
-                    col = z.visited and { 0.90, 0.66, 0.16 } or nil, mark = z.visited and "check" or nil, markKey = "white",
+                    col = z.visited and { 0.90, 0.66, 0.16 } or nil, mark = (z.visited and not whole) and "check" or nil, markKey = "white",
+                    seal = whole and true or nil,
                     go = function() R.Go({ view = "world", cont = e.id, map = zid }) end,
-                    tip = { z.name, L["Click for the map of this region."] },
+                    tip = whole and { z.name, format(L["Explored to the last of %d places."], whole), L["Click for the map of this region."] }
+                        or { z.name, L["Click for the map of this region."] },
                 })
             end
         end

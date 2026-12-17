@@ -562,18 +562,18 @@ end
 
 local function newRibbon(x, len, col)
     local b = CreateFrame("Button", nil, S.frame)
-    b:SetSize(15, len)
+    b:SetSize(18, len)
     b:SetPoint("TOP", S.frame, "BOTTOMLEFT", x, 2)
     b:SetFrameLevel(S.frame:GetFrameLevel() + 1)
     b.art = b:CreateTexture(nil, "ARTWORK")
     b.art:SetTexture(MEDIA .. "ribbon")
-    b.art:SetTexCoord(0, 16 / 32, 0, 100 / 128)
+    b.art:SetTexCoord(0, 20 / 32, 0, 100 / 128)
     b.art:SetAllPoints()
     -- the shadow it casts on the desk, and where it comes out of the block of leaves a little darker, as silk that
     -- lies under the pages (Einheit-Plan step 4)
     b.shadow = b:CreateTexture(nil, "BACKGROUND")
     b.shadow:SetTexture(MEDIA .. "ribbon")
-    b.shadow:SetTexCoord(0, 16 / 32, 0, 100 / 128)
+    b.shadow:SetTexCoord(0, 20 / 32, 0, 100 / 128)
     b.shadow:SetVertexColor(0, 0, 0, 0.45)
     b.shadow:SetPoint("TOPLEFT", 2, -1)
     b.shadow:SetPoint("BOTTOMRIGHT", 3, -3)
@@ -632,12 +632,12 @@ local function buildRibbons()
     -- the reading ribbon at the head of the book: back to the list of the part, else to the place before
     -- (longer and wider than the others, with a larger place to click: a stub of it was hard to hit, play test 6.12.)
     S.reading = newRibbon(BRD + PW - 28, 56, { 0.20, 0.34, 0.52 })
-    S.reading:SetWidth(22)
+    S.reading:SetWidth(24)
     S.reading:SetHitRectInsets(-8, -8, -6, 0)
     S.reading:ClearAllPoints()
     S.reading:SetPoint("BOTTOM", S.frame, "TOPLEFT", BRD + PW - 28, -2)
-    S.reading.art:SetTexCoord(0, 16 / 32, 100 / 128, 0)
-    S.reading.shadow:SetTexCoord(0, 16 / 32, 100 / 128, 0)
+    S.reading.art:SetTexCoord(0, 20 / 32, 100 / 128, 0)
+    S.reading.shadow:SetTexCoord(0, 20 / 32, 100 / 128, 0)
     -- (it comes out of the block at its foot, the head of the book)
     S.reading.root:ClearAllPoints()
     S.reading.root:SetPoint("BOTTOMLEFT")
@@ -658,6 +658,58 @@ local function buildRibbons()
         local go = UI.BackTarget()
         if go then GameTooltip:Hide() go() end
     end)
+end
+
+------------------------------------------------------------------------
+-- The cover swings open (0.4.7, the user's choice 17.12.: only when the book opens): the board lies over the right
+-- page and turns at the spine, narrower and darker until the first page lies free. The game draws only in the plane:
+-- the turn is the board squeezed towards the spine, with a shade that deepens
+------------------------------------------------------------------------
+local FLAP_TIME = 0.5
+local function buildFlap()
+    local f = CreateFrame("Frame", nil, S.frame)
+    f:SetFrameLevel(S.frame:GetFrameLevel() + 40)
+    f:SetPoint("TOPLEFT", S.frame, "TOPLEFT", BRD + PW, 0)
+    f:SetPoint("BOTTOMLEFT", S.frame, "BOTTOMLEFT", BRD + PW, 0)
+    f.art = f:CreateTexture(nil, "ARTWORK")
+    f.art:SetAllPoints()
+    f.shade = f:CreateTexture(nil, "OVERLAY")
+    f.shade:SetAllPoints()
+    f.shade:SetColorTexture(0, 0, 0, 1)
+    -- the shadow the board casts on the page beside it, as wide as the board still stands up
+    f.cast = UI.GradRect(f, "HORIZONTAL", { 0, 0, 0, 0 }, { 0, 0, 0, 0.5 }, "BACKGROUND")
+    f:Hide()
+    f:SetScript("OnUpdate", function(self, el)
+        self.t = self.t + el
+        local k = math.min(1, self.t / FLAP_TIME)
+        local e = k < 0.5 and 2 * k * k or 1 - (-2 * k + 2) ^ 2 / 2      -- slow at the start and at the end
+        local w = (PW + BRD) * (1 - e)
+        if w < 1 then self:Hide() return end
+        self:SetWidth(w)
+        self.shade:SetAlpha(0.7 * e)
+        self.cast:SetAlpha(1 - e)
+    end)
+    f:SetScript("OnHide", function(self) self.cast:Hide() end)
+    S.flap = f
+end
+
+local function swingCover()
+    if not S.flap then buildFlap() end
+    local f = S.flap
+    local kind = UI.BindingKind()
+    if not f.art:SetTexture("Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\cover_" .. (kind or "leder")) then return end
+    -- (the board of the painting, right of its spine)
+    f.art:SetTexCoord(40 / 512, 506 / 512, 0, 644 / 1024)
+    f.t = 0
+    f:SetWidth(PW + BRD)
+    f.shade:SetAlpha(0)
+    f.cast:ClearAllPoints()
+    f.cast:SetPoint("TOPRIGHT", S.frame, "TOPLEFT", BRD + PW, -BRD)
+    f.cast:SetPoint("BOTTOMRIGHT", S.frame, "BOTTOMLEFT", BRD + PW, BRD)
+    f.cast:SetWidth(40)
+    f.cast:SetAlpha(1)
+    f.cast:Show()
+    f:Show()
 end
 
 -- the name of a place to go back to: the part, the group, the day of the diary
@@ -1944,6 +1996,7 @@ function UI:OpenShell(route)
         R.cur = nil
         layout()
         route = resumePlace(self, route)
+        swingCover()
     end
     R.Go(route or { view = "start" })
 end
