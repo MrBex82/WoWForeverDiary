@@ -1,6 +1,6 @@
 # ENGLISH
 
-> **Version 0.4.6:** the bestiary and the angler's log open at the area you are in, and two small fixes. Since 0.4.5: new parts for your spells and talents, a wardrobe with your character in 3D, the auction house in the ledger and a page for what came before the diary; the library is a bookcase now, and the whole book is easier to use. Your diary survives updates; when the way it is saved changes, the addon keeps a copy of the old state for 30 days ("/wfd backup" brings it back). If you notice something, a comment helps a lot.
+> **Version 0.4.7:** a tidier book: a new title page with 28 sayings about the roads of Azeroth, silk ribbons, a cover that swings open, no more boxes and folio numbers. Reputation shows how far it is to the next standing, the auction house knows your regular customers, and a land explored to its last place gets a wax seal. Your diary survives updates; when the way it is saved changes, the addon keeps a copy of the old state for 30 days ("/wfd backup" brings it back). If you notice something, a comment helps a lot.
 
 **WoW Forever Diary** writes a book about your character while you play. You log in, you play, and it takes notes. Each evening there is a page in plain sentences, like "Today I helped three people in Elwynn Forest, lost 40 copper to a vendor and died once to a Defias Pillager", instead of a table of numbers.
 
@@ -9,7 +9,7 @@ I made it because I never remember where I first met someone, which quest dragge
 ## A book that is yours
 
 - **The binding** carries the map of the land your character started in, pressed into the leather, with a compass rose in gold leaf and the crest of your faction in its hub. If you like, it wears the colours of your faction.
-- **The title page** is printed for you: your name, your class and people, and "Begun in Dun Morogh on 27 November".
+- **The title page** is printed for you: your portrait before the compass rose, your name, your class and people, where the diary began, and a saying of the day about the roads of Azeroth.
 - **Seven tabs** on the edge of the pages lead to the seven parts. Inside, every part is a double page: the list on the left, the chosen entry on the right. While nothing is chosen, the right page shows the part at a glance.
 - **One way to use it:** words in gold ink with a fine line under them are links, an underlined word in a row is the one chosen, and a ring with a tick is a switch. That is all there is to learn.
 
@@ -63,7 +63,7 @@ The diary never writes into your chat on its own.
 
 # DEUTSCH
 
-> **Version 0.4.6:** Bestiarium und Anglerbuch schlagen beim Gebiet auf, in dem du bist, dazu zwei kleine Fehlerbehebungen. Seit 0.4.5: neue Teile für Zauber und Talente, eine Kleiderpuppe mit deinem Charakter in 3D, das Auktionshaus im Kassenbuch und eine Seite für das, was vor dem Tagebuch war; die Bibliothek ist jetzt ein Regal, und das ganze Buch ist leichter zu bedienen. Dein Tagebuch übersteht Updates; ändert sich die Art der Speicherung, legt das Addon 30 Tage lang eine Kopie des alten Stands an („/wfd backup“ holt sie zurück). Wenn dir etwas auffällt, hilft ein Kommentar sehr.
+> **Version 0.4.7:** ein aufgeräumteres Buch: eine neue Titelseite mit 28 Sprüchen über die Wege Azeroths, Seidenbändchen, ein Deckel, der aufschwingt, keine Kästen und Blattnummern mehr. Der Ruf zeigt, wie weit es bis zum nächsten Rang ist, das Auktionshaus kennt deine Stammkunden, und ein bis zum letzten Ort erkundetes Gebiet bekommt ein Wachssiegel. Dein Tagebuch übersteht Updates; ändert sich die Art der Speicherung, legt das Addon 30 Tage lang eine Kopie des alten Stands an („/wfd backup“ holt sie zurück). Wenn dir etwas auffällt, hilft ein Kommentar sehr.
 
 **WoW Forever Diary** schreibt ein Buch über deinen Charakter, während du spielst. Du loggst dich ein, spielst, und es schreibt mit. Am Abend steht eine Seite in ganz normalen Sätzen da, zum Beispiel „Heute habe ich drei Leuten im Wald von Elwynn geholfen, 40 Kupfer an einen Händler verloren und bin einmal an einem Defias-Räuber gestorben“, statt einer Tabelle voller Zahlen.
 
@@ -72,7 +72,7 @@ Ich habe es gebaut, weil ich mir nie merke, wo ich jemanden zum ersten Mal getro
 ## Ein Buch, das dir gehört
 
 - **Der Einband** trägt die Karte des Gebiets, in dem dein Charakter begonnen hat, ins Leder geprägt, dazu eine Windrose aus Blattgold mit dem Wappen deiner Fraktion in der Mitte. Auf Wunsch trägt er die Farben deiner Fraktion.
-- **Die Titelseite** ist für dich gedruckt: dein Name, deine Klasse und dein Volk, und „Begonnen in Dun Morogh am 27. November“.
+- **Die Titelseite** ist für dich gedruckt: dein Porträt vor der Windrose, dein Name, deine Klasse und dein Volk, wo das Tagebuch begann, und ein Spruch des Tages über die Wege Azeroths.
 - **Sieben Reiter** am Rand der Seiten führen zu den sieben Teilen. Drinnen ist jeder Teil eine Doppelseite: links die Liste, rechts der gewählte Eintrag. Solange nichts gewählt ist, zeigt die rechte Seite den Teil auf einen Blick.
 - **Eine Bedienung:** Wörter in Goldtinte mit feiner Linie darunter sind Links, das unterstrichene Wort in einer Reihe ist das gewählte, und ein Kreis mit Haken ist ein Schalter. Mehr gibt es nicht zu lernen.
 

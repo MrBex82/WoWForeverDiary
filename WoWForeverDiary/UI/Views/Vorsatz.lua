@@ -85,7 +85,7 @@ WFD.SAYINGS_SIDE = {
 -- game names it "Das Brachland", seen in the German client 17.12.)
 local ARTICLES = { Der = true, Die = true, Das = true, El = true, La = true, Los = true, Las = true, Le = true,
     Les = true, O = true, A = true, Os = true, As = true, The = true }
-local function placeName(kind, id)
+local function placeName(kind, id, head)
     local name
     if kind == "a" then name = C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(id)
     else
@@ -94,24 +94,27 @@ local function placeName(kind, id)
     end
     if type(name) ~= "string" then return nil end
     local art, rest = name:match("^(%a+)( .+)$")
-    if art and ARTICLES[art] then name = art:lower() .. rest end
+    if art and ARTICLES[art] and not head then name = art:lower() .. rest end
     return name
 end
 
 -- a saying of one side with its places filled in, nil when the game does not name a place
+-- (a translation may put the place at the head of the sentence, "%s: ...": there it keeps its capital)
 local function sideSaying(e)
     local names, i = {}, 2
+    local template = L[e[1]]
     while e[i] ~= nil do
+        local head = #names == 0 and template:find("^%%s") ~= nil
         if e[i] == "a" then
-            names[#names + 1] = placeName("a", e[i + 1])
+            names[#names + 1] = placeName("a", e[i + 1], head)
             i = i + 2
         else
-            names[#names + 1] = placeName(e[i])
+            names[#names + 1] = placeName(e[i], nil, head)
             i = i + 1
         end
         if not names[#names] or names[#names] == "" then return nil end
     end
-    return format(L[e[1]], unpack(names))
+    return format(template, unpack(names))
 end
 
 -- the same saying all day long, a different one tomorrow (the sayings of all and those of the own side)
@@ -274,9 +277,9 @@ UI:RegisterView({
         v.plate = plate
 
         ---------------------------------------------------------------- right: the title page
-        -- (10.12.: three parts with a clear middle: at the head the gilt headpiece, the name and the line under it;
-        -- in the middle the portrait, the saying under it as the motto; at the foot the imprint. The way to the
-        -- contents is the link in the corner, as on every page)
+        -- (0.4.7, draft B: at the head the gilt headpiece, the name and the line under it; in the middle the portrait
+        -- before the compass rose, where and when it began below it; at the foot the saying of the day in a band of
+        -- its own. The way to the contents is the link in the corner, as on every page)
         local right = CreateFrame("Frame", nil, host)
         right:SetPoint("TOPLEFT", PW, 0)
         right:SetSize(PW, PH)
