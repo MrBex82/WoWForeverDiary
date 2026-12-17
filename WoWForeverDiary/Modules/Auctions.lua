@@ -82,6 +82,38 @@ function WFD:AuctionValue(e)
     return e.bid or 0
 end
 
+-- the regular customers: whoever bought my auctions at least twice, most purchases first;
+-- { name, n, sum, first, last, list = { sales, newest first } } (the buyer's name is on the invoice of the sale)
+function WFD:AuctionRegulars()
+    local by = {}
+    for _, e in ipairs(self.C and self.C.auctions or {}) do
+        if e.k == "sold" and e.who then
+            local r = by[e.who]
+            if not r then
+                r = { name = e.who, n = 0, sum = 0, list = {} }
+                by[e.who] = r
+            end
+            r.n = r.n + 1
+            r.sum = r.sum + self:AuctionValue(e)
+            r.list[#r.list + 1] = e
+            r.first = math.min(r.first or e.t, e.t)
+            r.last = math.max(r.last or e.t, e.t)
+        end
+    end
+    local out = {}
+    for _, r in pairs(by) do
+        if r.n >= 2 then
+            table.sort(r.list, function(a, b) return (a.t or 0) > (b.t or 0) end)
+            out[#out + 1] = r
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.n ~= b.n then return a.n > b.n end
+        return a.name < b.name
+    end)
+    return out
+end
+
 -- the sums of all trades, or of one day: { sold, bought, fees, nSold, nBought, best, entries }
 function WFD:AuctionSums(day)
     local s = { sold = 0, bought = 0, fees = 0, nSold = 0, nBought = 0, entries = {} }

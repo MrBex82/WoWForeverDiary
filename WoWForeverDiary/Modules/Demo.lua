@@ -279,10 +279,21 @@ local function build()
         [6653] = { name = "Dire Wolf", icon = "Interface\\Icons\\Ability_Mount_WhiteTiger", first = WFD:DayTime(OFF + 8), day = OFF + 8,
             zone = WFD:MapName(MAPS[2]), rides = 4, last = now },
     }
+    -- the auction house: a buyer who comes back (the regular customers among the companions) and one who came once
+    local function sale(d, h, item, n, bid, who)
+        local t = WFD:DayTime(OFF + d) - 43200 + h * 3600
+        return { t = t, day = OFF + d, k = "sold", item = item, who = who, n = n, bid = bid, dep = 0, fee = floor(bid * 0.05), exp = t }
+    end
+    C.auctions = {
+        sale(3, 18, itemName({ 2589, "Linen Cloth" }), 20, 1200, "Tamsin"), sale(5, 17, itemName({ 2318, "Light Leather" }), 10, 900, "Tamsin"),
+        sale(7, 19, itemName({ 2589, "Linen Cloth" }), 20, 1300, "Tamsin"), sale(8, 16, itemName({ 2770, "Copper Ore" }), 5, 600, "Orvik"),
+    }
+    -- (with the points within the standing, for "1200 more to Revered")
     C.rep = {
-        Stormwind = { first = WFD:DayTime(OFF + 1), day = OFF + 1, st0 = 4, st = 6,
+        Stormwind = { first = WFD:DayTime(OFF + 1), day = OFF + 1, st0 = 4, st = 6, pts = 10800, lo = 9000, hi = 21000,
             reached = { [5] = WFD:DayTime(OFF + 3), [6] = WFD:DayTime(OFF + 7) } },
-        Darnassus = { first = WFD:DayTime(OFF + 4), day = OFF + 4, st0 = 4, st = 5, reached = { [5] = WFD:DayTime(OFF + 8) } },
+        Darnassus = { first = WFD:DayTime(OFF + 4), day = OFF + 4, st0 = 4, st = 5, pts = 7800, lo = 3000, hi = 9000,
+            reached = { [5] = WFD:DayTime(OFF + 8) } },
         Ironforge = { first = WFD:DayTime(OFF + 5), day = OFF + 5, st0 = 4, st = 4, reached = {} },
     }
     C.rests = {

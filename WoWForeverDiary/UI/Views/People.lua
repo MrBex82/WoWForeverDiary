@@ -8,7 +8,7 @@ local K = UI.Kit
 local floor, ceil, max, min, format = math.floor, math.ceil, math.max, math.min, string.format
 
 -- (labels are keys, translated when the view is built:
--- L["Companions"] L["Trading partners"] L["Most together"] L["A to Z"] L["Met last"] L["First ridden"]
+-- L["Regular customers"] L["Companions"] L["Trading partners"] L["Most together"] L["A to Z"] L["Met last"] L["First ridden"]
 -- L["Most rides"] L["Highest standing"] L["Newest first"] L["All"])
 
 local function readDay(day) local go = UI.DayGo(day) if go then go() end end
@@ -21,6 +21,15 @@ UI.PART_VIEW.companions = "companions"
 local function companionData(state)
     local C = WFD.C
     local list = {}
+    -- the regular customers of the auction house (whoever bought from me at least twice)
+    if state.chip == "regulars" then
+        for _, r in ipairs(WFD:AuctionRegulars()) do
+            if UI.ListMatches(state.q, r.name) then list[#list + 1] = { regular = true, name = r.name, r = r } end
+        end
+        if state.sort == "name" then table.sort(list, function(a, b) return a.name < b.name end)
+        elseif state.sort == "new" then table.sort(list, function(a, b) return (a.r.last or 0) > (b.r.last or 0) end) end
+        return { { items = list } }
+    end
     if state.chip == "traders" then
         for name, t in pairs(C.traders or {}) do
             if UI.ListMatches(state.q, name) then list[#list + 1] = { trader = true, name = name, t = t } end
@@ -47,6 +56,23 @@ end
 -- the report of a companion ("key") or a trading partner ("t:name")
 local function companionReport(rp, key)
     local C = WFD.C
+    local rname = type(key) == "string" and key:match("^r:(.+)$")
+    if rname then
+        local r
+        for _, x in ipairs(WFD:AuctionRegulars()) do if x.name == rname then r = x end end
+        if not r then return end
+        rp:Kicker(L["Regular customers"])
+        rp:Title(rname)
+        rp:Tiles({ { r.n, L["Trades"] }, { UI.CoinIcons(r.sum, 12), L["Received"] } }, nil,
+            L["{1} {1:purchase|purchases} from me, {2} for me in all."])
+        rp:Head(L["Bought from me"], tostring(r.n))
+        for i = 1, math.min(12, #r.list) do
+            local e = r.list[i]
+            rp:DayLink(e.day or WFD:DayIndex(e.t), e.t, ((e.n or 1) > 1 and (e.n .. " ") or "") .. (e.item or "?"))
+        end
+        if #r.list > 12 then rp:Text(format(L["%d more"], #r.list - 12), "muted", "small") end
+        return
+    end
     local tname = type(key) == "string" and key:match("^t:(.+)$")
     if tname then
         local t = C.traders and C.traders[tname]
@@ -78,7 +104,7 @@ end
 UI.CollectionView({
     key = "companions", label = "Companions", group = "people",
     glance = { { sort = "new" } },
-    chips = { { "group", "Companions" }, { "traders", "Trading partners" } },
+    chips = { { "group", "Companions" }, { "traders", "Trading partners" }, { "regulars", "Regular customers" } },
     sorts = { { "most", "Most together" }, { "name", "A to Z" }, { "new", "Met last" } },
     lead = function()
         local n = 0
@@ -106,6 +132,14 @@ UI.CollectionView({
             local x = item.entry
             -- a crest of the class atlas shows a part of its texture: back to the whole icon first
             if row.coords then row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) row.coords = nil end
+            if x.regular then
+                local r = x.r
+                row:Set({ icon = UI.IconPath({ "INV_Misc_Coin_02" }, "coin"), ring = { 0.86, 0.66, 0.22 },
+                    name = x.name, sub = format(L["%dx bought from me"], r.n),
+                    right = "+" .. UI.CoinIcons(r.sum, 11),
+                    go = function() UI.SelectIn("companions", "r:" .. x.name) end })
+                return
+            end
             if x.trader then
                 local t = x.t
                 local money = {}
@@ -146,11 +180,14 @@ UI.CollectionView({
         end,
     },
     detail = companionReport,
-    keyOf = function(x) return x.trader and ("t:" .. x.name) or x.key end,
+    keyOf = function(x) return x.regular and ("r:" .. x.name) or x.trader and ("t:" .. x.name) or x.key end,
     -- the right page while nobody is here yet: what will stand here and how it comes (it was left blank)
     waiting = function(rp, V)
         rp:Kicker(L["Companions"])
-        if V.state and V.state.chip == "traders" then
+        if V.state and V.state.chip == "regulars" then
+            rp:Title(L["No regular customers yet"])
+            rp:Paragraph(L["Whoever buys my auctions more than once gets a line here: how often, what and for how much."])
+        elseif V.state and V.state.chip == "traders" then
             rp:Title(L["Nobody has traded with me yet"])
             rp:Paragraph(L["Everyone I trade with gets a line here: how often we traded, the gold that changed hands and where it was last."])
             rp:Paragraph(L["The diary notes it by itself as soon as the trade window opens."])
@@ -162,7 +199,9 @@ UI.CollectionView({
         rp:Flourish()
     end,
     empty = function(state)
-        if state.chip == "traders" then
+        if state.chip == "regulars" then
+            if #WFD:AuctionRegulars() == 0 then return L["No regular customers yet"] end
+        elseif state.chip == "traders" then
             if next(WFD.C.traders or {}) == nil then return L["No trades yet."] end
         elseif next(WFD.C.companions or {}) == nil then
             return L["I have not grouped with anyone yet."]
