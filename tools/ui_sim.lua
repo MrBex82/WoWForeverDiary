@@ -2079,7 +2079,9 @@ step("page flow", function()
     Rt.Go({ view = "diary", day = WFD:NumDays() })
     UI:RefreshFolio()
     local d = UI.ViewInstance("diary")
-    if UI.shell.folio:GetText() ~= "fol. " .. d.day then error("the diary leaf says " .. tostring(UI.shell.folio:GetText())) end
+    -- (17.12.: no "fol. 12" any more; the day stands in the heading, the head of the page names only a further leaf)
+    local f1 = UI.shell.folio:GetText() or ""
+    if f1:find("fol") or (d:NumSpreads() == 1 and f1 ~= "") then error("the diary leaf says " .. f1) end
     local day = d.day
     d.read.scroll.pageList = { { 0, 100 }, { 100, 200 } }
     UI.shell.dogL:Click("LeftButton")
@@ -2097,7 +2099,7 @@ step("page flow", function()
         error("the second spread of a day is not pages 2 and 3")
     end
     UI:RefreshFolio()
-    if not UI.shell.folio:GetText():find(" b$") then error("the second spread of a day says " .. tostring(UI.shell.folio:GetText())) end
+    if UI.shell.folio:GetText() ~= string.format(WFD.L["Leaf %d of %d"], 2, d:NumSpreads()) then error("the second spread of a day says " .. tostring(UI.shell.folio:GetText())) end
     -- a page never ends right below a heading of a section
     local br = K.BreaksOf({ { 0, 20 }, { 30, 60 }, { 70, 100 } }, 200, { { 0, 20 } })
     for _, b in ipairs(br) do if b == 30 then error("a page may begin right below a heading") end end

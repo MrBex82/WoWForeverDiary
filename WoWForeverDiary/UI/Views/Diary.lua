@@ -384,13 +384,10 @@ UI:RegisterView({
             end
         end
 
-        -- the number of the leaf: the diary counts its days from the first one on; a day of several pages goes
-        -- on with a letter (fol. 12, fol. 12 b)
-        function v:FolioAt(p)
-            if not self.day then return end
-            return p > 1 and (self.day .. " " .. string.char(96 + min(26, p))) or tostring(self.day)
-        end
-        function v:Folio() return self:FolioAt(self.spread or 1) end
+        -- the leaf of the day at the head of the page: only for a day of several leaves ("Leaf 2 of 3"); the day
+        -- itself stands in the heading (no Latin "fol. 12 b": play test 17.12.)
+        function v:Folio() if self.day then return tostring(self.spread or 1) end end
+        function v:Folios() return self:NumSpreads() end
 
         function v:Marked()
             for i, m in ipairs(WFD.C.marks or {}) do if m.day == self.day then return i end end

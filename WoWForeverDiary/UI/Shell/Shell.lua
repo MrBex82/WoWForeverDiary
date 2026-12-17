@@ -920,13 +920,9 @@ function UI:RefreshFolio()
     if not (S and S.folio) then return end
     keepLiberPlace()
     local n, of = folioOf()
-    -- a part of several leaves says where one is in it ("Leaf 2 of 3"); one of a single leaf needs no number; the
-    -- diary keeps its Latin "fol. 12 b", the number of the day (as "Liber": the same in every language)
-    if of and tonumber(n) then
-        n = of > 1 and format(L["Leaf %d of %d"], tonumber(n), of) or nil
-    elseif n then
-        n = "fol. " .. n
-    end
+    -- a part of several leaves says where one is in it ("Leaf 2 of 3"); one of a single leaf needs no number (the
+    -- diary too: no Latin "fol. 12 b" any more, play test 17.12.)
+    n = (of and tonumber(n) and of > 1) and format(L["Leaf %d of %d"], tonumber(n), of) or nil
     S.folio:SetText(n or "")
     S.folio:SetShown(n ~= nil and not S.search:IsShown())
     setLeaves()
