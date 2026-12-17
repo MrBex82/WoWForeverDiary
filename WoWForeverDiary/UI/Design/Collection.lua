@@ -1117,7 +1117,15 @@ function UI.CollectionView(def)
                         local sh = max(20, fsz + 8)
                         -- (narrower where the rest of the line still holds its hint: the search stood alone on a line
                         -- of its own under the milestones and the quest book, Bedienung-Plan 11.12.)
+                        -- (and where even that does not fit, the hint says only "Search": the milestones kept their
+                        -- search alone on a line under "Newest first", 17.12.)
+                        self.search.hint:SetText(L["Filter by name"])
                         local least = floor((self.search.hint:GetStringWidth() or 0) + 11)
+                        if x > PAD and x + sw2 > w - PAD and w - PAD - x < least then
+                            self.search.hint:SetText(L["Search"])
+                            local short = floor((self.search.hint:GetStringWidth() or 0) + 11)
+                            if w - PAD - x >= short then least = short else self.search.hint:SetText(L["Filter by name"]) end
+                        end
                         if x > PAD and x + sw2 > w - PAD and w - PAD - x >= least then sw2 = floor(w - PAD - x) end
                         self.search:SetSize(sw2, sh)
                         self.search:ClearAllPoints()
