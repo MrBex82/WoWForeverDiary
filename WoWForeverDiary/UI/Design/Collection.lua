@@ -91,6 +91,12 @@ function K.Virtual(parent)
         end
         table.sort(breaks)
         sf.breaks = breaks
+        -- the room after the last entry (its gap, the margin) is no content: it may reach into the foot of the last
+        -- leaf (K.CutPages, tail). Counted, it pushed one row of cards onto a leaf of its own and left the one before
+        -- it with 350 of 588 px: bestiary fol. 9 at 120 %, 17.12.
+        local low = 0
+        for _, item in ipairs(items) do low = math.max(low, item.y + item.h) end
+        sf.tail = math.max(0, (total or 0) - low)
         sf:SetContentHeight(total or 0)
         if not keepScroll then sf:ScrollTo(0) else sf:ScrollTo(sf:GetVerticalScroll()) end
         self:Update()
