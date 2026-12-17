@@ -42,13 +42,93 @@ WFD.SAYINGS = {
     "Every hero once did not know the way.",
     "Share your bread, and the road shares its secrets.",
     "The story is not over while a page is still blank.",
+    -- (0.4.7: sayings of the world of the game, the user's wish 17.12.)
+    "A hearthstone takes you home, but the road made you who you are.",
+    "Every map of Azeroth was drawn by someone who got lost first.",
+    "The innkeeper knows more of the world than any king.",
+    "Read the quest twice and walk the road once.",
+    "The spirit healer is not the end of the journey, only a long walk back.",
+    "Bags fill up, coins vanish, stories remain.",
+    "Ask the flight master where to go. Ask your heart where to stay.",
+    "The sea between the continents is only one voyage wide.",
+    "Every dungeon has two doors: in, and wiser.",
+    "The murloc does not care about your plans.",
+    "Every level is a hill. The view gets better.",
+    "Whoever rests at an inn wakes up wiser.",
+    "When the ship comes in, every journey begins anew.",
+    "A full quest log is a promise to the world.",
+    "Rare finds come to those who wait, and to those who walk.",
+    "A good trade feeds you, a good road teaches you.",
+}
+-- the sayings of one side: the places are named by the game (C_Map, C_Map.GetAreaInfo with "a"), in the language
+-- of the client, in a place of the sentence where it needs no article; { saying, map, map } or { saying, "a", area }
+WFD.SAYINGS_SIDE = {
+    Alliance = {
+        { "The first steps in %s are the ones you remember longest.", 1429 },
+        { "The gates of %s stand open for all who come home.", 1453 },
+        { "In %s the forge never sleeps, and neither does wanderlust.", 1455 },
+        { "From %s to the peaks of %s: one world, many roads.", 1438, 1426 },
+        { "A gryphon knows the way, but not the stories below.", },
+        { "In %s every field tells of those who stayed.", 1436 },
+    },
+    Horde = {
+        { "In %s the sun is harsh, in %s the fires are warm.", 1411, 1454 },
+        { "On the heights of %s you see far and dream farther.", 1456 },
+        { "Even in %s someone keeps a lantern for the lost.", 1458 },
+        { "The way through %s is long, but every road ends somewhere.", 1413 },
+        { "A wind rider knows the way, but not the stories below.", },
+        { "Whoever rides the zeppelin learns that the world is round and the purse is empty.", },
+    },
 }
 
--- the same saying all day long, a different one tomorrow
+-- an article the game writes at the head of a name stands small inside the sentence ("durch das Brachland": the
+-- game names it "Das Brachland", seen in the German client 17.12.)
+local ARTICLES = { Der = true, Die = true, Das = true, El = true, La = true, Los = true, Las = true, Le = true,
+    Les = true, O = true, A = true, Os = true, As = true, The = true }
+local function placeName(kind, id)
+    local name
+    if kind == "a" then name = C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(id)
+    else
+        local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(kind)
+        name = info and info.name
+    end
+    if type(name) ~= "string" then return nil end
+    local art, rest = name:match("^(%a+)( .+)$")
+    if art and ARTICLES[art] then name = art:lower() .. rest end
+    return name
+end
+
+-- a saying of one side with its places filled in, nil when the game does not name a place
+local function sideSaying(e)
+    local names, i = {}, 2
+    while e[i] ~= nil do
+        if e[i] == "a" then
+            names[#names + 1] = placeName("a", e[i + 1])
+            i = i + 2
+        else
+            names[#names + 1] = placeName(e[i])
+            i = i + 1
+        end
+        if not names[#names] or names[#names] == "" then return nil end
+    end
+    return format(L[e[1]], unpack(names))
+end
+
+-- the same saying all day long, a different one tomorrow (the sayings of all and those of the own side)
 function WFD:SayingOfTheDay()
-    local list = self.SAYINGS
+    local list = {}
+    for _, k in ipairs(self.SAYINGS) do list[#list + 1] = k end
+    local side = UnitFactionGroup and self.SAYINGS_SIDE[UnitFactionGroup("player") or ""]
+    for _, e in ipairs(side or {}) do list[#list + 1] = e end
     local seed = self.C and self.C.born or 0
-    return L[list[((self:DayIndex() - 1) + seed % #list) % #list + 1]]
+    local start = ((self:DayIndex() - 1) + seed % #list) % #list
+    -- (a saying whose place the game does not name gives way to the next)
+    for n = 0, #list - 1 do
+        local e = list[(start + n) % #list + 1]
+        local text = type(e) == "table" and sideSaying(e) or (type(e) == "string" and L[e])
+        if text then return text end
+    end
+    return ""
 end
 
 -- the bookplate is a field of the book's own dark paper with its letters tooled in gold, as on the leather (D11,
@@ -184,6 +264,13 @@ UI:RegisterView({
         -- the volume and the day it was begun, under the line, as written into a bookplate by hand
         v.vol = plateText(13, SOFT, UI.FONT)
         v.vol:SetPoint("TOP", rule, "BOTTOM", 0, -10)
+        -- where I was last, as written in by hand under the volume
+        v.last = plateText(13, { 0.91, 0.85, 0.71, 1 }, UI.FONT)
+        v.last:SetPoint("TOP", v.vol, "BOTTOM", 0, -4)
+        v.last:SetWidth(PLW - 50)
+        -- the wax seal at the corner of the plate, once a land is explored to its last place
+        v.seal = UI.WaxSeal(plate, 46)
+        v.seal:SetPoint("CENTER", plate, "BOTTOMRIGHT", -4, 6)
         v.plate = plate
 
         ---------------------------------------------------------------- right: the title page
@@ -198,6 +285,13 @@ UI:RegisterView({
         box:SetPoint("BOTTOMRIGHT", -40, 40)
         local W = PW - 80 - 40
 
+        -- the compass rose of the binding, faint behind the portrait (draft B, the user's choice 17.12.)
+        v.rose = right:CreateTexture(nil, "BACKGROUND", nil, 2)
+        v.rose:SetTexture(UI.ROSE)
+        v.rose:SetSize(540, 540)
+        v.rose:SetDesaturated(true)
+        v.rose:SetVertexColor(UI.Tok("gold"))
+        v.rose:SetAlpha(0.32)
         v.head = K.Headpiece(box)
         v.kicker = K.Text(box, "section", "muted", "CENTER")
         v.name = K.Text(box, "display", "rubric", "CENTER")
@@ -215,26 +309,28 @@ UI:RegisterView({
         v.portrait:SetPoint("TOPLEFT", 7, -7)
         v.portrait:SetPoint("BOTTOMRIGHT", -7, 7)
         UI.Round(v.portrait, oval)
-        v.saying = K.Text(box, "body", "muted", "CENTER")
-        -- the imprint: a gold line with the crest as the printer's mark, where and when it began, the books and days
-        v.imprint = CreateFrame("Frame", nil, box)
-        v.imprint:SetSize(190, 26)
-        v.mark = v.imprint:CreateTexture(nil, "ARTWORK")
-        v.mark:SetSize(26, 26)
-        v.mark:SetPoint("CENTER")
-        v.marklines = {}
-        for s = -1, 1, 2 do
-            local ln = v.imprint:CreateTexture(nil, "ARTWORK")
-            ln:SetTexture(UI.WHITE)
-            ln:SetSize(70, 1)
-            ln:SetPoint("CENTER", v.imprint, "CENTER", s * 50, 0)
-            v.marklines[s] = ln
-        end
+        -- where and when it began, under the portrait
         v.begun = K.Text(box, "body", "ink", "CENTER")
         v.foot = K.Text(box, "small", "muted", "CENTER")
-        v.foot:SetPoint("BOTTOM", box, "BOTTOM", 0, 12)
-        v.begun:SetPoint("BOTTOM", v.foot, "TOP", 0, 3)
-        v.imprint:SetPoint("BOTTOM", v.begun, "TOP", 0, 8)
+        -- the saying of the day in a dark band across the page at its foot, between two gold rules
+        v.band = CreateFrame("Frame", nil, right)
+        v.band:SetPoint("LEFT", 0, 0)
+        v.band:SetPoint("RIGHT", 0, 0)
+        local shade = v.band:CreateTexture(nil, "BACKGROUND", nil, 3)
+        shade:SetColorTexture(0, 0, 0, 0.22)
+        shade:SetAllPoints()
+        v.bandRules = {}
+        for i, side in ipairs({ "TOP", "BOTTOM" }) do
+            local r = v.band:CreateTexture(nil, "ARTWORK")
+            r:SetHeight(1)
+            r:SetPoint(side .. "LEFT")
+            r:SetPoint(side .. "RIGHT")
+            v.bandRules[i] = r
+        end
+        v.sayHead = K.Text(v.band, "small", "gold", "CENTER")
+        v.sayHead:SetPoint("TOP", 0, -14)
+        v.saying = K.Text(v.band, "body", "ink", "CENTER")
+        v.saying:SetPoint("TOP", v.sayHead, "BOTTOM", 0, -6)
         v.toc = K.CornerArrow(right, 1, L["To the contents"], function() R.Go({ view = "contents" }) end)
 
         -- (more: room shared out over the gaps, so the page is filled evenly)
@@ -270,18 +366,23 @@ UI:RegisterView({
             self.owner:SetText(name)
             UI.FitText(self.owner, PLW - 50, 30, 14)
             self.vol:SetText(C.born and format(L["Volume I, begun on %s"], date(WFD.loc.date, C.born)) or L["Volume I"])
+            local here = GetRealZoneText and GetRealZoneText()
+            self.last:SetText((here and here ~= "") and format(L["last in %s"], here) or "")
+            local sealed = false
+            for zname, id in pairs(C.zoneMaps or {}) do
+                if WFD:ZoneSealed(zname, id) then sealed = true break end
+            end
+            self.seal:SetShown(sealed)
 
             self.kicker:SetText(L["THE TRAVEL DIARY OF"])
             self.name:SetText(name)
             local level = UnitLevel and UnitLevel("player") or 1
             self.who:SetText(UI.Raise((C.race or "") .. ", " .. (C.class or "") .. ", " .. format(L["Level %d"], level)))
-            self.mark:SetTexture(path)
-            self.mark:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
-            self.mark:SetDesaturated(true)
-            self.mark:SetVertexColor(UI.Tok("gold"))
             local gr, gg, gb = UI.Tok("gold")
-            UI.Gradient(self.marklines[-1], "HORIZONTAL", { gr, gg, gb, 0 }, { gr, gg, gb, 0.85 })
-            UI.Gradient(self.marklines[1], "HORIZONTAL", { gr, gg, gb, 0.85 }, { gr, gg, gb, 0 })
+            for _, r in ipairs(self.bandRules) do UI.Gradient(r, "HORIZONTAL", { gr, gg, gb, 0.1 }, { gr, gg, gb, 0.1 }) end
+            UI.Gradient(self.bandRules[1], "HORIZONTAL", { gr, gg, gb, 0 }, { gr, gg, gb, 0.55 })
+            UI.Gradient(self.bandRules[2], "HORIZONTAL", { gr, gg, gb, 0.55 }, { gr, gg, gb, 0 })
+            self.rose:SetVertexColor(gr, gg, gb)
             if SetPortraitTexture then
                 SetPortraitTexture(self.portrait, "player")
                 -- (the game draws the portrait as a disc in a square: outside the disc the square holds no picture,
@@ -294,34 +395,40 @@ UI:RegisterView({
             end
             local first = C.days and C.days[1]
             local zone = C.startZone or (first and WFD.MainZone and WFD:MainZone(first))
-            if C.born and type(zone) == "string" and zone ~= "" then
-                self.begun:SetText(format(L["Begun in %s on %s"], zone, date(WFD.loc.date, C.born)))
+            local days = WFD.NumDays and WFD:NumDays() or 1
+            local road = format(L["%s on the road"], WFD:Count("%d days", days))
+            if type(zone) == "string" and zone ~= "" then
+                self.begun:SetText(format(L["Begun in %s"], zone))
+                self.foot:SetText(C.born and (format(L["on %s"], date(WFD.loc.date, C.born)) .. ", " .. road) or road)
             elseif C.born then
                 self.begun:SetText(format(L["Begun on %s"], date(WFD.loc.date, C.born)))
+                self.foot:SetText(road)
             else
                 self.begun:SetText("")
+                self.foot:SetText(road)
             end
-            self.saying:SetText(WFD:Quote(WFD:SayingOfTheDay()))
-            local days = WFD.NumDays and WFD:NumDays() or 1
-            -- (three figures of the journey under where it began, D11)
-            local t = WFD.Totals and WFD:Totals() or {}
-            self.foot:SetText(format(L["%s on the road"], WFD:Count("%d days", days)) .. ", "
-                .. WFD:Count("%d creatures", t.kills or 0) .. ", " .. WFD:Count("%d quests", t.quests or 0))
+            self.sayHead:SetText(UI.Raise(L["Saying of the day"]))
+            self.saying:SetText(WFD:SayingOfTheDay())
         end
 
         function v:Arrange()
             for _, fs in ipairs({ self.kicker, self.name, self.who, self.begun, self.foot }) do fs:SetWidth(W) end
-            self.saying:SetWidth(min(W, 300))
-            UI.FitText(self.name, W, 40, 18)
+            self.saying:SetWidth(W - 20)
+            self.sayHead:SetWidth(W)
+            UI.FitText(self.name, W, 44, 18)
             self.name:SetWidth(W)
             local list = {
                 { self.head, 0 }, { self.kicker, 14 }, { self.name, 6 }, { self.who, 6 }, { self.oval, 24 },
-                { self.saying, 20 },
+                { self.begun, 20 }, { self.foot, 4 },
             }
-            -- the imprint stands on the foot of the page, the rest above it
-            local imprint = 12 + self.foot:GetStringHeight() + 3 + self.begun:GetStringHeight() + 8 + 26 + 16
+            -- the band of the saying stands on the foot of the page (above the way to the contents), the rest above it
+            local bandH = 14 + self.sayHead:GetStringHeight() + 6 + self.saying:GetStringHeight() + 14
+            self.band:SetHeight(bandH)
+            self.band:ClearAllPoints()
+            self.band:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 0, 52)
+            self.band:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", 0, 52)
             -- with large writing the portrait gets smaller
-            local room = PH - 80 - imprint
+            local room = PH - 40 - 52 - bandH - 16
             self.oval:SetSize(OVW, OVH)
             self.used = stack(list, 0)
             if self.used > room then
@@ -333,6 +440,8 @@ UI:RegisterView({
                 local extra = room - 8 - self.used
                 self.used = stack(list, 0, min(14, extra / #list))
             end
+            self.rose:ClearAllPoints()
+            self.rose:SetPoint("CENTER", self.oval, "CENTER")
             K.PlaceCornerArrows(nil, nil, self.toc, right)
             self.toc:Show()
         end
