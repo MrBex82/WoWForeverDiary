@@ -1749,3 +1749,4 @@ L["Levels %d to %d: not in the diary."] = "Уровни с %d по %d: нет в
 L["Days with entries"] = "Дни с записями"
 L["The game says I have played {1}, {2} of it in the diary and {3} without it."] = "Игра говорит, что я играл {1}: из них {2} с дневником и {3} без него."
 L["Without the diary I played {1} and did {2} {2:quest|quests}; at my first look into it I was level {3}."] = "Без дневника я играл {1} и выполнил {2} {2:задание|задания|заданий}; когда впервые открыл его, был {3} уровня."
+L["%s more to %s"] = "ещё %s до «%s»"

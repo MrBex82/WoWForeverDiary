@@ -19,14 +19,17 @@ local function scan()
         info = function(i)
             local d = CR.GetFactionDataByIndex(i)
             if not d then return end
-            return d.name, nil, d.reaction, nil, nil, nil, nil, nil, d.isHeader, nil, d.isHeaderWithRep
+            return d.name, nil, d.reaction, d.currentReactionThreshold, d.nextReactionThreshold, d.currentStanding, nil, nil,
+                d.isHeader, nil, d.isHeaderWithRep
         end
     end
     if not C or WFD.paused or WFD.demo or not num then return end
     C.rep = C.rep or {}
     local now = time()
     for i = 1, num() do
-        local name, _, standing, _, _, _, _, _, isHeader, _, hasRep = info(i)
+        -- (lo, hi, val: where the standing begins, where the next begins, and the points now; measured 17.12.:
+        -- Darnassus 3000, 9000, 3275 as Friendly)
+        local name, _, standing, lo, hi, val, _, _, isHeader, _, hasRep = info(i)
         if name and type(standing) == "number" and standing > 0 and (not isHeader or hasRep) then
             local e = C.rep[name]
             if not e then
@@ -39,6 +42,11 @@ local function scan()
                     WFD:Touch()
                 end
                 e.st = standing
+            end
+            -- the points within the standing, for "1200 more to Revered" (not a step of its own: not touched)
+            local f = C.rep[name]
+            if type(val) == "number" and type(lo) == "number" and type(hi) == "number" then
+                f.pts, f.lo, f.hi = val, lo, hi
             end
         end
     end
@@ -64,6 +72,12 @@ end)
 -- the game's own word for a standing (Hated ... Exalted)
 function WFD:StandingName(id)
     return _G["FACTION_STANDING_LABEL" .. tostring(id)] or tostring(id)
+end
+
+-- how far to the next standing, as words: "5725 more to Honored"; nil at the top or where the points are not known
+function WFD:RepToGo(e)
+    if not (e and e.pts and e.hi and e.st) or e.st >= 8 or e.hi <= e.pts then return nil end
+    return format(self.L["%s more to %s"], self:Int(e.hi - e.pts), self:StandingName(e.st + 1))
 end
 
 -- the factions: highest standing first

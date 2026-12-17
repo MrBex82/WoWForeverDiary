@@ -323,10 +323,18 @@ UI.CollectionView({
         fill = function(row, item)
             local f = item.entry
             local col = ST_COL[f.e.st or 4] or ST_COL[4]
-            row:Set({ icon = UI.Icon("banner"), ring = col, name = f.name, sub = stepsText(f.e),
+            -- (under the name how far it is to the next standing, where the points are known: "noch 1200 bis
+            -- Respektvoll"; the steps with their days then in the tip and the report)
+            local togo = WFD:RepToGo(f.e)
+            row:Set({ icon = UI.Icon("banner"), ring = col, name = f.name, sub = togo or stepsText(f.e),
                 right = WFD:StandingName(f.e.st),
                 go = function() UI.SelectIn("standing", f.name) end,
-                tip = function(r) K.ShowTip(r, f.name, { WFD:StandingName(f.e.st), stepsText(f.e) }, "ANCHOR_RIGHT") end })
+                tip = function(r)
+                    local lines = { WFD:StandingName(f.e.st) }
+                    if togo then lines[#lines + 1] = togo end
+                    lines[#lines + 1] = stepsText(f.e)
+                    K.ShowTip(r, f.name, lines, "ANCHOR_RIGHT")
+                end })
         end,
     },
     -- the report of a faction: every step reached, each leading to its day
@@ -337,6 +345,8 @@ UI.CollectionView({
         rp:Title(name)
         local col = ST_COL[e.st or 4] or ST_COL[4]
         rp:Text("|cff" .. UI.Hex(col) .. WFD:StandingName(e.st) .. "|r", "ink", "strong")
+        local togo = WFD:RepToGo(e)
+        if togo then rp:Text(togo, "soft", "small", 6) end
         rp:Head(L["Steps"])
         local any = false
         for st = 1, 8 do

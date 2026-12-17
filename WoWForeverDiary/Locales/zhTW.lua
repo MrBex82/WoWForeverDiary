@@ -1738,3 +1738,4 @@ L["Levels %d to %d: not in the diary."] = "等級 %d 至 %d：不在日記中。
 L["Days with entries"] = "有記錄的日子"
 L["The game says I have played {1}, {2} of it in the diary and {3} without it."] = "遊戲說我玩了{1}，其中{2}有日記，{3}沒有。"
 L["Without the diary I played {1} and did {2} {2:quest|quests}; at my first look into it I was level {3}."] = "沒有日記時我玩了{1}，完成了{2}個任務；第一次翻開日記時是{3}級。"
+L["%s more to %s"] = "還差%s到%s"

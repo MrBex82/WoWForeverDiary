@@ -1735,3 +1735,4 @@ L["Levels %d to %d: not in the diary."] = "레벨 %d부터 %d까지: 일기에 �
 L["Days with entries"] = "기록이 있는 날"
 L["The game says I have played {1}, {2} of it in the diary and {3} without it."] = "게임에 따르면 {1} 플레이했고, 그중 {2}은 일기에, {3}은 일기 없이 보냈다."
 L["Without the diary I played {1} and did {2} {2:quest|quests}; at my first look into it I was level {3}."] = "일기 없이 {1} 플레이하며 퀘스트 {2}개를 마쳤고, 처음 일기를 펼쳤을 때 {3}레벨이었다."
+L["%s more to %s"] = "%s만 더 모으면 %s"

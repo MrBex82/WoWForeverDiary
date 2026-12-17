@@ -1754,3 +1754,4 @@ L["Levels %d to %d: not in the diary."] = "Niveles %d a %d: no están en el diar
 L["Days with entries"] = "Días con entradas"
 L["The game says I have played {1}, {2} of it in the diary and {3} without it."] = "El juego dice que he jugado {1}: {2} de ello en el diario y {3} sin él."
 L["Without the diary I played {1} and did {2} {2:quest|quests}; at my first look into it I was level {3}."] = "Sin el diario jugué {1} y completé {2} {2:misión|misiones}; al abrirlo por primera vez era nivel {3}."
+L["%s more to %s"] = "faltan %s para %s"
