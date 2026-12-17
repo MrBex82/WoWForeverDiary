@@ -14,7 +14,7 @@ UI.PART_LABEL.prologue = "Before the diary"
 local SHOW_QUESTS = 16     -- (24 pushed the last line onto a second leaf, play test 9.12.)
 local LINE = 22         -- the ruled lines of the prologue
 
--- hours with one decimal: the tiles are narrow ("43,7 Std.")
+-- hours with one decimal ("43,7 Std.")
 local function hrs(sec) return sec and format(L["%s hrs"], WFD:Dec(sec / 3600)) or "?" end
 
 local function titleOf()
@@ -32,15 +32,7 @@ UI:RegisterView({
 
         local lead = K.Text(area, "body", "ink", "CENTER")
         local knowHead = K.SectionHead(area, L["What the game still knows"])
-        local tiles = {}
-        for i = 1, 3 do
-            local b = K.Box(area, "inset", nil)
-            b.value = K.Text(b, "title", "gold")
-            b.value:SetPoint("TOPLEFT", 10, -8)
-            b.label = K.Text(b, "small", "soft")
-            b.label:SetPoint("TOPLEFT", b.value, "BOTTOMLEFT", 0, -3)
-            tiles[i] = b
-        end
+        local say = K.Text(area, "body", "ink")
         local asOf = K.Text(area, "small", "muted")
         local ask = K.Button(area, L["Ask the game"], "ghost", function() WFD:AskPlayed() end)
         local questHead = K.SectionHead(area, "")
@@ -123,37 +115,17 @@ UI:RegisterView({
             knowHead:SetPoint("TOPLEFT", area, "TOPLEFT", 20, -y)
             knowHead:SetWidth(cw)
             y = y + 26
-            -- three figures
+            -- what the game still knows, as one sentence with the figures in gold, not three boxes as in an app
+            -- (D7, 17.12.)
             local p, n = self.played, self.unseen.n
-            local fig
-            if C.fresh then
-                fig = {
-                    { hrs(p and p.total), L["played, says the game"] },
-                    { hrs(p and p.diary), L["of it in the diary"] },
-                    { hrs(p and p.without), L["without the diary"] },
-                }
-            else
-                fig = {
-                    { hrs(p and p.without), L["played without the diary"] },
-                    { tostring(n), L["quests done before day 1"] },
-                    { format(L["Level %d"], C.startLevel or 1), L["at the first look into the diary"] },
-                }
-            end
-            local gap = 8
-            local tw = (cw - 2 * gap) / 3
-            local th = 0
-            for i, b in ipairs(tiles) do
-                b.value:SetText(fig[i][1])
-                b.label:SetWidth(tw - 16)
-                b.label:SetText(fig[i][2])
-                th = max(th, b.value:GetStringHeight() + b.label:GetStringHeight() + 22)
-            end
-            for i, b in ipairs(tiles) do
-                b:SetSize(tw, th)
-                b:ClearAllPoints()
-                b:SetPoint("TOPLEFT", area, "TOPLEFT", 20 + (i - 1) * (tw + gap), -y)
-            end
-            y = y + th + 6
+            local list = C.fresh and { { hrs(p and p.total) }, { hrs(p and p.diary) }, { hrs(p and p.without) } }
+                or { { hrs(p and p.without) }, { tostring(n), n = n }, { tostring(C.startLevel or 1) } }
+            say:SetWidth(cw)
+            say:SetText(UI.SayText(C.fresh and L["The game says I have played {1}, {2} of it in the diary and {3} without it."]
+                or L["Without the diary I played {1} and did {2} {2:quest|quests}; at my first look into it I was level {3}."], list))
+            say:ClearAllPoints()
+            say:SetPoint("TOPLEFT", area, "TOPLEFT", 20, -y)
+            y = y + say:GetStringHeight() + 4
             asOf:ClearAllPoints()
             asOf:SetPoint("TOPLEFT", area, "TOPLEFT", 20, -(y + 4))
             asOf:SetWidth(cw - (ask:GetWidth() or 130) - 12)

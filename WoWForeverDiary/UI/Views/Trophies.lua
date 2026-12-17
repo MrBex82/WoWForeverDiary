@@ -429,8 +429,12 @@ UI.CollectionView({
             r:ShowChoices()
             r.desc:SetText(e.hidden and L[h.secret] or WFD:HonourText(h, e.next or h.tiers[e.n]))
             r.value:SetText(e.hidden and "" or (e.next and UI.HonourProgressText(e) or L["Complete!"]))
+            -- the figure right beside the stroke, on its height (it stood lower at the foot of the line: D7, 17.12.)
             r.value:ClearAllPoints()
-            r.value:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -(choices + 2), 9)
+            r.bar:ClearAllPoints()
+            r.bar:SetPoint("TOPLEFT", r.desc, "BOTTOMLEFT", 0, -5)
+            r.bar:SetPoint("RIGHT", r, "RIGHT", -(choices + 2 + r.value:GetStringWidth() + 12), 0)
+            r.value:SetPoint("LEFT", r.bar, "RIGHT", 12, 2)
             K.Recolor(r.value, e.next and "soft" or "pos")
             r.bar:SetShown(not e.hidden)
             if not e.hidden then

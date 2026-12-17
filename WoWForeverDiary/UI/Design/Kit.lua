@@ -897,15 +897,19 @@ end
 ------------------------------------------------------------------------
 -- A progress bar: the fill is a token or a colour of its own
 ------------------------------------------------------------------------
+-- (in the book a stroke of ink on a faint ruled line, not a filled box as in an app: D7, 17.12.; the frame keeps its
+-- height, so nothing around it moves)
 function K.Bar(parent, h, key)
     local f = CreateFrame("Frame", nil, parent)
     f:SetHeight(h or 6)
-    f.track = K.Fill(f, "inset", "ARTWORK", 0)
-    f.track:SetAllPoints()
+    f.track = K.Fill(f, "muted", "ARTWORK", 0, 0.35)
+    f.track:SetHeight(1)
+    f.track:SetPoint("LEFT")
+    f.track:SetPoint("RIGHT")
     f.fill = f:CreateTexture(nil, "ARTWORK", nil, 1)
     f.fill:SetTexture(WHITE)
-    f.fill:SetPoint("TOPLEFT")
-    f.fill:SetPoint("BOTTOMLEFT")
+    f.fill:SetHeight(max(2, min(3, floor((h or 6) / 2))))
+    f.fill:SetPoint("LEFT")
     f.key, f.frac = key or "gold", 0
     local function paint(s)
         if s.rgb then s.fill:SetVertexColor(s.rgb[1], s.rgb[2], s.rgb[3], 1)

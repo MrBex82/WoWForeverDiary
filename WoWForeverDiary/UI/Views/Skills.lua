@@ -65,14 +65,17 @@ UI:RegisterView({
         local treeHead = K.SectionHead(area, "")
         local tiles = {}
         for i = 1, 3 do
-            local b = K.Box(area, "inset", nil, "Button")
+            local b = CreateFrame("Button", nil, area)
             b.name = K.Text(b, "body", "ink", "CENTER")
             b.name:SetPoint("TOP", 0, -8)
             b.pts = K.Text(b, "display", "ink", "CENTER")
             b.pts:SetPoint("TOP", b.name, "BOTTOM", 0, -2)
             b.bar = K.Fill(b, "gold", "ARTWORK")
-            b.bar:SetHeight(3)
+            b.bar:SetHeight(2)
             b:SetScript("OnClick", function() v.tree = i v:Refresh() end)
+            -- (without a box the name lights in gold under the mouse, as a link does)
+            b:SetScript("OnEnter", function() if i ~= v.tree then K.HoverGold(b.name, true) end end)
+            b:SetScript("OnLeave", function() K.HoverGold(b.name, false) end)
             tiles[i] = b
         end
 
@@ -235,12 +238,12 @@ UI:RegisterView({
                         b.name:SetFont(font, size, flags)
                     end
                     th = max(th, b.name:GetStringHeight() + b.pts:GetStringHeight() + 26)
-                    b:SetSurface(chosen and "hover" or "inset", nil)
-                    if chosen then b:SetBackdropBorderColor(UI.Tok("gold")) end
+                    -- no boxes and no bars as in an app: name and points in ink, the chosen tree in gold with a
+                    -- stroke of ink under its points (D7, 17.12.)
                     b.bar:ClearAllPoints()
-                    b.bar:SetPoint("BOTTOMLEFT", 8, 7)
-                    b.bar:SetWidth(max(1, (tw - 16) * min(1, t.pts / 31)))
-                    b.bar:SetShown(t.pts > 0)
+                    b.bar:SetPoint("TOP", b.pts, "BOTTOM", 0, -2)
+                    b.bar:SetWidth(max(12, b.pts:GetStringWidth() + 10))
+                    b.bar:SetShown(chosen)
                 end
             end
             for _, b in ipairs(tiles) do b:SetSize(tw, th) end
