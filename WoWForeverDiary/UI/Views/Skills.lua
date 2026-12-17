@@ -195,8 +195,14 @@ UI:RegisterView({
             toggle:SetShown(nOld > 0)
             toggle:SetLabel(self.old and L["Hide the older ones"] or format(L["Known before: %d spells"], nOld))
             toggle:ClearAllPoints()
-            toggle:SetPoint("TOPRIGHT", area, "TOPLEFT", 20 + cw + 6, -y)
-            local yl = y + 34
+            -- (the toggle stands right of the sum spent; where both do not fit in one line, below it: "Beim Lehrer
+            -- ausgegeben" and "Schon gekonnt" overlapped at 120 %, layout check 17.12.)
+            local yt, yl = y, y + 34
+            if toggle:IsShown() and spent:GetStringWidth() + toggle:GetWidth() + 16 > cw + 6 then
+                yt = y + 6 + spent:GetStringHeight() + 6
+                yl = yt + 34
+            end
+            toggle:SetPoint("TOPRIGHT", area, "TOPLEFT", 20 + cw + 6, -yt)
 
             -- right page: the trees
             local x, yr = half + 20, 20
