@@ -649,7 +649,7 @@ step("cover and endpaper", function()
     UI:OpenShell({ view = "vorsatz" })
     UI.TurnPage(1)
     if Rt.cur.view ~= "contents" then error("turning on from the endpaper did not lead to the contents: " .. tostring(Rt.cur.view)) end
-    if UI.TurnTarget(1) ~= WFD.L["Start"] .. ", fol. 1" then error("the ear of the contents names " .. tostring(UI.TurnTarget(1))) end
+    if UI.TurnTarget(1) ~= WFD.L["Start"] then error("the ear of the contents names " .. tostring(UI.TurnTarget(1))) end
     UI.TurnPage(1)
     if Rt.cur.view ~= "start" then error("turning on from the contents did not lead to Start") end
     if UI.TurnTarget(-1) ~= WFD.L["Contents"] then error("the ear before Start names " .. tostring(UI.TurnTarget(-1))) end
@@ -1231,13 +1231,13 @@ step("controls: dog's ears", function()
     local v = UI.ViewInstance(Rt.cur.view)
     if not (v.NumSpreads and v:NumSpreads() > 1) then error("the bestiary has one spread only: the target is not checked") end
     v:ShowSpread(1)
-    if UI.TurnTarget(1) ~= "fol. 2" then error("the right ear does not lead to fol. 2: " .. tostring(UI.TurnTarget(1))) end
+    if UI.TurnTarget(1) ~= WFD.L["Next"] then error("the right ear does not lead to fol. 2: " .. tostring(UI.TurnTarget(1))) end
     -- (before fol. 1 of a part lies the place before it in the book: here the overview of Hunt and loot)
     local hunt = WFD.L[UI.NAV_GROUP.hunt.label]
-    if UI.TurnTarget(-1) ~= hunt .. ", fol. 1" then error("the left ear of fol. 1 does not name the place before: " .. tostring(UI.TurnTarget(-1))) end
+    if UI.TurnTarget(-1) ~= hunt then error("the left ear of fol. 1 does not name the place before: " .. tostring(UI.TurnTarget(-1))) end
     -- play test 6.12.: one line, the guillemet on the side it turns to ("fol. 2 >", "< Hunt and loot"), no right-click
-    if UI.DogearTip(1) ~= "fol. 2 \194\187" then error("the right ear says " .. tostring(UI.DogearTip(1))) end
-    if UI.DogearTip(-1) ~= "\194\171 " .. hunt .. ", fol. 1" then error("the left ear says " .. tostring(UI.DogearTip(-1))) end
+    if UI.DogearTip(1) ~= WFD.L["Next"] .. " \194\187" then error("the right ear says " .. tostring(UI.DogearTip(1))) end
+    if UI.DogearTip(-1) ~= "\194\171 " .. hunt then error("the left ear says " .. tostring(UI.DogearTip(-1))) end
     local ear = UI.shell.dogR
     ear:GetScript("OnClick")(ear, "RightButton")
     if Rt.cur.view ~= "bestiary" or v.spread ~= 2 then error("a click on the right ear does not turn the leaf (or goes back): " .. tostring(Rt.cur.view) .. " " .. tostring(v.spread)) end
@@ -1262,14 +1262,14 @@ step("turning across the parts", function()
     end
     -- (0.5.0: the page before day 1 stands between Start and the days)
     if Rt.cur.view ~= "prologue" then error("the last leaf of Start does not turn on to the page before the diary: " .. tostring(Rt.cur.view)) end
-    if said ~= UI.PartLabel("prologue") .. ", fol. 1" then error("the ear at the end of Start names " .. tostring(said)) end
+    if said ~= UI.PartLabel("prologue") then error("the ear at the end of Start names " .. tostring(said)) end
     for _ = 1, 10 do
         if Rt.cur.view ~= "prologue" then break end
         said = UI.TurnTarget(1)
         UI.TurnPage(1)
     end
     if Rt.cur.view ~= "diary" then error("the page before the diary does not turn on into the days: " .. tostring(Rt.cur.view)) end
-    if said ~= UI.PartLabel("diary") .. ", fol. 1" then error("the ear at the end of the prologue names " .. tostring(said)) end
+    if said ~= UI.PartLabel("diary") then error("the ear at the end of the prologue names " .. tostring(said)) end
     local dv = UI.ViewInstance("diary")
     local days = dv:Days()
     if Rt.cur.day ~= days[1] then error("turning on into the days does not open the first day: " .. tostring(Rt.cur.day)) end
@@ -2330,7 +2330,7 @@ step("start first leaf", function()
         v.scroll.pageList = nil
         if v.scroll:NumPages() ~= 1 then error("cards ending just above the foot make an empty fol. 2 of Start") end
         local to = UI.TurnTarget(1)
-        if to ~= UI.PartLabel("prologue") .. ", fol. 1" then error("the ear of the only leaf of Start offers " .. tostring(to)) end
+        if to ~= UI.PartLabel("prologue") then error("the ear of the only leaf of Start offers " .. tostring(to)) end
         v.scroll.slot:SetHeight(644)
         v:Arrange()
     end

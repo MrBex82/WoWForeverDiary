@@ -766,7 +766,7 @@ local function neighbourName(pl, dir)
         local g = UI.NAV_GROUP[pl.group]
         name = g and L[g.label] or "?"
     end
-    if dir > 0 then return name .. ", fol. 1" end
+    if dir > 0 then return name end
     -- back: the last leaf of that place, where it is known (the last day of the diary; a view laid out once that
     -- counts its leaves), else its name alone
     local view = pl.route.view
@@ -774,11 +774,11 @@ local function neighbourName(pl, dir)
         local dv = views.diary
         local days = dv and dv.Days and dv:Days()
         local last = days and days[#days] or (WFD.NumDays and WFD:NumDays())
-        return last and (name .. ", fol. " .. last) or name
+        return name
     end
     local v = views[view]
     local sf = v and v.scroll
-    if sf and sf.paged and sf.NumPages and (sf.contentH or 0) > 0 then return name .. ", fol. " .. sf:NumPages() end
+    if sf and sf.paged and sf.NumPages and (sf.contentH or 0) > 0 then return name end
     return name
 end
 
@@ -949,7 +949,7 @@ local function turnTarget(dir)
     if v.NumSpreads and v.spread then
         local k = v.spread + dir
         if k >= 1 and k <= v:NumSpreads() then
-            return "fol. " .. (v.FolioAt and v:FolioAt(k) or tostring(k))
+            return dir > 0 and L["Next"] or L["Previous"]
         end
         if R.cur.view == "diary" and v.day then
             local d = v.day + dir
@@ -960,7 +960,7 @@ local function turnTarget(dir)
     local sf = K.MainScroll(v.host, false)
     if sf and sf.paged and sf.page then
         local p = sf.page + dir
-        if p >= 1 and p <= sf:NumPages() then return "fol. " .. p end
+        if p >= 1 and p <= sf:NumPages() then return dir > 0 and L["Next"] or L["Previous"] end
     end
     return nil
 end
@@ -978,7 +978,7 @@ UI.TurnTarget = function(dir)
     local view = R.cur and R.cur.view
     if dir > 0 and UI.AtBookEnd and UI.AtBookEnd(view) then return nil end
     if dir < 0 and view == "start" then return L["Contents"] end
-    if view == "contents" then return dir > 0 and (L["Start"] .. ", fol. 1") or nil end
+    if view == "contents" then return dir > 0 and L["Start"] or nil end
     local pl = neighbourPlace(dir)
     return pl and neighbourName(pl, dir) or nil
 end
