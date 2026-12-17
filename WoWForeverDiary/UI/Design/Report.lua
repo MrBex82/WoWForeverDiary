@@ -550,7 +550,7 @@ function K.Report(parent)
     -- of the page, and not right after a heading: it stays with what it heads)
     local function mark(self, y)
         if self.head ~= "done" then return end
-        -- (a heading takes along what follows it until some 40 px of it stand below: two short lines, or one
+        -- (a heading takes along what follows it until some 64 px of it stand below: two lines, or one
         -- picture; not the piece after a picture)
         if self.keepUntil then
             if (y or self.y) < self.keepUntil then return end
@@ -1392,8 +1392,10 @@ function K.Report(parent)
             local ok, a, b = pcall(fn, self, ...)
             depth = depth - 1
             if not ok then error(a, 0) end
-            -- (a heading takes the two pieces after it along to the next page: never alone at the foot of a page)
-            if depth == 0 and heads and self.head == "done" then self.keepUntil = self.y + 40 end
+            -- (a heading takes the two pieces after it along to the next page: never alone at the foot of a page;
+            -- 64 px, two lines of a list also under a short note: with 40 the keys of the help ended a leaf with
+            -- heading, note and one line, 17.12.)
+            if depth == 0 and heads and self.head == "done" then self.keepUntil = self.y + 64 end
             return a, b
         end
     end
