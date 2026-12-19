@@ -242,7 +242,9 @@ function UI.LastSeconds(rp, scene, foe)
     rp:Head(L["The last seconds"])
     if type(scene) ~= "table" then return end
     for _, l in ipairs(WFD:SceneLines(scene, foe)) do
-        rp:Text((l.dt and (format(L["-%d s"], l.dt) .. "   ") or "") .. l.s, l.last and "ink" or "soft", "body", 2)
+        -- (the moment itself is "0 s", not "-0 s")
+        local when = l.dt and format(L["-%d s"], l.dt):gsub("^%-(0%D)", "%1")
+        rp:Text((when and (when .. "   ") or "") .. l.s, l.last and "ink" or "soft", "body", 2)
     end
     rp:Gap(8)
 end
