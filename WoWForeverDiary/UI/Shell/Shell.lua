@@ -1867,7 +1867,7 @@ end
 -- (Bedienung-Plan U3.5): only what the part really does. Kept for the whole account (WFD.S.hints).
 local function HINT_DAY() return L["Right-click a line to read its day."] end
 local PART_HINT = {
-    milestones = HINT_DAY, firsts = HINT_DAY, deeds = HINT_DAY, landmarks = HINT_DAY, companions = HINT_DAY,
+    milestones = HINT_DAY, firsts = HINT_DAY, deeds = HINT_DAY, stories = HINT_DAY, landmarks = HINT_DAY, companions = HINT_DAY,
     stable = HINT_DAY, quests = HINT_DAY, treasures = HINT_DAY,
 }
 function UI.PartHint(part)

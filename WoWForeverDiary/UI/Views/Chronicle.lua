@@ -385,6 +385,136 @@ UI.CollectionView({
 })
 
 ------------------------------------------------------------------------
+-- Quest stories: quests that hung together (QuestStories.lua finds them)
+------------------------------------------------------------------------
+-- L["Quest stories"] L["Quests that hung together, told as one"]
+-- the span of a story: one day, or from one to the other
+local function storySpan(s)
+    if not s.t0 then return "" end
+    -- (within this year day and month are enough: the full dates squeezed the places out of the line)
+    local this = date("%Y")
+    local short = date("%Y", s.t0) == this and (not s.t1 or date("%Y", s.t1) == this)
+    local fmt = short and WFD.loc.dayMonth or WFD.loc.date
+    local a = date(fmt, s.t0)
+    local b = s.t1 and date(fmt, s.t1)
+    if not b or a == b then return a end
+    return format(L["%s to %s"], a, b)
+end
+local function storyPeople(s, max)
+    local names = {}
+    for i, key in ipairs(s.people) do
+        if i > max then names[#names + 1] = "..." break end
+        names[#names + 1] = WFD.C.npcs[key].name
+    end
+    return table.concat(names, ", ")
+end
+
+UI.CollectionView({
+    key = "stories", label = "Quest stories", group = "chronicle",
+    chips = { { "all", "All" }, { "done", "Finished" }, { "open", "Not finished yet" } },
+    lead = function()
+        local list = WFD:QuestStories()
+        if #list == 0 then return nil end
+        local parts, long = 0, list[1]
+        for _, s in ipairs(list) do
+            parts = parts + #s.parts
+            if #s.parts > #long.parts then long = s end
+        end
+        return WFD:Count("%d {story|stories} told in %d quests.", #list, parts) .. " "
+            .. format(L["The longest: %s, %d parts."], long.title or "?", #long.parts)
+    end,
+    summary = function() return {} end,
+    data = function(state)
+        local done, open = {}, {}
+        for _, s in ipairs(WFD:QuestStories()) do
+            local zones = table.concat(s.zones, " ")
+            if UI.ListMatches(state.q, s.title, zones, storyPeople(s, 99)) then
+                if s.done then done[#done + 1] = { s = s } else open[#open + 1] = { s = s } end
+            end
+        end
+        local out = {}
+        if state.chip ~= "open" and #done > 0 then out[#out + 1] = { title = L["Finished"], right = tostring(#done), items = done } end
+        if state.chip ~= "done" and #open > 0 then out[#out + 1] = { title = L["Not finished yet"], right = tostring(#open), items = open } end
+        return out
+    end,
+    row = {
+        h = 44,
+        make = UI.ListRow,
+        fill = function(row, item)
+            local s = item.entry.s
+            local sub = { WFD:Count("%d parts", #s.parts) }
+            if s.zones[1] then sub[#sub + 1] = table.concat(s.zones, ", ") end
+            local day = s.t0 and WFD:DayIndex(s.t0)
+            row:Set({ icon = UI.Icon("quests"), ring = s.done and { 0.86, 0.62, 0.18 } or { 0.55, 0.48, 0.38 },
+                name = s.title or "?", sub = table.concat(sub, ", "), right = storySpan(s),
+                go = function(button)
+                    if button == "RightButton" then local g = dayGo(day) if g then g() end return end
+                    UI.SelectIn("stories", s.key)
+                end })
+        end,
+    },
+    -- the report of a story: the words at the start, who was in it, the way, the words at the end
+    detail = function(rp, key)
+        local s = WFD:QuestStory(key)
+        if not s then return end
+        local C = WFD.C
+        rp:Kicker(s.done and L["Quest story"] or L["Not finished yet"], s.done and "pos" or "gold")
+        rp:Title(s.title or "?")
+        local where = {}
+        if s.zones[1] then where[#where + 1] = table.concat(s.zones, ", ") end
+        if s.t0 then where[#where + 1] = storySpan(s) end
+        if #where > 0 then rp:Text(table.concat(where, ", "), "soft", "body") end
+        if s.quote then
+            local by = WFD:StoryPerson(s.quoteBy)
+            rp:Paragraph('"' .. s.quote .. '"' .. (by and ("  " .. by) or ""), "soft", false, true)
+        end
+        local tiles = { { tostring(#s.parts), L["Quests"] } }
+        if s.t0 and s.t1 and s.t1 > s.t0 then
+            local days = (WFD:DayIndex(s.t1) or 0) - (WFD:DayIndex(s.t0) or 0) + 1
+            tiles[#tiles + 1] = { tostring(math.max(1, days)), days == 1 and L["day"] or L["days"] }
+        end
+        if s.xp > 0 then tiles[#tiles + 1] = { WFD:Int(s.xp), L["Experience"] } end
+        if s.money > 0 then tiles[#tiles + 1] = { WFD:CoinText(s.money), L["Gold"] } end
+        rp:Tiles(tiles)
+        if #s.rewards > 0 then
+            rp:Head(L["Reward"])
+            local icons = {}
+            for _, link in ipairs(s.rewards) do icons[#icons + 1] = { WFD:ItemIcon(link) or UI.Icon("loot"), nil, link } end
+            rp:Icons(icons)
+        end
+        rp:Head(L["The way"])
+        for _, id in ipairs(s.parts) do
+            local q = C.quests[id]
+            local giver = q.giver and C.npcs[q.giver]
+            local by = giver and giver.name
+            local t = q.done or q.acc
+            rp:Line({ name = q.title or ("#" .. tostring(id)),
+                sub = (by and (by .. ", ") or "") .. (t and date(WFD.loc.date, t) or L["Before the diary"]),
+                asLink = true, bare = true, go = function() UI.Router.Go({ view = "quests", key = id }) end,
+                tip = { q.title or "?", { L["Click for the quest."], 0.5, 0.8, 1 } } })
+        end
+        if s.endQuote then
+            local by = WFD:StoryPerson(s.endBy)
+            rp:Gap(6)
+            rp:Paragraph('"' .. s.endQuote .. '"' .. (by and ("  " .. by) or ""), "soft", false, true)
+        end
+        if #s.people > 0 then
+            rp:Head(L["People"])
+            for _, pk in ipairs(s.people) do UI.PersonLink(rp, pk) end
+        end
+        if s.t0 then rp:OpenDay(WFD:DayIndex(s.t0)) end
+    end,
+    keyOf = function(e) return e.s and e.s.key end,
+    newAt = function(e) return e.s and e.s.done and e.s.t1 end,
+    empty = function(state)
+        if state.q == "" and UI.IsEmptyPart("stories") then
+            return L["No story yet. When one quest leads to the next and the next, the chronicle tells them as one."]
+        end
+        return L["Nothing matches this choice."]
+    end,
+})
+
+------------------------------------------------------------------------
 -- Records
 ------------------------------------------------------------------------
 local function records()

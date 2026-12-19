@@ -2782,6 +2782,53 @@ step("deeds", function()
     env.UnitExists, env.UnitCanAttack, env.UnitName = saved.UnitExists, saved.UnitCanAttack, saved.UnitName
     if wasDemo then WFD:ToggleDemo() end
 end)
+step("quest stories", function()
+    -- a quest taken where the last was handed in, within two minutes, carries the story on; at a person who gives
+    -- two at once only the one with the same title counts; three parts make a story, the closing words end it
+    local wasDemo = WFD.demo
+    if wasDemo then WFD:ToggleDemo() end
+    local C = WFD.C
+    local saved, savedNpcs = C.quests, C.npcs
+    C.npcs = { [9001] = { name = "Simsven" }, [9002] = { name = "Simeva" }, [9003] = { name = "Simhub" }, o9 = { name = "Simheap", obj = true } }
+    local T = os.time() - 86400
+    C.quests = {
+        [1] = { title = "Sim delivery", turnin = 9001, done = T },
+        [2] = { title = "Sim revenge", giver = 9001, acc = T + 30, turnin = "o9", done = T + 600, quote = "Once I worked a farm.", giverName = "Simsven" },
+        [3] = { title = "Sim camp", giver = "o9", acc = T + 650, turnin = 9002, done = T + 900, xp = 100 },
+        [4] = { title = "Sim shadow", giver = 9002, acc = T + 950, turnin = 9002, done = T + 1200, endQuote = "The truth is out." },
+        -- the hub: two quests at once, none of the same title: no link; one taken too late: no link either
+        [5] = { title = "Sim hub", turnin = 9003, done = T + 2000 },
+        [6] = { title = "Sim mail", giver = 9003, acc = T + 2010, turnin = 9003, done = T + 2500 },
+        [7] = { title = "Sim pass", giver = 9003, acc = T + 2020 },
+        [8] = { title = "Sim late", giver = 9002, acc = T + 1200 + 600, open = true },
+        -- the same title at a hub: that one carries on
+        [9] = { title = "Sim militia", turnin = 9003, done = T + 5000 },
+        [10] = { title = "Sim militia", giver = 9003, acc = T + 5030, turnin = 9003, done = T + 5400 },
+        [11] = { title = "Sim other", giver = 9003, acc = T + 5040 },
+        [12] = { title = "Sim militia", giver = 9003, acc = T + 5430, open = true },
+    }
+    local list = WFD:QuestStories()
+    assert(#list == 2, "stories: expected two, got " .. #list)
+    local sven, militia = list[2], list[1]
+    assert(#sven.parts == 4 and sven.parts[1] == 1 and sven.parts[4] == 4 and sven.done, "stories: the four parts are not linked")
+    assert(sven.quote == "Once I worked a farm." and sven.endQuote == "The truth is out." and sven.xp == 100, "stories: words or figures are lost")
+    assert(#sven.people == 2, "stories: an object counts as a person")
+    assert(#militia.parts == 3 and militia.parts[3] == 12 and not militia.done, "stories: the same title does not carry on")
+    -- the cache follows the quest book
+    C.quests[4].done, C.quests[4].open = nil, true
+    assert(not WFD:QuestStories()[2].done, "stories: the cache does not see the change")
+    UI.Router.Go(UI.PartRoute("stories"))
+    if UI.Router.cur.view ~= "stories" then error("stories: the part does not open: " .. tostring(UI.Router.cur.view)) end
+    UI.SelectIn("stories", "1")
+    UI.SelectIn("stories", "9")
+    UI.SelectIn("stories", "nope")
+    C.quests = {}
+    assert(#WFD:QuestStories() == 0, "stories: an empty book has stories")
+    UI.Router.Go(UI.PartRoute("stories"))
+    C.quests, C.npcs = saved, savedNpcs
+    if wasDemo then WFD:ToggleDemo() end
+    UI.Router.Go(UI.PartRoute("stories"))
+end)
 step("side windows", function()
     UI:ShowTranscript("text")
     UI:ShowTranscript("json")

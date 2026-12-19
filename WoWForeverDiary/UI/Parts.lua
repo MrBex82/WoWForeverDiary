@@ -17,6 +17,7 @@ local EMPTY = {
     milestones = function(C) return #(C.events or {}) == 0 end,
     firsts = function(C) return next(C.firsts or {}) == nil end,
     deeds = function(C) for _, e in ipairs(C.deeds or {}) do if WFD:IsDeed(e) then return false end end return true end,
+    stories = function(C) return #WFD:QuestStories(C) == 0 end,
     gallery = function(C)
         for _, ev in ipairs(C.events or {}) do if ev.gear and next(ev.gear) then return false end end
         return true
@@ -55,6 +56,7 @@ local STAT = {
     milestones = function(C) return #(C.events or {}) end,
     firsts = function(C) return countOf(C.firsts) .. "/" .. #(WFD.FIRSTS or {}) end,
     deeds = function(C) local n = 0 for _, e in ipairs(C.deeds or {}) do if WFD:IsDeed(e) then n = n + 1 end end return n end,
+    stories = function(C) return #WFD:QuestStories(C) end,
     levels = function() return WFD:LevelAt(time()) end,
     atlas = function() local _, v, t = WFD:AtlasState() if (t or 0) > 0 then return v .. "/" .. t end end,
     landmarks = function() local _, f, t = WFD:LandmarkState() if (t or 0) > 0 then return f .. "/" .. t end end,

@@ -385,6 +385,24 @@ local function build()
             q.giverName = "Gryan Stoutmantle"
         end
     end
+    -- a quest story (N2): Gryan Stoutmantle hands on the People's Militia, each part taken where the last was handed in
+    local westfall = WFD:MapName(MAPS[2])
+    local chain = { { 109, "Report to Gryan Stoutmantle", 823 }, { 12, "The People's Militia", 54 },
+        { 13, "The People's Militia", 54 }, { 14, "The People's Militia", 54 } }
+    local t = at(7, 10)
+    for i, c in ipairs(chain) do
+        local q = { title = questTitle(c), level = 10 + i, zone = westfall, giver = c[3], turnin = 54, acc = t,
+            done = t + 1800 + i * 600, xp = 600 + i * 150, money = 150 * i, map = MAPS[2], x = 0.56, y = 0.47 }
+        if i == 2 then
+            q.quote = "The people of Westfall cannot wait for Stormwind. We will defend our homes ourselves."
+            q.giverName = "Gryan Stoutmantle"
+        end
+        if i == #chain then
+            q.endQuote = "You have done more for Westfall than Stormwind ever did."
+        end
+        C.quests[c[1]] = q
+        t = q.done + 40
+    end
     -- seen, not slain: covered cards in the bestiary
     local elwynn = WFD:MapName(1429)
     C.sighted = {
