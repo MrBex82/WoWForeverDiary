@@ -4,7 +4,7 @@ local ADDON, WFD = ...
 local UI = WFD.UI
 local L = WFD.L
 local K = UI.Kit
-local max, format = math.max, string.format
+local max, floor, format = math.max, math.floor, string.format
 
 -- (labels are keys, translated when the view is built:
 -- L["All"] L["Levels"] L["Bosses and rares"] L["Finds"] L["Honours"] L["Places"] L["Newest first"] L["Oldest first"]
@@ -1086,6 +1086,106 @@ end
 local AD_KIND = { sold = "Sold", bought = "Bought", found = "Found" }
 -- L["Sold"] L["Bought"] L["Found"]
 
+------------------------------------------------------------------------
+-- The paper printed on the folio (N3b, 19.12.): no sheet of its own, the colours of the style as everywhere in the
+-- book; it reads as a newspaper by its setting. The one thing that stands out is the head: the name between a heavy
+-- and a thin rule, the folio line under it. The rest is quiet: a headline, the lead with an initial, the figures as a
+-- market table with dots, and on page two rubrics under a thin rule, the classifieds set as small ads and the
+-- obituaries under one mourning border. No boxes (the rule of the book: no tiles as boxes).
+------------------------------------------------------------------------
+local function plain(p)
+    local f = CreateFrame("Frame", nil, p)
+    f.texts, f.rules = {}, {}
+    return f
+end
+-- the n-th text or rule of a piece, made the first time it is asked for; what a draw does not use is hidden
+local function textOf(f, n, role, key, justify)
+    local t = f.texts[n]
+    if not t then
+        t = K.Text(f, role, key, justify)
+        t:SetWordWrap(true)
+        -- (a word longer than the line breaks inside it instead of being cut short)
+        if t.SetNonSpaceWrap then t:SetNonSpaceWrap(true) end
+        f.texts[n] = t
+    end
+    K.Recolor(t, key, role)
+    t:SetJustifyH(justify or "LEFT")
+    t:SetSpacing(0)
+    t:ClearAllPoints()
+    t:Show()
+    return t
+end
+local function ruleOf(f, n, key, mul)
+    local r = f.rules[n]
+    if not r then
+        r = K.Fill(f, key or "soft", "ARTWORK", 1)
+        f.rules[n] = r
+    end
+    r.colorKey, r.mul = key or "soft", mul
+    K.Repaint(r)
+    r:ClearAllPoints()
+    r:Show()
+    return r
+end
+local function hideFrom(f, nt, nr)
+    for i = nt, #f.texts do f.texts[i]:Hide() end
+    for i = nr, #f.rules do f.rules[i]:Hide() end
+end
+local function hline(f, n, y, w, thick, key, mul)
+    local r = ruleOf(f, n, key, mul)
+    r:SetPoint("TOPLEFT", 0, -y)
+    r:SetSize(w, thick or 1)
+    return r
+end
+
+-- a rubric of page two: a thin rule over the whole width, the name under it at the left
+local function rubric(rp, key, text)
+    rp:Piece(key, 26, plain, function(f, w)
+        hline(f, 1, 0, w, 1, "soft", 0.7)
+        local t = textOf(f, 1, "heading", "title", "LEFT")
+        t:SetWidth(w)
+        t:SetText(text)
+        t:SetPoint("TOPLEFT", 0, -5)
+        hideFrom(f, 2, 2)
+        return t:GetStringHeight() + 7
+    end)
+end
+
+local function listOf(list, n)
+    local out = {}
+    for i = 1, math.min(n, #list) do out[i] = list[i] end
+    if #list > n then out[#out + 1] = "..." end
+    return table.concat(out, ", ")
+end
+-- a colour token as a colour code inside a text
+local function inColour(key, text)
+    local r, g, b = UI.Tok(key)
+    return format("|cff%02x%02x%02x%s|r", floor(r * 255 + 0.5), floor(g * 255 + 0.5), floor(b * 255 + 0.5), text)
+end
+
+-- small ads: the word in the colour of the headings, then the rest. In the usual writing one piece, set close; in
+-- large writing a paragraph each, so a leaf can break between them (as one piece it went whole onto the next leaf
+-- at 150 %, and as paragraphs at 100 % their wider gaps ran page two over)
+local function smallAds(rp, key, list)
+    if UI.FK() >= 1.3 then
+        for _, it in ipairs(list) do rp:Paragraph(inColour("title", it[1] .. ".") .. " " .. it[2], "ink") end
+        return
+    end
+    rp:Piece(key, 40, plain, function(f, w)
+        local y, nt = 0, 1
+        for _, it in ipairs(list) do
+            local t = textOf(f, nt, "body", "ink", "LEFT")
+            nt = nt + 1
+            t:SetWidth(w)
+            t:SetText(inColour("title", it[1] .. ".") .. " " .. it[2])
+            t:SetPoint("TOPLEFT", 0, -y)
+            y = y + t:GetStringHeight() + 4
+        end
+        hideFrom(f, nt, 1)
+        return y - 2
+    end)
+end
+
 UI.ReportView({
     key = "recap", label = "The Azeroth Herald", group = "chronicle", spread = true,
     step = { "Week before", "Week after",
@@ -1101,24 +1201,124 @@ UI.ReportView({
         local from, to = WFD:WeekRange(week)
         local g = UI.Gazette(from, to)
         local s = g.s
-        -- the front page: the masthead, the issue, the headline and the lead story
-        rp:Title(L["The Azeroth Herald"], "display")
         -- (which week, in words before the dates: the dates alone did not say it was the last one, Bedienung-Plan U3.6)
         local which = week == 0 and L["This week"] or week == 1 and L["Last week"] or format(L["%d weeks ago"], week)
-        rp:Text(format(L["Issue %d"], g.issue) .. ", " .. which .. ", " .. UI.WeekTitle(from, to), "soft", "small", 10)
-        rp:Title(g.head, nil, nil, true)
-        rp:Paragraph(table.concat(g.lead, " "))
-        rp:Tiles({
-            { s.kills, L["Creatures slain"] }, { s.quests, L["Quests"] },
-            { #s.levels > 0 and ("+" .. #s.levels) or "0", L["Levels"], n = #s.levels },
-            { WFD:Dec(s.km), L["Kilometres"] }, { s.places, L["New places"] },
-            { s.deaths, L["Deaths"], nil, s.deaths > 0 and "neg" or nil },
-        }, 3, L["{1} {1:creature|creatures} slain, {2} {2:quest|quests}, {3} {3:level|levels}, {4} km, {5} new {5:place|places} and {6} {6:death|deaths}."])
+        local dates = date(WFD.loc.dayMonth, WFD:DayTime(from)) .. " - " .. date(WFD.loc.dayMonth, WFD:DayTime(to))
+
+        -- the head: a heavy and a thin rule, the name, a thin rule, the folio line (issue, week, price), a heavy rule
+        rp:Piece("newsMast", 90, plain, function(f, w)
+            hline(f, 1, 0, w, 3, "ink", 0.85)
+            hline(f, 2, 5, w, 1, "ink", 0.85)
+            local m = textOf(f, 1, "mast", "title", "CENTER")
+            m:SetWidth(w)
+            m:SetText(L["The Azeroth Herald"])
+            m:SetPoint("TOP", f, "TOPLEFT", w / 2, -12)
+            local y = 12 + m:GetStringHeight() + 7
+            hline(f, 3, y, w, 1, "ink", 0.85)
+            y = y + 5
+            local left, right = textOf(f, 2, "small", "soft", "LEFT"), textOf(f, 3, "small", "soft", "RIGHT")
+            left:SetWidth(0) right:SetWidth(0)
+            left:SetText(format(L["Issue %d"], g.issue))
+            right:SetText(format(L["Price: %s"], WFD:CoinText(1)))
+            local side = math.max(left:GetStringWidth(), right:GetStringWidth()) + 2
+            left:SetWidth(side) right:SetWidth(side)
+            left:SetPoint("TOPLEFT", 0, -y)
+            right:SetPoint("TOPRIGHT", 0, -y)
+            local mid = textOf(f, 4, "small", "soft", "CENTER")
+            mid:SetWidth(math.max(60, w - 2 * side - 12))
+            mid:SetText(which .. ", " .. dates)
+            mid:SetPoint("TOP", f, "TOPLEFT", w / 2, -y)
+            y = y + math.max(mid:GetStringHeight(), left:GetStringHeight()) + 5
+            hline(f, 4, y, w, 3, "ink", 0.85)
+            y = y + 3
+            -- the weather under the head, where papers keep it (as a section of its own a full week ran past the page)
+            local wx = textOf(f, 5, "small", "soft", "CENTER")
+            if g.weather then
+                wx:SetWidth(w - 8)
+                wx:SetText(inColour("title", L["Weather"] .. ":") .. " " .. L[g.weather[1]] .. " (" .. format(L[g.weather[2]], g.name) .. ")")
+                wx:SetPoint("TOP", f, "TOPLEFT", w / 2, -(y + 4))
+                y = y + 4 + wx:GetStringHeight() + 4
+                hline(f, 5, y, w, 1, "soft", 0.7)
+                y = y + 1
+            else
+                wx:Hide()
+                ruleOf(f, 5):Hide()
+            end
+            hideFrom(f, 6, 6)
+            return y
+        end)
+        -- the headline (a line of the places under it pushed the best day of a full week off the page)
+        rp:Piece("newsHead", 40, plain, function(f, w)
+            local t = textOf(f, 1, "headline", "ink", "CENTER")
+            t:SetWidth(w - 8)
+            t:SetText(g.head)
+            t:SetPoint("TOP", f, "TOPLEFT", w / 2, -4)
+            local y = 4 + t:GetStringHeight()
+            hideFrom(f, 2, 1)
+            return y + 2
+        end)
+        -- the lead story, one column (the page is too narrow for two; the initial made the S of the name read as 8)
+        -- (without the busiest day: the line of the best day under the figures says it)
+        local busiest = s.best and s.bestK > 0 and WFD:Count("The busiest day was day %d, with %d {kill|kills}.", s.best, s.bestK)
+        local lead = {}
+        for _, x in ipairs(g.lead) do if x ~= busiest or #g.lead == 1 then lead[#lead + 1] = x end end
+        rp:Paragraph(table.concat(lead, " "), "ink")
+        -- the figures of the week as a market table: two columns, the name, dots, the figure
+        local figs = {
+            { L["Kills"], tostring(s.kills) }, { L["Quests"], tostring(s.quests) },
+            { L["Levels"], #s.levels > 0 and ("+" .. #s.levels) or "0" }, { L["Kilometres"], WFD:Dec(s.km) },
+            { L["New places"], tostring(s.places) }, { L["Deaths"], tostring(s.deaths) },
+        }
+        rubric(rp, "newsFigHead", L["Figures of the week"])
+        rp:Piece("newsFigures", 60, plain, function(f, w)
+            -- two columns only where the longest name and figure fit beside each other with dots between
+            -- (at 150 % "Kreaturen erlegt" ran into its figure)
+            local need = 0
+            for i, e in ipairs(figs) do
+                local a, b = textOf(f, 1, "body", "ink", "LEFT"), textOf(f, 2, "strong", "ink", "RIGHT")
+                a:SetWidth(0) b:SetWidth(0)
+                a:SetText(e[1]) b:SetText(e[2])
+                need = math.max(need, a:GetStringWidth() + b:GetStringWidth() + 16)
+            end
+            local two = w >= 300 and need <= (w - 20) / 2
+            local cw = two and (w - 20) / 2 or w
+            local y, nt, nr = 0, 1, 1
+            local rowH = 0
+            for i, e in ipairs(figs) do
+                local c = two and ((i - 1) % 2 + 1) or 1
+                local x = (c - 1) * (cw + 20)
+                local name = textOf(f, nt, "body", "ink", "LEFT")
+                local val = textOf(f, nt + 1, "strong", "ink", "RIGHT")
+                local dots = textOf(f, nt + 2, "small", "muted", "LEFT")
+                nt = nt + 3
+                name:SetWidth(0) val:SetWidth(0)
+                name:SetText(e[1]) val:SetText(e[2])
+                local nw, vw = name:GetStringWidth() + 2, val:GetStringWidth() + 2
+                name:SetWidth(nw) val:SetWidth(vw)
+                name:SetPoint("TOPLEFT", x, -y)
+                val:SetPoint("TOPRIGHT", f, "TOPLEFT", x + cw, -y)
+                dots:SetWordWrap(false)
+                dots.mayCut = true          -- (filler, cut where the figure begins; see UI/LayoutCheck.lua)
+                dots:SetText(string.rep(" .", 60))
+                dots:SetWidth(math.max(1, cw - nw - vw - 8))
+                dots:SetPoint("BOTTOMLEFT", name, "BOTTOMLEFT", nw + 4, 1)
+                rowH = math.max(rowH, name:GetStringHeight(), val:GetStringHeight())
+                if c == 2 or not two then y = y + rowH + 5 rowH = 0 end
+            end
+            if rowH > 0 then y = y + rowH + 5 end
+            hideFrom(f, nt, nr)
+            return y
+        end)
+        -- the book's own links under a rule: the best day, the week before and after, into the chat
+        rp:Piece("newsFoot", 6, plain, function(f, w)
+            hline(f, 1, 2, w, 1, "soft", 0.5)
+            hideFrom(f, 1, 2)
+            return 4
+        end)
         if s.best then
             rp:Line({ name = L["Best day"], sub = format(L["Day %d"], s.best) .. ", " .. WFD:Count("%d kills", s.bestK),
                 icon = UI.Icon("bestiary"), col = { 0.62, 0.10, 0.06 }, go = UI.DayGo(s.best) })
         end
-        rp:Gap(10)
         -- (in the book the foot of the page leads to the week before and after: not twice, 8.12.)
         if not K.IsBook() then
             rp:Button(L["Week before"], function() R.Go({ view = "recap", week = week + 1 }, { noHistory = true }) end, "ghost")
@@ -1126,6 +1326,103 @@ UI.ReportView({
                 rp:Button(L["Week after"], function() R.Go({ view = "recap", week = week - 1 }, { noHistory = true }) end, "ghost")
             end
         end
+
+        -- page two: the rubrics (in large writing the title page runs over a leaf by itself: there page two follows
+        -- on, so no leaf stands half empty before it layoutcheck at 150 %)
+        if UI.FK() < 1.3 then rp:Turn() end
+        local world = {}
+        -- (short lists: a full week ran page two past its end)
+        if #s.zones > 0 then world[#world + 1] = { WFD:Count("%d new {land|lands}", #s.zones), listOf(s.zones, 4) } end
+        if #s.marks > 0 then world[#world + 1] = { WFD:Count("%d {landmark|landmarks}", #s.marks), listOf(s.marks, 4) } end
+        if #s.honours > 0 then world[#world + 1] = { WFD:Count("%d {honour|honours}", #s.honours), listOf(s.honours, 3) } end
+        for _, e in ipairs(g.deeds) do
+            world[#world + 1] = { e.k == "escape" and L["Narrow escape"] or L["Heroic deed"], e.foe or e.item or "?" }
+        end
+        for _, st in ipairs(g.stories) do
+            world[#world + 1] = { L["Quest story"], (st.title or "?") .. " (" .. WFD:Count("%d parts", #st.parts) .. ")" }
+        end
+        -- (a week of many deeds and stories ran page two past its end: four items at most)
+        while #world > 4 do table.remove(world) end
+        if #world > 0 then
+            rubric(rp, "newsWorldHead", L["From all over the world"])
+            smallAds(rp, "newsWorld", world)
+        end
+        -- the classifieds as small ads: the word first, then what, the price and from whom
+        local ads = {}
+        -- (three in larger writing: at 120 % page two ran over by one line)
+        for i = 1, math.min(UI.FK() >= 1.15 and 3 or 4, #g.ads) do
+            local a = g.ads[i]
+            local rest = { a.item }
+            if a.bid and a.bid > 0 then rest[#rest + 1] = WFD:CoinText(a.bid) end
+            if a.who then rest[#rest + 1] = a.who end
+            ads[#ads + 1] = { L[AD_KIND[a.k]], table.concat(rest, ", ") }
+        end
+        if #ads > 0 then
+            rubric(rp, "newsAdsHead", L["Classifieds"])
+            smallAds(rp, "newsAds", ads)
+        end
+        -- the obituaries under one mourning border: the foes slain most, the hero's own falls, who is still owed
+        local obits = {}
+        -- (four at most, and a foe who slew the hero and was slain stands once, as the one still owed or paid)
+        local seen = {}
+        local killer = {}
+        for _, who in ipairs(s.deaths > 0 and g.killers or {}) do killer[who] = true end
+        for i = 1, #g.slain do
+            if #obits >= (s.deaths > 0 and 2 or 4) then break end
+            local e = g.slain[i]
+            if not killer[e.name] then obits[#obits + 1] = { e.name, WFD:Count("%d kills", e.n) } end
+        end
+        if s.deaths > 0 then
+            obits[#obits + 1] = { g.name, WFD:Count("Fell %d {time|times}. Came back every time.", s.deaths), "red" }
+            for _, who in ipairs(g.killers) do
+                local n = WFD.C.nemesis and WFD.C.nemesis[who]
+                if n and not seen[who] and #obits < 4 then
+                    seen[who] = true
+                    local _, mob = UI.MobByName(who)
+                    local took = mob and (mob.kills or 0) > 0 and mob.last and n.last and mob.last > n.last
+                    obits[#obits + 1] = { who, took and L["Revenge taken"] or L["Score unsettled"] }
+                end
+            end
+        end
+        if #obits > 0 then
+            rubric(rp, "newsObitHead", L["Obituaries"])
+            rp:Piece("newsObits", 60, plain, function(f, w)
+                local PAD = 12
+                local two = w >= 280 and #obits > 1
+                local cw = two and (w - 2 * PAD - 12) / 2 or (w - 2 * PAD)
+                local y, nt, rowH = PAD, 1, 0
+                for i, o in ipairs(obits) do
+                    local c = two and ((i - 1) % 2 + 1) or 1
+                    local x = PAD + (c - 1) * (cw + 12) + cw / 2
+                    local a = textOf(f, nt, "strong", o[3] or "ink", "CENTER")
+                    local b = textOf(f, nt + 1, "small", "soft", "CENTER")
+                    nt = nt + 2
+                    a:SetWidth(cw) b:SetWidth(cw)
+                    a:SetText(o[1]) b:SetText(o[2])
+                    a:SetPoint("TOP", f, "TOPLEFT", x, -y)
+                    b:SetPoint("TOP", a, "BOTTOM", 0, -1)
+                    rowH = math.max(rowH, a:GetStringHeight() + b:GetStringHeight() + 1)
+                    if c == 2 or not two then y = y + rowH + 8 rowH = 0 end
+                end
+                if rowH > 0 then y = y + rowH + 8 end
+                local h = y - 8 + PAD
+                -- the border: a heavy rule outside, a thin one inside
+                local nr = 1
+                for _, e in ipairs({ { 0, 3 }, { 5, 1 } }) do
+                    local o, t = e[1], e[2]
+                    local top, bot = ruleOf(f, nr, "ink", 0.85), ruleOf(f, nr + 1, "ink", 0.85)
+                    local l, r = ruleOf(f, nr + 2, "ink", 0.85), ruleOf(f, nr + 3, "ink", 0.85)
+                    nr = nr + 4
+                    top:SetPoint("TOPLEFT", o, -o) top:SetSize(w - 2 * o, t)
+                    bot:SetPoint("TOPLEFT", o, -(h - o - t)) bot:SetSize(w - 2 * o, t)
+                    l:SetPoint("TOPLEFT", o, -o) l:SetSize(t, h - 2 * o)
+                    r:SetPoint("TOPLEFT", w - o - t, -o) r:SetSize(t, h - 2 * o)
+                end
+                hideFrom(f, nt, nr)
+                return h
+            end)
+        end
+        -- (at the end of page two: on the title page it ran over to the other page)
         -- the week as one line in the chat's input field: it is only sent when you press Enter yourself
         if ChatFrame_OpenChat then
             rp:Button(L["Into the chat"], function()
@@ -1133,56 +1430,7 @@ UI.ReportView({
                     s.kills, s.quests, WFD:Dec(s.km), #s.levels, s.places))
             end, "ghost")
         end
-        -- the columns: from all over the world, the classifieds, the obituaries, the weather; an empty one is left out
-        rp:Turn()
-        local world = {}
-        if #s.zones > 0 then world[#world + 1] = WFD:Count("%d new {land|lands}", #s.zones) .. ": " .. table.concat(s.zones, ", ") end
-        if #s.marks > 0 then world[#world + 1] = WFD:Count("%d {landmark|landmarks}", #s.marks) .. ": " .. table.concat(s.marks, ", ") end
-        if #s.honours > 0 then world[#world + 1] = WFD:Count("%d {honour|honours}", #s.honours) .. ": " .. table.concat(s.honours, ", ") end
-        for _, e in ipairs(g.deeds) do
-            world[#world + 1] = (e.k == "escape" and L["Narrow escape"] or L["Heroic deed"]) .. ": " .. (e.foe or e.item or "?")
-        end
-        for _, st in ipairs(g.stories) do
-            world[#world + 1] = L["Quest story"] .. ": " .. (st.title or "?") .. " (" .. WFD:Count("%d parts", #st.parts) .. ")"
-        end
-        if #world > 0 then rp:Head(L["From all over the world"]) rp:Bullets(world) end
-        if #g.ads > 0 then
-            rp:Head(L["Classifieds"], tostring(#g.ads))
-            for _, a in ipairs(g.ads) do
-                local sub = { L[AD_KIND[a.k]] }
-                if a.bid and a.bid > 0 then sub[#sub + 1] = WFD:CoinText(a.bid) end
-                if a.who then sub[#sub + 1] = a.who end
-                rp:Line({ name = a.item, sub = table.concat(sub, ", "), wrap = true })
-            end
-        end
-        local obits = 0
-        for i = 1, math.min(3, #g.slain) do
-            if obits == 0 then rp:Head(L["Obituaries"]) end
-            obits = obits + 1
-            rp:Line({ name = g.slain[i].name, sub = WFD:Count("%d kills", g.slain[i].n), wrap = true })
-        end
-        if s.deaths > 0 then
-            if obits == 0 then rp:Head(L["Obituaries"]) end
-            obits = obits + 1
-            rp:Line({ name = g.name, sub = WFD:Count("Fell %d {time|times}. Came back every time.", s.deaths), wrap = true })
-            -- who slew the hero this week and is still standing
-            local seen = {}
-            for _, who in ipairs(g.killers) do
-                local n = WFD.C.nemesis and WFD.C.nemesis[who]
-                if n and not seen[who] then
-                    seen[who] = true
-                    local _, mob = UI.MobByName(who)
-                    local took = mob and (mob.kills or 0) > 0 and mob.last and n.last and mob.last > n.last
-                    rp:Line({ name = who, sub = took and L["Revenge taken"] or L["Score unsettled"], wrap = true })
-                end
-            end
-        end
-        if g.weather then
-            rp:Head(L["Weather"])
-            rp:Paragraph(L[g.weather[1]])
-            rp:Text(format(L[g.weather[2]], g.name), "soft", "small", 4)
-        end
-        if #world + #g.ads + obits == 0 and not g.weather then rp:Text(L["The book waits for new stories."], "soft", "body") end
+        if #world + #ads + #obits == 0 and not g.weather then rp:Text(L["The book waits for new stories."], "soft", "body") end
     end,
 })
 

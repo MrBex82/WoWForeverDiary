@@ -112,6 +112,8 @@ UI.TYPE = {
     value = { 19, "body" }, strong = { 14, "body" }, body = { 13, "body" }, small = { 11, "body" },
     -- the number of a page between tildes in the styles of the book (the text font has only a small raised tilde)
     folio = { 13, "head" },
+    -- the Azeroth Herald: the name of the paper and its headline
+    mast = { 30, "head" }, headline = { 21, "head" },
 }
 -- how much bigger than at 100% a size bound to the writing is (never smaller)
 function UI.FK() return math.max(1, UI.FONT_SCALE or 1) end
