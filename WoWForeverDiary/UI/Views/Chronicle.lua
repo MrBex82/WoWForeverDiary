@@ -929,10 +929,165 @@ UI.CollectionView({
 })
 
 ------------------------------------------------------------------------
--- The week in review: a calendar week, with the week before and after
+-- The Azeroth Herald (N3): the week in review as a newspaper, a calendar week with the week before and after.
+-- Written about the hero in the third person, from what the diary kept: nothing is made up but the weather,
+-- and that one says so underneath.
 ------------------------------------------------------------------------
+-- L["The Azeroth Herald"] L["The week, as the newspaper tells it"]
+local PHASE_WEATHER = {
+    morning = { "Morning mist over the fields, clearing towards noon.", "%s was out mostly in the morning." },
+    afternoon = { "Warm sun and a few clouds, a fine afternoon on the roads.", "%s was out mostly in the afternoon." },
+    evening = { "A red sky at dusk, campfires to be expected.", "%s was out mostly in the evening." },
+    night = { "Mostly dark, with moonlight and wolves.", "%s was out mostly at night." },
+}
+-- L["Morning mist over the fields, clearing towards noon."] L["%s was out mostly in the morning."]
+-- L["Warm sun and a few clouds, a fine afternoon on the roads."] L["%s was out mostly in the afternoon."]
+-- L["A red sky at dusk, campfires to be expected."] L["%s was out mostly in the evening."]
+-- L["Mostly dark, with moonlight and wolves."] L["%s was out mostly at night."]
+
+local function after(s) return s and (s:match(":%s*(.+)$") or s) or "?" end
+-- an article the game writes at the head of a name stands small inside the sentence ("darunter das Brachland",
+-- as on the title page, Vorsatz.lua)
+local ARTICLES = { Der = true, Die = true, Das = true, El = true, La = true, Los = true, Las = true, Le = true,
+    Les = true, O = true, A = true, Os = true, As = true, The = true }
+local function inSentence(name)
+    local art, rest = name:match("^(%a+)( .+)$")
+    if art and ARTICLES[art] then return art:lower() .. rest end
+    return name
+end
+-- the first few names of a list for a sentence ("among them" says there are more: no dots, they met the full stop)
+local function firstOf(list, n)
+    local out = {}
+    for i = 1, math.min(n, #list) do out[i] = inSentence(list[i]) end
+    return table.concat(out, ", ")
+end
+
+-- everything the paper of one week needs; nil fields are left out of the page
+function UI.Gazette(from, to)
+    local C = WFD.C
+    local s = UI.WeekStats(from, to)
+    local name = C.name or UnitName("player") or "?"
+    local g = { s = s, name = name, issue = math.max(1, math.floor((from - 1) / 7) + 1) }
+    -- what happened, from the moments of the week
+    local zonesByDay, bosses, rares, finds, killers = {}, {}, {}, {}, {}
+    for _, ev in ipairs(C.events or {}) do
+        if ev.day and ev.day >= from and ev.day <= to then
+            if ev.k == "zone" then zonesByDay[ev.day] = (zonesByDay[ev.day] or 0) + 1
+            elseif ev.k == "boss" then bosses[#bosses + 1] = after(ev.s)
+            elseif ev.k == "rare" then rares[#rares + 1] = after(ev.s)
+            elseif ev.k == "epic" or ev.k == "rareitem" then finds[#finds + 1] = { name = after(ev.s), epic = ev.k == "epic", t = ev.t } end
+        end
+    end
+    local tourDay, tourN = nil, 0
+    for d, n in pairs(zonesByDay) do if n > tourN or (n == tourN and d < (tourDay or d + 1)) then tourDay, tourN = d, n end end
+    local deeds, stories = {}, {}
+    for _, e in ipairs(WFD:Deeds()) do
+        if type(e) == "table" and e.day and e.day >= from and e.day <= to and WFD:IsDeed(e) then deeds[#deeds + 1] = e end
+    end
+    local t0, t1 = WFD:DayTime(from), WFD:DayTime(to) + 86399
+    for _, st in ipairs(WFD:QuestStories()) do
+        if st.done and st.t1 and st.t1 >= t0 and st.t1 <= t1 then stories[#stories + 1] = st end
+    end
+    -- the creatures slain most, and who slew the hero
+    local kills, gh = {}, {}
+    for d = from, to do
+        local day = C.days[d]
+        if day then
+            for id, n in pairs(day.kills or {}) do if type(n) == "number" then kills[id] = (kills[id] or 0) + n end end
+            for _, who in ipairs(type(day.deathBy) == "table" and day.deathBy or {}) do killers[#killers + 1] = who end
+            for h, sec in pairs(day.gh or {}) do gh[h] = (gh[h] or 0) + sec end
+        end
+    end
+    local slain = {}
+    for id, n in pairs(kills) do
+        local m = C.mobs[id]
+        if m and m.name then slain[#slain + 1] = { name = m.name, n = n } end
+    end
+    table.sort(slain, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.name < b.name end)
+    g.slain = slain
+    g.killers = killers
+    -- the weather: the part of the day that held most of the week's time
+    local by, total = {}, 0
+    for h, sec in pairs(gh) do
+        local ph = WFD.PhaseOf(h)
+        by[ph] = (by[ph] or 0) + sec
+        total = total + sec
+    end
+    if total >= 900 then
+        local best, bs = nil, 0
+        for _, ph in ipairs({ "morning", "afternoon", "evening", "night" }) do
+            if (by[ph] or 0) > bs then best, bs = ph, by[ph] end
+        end
+        g.weather = best and PHASE_WEATHER[best]
+    end
+    -- the classifieds: the auction house, then the finds
+    local ads = {}
+    for _, e in ipairs(C.auctions or {}) do
+        if e.day and e.day >= from and e.day <= to and e.item then ads[#ads + 1] = { k = e.k, item = e.item, bid = e.bid, who = e.who, t = e.t } end
+    end
+    for _, f in ipairs(finds) do ads[#ads + 1] = { k = "found", item = f.name, t = f.t } end
+    g.ads = ads
+    g.deeds, g.stories = deeds, stories
+    -- the headline: the strongest thing of the week
+    local top = s.levels[#s.levels]
+    -- (a heroic deed only: a narrow escape is no headline, it stands under "From all over the world")
+    local hero
+    for _, e in ipairs(deeds) do if e.k ~= "escape" then hero = e end end
+    if tourN >= 3 then
+        g.head = format(L["%s sees %d new lands in a single day"], name, tourN)
+    elseif #bosses > 0 then
+        g.head = format(L["%s defeats %s!"], name, bosses[#bosses])
+    elseif hero and hero.foe then
+        g.head = format(L["%s stands alone against %s"], name, hero.foe)
+    elseif top then
+        g.head = format(L["%s reaches level %d!"], name, top)
+    elseif #rares > 0 then
+        g.head = format(L["%s brings down a rare foe: %s"], name, rares[#rares])
+    elseif finds[1] then
+        g.head = format(L["A rare find: %s now carries %s"], name, finds[#finds].name)
+    elseif stories[1] then
+        g.head = format(L["%s brings a long tale to its end: %s"], name, stories[1].title or "?")
+    elseif s.zones[1] then
+        g.head = format(L["%s explores %s"], name, s.zones[1])
+    elseif s.deaths >= 3 then
+        g.head = WFD:Count("%s fell %d {time|times} this week and got up every time", name, s.deaths)
+    else
+        g.head = format(L["Quiet days: %s keeps the newsroom waiting"], name)
+    end
+    -- the lead story: only the sentences the week has
+    local lead = {}
+    if s.days > 0 then
+        lead[#lead + 1] = WFD:Count("%s was on the road on %d {day|days}, walked %s km and finished %d {quest|quests}.",
+            name, s.days, WFD:Dec(s.km), s.quests)
+    end
+    if #s.zones > 0 then
+        lead[#lead + 1] = WFD:Count("%s set foot in %d new {land|lands}, among them %s.", name, #s.zones, firstOf(s.zones, 3))
+    end
+    if #s.marks > 0 then lead[#lead + 1] = format(L["On the way: %s."], firstOf(s.marks, 3)) end
+    if #s.levels > 1 then
+        lead[#lead + 1] = WFD:Count("%s rose %d {level|levels}, to level %d.", name, #s.levels, top)
+    elseif top then
+        lead[#lead + 1] = format(L["Level %d was reached."], top)
+    end
+    if s.deaths > 0 then
+        local last = killers[#killers]
+        if last then
+            lead[#lead + 1] = WFD:Count("Not every day went well: %s fell %d {time|times}, last at the hands of %s.", name, s.deaths, last)
+        else
+            lead[#lead + 1] = WFD:Count("Not every day went well: %s fell %d {time|times}.", name, s.deaths)
+        end
+    end
+    if s.best and s.bestK > 0 then lead[#lead + 1] = WFD:Count("The busiest day was day %d, with %d {kill|kills}.", s.best, s.bestK) end
+    if #lead == 0 then lead[1] = L["Little happened this week. The newsroom waits."] end
+    g.lead = lead
+    return g
+end
+
+local AD_KIND = { sold = "Sold", bought = "Bought", found = "Found" }
+-- L["Sold"] L["Bought"] L["Found"]
+
 UI.ReportView({
-    key = "recap", label = "The week in review", group = "chronicle", spread = true,
+    key = "recap", label = "The Azeroth Herald", group = "chronicle", spread = true,
     step = { "Week before", "Week after",
         function(v, dir)
             local week = max(0, (v.route and v.route.week or 1) - dir)
@@ -944,11 +1099,15 @@ UI.ReportView({
         local week = v.route and v.route.week or 1
         if week < 0 then week = 0 end
         local from, to = WFD:WeekRange(week)
-        local s = UI.WeekStats(from, to)
-        rp:Title(L["The week in review"], "display")
+        local g = UI.Gazette(from, to)
+        local s = g.s
+        -- the front page: the masthead, the issue, the headline and the lead story
+        rp:Title(L["The Azeroth Herald"], "display")
         -- (which week, in words before the dates: the dates alone did not say it was the last one, Bedienung-Plan U3.6)
         local which = week == 0 and L["This week"] or week == 1 and L["Last week"] or format(L["%d weeks ago"], week)
-        rp:Text(which .. ", " .. UI.WeekTitle(from, to), "soft", "small", 10)
+        rp:Text(format(L["Issue %d"], g.issue) .. ", " .. which .. ", " .. UI.WeekTitle(from, to), "soft", "small", 10)
+        rp:Title(g.head, nil, nil, true)
+        rp:Paragraph(table.concat(g.lead, " "))
         rp:Tiles({
             { s.kills, L["Creatures slain"] }, { s.quests, L["Quests"] },
             { #s.levels > 0 and ("+" .. #s.levels) or "0", L["Levels"], n = #s.levels },
@@ -974,12 +1133,56 @@ UI.ReportView({
                     s.kills, s.quests, WFD:Dec(s.km), #s.levels, s.places))
             end, "ghost")
         end
-        -- what was new this week, every one of them, nothing is cut off
+        -- the columns: from all over the world, the classifieds, the obituaries, the weather; an empty one is left out
         rp:Turn()
-        if #s.zones > 0 then rp:Head(L["New regions"], tostring(#s.zones)) rp:Bullets(s.zones) end
-        if #s.marks > 0 then rp:Head(L["Landmarks"], tostring(#s.marks)) rp:Bullets(s.marks) end
-        if #s.honours > 0 then rp:Head(L["Honours"], tostring(#s.honours)) rp:Bullets(s.honours) end
-        if #s.zones + #s.marks + #s.honours == 0 then rp:Text(L["The book waits for new stories."], "soft", "body") end
+        local world = {}
+        if #s.zones > 0 then world[#world + 1] = WFD:Count("%d new {land|lands}", #s.zones) .. ": " .. table.concat(s.zones, ", ") end
+        if #s.marks > 0 then world[#world + 1] = WFD:Count("%d {landmark|landmarks}", #s.marks) .. ": " .. table.concat(s.marks, ", ") end
+        if #s.honours > 0 then world[#world + 1] = WFD:Count("%d {honour|honours}", #s.honours) .. ": " .. table.concat(s.honours, ", ") end
+        for _, e in ipairs(g.deeds) do
+            world[#world + 1] = (e.k == "escape" and L["Narrow escape"] or L["Heroic deed"]) .. ": " .. (e.foe or e.item or "?")
+        end
+        for _, st in ipairs(g.stories) do
+            world[#world + 1] = L["Quest story"] .. ": " .. (st.title or "?") .. " (" .. WFD:Count("%d parts", #st.parts) .. ")"
+        end
+        if #world > 0 then rp:Head(L["From all over the world"]) rp:Bullets(world) end
+        if #g.ads > 0 then
+            rp:Head(L["Classifieds"], tostring(#g.ads))
+            for _, a in ipairs(g.ads) do
+                local sub = { L[AD_KIND[a.k]] }
+                if a.bid and a.bid > 0 then sub[#sub + 1] = WFD:CoinText(a.bid) end
+                if a.who then sub[#sub + 1] = a.who end
+                rp:Line({ name = a.item, sub = table.concat(sub, ", "), wrap = true })
+            end
+        end
+        local obits = 0
+        for i = 1, math.min(3, #g.slain) do
+            if obits == 0 then rp:Head(L["Obituaries"]) end
+            obits = obits + 1
+            rp:Line({ name = g.slain[i].name, sub = WFD:Count("%d kills", g.slain[i].n), wrap = true })
+        end
+        if s.deaths > 0 then
+            if obits == 0 then rp:Head(L["Obituaries"]) end
+            obits = obits + 1
+            rp:Line({ name = g.name, sub = WFD:Count("Fell %d {time|times}. Came back every time.", s.deaths), wrap = true })
+            -- who slew the hero this week and is still standing
+            local seen = {}
+            for _, who in ipairs(g.killers) do
+                local n = WFD.C.nemesis and WFD.C.nemesis[who]
+                if n and not seen[who] then
+                    seen[who] = true
+                    local _, mob = UI.MobByName(who)
+                    local took = mob and (mob.kills or 0) > 0 and mob.last and n.last and mob.last > n.last
+                    rp:Line({ name = who, sub = took and L["Revenge taken"] or L["Score unsettled"], wrap = true })
+                end
+            end
+        end
+        if g.weather then
+            rp:Head(L["Weather"])
+            rp:Paragraph(L[g.weather[1]])
+            rp:Text(format(L[g.weather[2]], g.name), "soft", "small", 4)
+        end
+        if #world + #g.ads + obits == 0 and not g.weather then rp:Text(L["The book waits for new stories."], "soft", "body") end
     end,
 })
 

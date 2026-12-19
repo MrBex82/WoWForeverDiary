@@ -453,7 +453,7 @@ function UI.DescribeMoment(ev)
         d.hint = L["Click to read the letter."]
     elseif ev.k == "recap" then
         d.icon, d.col = UI.Icon("records"), c.gold
-        d.kicker = L["The week in review"]
+        d.kicker = L["The Azeroth Herald"]
         d.name = ev.title or ""
         d.hint = L["Click to read the week."]
         d.go = function() UI:OpenShell({ view = "recap" }) end

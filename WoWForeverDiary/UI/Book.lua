@@ -27,7 +27,7 @@ local LAYOUT = {
     records = { "chronicle", 12, "The best and the worst of days" },
     levels = { "chronicle", 13, "How long each level took" }, spells = { "chronicle", 13.3, "Every spell and talent, with day and price" },
     yearbook = { "chronicle", 14.5, "A year of travel in figures" },
-    recap = { "chronicle", 14.7, "A week of travel in figures" }, gallery = { "chronicle", 14, "Moments, painted in the gear of their day" },
+    recap = { "chronicle", 14.7, "The week, as the newspaper tells it" }, gallery = { "chronicle", 14, "Moments, painted in the gear of their day" },
     atlas = { "world", 19, "Regions explored" },
     landmarks = { "world", 21, "Famous places of Azeroth" },
     runs = { "world", 25, "Dark places, rich rewards" },

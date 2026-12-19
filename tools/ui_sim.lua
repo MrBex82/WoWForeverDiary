@@ -2829,6 +2829,50 @@ step("quest stories", function()
     if wasDemo then WFD:ToggleDemo() end
     UI.Router.Go(UI.PartRoute("stories"))
 end)
+step("azeroth herald", function()
+    -- the week as a newspaper: the strongest thing is the headline (three lands in a day beat a level), a week with
+    -- nothing in it is a quiet one, the classifieds take the auction house and the finds, the weather the hours
+    local wasDemo = WFD.demo
+    if wasDemo then WFD:ToggleDemo() end
+    local C = WFD.C
+    local saved = { events = C.events, auctions = C.auctions, days = C.days, name = C.name }
+    -- (a week of its own: in the simulation the diary is only a few days old, the weeks of the calendar are short)
+    local from, to = 400, 406
+    C.name = "Simhero"
+    C.days = {}
+    for d = from, to do
+        C.days[d] = { online = 3600, killTotal = 2, qd = {}, deaths = d == to and 1 or 0, levels = d == from and { 12 } or {},
+            steps = 1000, kills = { [9901] = 2 }, deathBy = d == to and { "Simwolf" } or nil, gh = { [9] = 3600 } }
+    end
+    C.events = {
+        { day = from, k = "level", s = "Level 12" },
+        { day = from + 1, k = "zone", s = "New zone: A" }, { day = from + 1, k = "zone", s = "New zone: B" },
+        { day = from + 1, k = "zone", s = "New zone: C" }, { day = from + 2, k = "rareitem", s = "Rare find: Simblade", t = 1 },
+    }
+    C.auctions = { { day = from, k = "bought", item = "Simleg", bid = 425, t = 1 } }
+    -- (a narrow escape is no headline: without the tour it would be the level)
+    local savedDeeds = C.deeds
+    C.deeds = { { t = 1, day = from + 3, k = "escape", foe = "Simrotter", item = "Simbandage" } }
+    C.events[2].k, C.events[3].k, C.events[4].k = "x", "x", "x"
+    local g = UI.Gazette(from, to)
+    assert(not g.head:find("Simrotter", 1, true) and g.head:find("12", 1, true), "herald: an escape made the headline: " .. g.head)
+    C.events[2].k, C.events[3].k, C.events[4].k = "zone", "zone", "zone"
+    C.deeds = savedDeeds
+    g = UI.Gazette(from, to)
+    assert(g.head:find("3", 1, true) and g.head:find("Simhero", 1, true), "herald: the tour is not the headline: " .. g.head)
+    assert(#g.ads == 2 and g.ads[1].k == "bought" and g.ads[2].k == "found", "herald: the classifieds are wrong")
+    assert(g.weather and g.weather[1]:find("Morning", 1, true), "herald: the weather does not follow the hours")
+    assert(#g.lead >= 3 and table.concat(g.lead, " "):find("Simwolf", 1, true), "herald: the lead lacks the death")
+    UI.Router.Go({ view = "recap", week = 1 })
+    -- a quiet week: nothing at all
+    C.events, C.auctions, C.days = {}, {}, {}
+    g = UI.Gazette(from, to)
+    assert(g.head:find("Simhero", 1, true) and #g.lead == 1 and not g.weather and #g.ads == 0, "herald: the quiet week is wrong")
+    UI.Router.Go({ view = "recap", week = 0 })
+    C.events, C.auctions, C.days, C.name = saved.events, saved.auctions, saved.days, saved.name
+    if wasDemo then WFD:ToggleDemo() end
+    UI.Router.Go({ view = "recap", week = 1 })
+end)
 step("side windows", function()
     UI:ShowTranscript("text")
     UI:ShowTranscript("json")
