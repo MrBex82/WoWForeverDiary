@@ -1225,8 +1225,11 @@ local function setWaypoint(mapID)
         local pt = UiMapPoint and UiMapPoint.CreateFromCoordinates and UiMapPoint.CreateFromCoordinates(mapID, 0.5, 0.5)
             or { uiMapID = mapID, position = CreateVector2D(0.5, 0.5) }
         C_Map.SetUserWaypoint(pt)
-        if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then C_SuperTrack.SetSuperTrackedUserWaypoint(true) end
     end)
+    -- separately: in instances the game may refuse super tracking, the waypoint still stands
+    if ok and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
+        pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
+    end
     if ok then
         print("|cffffd100WoW Forever Diary:|r " .. format(L["Waypoint set: %s"], WFD:MapName(mapID)))
     end
