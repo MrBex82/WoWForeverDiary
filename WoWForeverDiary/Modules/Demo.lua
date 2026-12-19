@@ -288,6 +288,19 @@ local function build()
         sale(3, 18, itemName({ 2589, "Linen Cloth" }), 20, 1200, "Tamsin"), sale(5, 17, itemName({ 2318, "Light Leather" }), 10, 900, "Tamsin"),
         sale(7, 19, itemName({ 2589, "Linen Cloth" }), 20, 1300, "Tamsin"), sale(8, 16, itemName({ 2770, "Copper Ore" }), 5, 600, "Orvik"),
     }
+    -- deeds: alone against Hogger well above my level, Mother Fang above it, a potion at the last moment
+    local function deed(d, h, k, foe, lv, cls, my, extra)
+        local e = { t = WFD:DayTime(OFF + d) - 43200 + h * 3600, day = OFF + d, k = k, foe = foe, lv = lv, cls = cls, my = my,
+            zone = WFD:MapName(MAPS[1]), map = MAPS[1], x = 0.27, y = 0.86 }
+        for key, v in pairs(extra) do e[key] = v end
+        return e
+    end
+    C.deeds = {
+        deed(3, 16, "rare", "Mother Fang", 8, "rare", 6, { dur = 28, hits = 7, crits = 1, miss = 2 }),
+        deed(5, 19, "escape", "Defias Bandit", nil, nil, 8, { dur = 35, hits = 9, crits = 2, miss = 1,
+            item = itemName({ 118, "Minor Healing Potion" }) }),
+        deed(6, 20, "elite", "Hogger", 11, "elite", 8, { dur = 41, hits = 11, crits = 3, miss = 4 }),
+    }
     -- (with the points within the standing, for "1200 more to Revered")
     C.rep = {
         Stormwind = { first = WFD:DayTime(OFF + 1), day = OFF + 1, st0 = 4, st = 6, pts = 10800, lo = 9000, hi = 21000,

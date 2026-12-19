@@ -231,7 +231,7 @@ local function looksLikeDiary(C)
     if type(C) ~= "table" or type(C.born) ~= "number" then return false end
     for _, k in ipairs({ "days", "mobs", "npcs", "quests", "events", "zones", "skills", "nemesis", "companions",
         "traders", "rests", "runs", "firsts", "challenges", "capsules", "gather", "dayNotes", "notebook",
-        "catch", "catchZone", "tackle", "auctions", "wardrobe", "boughtFrom", "spells", "talents", "talentRanks", "played", "obituary" }) do
+        "catch", "catchZone", "tackle", "auctions", "wardrobe", "boughtFrom", "spells", "talents", "talentRanks", "played", "obituary", "deeds", "fates", "tough", "deedTotals" }) do
         if not isT(C[k]) then return false end
     end
     for _, k in ipairs({ "wealth", "killTotal", "questTotal", "deathTotal", "itemTotal", "npcCount" }) do
@@ -249,9 +249,12 @@ local function looksLikeDiary(C)
         -- (the way of the day came later: a day may have none)
         if d.route ~= nil and not isT(d.route) then return false end
     end
-    for _, list in ipairs({ C.mobs, C.npcs, C.quests, C.zones, C.events }) do
+    for _, list in ipairs({ C.mobs, C.npcs, C.quests, C.zones, C.events, C.deeds, C.fates, C.tough }) do
         for _, e in pairs(list or {}) do if type(e) ~= "table" then return false end end
     end
+    -- the last seconds before a death are a list too
+    if C.obituary and not isT(C.obituary.last) then return false end
+    for _, f in pairs(C.fates or {}) do if not isT(f.last) then return false end end
     return true
 end
 

@@ -22,6 +22,7 @@ local LAYOUT = {
     tasks = { "goals", 4.8, "Day, week and month" },
     collection = { "goals", 5, "What is left to discover" }, honour = { "goals", 6, "Honour points" },
     milestones = { "chronicle", 10, "The great moments of a life" }, firsts = { "chronicle", 11, "Every first, with its day and place" },
+    deeds = { "chronicle", 11.5, "What I stood alone, and where I got away" },
     records = { "chronicle", 12, "The best and the worst of days" },
     levels = { "chronicle", 13, "How long each level took" }, spells = { "chronicle", 13.3, "Every spell and talent, with day and price" },
     yearbook = { "chronicle", 14.5, "A year of travel in figures" },

@@ -181,6 +181,15 @@ for round = 1, 2 do
         fire("UNIT_COMBAT", u, secret(), nil, secret("number"), 0)
     end
     fire("UNIT_COMBAT", secret(), "WOUND", nil, 5, 0)
+    -- the deeds (Fates.lua): a fight with casts, a secret spell, a secret unit and the bags
+    fire("PLAYER_REGEN_DISABLED")
+    fire("UNIT_COMBAT", "player", "WOUND", "CRITICAL", 5, 0)
+    fire("UNIT_COMBAT", "player", "DODGE", secret(), secret("number"), 0)
+    fire("UNIT_COMBAT", "player", secret(), secret(), secret("number"), 0)
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 133)
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", secret("number"))
+    fire("UNIT_SPELLCAST_SUCCEEDED", secret(), "cast", 133)
+    fire("BAG_UPDATE_DELAYED")
     for _, ev in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "PLAYER_SOFT_ENEMY_CHANGED",
         "PLAYER_SOFT_INTERACT_CHANGED", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED",
         "PLAYER_DEAD", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED", "ZONE_CHANGED_NEW_AREA", "PLAYER_XP_UPDATE" }) do

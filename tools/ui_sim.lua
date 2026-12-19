@@ -2670,6 +2670,118 @@ step("in memoriam", function()
     C.companions["Simfriend"] = nil
     if wasDemo then WFD:ToggleDemo() end
 end)
+step("deeds", function()
+    -- alone against an elite three levels above: a heroic deed with its blows and casts; a potion in the next fight:
+    -- an escape; alone and many blows: the hardest fight of the day, kept apart; the last seconds before a death go
+    -- with the fate, and a fight that ends in a grave is no escape; the chronicle, the diary and the honours show them
+    local wasDemo = WFD.demo
+    if wasDemo then WFD:ToggleDemo() end
+    local C = WFD.C
+    local saved = { C_Container = env.C_Container, C_Item = env.C_Item, C_Spell = env.C_Spell,
+        GetSpellName = env.C_Spell and env.C_Spell.GetSpellName, UnitExists = env.UnitExists, UnitCanAttack = env.UnitCanAttack,
+        UnitName = env.UnitName, deeds = C.deeds, tough = C.tough, totals = C.deedTotals, firsts = C.firsts }
+    local function copy(t) local o = {} for k, v in pairs(t or {}) do o[k] = v end return o end
+    C.deeds, C.tough, C.deedTotals, C.firsts = copy(C.deeds), copy(C.tough), copy(C.deedTotals), copy(C.firsts)
+    env.C_Spell = env.C_Spell or {}
+    env.C_Spell.GetSpellName = function(id) return id == 133 and "Simball" or ("Simspell" .. id) end
+    env.C_Container = { GetContainerNumSlots = function(bag) return bag == 0 and 1 or 0 end, GetContainerItemID = function() return 990301 end }
+    env.C_Item = setmetatable({ GetItemInfoInstant = function() return 990301, "", "", "", 0, 0, 0 end,
+        GetItemSpell = function() return "Simdrink", 441 end, GetItemInfo = function() return "Simpotion" end }, { __index = saved.C_Item })
+    fire("BAG_UPDATE_DELAYED")
+    -- a creature in the target
+    env.UnitExists = function(u) return u == "player" or u == "target" end
+    env.UnitCanAttack = function() return true end
+    env.UnitName = function(u) if u == "target" then return "Simbear" end return "Tester", "Realm" end
+    local before = #C.deeds
+    local idx = WFD:DayIndex()
+    fire("PLAYER_REGEN_DISABLED")
+    for i = 1, 11 do fire("UNIT_COMBAT", "player", "WOUND", i == 5 and "CRITICAL" or "", 10) end
+    fire("UNIT_COMBAT", "player", "DODGE", "", 0)
+    fire("UNIT_COMBAT", "player", "BLOCK", "", 0)
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 133)
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 6603)
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 3018)
+    WFD:Signal("kill", 990302, "Simogre", { level = 15, cls = "elite" })
+    fire("PLAYER_REGEN_ENABLED")
+    assert(#C.deeds == before + 1, "deeds: the elite is not a deed")
+    local e = C.deeds[#C.deeds]
+    assert(e.k == "elite" and e.foe == "Simogre" and e.hits == 11 and e.crits == 1 and e.miss == 1 and e.ward == 1, "deeds: the fight is not counted")
+    assert(e.casts and e.casts[1][1] == "Simball" and #e.casts == 1, "deeds: the casts are wrong (auto attack counted?)")
+    assert(not C.tough[idx], "deeds: the heroic fight became a tough one too")
+    assert(WFD:Narrate(idx):find("Simogre", 1, true), "deeds: not in the story")
+    -- a potion at the last moment, then the fight ends alive: an escape, even when the next fight begins at once
+    fire("PLAYER_REGEN_DISABLED")
+    fire("UNIT_COMBAT", "player", "WOUND", "", 10)
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 441)
+    env.C_Timer.After, saved.After = function(_, fn) saved.later = fn end, env.C_Timer.After
+    fire("PLAYER_REGEN_ENABLED")
+    env.C_Timer.After = saved.After
+    fire("PLAYER_REGEN_DISABLED")
+    saved.later()
+    e = C.deeds[#C.deeds]
+    assert(#C.deeds == before + 2 and e.k == "escape" and e.item == "Simpotion" and e.foe == "Simbear", "deeds: the potion is no escape")
+    fire("PLAYER_REGEN_ENABLED")
+    assert(WFD:BestDeed(idx).k == "elite", "deeds: the escape beat the elite")
+    -- alone, many blows, no potion: the hardest fight of the day, not in the chronicle
+    fire("PLAYER_REGEN_DISABLED")
+    for _ = 1, 12 do fire("UNIT_COMBAT", "player", "WOUND", "", 10) end
+    fire("PLAYER_REGEN_ENABLED")
+    assert(#C.deeds == before + 2 and C.tough[idx] and C.tough[idx].hits == 12, "deeds: the tough fight is not kept apart")
+    -- in a group nothing is heroic, nothing tough
+    env.GetNumGroupMembers = function() return 3 end
+    fire("PLAYER_REGEN_DISABLED")
+    for _ = 1, 20 do fire("UNIT_COMBAT", "player", "WOUND", "", 10) end
+    WFD:Signal("kill", 990302, "Simogre", { level = 15, cls = "elite" })
+    fire("PLAYER_REGEN_ENABLED")
+    env.GetNumGroupMembers = function() return 0 end
+    assert(#C.deeds == before + 2 and C.tough[idx].hits == 12, "deeds: a group fight became a deed")
+    -- a death after a potion and many blows: the last seconds go with the fate, and there is no escape
+    fire("PLAYER_REGEN_DISABLED")
+    for _ = 1, 10 do fire("UNIT_COMBAT", "player", "WOUND", "", 10) end
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 441)
+    fire("UNIT_COMBAT", "player", "WOUND", "CRITICAL", 10)
+    local fates = WFD:Fates()
+    local nFates = #fates
+    WFD:NoteFate("Simwolf")
+    WFD:Signal("death", "Simwolf")
+    local f = fates[#fates]
+    assert(f.last and #f.last >= 3 and f.last[#f.last].k == "crit", "deeds: the last seconds are not kept")
+    local lines = WFD:SceneLines(f.last, f.by)
+    assert(lines[#lines].last and not lines[#lines].dt and lines[1].s:find("Simwolf", 1, true), "deeds: the last seconds are not told")
+    fire("PLAYER_REGEN_ENABLED")
+    assert(#C.deeds == before + 2, "deeds: a fight that ended in a grave became an escape")
+    -- a deed from an older version or a broken moving code does not break the diary
+    C.deeds[#C.deeds + 1] = { t = 1, day = idx, k = "laterkind" }
+    WFD:Narrate(idx)
+    table.remove(C.deeds)
+    -- the pages, by a key that stays when the list moves on
+    UI.Router.Go(UI.PartRoute("deeds"))
+    if UI.Router.cur.view ~= "deeds" then error("deeds: the part does not open: " .. tostring(UI.Router.cur.view)) end
+    local key = tostring(C.deeds[#C.deeds].t) .. ":escape"
+    UI.SelectIn("deeds", key)
+    table.insert(C.deeds, 1, { t = 2, day = idx, k = "rare", foe = "Simfox", lv = -1, cls = "rare", my = 12 })
+    UI.SelectIn("deeds", key)
+    UI.SelectIn("deeds", "2:rare")
+    UI.Router.Go({ view = "fates" })
+    UI.SelectIn("fates", #fates)
+    C.obituary = { t = os.time(), day = idx, level = 12, zone = "Elwynn", by = "Simwolf", last = f.last }
+    UI.Router.Go(UI.PartRoute("memoriam"))
+    C.obituary = nil
+    local _, _, m = WFD:HonourState()
+    assert(m.heroElites == 1 and m.goliath == 1 and m.escapes == 1, "deeds: the honours do not count them")
+    -- the totals count on when the list lets the oldest go
+    C.deeds = {}
+    _, _, m = WFD:HonourState()
+    assert(m.heroElites == 1 and m.escapes == 1, "deeds: the honours fall back with the list")
+    -- leave the book as it was
+    while #fates > nFates do table.remove(fates) end
+    C.deeds, C.tough, C.deedTotals, C.firsts = saved.deeds, saved.tough, saved.totals, saved.firsts
+    WFD.lastScene = nil
+    env.C_Container, env.C_Item, env.C_Spell = saved.C_Container, saved.C_Item, saved.C_Spell
+    if env.C_Spell then env.C_Spell.GetSpellName = saved.GetSpellName end
+    env.UnitExists, env.UnitCanAttack, env.UnitName = saved.UnitExists, saved.UnitCanAttack, saved.UnitName
+    if wasDemo then WFD:ToggleDemo() end
+end)
 step("side windows", function()
     UI:ShowTranscript("text")
     UI:ShowTranscript("json")

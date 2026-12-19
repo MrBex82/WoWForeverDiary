@@ -252,6 +252,20 @@ loc.narrator = {
         afternoon = { "大部分在午後的陽光下。", "我大多在下午出門。" },
         evening = { "大部分在傍晚時分。", "我大多在傍晚出門。" },
     },
+    heroElite = {
+        "我獨自對上%s，一隻比我高 %d 級的菁英，最後取得了上風。",
+        "%s，一隻比我高 %d 級的菁英，倒在孤身奮戰的我手下。",
+    },
+    heroRare = {
+        "我獨自擊倒了%s，一隻等級高於我的稀有敵人。",
+        "%s，稀有而且比我強，倒在孤身奮戰的我手下。",
+    },
+    escape = {
+        "面對%s，最後只有%s還幫得上忙，但我逃了出來。",
+        "%s差點抓住我，但%s救了我一命。",
+    },
+    escapeAnon = "最後只有%s還幫得上忙，但我逃了出來。",
+    tough = "%s打了我 %d 次，我卻依然站著。",
     firstNight = "我在這個世界的第一個夜晚。",
     at = { night = "（夜裡）", dawn = "（日出時）", dusk = "（黃昏時）" },
     item = {
@@ -1778,3 +1792,43 @@ L["Even in %s someone keeps a lantern for the lost."] = "即使在%s，也有人
 L["The way through %s is long, but every road ends somewhere."] = "穿越%s的路很長，但每條路總有盡頭。"
 L["A wind rider knows the way, but not the stories below."] = "蠍尾獅認得路，卻不知道底下的故事。"
 L["Whoever rides the zeppelin learns that the world is round and the purse is empty."] = "搭過飛艇的人都知道：世界是圓的，錢包是空的。"
+L["Heroic deeds"] = "英勇事蹟"
+L["Narrow escapes"] = "驚險脫身"
+L["Narrow escape"] = "驚險脫身"
+L["Heroic deed"] = "英勇事蹟"
+L["What I stood alone, and where I got away"] = "我獨自面對的敵人，以及我脫身的地方"
+L["%d {heroic deed|heroic deeds} and %d narrow {escape|escapes}."] = "%d 件英勇事蹟，%d 次驚險脫身。"
+L["Elite, level ??"] = "菁英，等級 ??"
+L["Rare elite"] = "稀有菁英"
+L["Foe"] = "敵人"
+L["Fight"] = "戰鬥"
+L["Blows"] = "打擊"
+L["Cast"] = "施放"
+L["What saved me"] = "救了我的東西"
+L["Potion"] = "藥水"
+L["none"] = "無"
+L["%d {blow|blows} taken"] = "承受 %d 次打擊"
+L["%d critical"] = "%d 次致命一擊"
+L["%d dodged"] = "閃避 %d 次"
+L["No deed yet. An elite well above me, a rare foe, a potion at the last moment: they come by themselves."] = "還沒有英勇事蹟。遠高於我的菁英、稀有的敵人、最後一刻喝下的藥水：它們自會到來。"
+L["The last seconds"] = "最後幾秒"
+L["-%d s"] = "-%d 秒"
+L["%s hit me %d {time|times}."] = "%s打了我 %d 次。"
+L["I was hit %d {time|times}."] = "我被打中 %d 次。"
+L["Then a critical blow."] = "接著是一記致命一擊。"
+L["I dodged %d {blow|blows}."] = "我閃過了 %d 次打擊。"
+L["I was healed."] = "我獲得了治療。"
+L["I cast %s %d times."] = "我施放了 %s %d 次。"
+L["I cast %s."] = "我施放了 %s。"
+L["I used %s."] = "我使用了 %s。"
+L["Then everything went dark."] = "然後一切都暗了下來。"
+L["With a Whole Skin"] = "毫髮無傷"
+L["Escape by a hair %d times."] = "驚險脫身 %d 次。"
+L["Above My Level"] = "高於我的等級"
+L["Slay %d elites alone that were two levels or more above me."] = "獨自擊殺 %d 隻比我高兩級以上的菁英。"
+L["David and Goliath"] = "大衛與歌利亞"
+L["Slay an elite alone that was three levels or more above me."] = "獨自擊殺一隻比我高三級以上的菁英。"
+L["Slay an elite alone that was two levels or more above me."] = "獨自擊殺一隻比我高兩級以上的菁英。"
+L["Rare, level ??"] = "稀有，等級 ??"
+L["%d warded off"] = "擋下 %d 次"
+L["I warded off %d {blow|blows}."] = "我擋下了 %d 次打擊。"

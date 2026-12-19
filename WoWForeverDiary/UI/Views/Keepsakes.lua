@@ -950,6 +950,7 @@ UI.ReportView({
             end
             rp:Gap(8)
         end
+        if type(o.last) == "table" and #o.last > 0 and UI.LastSeconds then UI.LastSeconds(rp, o.last, o.by) end
         local mourners = WFD:Mourners(5)
         if #mourners > 0 then
             rp:Head(L["Remembered by"])

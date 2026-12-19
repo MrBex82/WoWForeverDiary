@@ -255,6 +255,20 @@ loc.narrator = {
         afternoon = { "Почти всё под дневным солнцем.", "Почти всё время в пути пришлось на день." },
         evening = { "Почти всё в вечерние часы.", "Почти всё время в пути пришлось на вечер." },
     },
+    heroElite = {
+        "В одиночку я встал против существа «%s», элиты на %d {уровень|уровня|уровней} выше меня, и взял верх.",
+        "«%s», элита на %d {уровень|уровня|уровней} выше меня, пала от моей руки, а я был один.",
+    },
+    heroRare = {
+        "В одиночку я одолел существо «%s», редкого противника выше моего уровня.",
+        "«%s», редкий и сильнее меня, пал от моей руки, и я был один.",
+    },
+    escape = {
+        "Против «%s» в конце помогло только одно: %s. Но я ушёл живым.",
+        "«%s» почти настиг меня, но меня спас предмет: %s.",
+    },
+    escapeAnon = "В конце помогло только одно: %s. Но я ушёл живым.",
+    tough = "«%s» нанёс мне ударов: %d, и всё же я устоял на ногах.",
     firstNight = "Моя первая ночь в пути.",
     at = { night = " ночью", dawn = " на рассвете", dusk = " в сумерках" },
     item = {
@@ -1789,3 +1803,43 @@ L["Even in %s someone keeps a lantern for the lost."] = "Даже в город�
 L["The way through %s is long, but every road ends somewhere."] = "Путь через край «%s» долог, но каждая дорога где-то кончается."
 L["A wind rider knows the way, but not the stories below."] = "Ветрокрыл знает путь, но не истории внизу."
 L["Whoever rides the zeppelin learns that the world is round and the purse is empty."] = "Кто летал на дирижабле, знает: мир круглый, а кошелёк пуст."
+L["Heroic deeds"] = "Подвиги"
+L["Narrow escapes"] = "Спасения в последний миг"
+L["Narrow escape"] = "Спасение в последний миг"
+L["Heroic deed"] = "Подвиг"
+L["What I stood alone, and where I got away"] = "С чем я справился в одиночку и откуда ушёл живым"
+L["%d {heroic deed|heroic deeds} and %d narrow {escape|escapes}."] = "%d {подвиг|подвига|подвигов} и %d {спасение|спасения|спасений} в последний миг."
+L["Elite, level ??"] = "Элита, уровень ??"
+L["Rare elite"] = "Редкая элита"
+L["Foe"] = "Противник"
+L["Fight"] = "Бой"
+L["Blows"] = "Удары"
+L["Cast"] = "Применено"
+L["What saved me"] = "Что меня спасло"
+L["Potion"] = "Зелье"
+L["none"] = "нет"
+L["%d {blow|blows} taken"] = "получено ударов: %d"
+L["%d critical"] = "%d {критический|критических|критических}"
+L["%d dodged"] = "%d {уклонение|уклонения|уклонений}"
+L["No deed yet. An elite well above me, a rare foe, a potion at the last moment: they come by themselves."] = "Подвигов пока нет. Элита, намного сильнее меня, редкий противник, зелье в последний миг: всё придёт само."
+L["The last seconds"] = "Последние секунды"
+L["-%d s"] = "-%d с"
+L["%s hit me %d {time|times}."] = "«%s» ударил меня %d {раз|раза|раз}."
+L["I was hit %d {time|times}."] = "Меня ударили %d {раз|раза|раз}."
+L["Then a critical blow."] = "Затем критический удар."
+L["I dodged %d {blow|blows}."] = "Я уклонился от %d {удара|ударов|ударов}."
+L["I was healed."] = "Меня исцелили."
+L["I cast %s %d times."] = "Я применил %s %d {раз|раза|раз}."
+L["I cast %s."] = "Я применил %s."
+L["I used %s."] = "Я использовал %s."
+L["Then everything went dark."] = "Потом всё погрузилось во тьму."
+L["With a Whole Skin"] = "Целым и невредимым"
+L["Escape by a hair %d times."] = "Спаситесь в последний миг. Число спасений: %d."
+L["Above My Level"] = "Выше моего уровня"
+L["Slay %d elites alone that were two levels or more above me."] = "Убейте в одиночку элитных существ, которые были как минимум на два уровня выше меня: %d."
+L["David and Goliath"] = "Давид и Голиаф"
+L["Slay an elite alone that was three levels or more above me."] = "Убейте в одиночку элитное существо, которое было как минимум на три уровня выше меня."
+L["Slay an elite alone that was two levels or more above me."] = "Убейте в одиночку элитное существо, которое было как минимум на два уровня выше меня."
+L["Rare, level ??"] = "Редкий, уровень ??"
+L["%d warded off"] = "отражено: %d"
+L["I warded off %d {blow|blows}."] = "Я отразил %d {удар|удара|ударов}."

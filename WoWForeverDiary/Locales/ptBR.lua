@@ -253,6 +253,20 @@ loc.narrator = {
         afternoon = { "Quase tudo sob o sol da tarde.", "Saí principalmente à tarde." },
         evening = { "Quase tudo nas horas da noitinha.", "Saí principalmente ao entardecer." },
     },
+    heroElite = {
+        "Sozinho enfrentei %s, uma elite %d {nível|níveis} acima de mim, e levei a melhor.",
+        "%s, uma elite %d {nível|níveis} acima de mim, caiu diante de mim, sem ajuda de ninguém.",
+    },
+    heroRare = {
+        "Sozinho derrubei %s, um inimigo raro acima do meu nível.",
+        "%s, raro e mais forte que eu, caiu diante de mim, sem ajuda de ninguém.",
+    },
+    escape = {
+        "Contra %s, no fim só %s ainda ajudou, mas escapei.",
+        "%s quase me pegou, mas %s salvou a minha pele.",
+    },
+    escapeAnon = "No fim só %s ainda ajudou, mas escapei.",
+    tough = "%s me atingiu %d vezes, e mesmo assim continuei de pé.",
     firstNight = "Minha primeira noite lá fora, no mundo.",
     at = { night = " à noite", dawn = " ao nascer do sol", dusk = " ao anoitecer" },
     item = {
@@ -1781,3 +1795,43 @@ L["Even in %s someone keeps a lantern for the lost."] = "%s: até lá alguém gu
 L["The way through %s is long, but every road ends somewhere."] = "%s: o caminho é longo, mas toda estrada termina em algum lugar."
 L["A wind rider knows the way, but not the stories below."] = "Uma mantícora conhece o caminho, mas não as histórias lá embaixo."
 L["Whoever rides the zeppelin learns that the world is round and the purse is empty."] = "Quem anda de zepelim aprende que o mundo é redondo e a bolsa, vazia."
+L["Heroic deeds"] = "Façanhas"
+L["Narrow escapes"] = "Escapadas por pouco"
+L["Narrow escape"] = "Escapada por pouco"
+L["Heroic deed"] = "Façanha"
+L["What I stood alone, and where I got away"] = "O que enfrentei sozinho, e onde escapei"
+L["%d {heroic deed|heroic deeds} and %d narrow {escape|escapes}."] = "%d {façanha|façanhas} e %d {escapada|escapadas} por pouco."
+L["Elite, level ??"] = "Elite, nível ??"
+L["Rare elite"] = "Elite rara"
+L["Foe"] = "Inimigo"
+L["Fight"] = "Combate"
+L["Blows"] = "Golpes"
+L["Cast"] = "Lançado"
+L["What saved me"] = "O que me salvou"
+L["Potion"] = "Poção"
+L["none"] = "nenhuma"
+L["%d {blow|blows} taken"] = "%d {golpe sofrido|golpes sofridos}"
+L["%d critical"] = "%d {crítico|críticos}"
+L["%d dodged"] = "%d {esquivado|esquivados}"
+L["No deed yet. An elite well above me, a rare foe, a potion at the last moment: they come by themselves."] = "Ainda nenhuma façanha. Uma elite bem acima de mim, um inimigo raro, uma poção no último instante: elas vêm sozinhas."
+L["The last seconds"] = "Os últimos segundos"
+L["-%d s"] = "-%d s"
+L["%s hit me %d {time|times}."] = "%s me atingiu {uma vez|%d vezes}."
+L["I was hit %d {time|times}."] = "Fui atingido {uma vez|%d vezes}."
+L["Then a critical blow."] = "Depois, um golpe crítico."
+L["I dodged %d {blow|blows}."] = "Esquivei {de um golpe|de %d golpes}."
+L["I was healed."] = "Fui curado."
+L["I cast %s %d times."] = "Lancei %s %d vezes."
+L["I cast %s."] = "Lancei %s."
+L["I used %s."] = "Usei %s."
+L["Then everything went dark."] = "Depois tudo escureceu."
+L["With a Whole Skin"] = "São e salvo"
+L["Escape by a hair %d times."] = "Escape por pouco %d vezes."
+L["Above My Level"] = "Acima do meu nível"
+L["Slay %d elites alone that were two levels or more above me."] = "Abata sozinho %d elites que estavam dois níveis ou mais acima de mim."
+L["David and Goliath"] = "Davi contra Golias"
+L["Slay an elite alone that was three levels or more above me."] = "Abata sozinho uma elite que estava três níveis ou mais acima de mim."
+L["Slay an elite alone that was two levels or more above me."] = "Abata sozinho uma elite que estava dois níveis ou mais acima de mim."
+L["Rare, level ??"] = "Raro, nível ??"
+L["%d warded off"] = "%d {aparado|aparados}"
+L["I warded off %d {blow|blows}."] = "Aparei {um golpe|%d golpes}."

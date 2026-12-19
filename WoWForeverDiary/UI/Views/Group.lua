@@ -13,7 +13,7 @@ local GROUP_EXTRA
 -- the picture of a part that has no page in the book any more, and its line
 local VIEW_ICON = { bestiary = "beast", fishbook = "fish", treasures = "loot", honour = "honour", tasks = "task",
     collection = "album", people = "people", quests = "quests", atlas = "atlas", runs = "runs", fates = "skull",
-    companions = "party", stable = "mount", standing = "banner", ledger = "stats", milestones = "level", firsts = "first",
+    companions = "party", stable = "mount", standing = "banner", ledger = "stats", milestones = "level", firsts = "first", deeds = "deed",
     records = "records", levels = "level", yearbook = "journal", recap = "time", gallery = "gallery", landmarks = "sight", fishwaters = "fish", wardrobe = "loot", spells = "level", prologue = "quill",
     library = "journal", family = "kin", capsule = "capsule", memoriam = "skull", diary = "quill" }
 local VIEW_SUB = { bestiary = "A collector's album of every creature slain",

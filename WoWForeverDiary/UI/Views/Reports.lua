@@ -237,6 +237,16 @@ local function revenge(e)
     return mob and (mob.kills or 0) > 0 and mob.last and e.n.last and mob.last > e.n.last, mob
 end
 
+-- the last seconds before a death (Fates.lua), one line each with how long before the end it was
+function UI.LastSeconds(rp, scene, foe)
+    rp:Head(L["The last seconds"])
+    if type(scene) ~= "table" then return end
+    for _, l in ipairs(WFD:SceneLines(scene, foe)) do
+        rp:Text((l.dt and (format(L["-%d s"], l.dt) .. "   ") or "") .. l.s, l.last and "ink" or "soft", "body", 2)
+    end
+    rp:Gap(8)
+end
+
 local function fateData(state)
     local fates = WFD:Fates()
     if state.chip == "nemesis" then
@@ -327,6 +337,7 @@ local function fateReport(rp, key)
         local map = f.map
         rp:Link(L["Show on the world map"], f.zone, function() R.Go({ view = "world", map = map, layer = "graves" }) end)
     end
+    if type(f.last) == "table" and #f.last > 0 then UI.LastSeconds(rp, f.last, f.by) end
     if f.by then
         local id = mobByName(f.by)
         local n = C.nemesis and C.nemesis[f.by]

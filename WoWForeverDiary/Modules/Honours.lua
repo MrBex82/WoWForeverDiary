@@ -254,6 +254,12 @@ WFD.HONOURS = {
       tiers = { 2, 8, 20, 40 }, icon = { "Ability_Hunter_SniperShot" } },
     { key = "elites", cat = "combat", name = "Elite Slayer", desc = "Slay %d elite creatures.", m = "elites",
       tiers = { 10, 50, 200, 500 }, icon = { "INV_Misc_Bone_ElfSkull_01", "INV_Misc_Bone_HumanSkull_01" } },
+    { key = "wholeskin", cat = "combat", name = "With a Whole Skin", desc = "Escape by a hair %d times.", m = "escapes",
+      tiers = { 10, 30, 75 }, icon = { "INV_Potion_51", "INV_Potion_54" } },
+    { key = "abovemyself", cat = "combat", name = "Above My Level", desc = "Slay %d elites alone that were two levels or more above me.",
+      m = "heroElites", tiers = { 1, 5, 15, 40 }, icon = { "Ability_Warrior_Charge", "INV_Sword_04" } },
+    { key = "goliath", cat = "combat", name = "David and Goliath", desc = "Slay an elite alone that was three levels or more above me.",
+      m = "goliath", tiers = { 1 }, icon = { "Ability_Warrior_Revenge", "INV_Sword_04" } },
     { key = "bloodbath", cat = "combat", name = "Bloodbath", desc = "Slay %d creatures in a single day.", m = "dayKills",
       tiers = { 100, 250, 500 }, icon = { "Ability_Warrior_Charge" } },
     { key = "untouchable", cat = "combat", name = "Untouchable", desc = "Play %d days in a row without dying.", m = "streak",
@@ -390,6 +396,22 @@ function WFD:HonourMetrics()
         if (mob.kills or 0) >= WFD.STAGE_MASTER then m.connoisseur = m.connoisseur + 1 end
     end
     for _, z in pairs(C.zones or {}) do m.subzones = m.subzones + count(z.sub) end
+    -- the deeds (Fates.lua): narrow escapes, and elites slain alone well above my level
+    -- (the list keeps the last 300; the totals count on past it, kept since the deeds began)
+    m.escapes, m.heroElites, m.goliath = 0, 0, 0
+    for _, e in ipairs(C.deeds or {}) do
+        if type(e) == "table" and e.k == "escape" then
+            m.escapes = m.escapes + 1
+        elseif type(e) == "table" and e.k == "elite" then
+            m.heroElites = m.heroElites + 1
+            local above = e.lv == -1 and 10 or ((e.lv or 0) - (e.my or 0))
+            if above >= 3 then m.goliath = 1 end
+        end
+    end
+    local tot = type(C.deedTotals) == "table" and C.deedTotals or {}
+    m.escapes = math.max(m.escapes, tonumber(tot.escape) or 0)
+    m.heroElites = math.max(m.heroElites, tonumber(tot.elite) or 0)
+    if (tonumber(tot.goliath) or 0) > 0 then m.goliath = 1 end
     -- foes that defeated you three times or more and fell to you after that
     local slainLast = {}
     for _, mob in pairs(C.mobs or {}) do
@@ -519,6 +541,7 @@ end
 
 -- for a goal of one the sentence has its own words (no "1 rare items")
 local ONE = {
+    abovemyself = "Slay an elite alone that was two levels or more above me.",
     giants = "Defeat a boss.", rarehunter = "Slay a rare creature.", elites = "Slay an elite creature.",
     capitals = "Visit a capital city.", depths = "Enter a dungeon.", flyer = "Take a flight.",
     fellowship = "Group with another adventurer.", student = "Visit a trainer.", barterer = "Trade with another player.",

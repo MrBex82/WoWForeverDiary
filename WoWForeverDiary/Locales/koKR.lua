@@ -249,6 +249,20 @@ loc.narrator = {
         afternoon = { "대부분 오후의 햇볕 아래였다.", "주로 오후에 돌아다녔다." },
         evening = { "대부분 저녁 무렵이었다.", "주로 저녁에 돌아다녔다." },
     },
+    heroElite = {
+        "홀로 %s에게 맞섰다. 나보다 %d 레벨 높은 정예였지만 내가 이겼다.",
+        "%s, 나보다 %d 레벨 높은 정예가 나 혼자의 손에 쓰러졌다.",
+    },
+    heroRare = {
+        "홀로 %s을(를) 쓰러뜨렸다. 나보다 레벨이 높은 희귀한 적이었다.",
+        "희귀하고 나보다 강했던 %s이(가) 나 혼자의 손에 쓰러졌다.",
+    },
+    escape = {
+        "%s 앞에서 마지막에 도움이 된 것은 %s뿐이었지만, 나는 빠져나왔다.",
+        "%s에게 거의 잡힐 뻔했지만, %s 덕분에 목숨을 건졌다.",
+    },
+    escapeAnon = "마지막에 도움이 된 것은 %s뿐이었지만, 나는 빠져나왔다.",
+    tough = "%s에게 %d번 맞았지만, 그래도 나는 두 발로 서 있었다.",
     firstNight = "세상에서 보낸 나의 첫 밤.",
     at = { night = " (밤에)", dawn = " (해 뜰 무렵)", dusk = " (해 질 무렵)" },
     item = {
@@ -1775,3 +1789,43 @@ L["Even in %s someone keeps a lantern for the lost."] = "%s에서도 누군가�
 L["The way through %s is long, but every road ends somewhere."] = "%s을 지나는 길은 길지만, 모든 길은 어딘가에서 끝난다."
 L["A wind rider knows the way, but not the stories below."] = "와이번은 길을 알지만, 그 아래의 이야기는 모른다."
 L["Whoever rides the zeppelin learns that the world is round and the purse is empty."] = "비행선을 타 본 자는 안다. 세상은 둥글고 지갑은 비었다는 것을."
+L["Heroic deeds"] = "영웅적인 행적"
+L["Narrow escapes"] = "아슬아슬한 탈출"
+L["Narrow escape"] = "아슬아슬한 탈출"
+L["Heroic deed"] = "영웅적인 행적"
+L["What I stood alone, and where I got away"] = "홀로 맞선 상대, 그리고 살아 돌아온 곳"
+L["%d {heroic deed|heroic deeds} and %d narrow {escape|escapes}."] = "영웅적인 행적 %d건, 아슬아슬한 탈출 %d회."
+L["Elite, level ??"] = "정예, 레벨 ??"
+L["Rare elite"] = "희귀 정예"
+L["Foe"] = "적"
+L["Fight"] = "전투"
+L["Blows"] = "타격"
+L["Cast"] = "시전"
+L["What saved me"] = "나를 구한 것"
+L["Potion"] = "물약"
+L["none"] = "없음"
+L["%d {blow|blows} taken"] = "%d회 피격"
+L["%d critical"] = "치명타 %d회"
+L["%d dodged"] = "회피 %d회"
+L["No deed yet. An elite well above me, a rare foe, a potion at the last moment: they come by themselves."] = "아직 행적이 없다. 나보다 훨씬 강한 정예, 희귀한 적, 마지막 순간의 물약. 이런 일은 저절로 찾아온다."
+L["The last seconds"] = "마지막 몇 초"
+L["-%d s"] = "-%d초"
+L["%s hit me %d {time|times}."] = "%s에게 %d번 맞았다."
+L["I was hit %d {time|times}."] = "%d번 맞았다."
+L["Then a critical blow."] = "그다음 치명타."
+L["I dodged %d {blow|blows}."] = "%d번 피했다."
+L["I was healed."] = "치유를 받았다."
+L["I cast %s %d times."] = "%s을(를) %d번 시전했다."
+L["I cast %s."] = "%s을(를) 시전했다."
+L["I used %s."] = "%s을(를) 사용했다."
+L["Then everything went dark."] = "그리고 모든 것이 어두워졌다."
+L["With a Whole Skin"] = "무사히"
+L["Escape by a hair %d times."] = "아슬아슬하게 %d번 탈출하세요."
+L["Above My Level"] = "나보다 높은 레벨"
+L["Slay %d elites alone that were two levels or more above me."] = "나보다 2레벨 이상 높은 정예 %d마리를 홀로 처치하세요."
+L["David and Goliath"] = "다윗과 골리앗"
+L["Slay an elite alone that was three levels or more above me."] = "나보다 3레벨 이상 높은 정예를 홀로 처치하세요."
+L["Slay an elite alone that was two levels or more above me."] = "나보다 2레벨 이상 높은 정예를 홀로 처치하세요."
+L["Rare, level ??"] = "희귀, 레벨 ??"
+L["%d warded off"] = "막아냄 %d회"
+L["I warded off %d {blow|blows}."] = "%d번 막아냈다."

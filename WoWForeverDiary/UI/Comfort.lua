@@ -324,6 +324,7 @@ local function newCounts(C)
     for _, t in pairs(C.rares or {}) do if type(t) == "number" then add("treasures", t) end end
     for _, e in pairs(C.catch or {}) do add("fishbook", e.first) end
     for _, z in pairs(C.zones or {}) do add("atlas", z.first) end
+    for _, e in ipairs(C.deeds or {}) do if WFD:IsDeed(e) then add("deeds", e.t) end end
     -- the milestones in the parts where they are read (the same moments the note "many at once" bundles)
     for _, e in ipairs(C.events or {}) do
         local part = EVENT_PART[e.k]

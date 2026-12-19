@@ -272,6 +272,119 @@ UI.CollectionView({
 })
 
 ------------------------------------------------------------------------
+-- Deeds: what I stood alone, and where I got away (Fates.lua keeps them)
+------------------------------------------------------------------------
+-- L["Heroic deeds"] L["Narrow escapes"]
+local function deedIcon(e) return UI.Icon(e.k == "escape" and "escape" or "deed") end
+local function deedName(e) return e.foe or (e.k == "escape" and e.item) or L["Cause unknown"] end
+-- a key that stays when the oldest deeds leave the list (an index would shift)
+local function deedKey(e) return tostring(e.t or 0) .. ":" .. tostring(e.k) end
+local function deedOf(key)
+    for _, e in ipairs(WFD:Deeds()) do if type(e) == "table" and deedKey(e) == key then return e end end
+end
+local function skull(e) return e.lv == -1 and (e.cls == "rare" and L["Rare, level ??"] or L["Elite, level ??"]) end
+
+UI.CollectionView({
+    key = "deeds", label = "Heroic deeds", group = "chronicle",
+    chips = { { "all", "All" }, { "hero", "Heroic deeds" }, { "escape", "Narrow escapes" } },
+    lead = function()
+        local hero, esc = 0, 0
+        for _, e in ipairs(WFD:Deeds()) do
+            if e.k == "escape" then esc = esc + 1 elseif WFD:IsDeed(e) then hero = hero + 1 end
+        end
+        if hero + esc == 0 then return nil end
+        return WFD:Count("%d {heroic deed|heroic deeds} and %d narrow {escape|escapes}.", hero, esc)
+    end,
+    summary = function() return {} end,
+    data = function(state)
+        local hero, esc = {}, {}
+        for i, e in ipairs(WFD:Deeds()) do
+            if WFD:IsDeed(e) and UI.ListMatches(state.q, e.foe, e.zone, e.item) then
+                if e.k == "escape" then esc[#esc + 1] = { i = i, e = e } else hero[#hero + 1] = { i = i, e = e } end
+            end
+        end
+        local newest = function(a, b) return a.i > b.i end
+        table.sort(hero, newest)
+        table.sort(esc, newest)
+        local out = {}
+        if state.chip ~= "escape" and #hero > 0 then out[#out + 1] = { title = L["Heroic deeds"], right = tostring(#hero), items = hero } end
+        if state.chip ~= "hero" and #esc > 0 then out[#out + 1] = { title = L["Narrow escapes"], right = tostring(#esc), items = esc } end
+        return out
+    end,
+    row = {
+        h = 44,
+        make = UI.ListRow,
+        fill = function(row, item)
+            local e = item.entry.e
+            local sub = {}
+            if e.k == "elite" or e.k == "rare" then
+                if e.lv then sub[#sub + 1] = skull(e) or format(L["Level %d"], e.lv) end
+            elseif e.item then
+                sub[#sub + 1] = e.item
+            end
+            if e.zone then sub[#sub + 1] = e.zone end
+            row:Set({ icon = deedIcon(e), ring = e.k == "escape" and { 0.62, 0.20, 0.14 } or { 0.86, 0.62, 0.18 },
+                name = deedName(e), sub = table.concat(sub, ", "), right = format(L["Day %d"], e.day or 1),
+                right2 = e.t and date(WFD.loc.date, e.t) or nil,
+                go = function(button)
+                    if button == "RightButton" then local g = dayGo(e.day) if g then g() end return end
+                    UI.SelectIn("deeds", deedKey(e))
+                end })
+        end,
+    },
+    -- the report of a deed: the sentence, the foe, the fight in figures the game lets us read
+    detail = function(rp, key)
+        local e = deedOf(key)
+        if not e then return end
+        rp:Kicker(e.k == "escape" and L["Narrow escape"] or L["Heroic deed"], e.k == "escape" and "neg" or "pos")
+        rp:Title(deedName(e))
+        local said = WFD:DeedSentence(e)
+        if said then rp:Paragraph(said) end
+        rp:EntryHead({ zone = e.zone, t = e.t, day = e.day, level = e.my })
+        rp:Gap(6)
+        local lines = {}
+        if e.foe and (e.k == "elite" or e.k == "rare") then
+            local what = e.cls == "rare" and L["Rare"] or (e.cls == "rareelite" and L["Rare elite"]) or L["Elite"]
+            lines[#lines + 1] = { L["Foe"], what .. ", " .. (e.lv == -1 and "??" or format(L["Level %d"], e.lv or 0)) }
+        elseif e.foe then
+            lines[#lines + 1] = { L["Foe"], e.foe }
+        end
+        if e.dur then lines[#lines + 1] = { L["Fight"], WFD:DurationText(math.max(1, e.dur)) } end
+        if e.hits then
+            local t = WFD:Count("%d {blow|blows} taken", e.hits)
+            if (e.crits or 0) > 0 then t = t .. ", " .. WFD:Count("%d critical", e.crits) end
+            if (e.miss or 0) > 0 then t = t .. ", " .. WFD:Count("%d dodged", e.miss) end
+            if (e.ward or 0) > 0 then t = t .. ", " .. WFD:Count("%d warded off", e.ward) end
+            lines[#lines + 1] = { L["Blows"], t }
+        end
+        if e.casts then
+            local c = {}
+            for _, x in ipairs(e.casts) do c[#c + 1] = x[1] .. " " .. x[2] end
+            lines[#lines + 1] = { L["Cast"], table.concat(c, ", ") }
+        end
+        lines[#lines + 1] = { e.k == "escape" and L["What saved me"] or L["Potion"], e.item or L["none"] }
+        for _, l in ipairs(lines) do rp:Line({ name = l[2], sub = l[1], wrap = true }) end
+        if e.foe then
+            local id = UI.MobByName(e.foe)
+            if id then rp:Link(L["Click for the wanted poster."], nil, function() UI.Router.Go({ view = "bestiary", key = id }) end) end
+        end
+        if e.map then
+            local map = e.map
+            rp:Link(L["Show on the world map"], e.zone, function() UI.Router.Go({ view = "world", map = map, layer = "kills" }) end)
+        end
+        rp:OpenDay(e.day)
+    end,
+    keyOf = function(e) return e.e and deedKey(e.e) end,
+    newAt = function(e) return e.e and e.e.t end,
+    empty = function(state)
+        if state.q == "" and UI.IsEmptyPart("deeds") then
+            return L["No deed yet. An elite well above me, a rare foe, a potion at the last moment: they come by themselves."]
+        end
+        return L["Nothing matches this choice."]
+    end,
+})
+
+------------------------------------------------------------------------
 -- Records
 ------------------------------------------------------------------------
 local function records()

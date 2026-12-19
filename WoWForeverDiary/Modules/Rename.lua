@@ -194,6 +194,15 @@ local function applyAll(C)
         C.obituary.zone = rn(C.obituary.zone)
         C.obituary.by = rn(C.obituary.by)
     end
+    -- the deeds (Fates.lua): foes and places; the names of potions and spells stay as they were written
+    for _, e in ipairs(C.deeds or {}) do
+        e.foe = rn(e.foe)
+        e.zone = rn(e.zone)
+    end
+    for _, e in pairs(C.tough or {}) do
+        e.foe = rn(e.foe)
+        e.zone = rn(e.zone)
+    end
     -- the days
     for _, d in pairs(C.days or {}) do
         rekey(d.zones, sum)

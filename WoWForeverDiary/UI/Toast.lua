@@ -29,7 +29,7 @@ local PART_WORDS = {
     today = "today", heute = "today", diary = "diary", tagebuch = "diary", contents = "contents", inhalt = "contents",
     tasks = "tasks", aufgaben = "tasks", collection = "collection", sammelalbum = "collection", honour = "honour",
     honor = "honour", ehrenbuch = "honour", ehren = "honour", milestones = "milestones", meilensteine = "milestones",
-    firsts = "firsts", erstes = "firsts", records = "records", rekorde = "records", levels = "levels", stufen = "levels",
+    firsts = "firsts", erstes = "firsts", deeds = "deeds", heldentaten = "deeds", records = "records", rekorde = "records", levels = "levels", stufen = "levels",
     gallery = "gallery", galerie = "gallery", atlas = "atlas", maps = "maps", karten = "maps",
     landmarks = "landmarks", sehenswuerdigkeiten = "landmarks", ["sehenswürdigkeiten"] = "landmarks",
     gathering = "gathering", fundorte = "gathering", runs = "runs", dungeons = "runs", bestiary = "bestiary",

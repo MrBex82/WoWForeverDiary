@@ -104,6 +104,21 @@ local EN = {
     wear = "New in my kit: %s.",
     learn = "Learned: %s.",
     talent = "In my talents: %s.",
+    -- the strongest deed of the day (Fates.lua): alone against an elite or a rare foe, a narrow escape, a tough fight
+    heroElite = {
+        "Alone I stood against %s, an elite %d {level|levels} above me, and came out on top.",
+        "%s, an elite %d {level|levels} above me, fell to me alone.",
+    },
+    heroRare = {
+        "Alone I brought down %s, a rare foe above my level.",
+        "%s, rare and stronger than me, fell to me alone.",
+    },
+    escape = {
+        "Against %s only %s helped in the end, but I got away.",
+        "%s nearly had me, but %s saved my skin.",
+    },
+    escapeAnon = "Only %s helped in the end, but I got away.",
+    tough = "%s hit me %d times, and still I stayed on my feet.",
     -- the time of day in the world: when most of the day was spent, the first night out, moments at dawn or dusk
     phase = {
         night = { "Most of it happened by night.", "The night was my companion today." },
@@ -385,6 +400,22 @@ end
 ------------------------------------------------------------------------
 -- The story
 ------------------------------------------------------------------------
+-- a deed (Fates.lua) in one sentence, or nil when it lacks what the sentence needs
+function WFD:DeedSentence(deed, seed)
+    local T = templates()
+    seed = seed or (deed.t or 0)
+    if deed.k == "elite" and deed.foe then
+        local above = deed.lv == -1 and 10 or ((deed.lv or 0) - (deed.my or 0))
+        return counted(pick(T.heroElite, seed), above, deed.foe)
+    elseif deed.k == "rare" and deed.foe then
+        return format(pick(T.heroRare, seed), deed.foe)
+    elseif deed.k == "escape" and deed.item then
+        return deed.foe and format(pick(T.escape, seed), deed.foe, deed.item) or format(T.escapeAnon, deed.item)
+    elseif deed.k == "tough" and deed.foe and deed.hits then
+        return format(T.tough, deed.foe, deed.hits)
+    end
+end
+
 function WFD:Narrate(idx)
     local C = self.C
     local T = templates()
@@ -451,6 +482,15 @@ function WFD:Narrate(idx)
         for i = 1, math.min(3, #specials) do shown[#shown + 1] = specials[i] end
         p[#p + 1] = format(T.special, listing(shown))
         sections = sections + 1
+    end
+    -- one deed a day, the strongest
+    local deed = self.BestDeed and self:BestDeed(idx)
+    if deed then
+        local s = self:DeedSentence(deed, seed + 15)
+        if s then
+            p[#p + 1] = s
+            sections = sections + 1
+        end
     end
     if d.deaths > 0 then
         local by = d.deathBy[#d.deathBy]

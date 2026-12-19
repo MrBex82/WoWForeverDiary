@@ -189,7 +189,7 @@ function WFD:WriteObituary(by)
     C.obituary = {
         t = time(), day = self:DayIndex(), level = UnitLevel("player"), zone = self.zoneName,
         sub = GetSubZoneText(), by = by, map = map, x = x, y = y, gear = self:CaptureGear(),
-        gh = GetGameTime and GetGameTime() or nil,
+        gh = GetGameTime and GetGameTime() or nil, last = self.lastScene,
     }
     self:Touch()
 end
