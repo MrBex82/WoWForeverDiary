@@ -154,6 +154,16 @@ do
     check("quest done: log update adds no second entry", count(WFD:Day().qd, 100), 1)
 end
 
+-- the report of errors holds the version and the noted errors, and no name of a character
+do
+    env.WFDiaryDB.errors = { { t = now, where = "signal kill", text = "boom", v = "0.5.0" } }
+    local report = WFD:ErrorReport()
+    check("error report: has the version", report:find("WoW Forever Diary " .. WFD.version, 1, true) ~= nil, true)
+    check("error report: has the error", report:find("signal kill: boom", 1, true) ~= nil, true)
+    check("error report: no character name", report:find("Tester", 1, true), nil)
+    env.WFDiaryDB.errors = nil
+end
+
 -- 2. no function of the addon is defined twice (a module copied into a second file does exactly that)
 do
     local seen, dup = {}, {}

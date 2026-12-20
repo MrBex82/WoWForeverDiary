@@ -220,6 +220,7 @@ function UI.SettingsSchema()
                 { L["Copy the diary as JSON"], function() UI:ShowTranscript("json") end },
                 { L["Copy for forum or Discord (Markdown)"], function() UI:ShowTranscript("markdown") end },
                 { L["Copy for the printed book"], function() UI:ShowTranscript("book") end },
+                { L["Copy a report of errors"], function() UI:ShowTranscript("errors") end },
             } },
             { type = "buttons", label = L["Moving to another computer"], buttons = {
                 { L["Make a moving code"], function() UI:ShowMovingExport() end },

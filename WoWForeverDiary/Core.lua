@@ -176,6 +176,24 @@ function WFD:Error(where, err)
     end
 end
 
+-- The report of errors to paste into a comment: version, game, settings, and the noted errors (no names, no diary text)
+function WFD:ErrorReport()
+    local build, number = "?", "?"
+    if GetBuildInfo then build, number = GetBuildInfo() end
+    local S, e = WFD.S or {}, WFDiaryDB and WFDiaryDB.errors or {}
+    local out = {
+        "WoW Forever Diary " .. tostring(WFD.version),
+        "Game " .. tostring(build) .. " (" .. tostring(number) .. "), client " .. tostring(GetLocale and GetLocale() or "?"),
+        "Diary language " .. tostring(WFDiaryDB and WFDiaryDB.language or "game") .. ", style " .. tostring(S.theme or "codex")
+            .. ", writing " .. tostring(S.fontScale or 1) .. ", voice " .. tostring(WFD.C and WFD.C.voice or "wry"),
+        "Errors noted: " .. #e,
+    }
+    for _, x in ipairs(e) do
+        out[#out + 1] = date("%d.%m. %H:%M", x.t or 0) .. "  " .. tostring(x.v) .. "  " .. tostring(x.where) .. ": " .. tostring(x.text)
+    end
+    return table.concat(out, "\n")
+end
+
 -- /wfd errors: the noted errors, newest last; /wfd errors clear forgets them
 function WFD:ShowErrors(clear)
     local p = "|cffffd100WoW Forever Diary:|r "

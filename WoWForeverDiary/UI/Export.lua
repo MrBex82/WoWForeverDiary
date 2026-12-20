@@ -378,8 +378,10 @@ function UI:ShowTranscript(kind)
         self.transcript = pop
     end
     local share = kind == "share"
-    pop.title:SetText(share and L["My journey so far"] or kind == "book" and L["For the printed book"] or L["Transcript"])
-    pop.hint:SetText(kind == "book" and L["Ctrl+C copies. Then open Book.html in the addon folder and paste it there."]
+    pop.title:SetText(share and L["My journey so far"] or kind == "book" and L["For the printed book"]
+        or kind == "errors" and L["Report of errors"] or L["Transcript"])
+    pop.hint:SetText(kind == "errors" and L["Ctrl+C copies. Paste it into a comment on the addon's page."]
+        or kind == "book" and L["Ctrl+C copies. Then open Book.html in the addon folder and paste it there."]
         or L["Ctrl+C copies the selection."])
     pop.format:SetShown(share)
     if share then pop.format:Refresh() end
@@ -388,6 +390,7 @@ function UI:ShowTranscript(kind)
         if share then return WFD:ShareText(WFD.S and WFD.S.shareMd) end
         if kind == "json" then return WFD:ExportJSON() end
         if kind == "book" then return WFD:ExportBook() end
+        if kind == "errors" then return WFD:ErrorReport() end
         if kind == "markdown" then return WFD:ExportMarkdown() end
         return WFD:ExportText()
     end)
