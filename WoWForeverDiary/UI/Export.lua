@@ -157,6 +157,86 @@ function WFD:ExportJSON()
 end
 
 ------------------------------------------------------------------------
+-- For the printed book (N5, 20.12.): everything Book.html in the addon folder needs to set the diary as a book,
+-- already told and translated by the game (the page itself knows no language of the diary). Pasted by hand,
+-- nothing leaves the computer. Kind "wfd-book", version 1.
+------------------------------------------------------------------------
+function WFD:ExportBook()
+    local C = self.C
+    local name = C.name or UnitName("player") or "?"
+    local days = self:NumDays()
+    local function day(t) return t and date(self.loc.date, t) or nil end
+    local book = {
+        kind = "wfd-book", version = 1, lang = self.locale,
+        labels = {
+            title = L["Travel Diary"], of = L["of"], chapter = L["Chapter"], contents = L["Contents"],
+            prologue = L["Prologue, in my own words"], own = L["My own thoughts:"], keepsakes = L["Keepsakes"],
+            deeds = L["Heroic deeds"], found = L["Found"], honours = L["Honours"], memoriam = L["In memoriam"],
+            colophon = L["COLOPHON"],
+        },
+        hero = { name = name, race = C.race, class = C.class, level = self:LevelAt(time()),
+            faction = UnitFactionGroup and UnitFactionGroup("player") or nil,
+            begun = C.born and format(L["Begun on %s"], day(C.born)) or nil },
+        prologue = (C.prologue or "") ~= "" and C.prologue or nil,
+        chapters = {}, deeds = {}, finds = {}, honours = {},
+    }
+    for _, ch in ipairs(UI.Chapters()) do
+        local e = { roman = ch.roman, title = ch.title, sub = ch.sub, days = {} }
+        for _, d in ipairs(ch.days) do
+            local own = C.dayNotes and C.dayNotes[d]
+            e.days[#e.days + 1] = { head = self:LongDate(d) .. " (" .. format(L["Day %d"], d) .. ")",
+                story = self:Narrate(d), own = (own or "") ~= "" and own or nil }
+        end
+        book.chapters[#book.chapters + 1] = e
+    end
+    -- the keepsakes: the deeds told as in the diary, the rare and epic finds, the honours reached
+    for _, e in ipairs(self:Deeds()) do
+        local s = self:IsDeed(e) and e.day and self:DeedSentence(e)
+        if s then book.deeds[#book.deeds + 1] = { when = self:LongDate(e.day), text = s } end
+    end
+    for _, ev in ipairs(C.events or {}) do
+        if (ev.k == "epic" or ev.k == "rareitem") and ev.day and ev.s then
+            book.finds[#book.finds + 1] = { when = self:LongDate(ev.day), text = ev.s, epic = ev.k == "epic" }
+        end
+    end
+    if self.HonourState then
+        for _, h in ipairs(self:HonourState()) do
+            if h.tier > 0 then
+                book.honours[#book.honours + 1] = { name = L[h.def.name], text = self:HonourText(h.def, h.def.tiers[h.tier]),
+                    tier = h.tier, of = h.n }
+            end
+        end
+    end
+    -- the end: the eulogy of a hardcore character who fell, and the colophon as on the last spread
+    if C.obituary and self.Eulogy then
+        book.epitaph = (C.epitaph or "") ~= "" and C.epitaph or nil
+        book.eulogy = self:Eulogy()
+    end
+    local kind, info = self:BookEnd()
+    local first = C.days and C.days[1]
+    local zone = C.startZone or (first and self:MainZone(first))
+    local close, finis
+    if kind == "fate" then
+        close, finis = format(L["who fell on %s in %s at level %d."], day(info.t) or "?", info.zone or "?", info.level or 0), "Finis"
+    elseif kind == "level" then
+        close = info.t and format(L["who reached level %d on %s."], info.level, day(info.t)) or format(L["who reached level %d."], info.level)
+        finis = "Finis"
+    else
+        finis = L["To be continued."]
+    end
+    book.colophon = {
+        ends = kind == "open" and L["Here ends for now"] or L["Here ends"], of = L["the travel diary of"],
+        begun = C.born and format(L["begun on %s"], day(C.born)) or nil,
+        zone = type(zone) == "string" and zone ~= "" and format(L["in %s,"], zone) or nil,
+        days = format(L["%s on the road"], self:Count("%d days", days)), close = close, finis = finis,
+        foot = L["Set and kept by WoW Forever Diary"],
+    }
+    local out = {}
+    enc(book, out)
+    return concat(out)
+end
+
+------------------------------------------------------------------------
 -- My journey so far (N4, 20.12.): the whole character in a few sentences in the first person, to copy into a chat,
 -- a forum or Discord. Only what the diary holds; a hardcore character who fell is told by the eulogy instead.
 ------------------------------------------------------------------------
@@ -289,7 +369,7 @@ function UI:ShowTranscript(kind)
             local range = self:GetVerticalScrollRange() or 0
             self:SetVerticalScroll(math.max(0, math.min(range, (self:GetVerticalScroll() or 0) - delta * 60)))
         end)
-        pop.edit, pop.sf, pop.box = eb, sf, box
+        pop.edit, pop.sf, pop.box, pop.hint = eb, sf, box, hint
         -- my journey so far: plain text or Discord (Markdown), the choice is kept
         pop.format = K.Segmented(pop.body, { { "text", L["Plain text"] }, { "md", L["Discord (Markdown)"] } },
             function() return WFD.S and WFD.S.shareMd and "md" or "text" end,
@@ -298,13 +378,16 @@ function UI:ShowTranscript(kind)
         self.transcript = pop
     end
     local share = kind == "share"
-    pop.title:SetText(share and L["My journey so far"] or L["Transcript"])
+    pop.title:SetText(share and L["My journey so far"] or kind == "book" and L["For the printed book"] or L["Transcript"])
+    pop.hint:SetText(kind == "book" and L["Ctrl+C copies. Then open Book.html in the addon folder and paste it there."]
+        or L["Ctrl+C copies the selection."])
     pop.format:SetShown(share)
     if share then pop.format:Refresh() end
     pop.box:SetPoint("TOPLEFT", 0, share and -36 or -22)
     local ok, text = pcall(function()
         if share then return WFD:ShareText(WFD.S and WFD.S.shareMd) end
         if kind == "json" then return WFD:ExportJSON() end
+        if kind == "book" then return WFD:ExportBook() end
         if kind == "markdown" then return WFD:ExportMarkdown() end
         return WFD:ExportText()
     end)

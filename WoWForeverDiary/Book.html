@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WoW Forever Diary - Book</title>
+<!--
+  The diary as a real book (N5, 20.12.2026). Open this file in a browser, paste what the game copies under
+  Settings > Data > "Copy for the printed book", and print it or save it as a PDF. Nothing is loaded from or sent
+  to anywhere: no fonts, no scripts, no images from outside; the pasted text is only ever set as text.
+-->
+<style>
+  :root {
+    --leather: #1c2740;
+    --leather-dk: #121a2c;
+    --gold: #c9a24f;
+    --gold-dk: #8a6a2a;
+    --vellum: #ecdcb6;
+    --vellum-dk: #d9c391;
+    --ink: #2a1d13;
+    --ink-soft: #5b4631;
+    --rubric: #8c2a17;
+    --epic: #6b3fa0;
+    --serif: "Palatino Linotype", "Book Antiqua", Palatino, "URW Palladio L", "Malgun Gothic", "Microsoft JhengHei", serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: #3a3128; }
+  body { margin: 0; color: var(--ink); font-family: var(--serif); font-size: 11.5pt; line-height: 1.55; }
+  button { font: inherit; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+  /* ---------------------------------------------------------------- the desk before a book is set */
+  .desk { max-width: 40rem; margin: 6vh auto; padding: 2.5rem 2.75rem; background: var(--vellum);
+    box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, .45); }
+  .desk h1 { margin: 0 0 .25rem; font-size: 2rem; font-weight: normal; font-style: italic; color: var(--rubric); }
+  .desk p { margin: .4rem 0; }
+  .desk ol { padding-left: 1.4rem; margin: 1rem 0; }
+  .desk li { margin: .35rem 0; }
+  .desk textarea { width: 100%; height: 9rem; margin: .75rem 0; padding: .6rem; resize: vertical;
+    font: 10pt/1.4 Consolas, "Courier New", monospace; color: var(--ink); background: #f6ecd2;
+    border: 1px solid var(--gold-dk); }
+  .desk .error { color: var(--rubric); min-height: 1.5em; }
+  .act { padding: .55rem 1.4rem; color: var(--vellum); background: var(--leather); border: 1px solid var(--gold);
+    cursor: pointer; }
+  .act:hover { background: var(--leather-dk); }
+  .act.quiet { color: var(--ink); background: transparent; border-color: var(--gold-dk); }
+
+  /* ---------------------------------------------------------------- the bar above the book on screen */
+  .bar { position: sticky; top: 0; z-index: 2; display: flex; gap: .75rem; align-items: center; justify-content: center;
+    flex-wrap: wrap; padding: .6rem 1rem; background: rgba(28, 22, 16, .92); color: var(--vellum-dk); font-size: 10pt; }
+  .bar .act.quiet { color: var(--vellum-dk); border-color: var(--gold-dk); }
+
+  /* ---------------------------------------------------------------- sheets */
+  .book { padding: 2rem 1rem 4rem; }
+  .sheet { width: 148mm; min-height: 210mm; margin: 0 auto 2rem; padding: 20mm 17mm 22mm;
+    background: radial-gradient(ellipse at 50% 40%, #f1e3c0 0%, var(--vellum) 60%, var(--vellum-dk) 100%);
+    box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, .5); }
+
+  /* the cover: the one bold thing, leather and gold as on the binding in the game */
+  .cover { position: relative; padding: 0; overflow: hidden; color: var(--gold);
+    background: radial-gradient(ellipse at 50% 45%, #2a3858 0%, var(--leather) 55%, var(--leather-dk) 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
+  .cover .frame { position: absolute; inset: 9mm; border: 1.6pt solid var(--gold); pointer-events: none; }
+  .cover .frame::after { content: ""; position: absolute; inset: 2.2mm; border: .6pt solid var(--gold-dk); }
+  .cover .head { margin-top: 24mm; }
+  .cover .title { font-size: 30pt; letter-spacing: .06em; font-variant: small-caps; line-height: 1.1;
+    text-shadow: 0 1px 0 #000; }
+  .cover .begun { margin-top: 3mm; font-size: 10pt; font-variant: small-caps; letter-spacing: .08em; color: #d9b66a; }
+  .cover svg { width: 62mm; height: 62mm; }
+  .cover .foot { margin-bottom: 26mm; }
+  .cover .of { font-style: italic; font-size: 11pt; color: #d9b66a; }
+  .cover .name { font-size: 26pt; font-variant: small-caps; letter-spacing: .05em; line-height: 1.15; }
+  .cover .who { font-size: 9.5pt; font-variant: small-caps; letter-spacing: .12em; color: #d9b66a; }
+
+  /* contents */
+  h2 { margin: 0 0 8mm; font-size: 20pt; font-weight: normal; font-style: italic; text-align: center; color: var(--rubric); }
+  .toc { list-style: none; padding: 0; margin: 0; }
+  .toc li { display: grid; grid-template-columns: 2.6em 1fr; gap: .2em .6em; margin: 0 0 3.5mm; }
+  .toc .num { color: var(--rubric); text-align: right; }
+  .toc .sub { grid-column: 2; font-size: 9.5pt; color: var(--ink-soft); }
+
+  /* a chapter: its number and title open a new sheet */
+  .chapter-head { text-align: center; margin: 6mm 0 9mm; }
+  .chapter-head .num { font-size: 10pt; font-variant: small-caps; letter-spacing: .14em; color: var(--ink-soft); }
+  .chapter-head .ctitle { margin: 1.5mm 0; font-size: 21pt; font-style: italic; color: var(--rubric); line-height: 1.2; }
+  .chapter-head .sub { font-size: 9.5pt; color: var(--ink-soft); }
+  .rule { width: 34mm; height: 0; margin: 4mm auto 0; border-top: .6pt solid var(--gold-dk); position: relative; }
+  .rule::after { content: ""; position: absolute; left: 50%; top: -2.6pt; width: 4.5pt; height: 4.5pt;
+    background: var(--gold-dk); transform: translateX(-50%) rotate(45deg); }
+
+  .day { margin: 0 0 7mm; }
+  .day h3 { margin: 0 0 1.5mm; font-size: 10.5pt; font-weight: normal; font-variant: small-caps; letter-spacing: .06em;
+    color: var(--rubric); break-after: avoid; }
+  .day p { margin: 0; text-align: justify; hyphens: auto; }
+  .day p + p { text-indent: 1.4em; }
+  .chapter .day:first-of-type p:first-of-type::first-letter { float: left; margin: .06em .08em 0 0; font-size: 3.3em;
+    line-height: .82; color: var(--rubric); }
+  .own { margin: 2.5mm 0 0 1.4em; padding-left: 3mm; border-left: 1pt solid var(--gold-dk); font-style: italic; }
+  .own .label { font-style: normal; font-variant: small-caps; letter-spacing: .06em; color: var(--ink-soft); }
+  .prologue p { text-align: justify; hyphens: auto; margin: 0 0 3mm; font-style: italic; }
+
+  /* keepsakes */
+  h4 { margin: 7mm 0 3mm; font-size: 12pt; font-weight: normal; font-variant: small-caps; letter-spacing: .08em;
+    color: var(--rubric); break-after: avoid; }
+  .entries { list-style: none; padding: 0; margin: 0; }
+  .entries li { margin: 0 0 2.5mm; break-inside: avoid; }
+  .entries .when { display: block; font-size: 9pt; color: var(--ink-soft); font-variant: small-caps; letter-spacing: .05em; }
+  .entries .epic { color: var(--epic); }
+  .entries .tier { color: var(--ink-soft); font-size: 9.5pt; }
+  .entries .note { display: block; font-size: 9.5pt; font-style: italic; color: var(--ink-soft); }
+  .entries.honours { columns: 2; column-gap: 8mm; }
+
+  /* in memoriam and the colophon */
+  .memoriam p { text-align: justify; hyphens: auto; margin: 0 0 3mm; }
+  .epitaph { text-align: center; font-style: italic; font-size: 13pt; margin: 0 0 7mm; }
+  .colophon { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .colophon .kicker { font-variant: small-caps; letter-spacing: .14em; color: var(--ink-soft); margin: 10mm 0 6mm; }
+  .colophon .line { margin: 1mm 0; }
+  .colophon .cname { margin: 3mm 0; font-size: 22pt; font-variant: small-caps; color: var(--rubric); }
+  .colophon .finis { margin-top: 5mm; font-size: 14pt; font-style: italic; color: var(--rubric); }
+  .colophon .mark { width: 16mm; height: 16mm; margin: 8mm 0; border: 1.4pt solid var(--rubric); border-radius: 50%;
+    display: grid; place-items: center; color: var(--rubric); font-size: 15pt; font-style: italic; }
+  .colophon .cfoot { margin-top: auto; font-size: 8.5pt; color: var(--ink-soft); }
+
+  [hidden] { display: none !important; }
+
+  @media screen and (max-width: 600px) {
+    .sheet { width: auto; min-height: 0; padding: 12mm 7mm; }
+    .cover { min-height: 150vw; }
+    .desk { margin: 0; padding: 1.5rem; }
+    .entries.honours { columns: 1; }
+  }
+
+  /* ---------------------------------------------------------------- print: A5, a chapter per new page */
+  @page { size: A5; margin: 17mm 15mm 19mm; @bottom-center { content: counter(page); font: 9pt var(--serif); color: #5b4631; } }
+  @page cover { margin: 0; @bottom-center { content: none; } }
+  @media print {
+    html, body { background: none; }
+    .bar, .desk { display: none !important; }
+    .book { padding: 0; }
+    .sheet { width: auto; min-height: 0; margin: 0; padding: 0; background: none; box-shadow: none; break-before: page;
+      animation: none !important; }
+    .sheet:first-child { break-before: auto; }
+    .cover { page: cover; width: 148mm; height: 210mm; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+      background: var(--leather); }
+    .colophon { min-height: 170mm; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .book .sheet { animation: rise .5s ease-out both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  }
+</style>
+</head>
+<body>
+
+<main class="desk" id="desk">
+  <h1 data-t="heading"></h1>
+  <p data-t="intro"></p>
+  <ol>
+    <li data-t="step1"></li>
+    <li data-t="step2"></li>
+  </ol>
+  <label for="paste" data-t="pasteLabel"></label>
+  <textarea id="paste" spellcheck="false"></textarea>
+  <p class="error" id="error" role="alert"></p>
+  <button class="act" id="set" data-t="set"></button>
+  <p data-t="private" style="margin-top:1.2rem;font-size:9.5pt;color:var(--ink-soft)"></p>
+</main>
+
+<div class="bar" id="bar" hidden>
+  <span data-t="printHint"></span>
+  <button class="act" id="print" data-t="print"></button>
+  <button class="act quiet" id="again" data-t="again"></button>
+</div>
+<div class="book" id="book" hidden></div>
+
+<script>
+"use strict";
+// the words of this page; the diary brings its own words for everything inside the book
+const UI = {
+  en: { heading: "The diary as a book", intro: "Set your travel diary as a printable book, with cover, chapters, keepsakes and colophon.",
+    step1: "In the game: Settings, Data, \"Copy for the printed book\", then Ctrl+C.", step2: "Paste it below (Ctrl+V) and set the book.",
+    pasteLabel: "The copied diary", set: "Set the book", print: "Print or save as PDF", again: "Paste another diary",
+    printHint: "In the print dialog choose A5 paper and turn on background graphics for the cover.",
+    private: "Everything stays on this computer: the page loads nothing and sends nothing.",
+    bad: "This is not a diary for the book. Copy it in the game with \"Copy for the printed book\" and paste all of it.",
+    empty: "Paste the copied diary first." },
+  de: { heading: "Das Tagebuch als Buch", intro: "Setzt dein Reisetagebuch als druckbares Buch, mit Einband, Kapiteln, Andenken und Kolophon.",
+    step1: "Im Spiel: Einstellungen, Daten, \u201eF\u00fcr das gedruckte Buch kopieren\u201c, dann Strg+C.", step2: "Unten einf\u00fcgen (Strg+V) und das Buch setzen.",
+    pasteLabel: "Das kopierte Tagebuch", set: "Buch setzen", print: "Drucken oder als PDF speichern", again: "Anderes Tagebuch einf\u00fcgen",
+    printHint: "Im Druckdialog Papier A5 w\u00e4hlen und Hintergrundgrafiken f\u00fcr den Einband einschalten.",
+    private: "Alles bleibt auf diesem Rechner: Die Seite l\u00e4dt nichts und sendet nichts.",
+    bad: "Das ist kein Tagebuch f\u00fcr das Buch. Im Spiel mit \u201eF\u00fcr das gedruckte Buch kopieren\u201c kopieren und alles einf\u00fcgen.",
+    empty: "Zuerst das kopierte Tagebuch einf\u00fcgen." },
+  es: { heading: "El diario como libro", intro: "Convierte tu diario de viaje en un libro imprimible, con tapa, cap\u00edtulos, recuerdos y colof\u00f3n.",
+    step1: "En el juego: Opciones, Datos, \u00abCopiar para el libro impreso\u00bb, luego Ctrl+C.", step2: "P\u00e9galo abajo (Ctrl+V) y compone el libro.",
+    pasteLabel: "El diario copiado", set: "Componer el libro", print: "Imprimir o guardar como PDF", again: "Pegar otro diario",
+    printHint: "En el di\u00e1logo de impresi\u00f3n elige papel A5 y activa los gr\u00e1ficos de fondo para la tapa.",
+    private: "Todo se queda en este equipo: la p\u00e1gina no carga ni env\u00eda nada.",
+    bad: "Esto no es un diario para el libro. C\u00f3pialo en el juego con \u00abCopiar para el libro impreso\u00bb y p\u00e9galo entero.",
+    empty: "Pega primero el diario copiado." },
+  fr: { heading: "Le carnet en livre", intro: "Met en page ton carnet de voyage en livre imprimable, avec couverture, chapitres, souvenirs et colophon.",
+    step1: "Dans le jeu : Param\u00e8tres, Donn\u00e9es, \u00ab Copier pour le livre imprim\u00e9 \u00bb, puis Ctrl+C.", step2: "Colle-le ci-dessous (Ctrl+V) et compose le livre.",
+    pasteLabel: "Le carnet copi\u00e9", set: "Composer le livre", print: "Imprimer ou enregistrer en PDF", again: "Coller un autre carnet",
+    printHint: "Dans la fen\u00eatre d'impression, choisis le papier A5 et active les graphismes d'arri\u00e8re-plan pour la couverture.",
+    private: "Tout reste sur cet ordinateur : la page ne charge et n'envoie rien.",
+    bad: "Ce n'est pas un carnet pour le livre. Copie-le dans le jeu avec \u00ab Copier pour le livre imprim\u00e9 \u00bb et colle-le en entier.",
+    empty: "Colle d'abord le carnet copi\u00e9." },
+  pt: { heading: "O di\u00e1rio como livro", intro: "Transforme seu di\u00e1rio de viagem em um livro para imprimir, com capa, cap\u00edtulos, lembran\u00e7as e colof\u00e3o.",
+    step1: "No jogo: Configura\u00e7\u00f5es, Dados, \u201cCopiar para o livro impresso\u201d, depois Ctrl+C.", step2: "Cole abaixo (Ctrl+V) e monte o livro.",
+    pasteLabel: "O di\u00e1rio copiado", set: "Montar o livro", print: "Imprimir ou salvar como PDF", again: "Colar outro di\u00e1rio",
+    printHint: "Na janela de impress\u00e3o escolha papel A5 e ative os gr\u00e1ficos de fundo para a capa.",
+    private: "Tudo fica neste computador: a p\u00e1gina n\u00e3o carrega nem envia nada.",
+    bad: "Isto n\u00e3o \u00e9 um di\u00e1rio para o livro. Copie no jogo com \u201cCopiar para o livro impresso\u201d e cole tudo.",
+    empty: "Cole primeiro o di\u00e1rio copiado." },
+  ru: { heading: "\u0414\u043d\u0435\u0432\u043d\u0438\u043a \u043a\u0430\u043a \u043a\u043d\u0438\u0433\u0430", intro: "\u0421\u0432\u0435\u0440\u0441\u0442\u0430\u0442\u044c \u0434\u043d\u0435\u0432\u043d\u0438\u043a \u043f\u0443\u0442\u0435\u0448\u0435\u0441\u0442\u0432\u0438\u0439 \u0432 \u043a\u043d\u0438\u0433\u0443 \u0434\u043b\u044f \u043f\u0435\u0447\u0430\u0442\u0438: \u043e\u0431\u043b\u043e\u0436\u043a\u0430, \u0433\u043b\u0430\u0432\u044b, \u043f\u0430\u043c\u044f\u0442\u043d\u044b\u0435 \u0432\u0435\u0449\u0438, \u043a\u043e\u043b\u043e\u0444\u043e\u043d.",
+    step1: "\u0412 \u0438\u0433\u0440\u0435: \u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438, \u0414\u0430\u043d\u043d\u044b\u0435, \u00ab\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0434\u043b\u044f \u043f\u0435\u0447\u0430\u0442\u043d\u043e\u0439 \u043a\u043d\u0438\u0433\u0438\u00bb, \u0437\u0430\u0442\u0435\u043c Ctrl+C.", step2: "\u0412\u0441\u0442\u0430\u0432\u044c\u0442\u0435 \u043d\u0438\u0436\u0435 (Ctrl+V) \u0438 \u0441\u0432\u0435\u0440\u0441\u0442\u0430\u0439\u0442\u0435 \u043a\u043d\u0438\u0433\u0443.",
+    pasteLabel: "\u0421\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0439 \u0434\u043d\u0435\u0432\u043d\u0438\u043a", set: "\u0421\u0432\u0435\u0440\u0441\u0442\u0430\u0442\u044c \u043a\u043d\u0438\u0433\u0443", print: "\u041f\u0435\u0447\u0430\u0442\u044c \u0438\u043b\u0438 PDF", again: "\u0412\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0434\u0440\u0443\u0433\u043e\u0439 \u0434\u043d\u0435\u0432\u043d\u0438\u043a",
+    printHint: "\u0412 \u043e\u043a\u043d\u0435 \u043f\u0435\u0447\u0430\u0442\u0438 \u0432\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0431\u0443\u043c\u0430\u0433\u0443 A5 \u0438 \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u0435 \u0444\u043e\u043d\u043e\u0432\u0443\u044e \u0433\u0440\u0430\u0444\u0438\u043a\u0443 \u0434\u043b\u044f \u043e\u0431\u043b\u043e\u0436\u043a\u0438.",
+    private: "\u0412\u0441\u0451 \u043e\u0441\u0442\u0430\u0451\u0442\u0441\u044f \u043d\u0430 \u044d\u0442\u043e\u043c \u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440\u0435: \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u0442 \u0438 \u043d\u0435 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u044f\u0435\u0442.",
+    bad: "\u042d\u0442\u043e \u043d\u0435 \u0434\u043d\u0435\u0432\u043d\u0438\u043a \u0434\u043b\u044f \u043a\u043d\u0438\u0433\u0438. \u0421\u043a\u043e\u043f\u0438\u0440\u0443\u0439\u0442\u0435 \u0435\u0433\u043e \u0432 \u0438\u0433\u0440\u0435 \u043a\u043d\u043e\u043f\u043a\u043e\u0439 \u00ab\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0434\u043b\u044f \u043f\u0435\u0447\u0430\u0442\u043d\u043e\u0439 \u043a\u043d\u0438\u0433\u0438\u00bb \u0438 \u0432\u0441\u0442\u0430\u0432\u044c\u0442\u0435 \u0446\u0435\u043b\u0438\u043a\u043e\u043c.",
+    empty: "\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0432\u0441\u0442\u0430\u0432\u044c\u0442\u0435 \u0441\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0439 \u0434\u043d\u0435\u0432\u043d\u0438\u043a." },
+  ko: { heading: "\ucc45\uc73c\ub85c \ub9cc\ub4dc\ub294 \uc77c\uae30", intro: "\uc5ec\ud589 \uc77c\uae30\ub97c \ud45c\uc9c0, \uc7a5, \uae30\ub150\ud488, \uac04\uae30\uac00 \uc788\ub294 \uc778\uc1c4\uc6a9 \ucc45\uc73c\ub85c \ub9cc\ub4ed\ub2c8\ub2e4.",
+    step1: "\uac8c\uc784\uc5d0\uc11c: \uc124\uc815, \ub370\uc774\ud130, \u201c\uc778\uc1c4\uc6a9 \ucc45\uc73c\ub85c \ubcf5\uc0ac\u201d, \uadf8\ub2e4\uc74c Ctrl+C.", step2: "\uc544\ub798\uc5d0 \ubd99\uc5ec \ub123\uace0(Ctrl+V) \ucc45\uc744 \ub9cc\ub4dc\uc138\uc694.",
+    pasteLabel: "\ubcf5\uc0ac\ud55c \uc77c\uae30", set: "\ucc45 \ub9cc\ub4e4\uae30", print: "\uc778\uc1c4 \ub610\ub294 PDF\ub85c \uc800\uc7a5", again: "\ub2e4\ub978 \uc77c\uae30 \ubd99\uc5ec \ub123\uae30",
+    printHint: "\uc778\uc1c4 \ucc3d\uc5d0\uc11c A5 \uc6a9\uc9c0\ub97c \uace0\ub974\uace0 \ud45c\uc9c0\ub97c \uc704\ud574 \ubc30\uacbd \uadf8\ub798\ud53d\uc744 \ucf1c\uc138\uc694.",
+    private: "\ubaa8\ub4e0 \ub0b4\uc6a9\uc740 \uc774 \ucef4\ud4e8\ud130\uc5d0\ub9cc \ub0a8\uc2b5\ub2c8\ub2e4. \uc774 \ud398\uc774\uc9c0\ub294 \uc544\ubb34\uac83\ub3c4 \ubd88\ub7ec\uc624\uac70\ub098 \ubcf4\ub0b4\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4.",
+    bad: "\ucc45\uc6a9 \uc77c\uae30\uac00 \uc544\ub2d9\ub2c8\ub2e4. \uac8c\uc784\uc5d0\uc11c \u201c\uc778\uc1c4\uc6a9 \ucc45\uc73c\ub85c \ubcf5\uc0ac\u201d\ub85c \ubcf5\uc0ac\ud55c \ub4a4 \uc804\ubd80 \ubd99\uc5ec \ub123\uc73c\uc138\uc694.",
+    empty: "\uba3c\uc800 \ubcf5\uc0ac\ud55c \uc77c\uae30\ub97c \ubd99\uc5ec \ub123\uc73c\uc138\uc694." },
+  zh: { heading: "\u5c07\u65e5\u8a18\u505a\u6210\u66f8", intro: "\u5c07\u4f60\u7684\u65c5\u884c\u65e5\u8a18\u6392\u6210\u53ef\u5217\u5370\u7684\u66f8\uff0c\u542b\u5c01\u9762\u3001\u7ae0\u7bc0\u3001\u7d00\u5ff5\u54c1\u8207\u7248\u6b0a\u9801\u3002",
+    step1: "\u5728\u904a\u6232\u4e2d\uff1a\u8a2d\u5b9a\u3001\u8cc7\u6599\u3001\u300c\u8907\u88fd\u4ee5\u5217\u5370\u6210\u66f8\u300d\uff0c\u7136\u5f8c\u6309 Ctrl+C\u3002", step2: "\u8cbc\u5230\u4e0b\u65b9\uff08Ctrl+V\uff09\u4e26\u6392\u7248\u3002",
+    pasteLabel: "\u8907\u88fd\u7684\u65e5\u8a18", set: "\u6392\u7248\u6210\u66f8", print: "\u5217\u5370\u6216\u5132\u5b58\u70ba PDF", again: "\u8cbc\u4e0a\u5176\u4ed6\u65e5\u8a18",
+    printHint: "\u5728\u5217\u5370\u8996\u7a97\u9078\u64c7 A5 \u7d19\u5f35\uff0c\u4e26\u70ba\u5c01\u9762\u958b\u555f\u80cc\u666f\u5716\u5f62\u3002",
+    private: "\u6240\u6709\u5167\u5bb9\u90fd\u7559\u5728\u9019\u53f0\u96fb\u8166\uff1a\u672c\u9801\u4e0d\u8f09\u5165\u4e5f\u4e0d\u50b3\u9001\u4efb\u4f55\u6771\u897f\u3002",
+    bad: "\u9019\u4e0d\u662f\u53ef\u6392\u7248\u7684\u65e5\u8a18\u3002\u8acb\u5728\u904a\u6232\u4e2d\u7528\u300c\u8907\u88fd\u4ee5\u5217\u5370\u6210\u66f8\u300d\u8907\u88fd\uff0c\u4e26\u5b8c\u6574\u8cbc\u4e0a\u3002",
+    empty: "\u8acb\u5148\u8cbc\u4e0a\u8907\u88fd\u7684\u65e5\u8a18\u3002" },
+};
+// the game's languages to the words of this page and the language of the text (for hyphenation)
+const LANG = { deDE: ["de", "de"], enUS: ["en", "en"], enGB: ["en", "en-GB"], esES: ["es", "es"], esMX: ["es", "es"],
+  frFR: ["fr", "fr"], ptBR: ["pt", "pt-BR"], ruRU: ["ru", "ru"], koKR: ["ko", "ko"], zhTW: ["zh", "zh-TW"], zhCN: ["zh", "zh"] };
+const browserLang = (navigator.language || "en").slice(0, 2);
+let words = UI[browserLang] || UI.en;
+
+function paintWords() {
+  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = words[el.dataset.t] || ""; });
+}
+paintWords();
+
+// ---------------------------------------------------------------- small builders, text only
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+// the game's own marks (colours, links, icons) are not for paper
+function clean(s) {
+  return String(s == null ? "" : s)
+    .replace(/\|c[0-9a-fA-F]{8}/g, "").replace(/\|r/g, "")
+    .replace(/\|H[^|]*\|h(.*?)\|h/g, "$1").replace(/\|T[^|]*\|t/g, "").replace(/\|A[^|]*\|a/g, "")
+    .replace(/\|\|/g, "|");
+}
+function paragraphs(parent, text) {
+  clean(text).split(/\n\s*\n/).forEach(p => { if (p.trim()) parent.appendChild(el("p", null, p.trim())); });
+}
+function sheet(cls) { return el("section", "sheet" + (cls ? " " + cls : "")); }
+function rule() { return el("div", "rule"); }
+// a compass rose in the gold of the binding (drawn here, no picture from the game)
+function rose() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "-100 -100 200 200");
+  svg.setAttribute("aria-hidden", "true");
+  const add = (name, attrs) => { const n = document.createElementNS(ns, name); for (const k in attrs) n.setAttribute(k, attrs[k]); svg.appendChild(n); return n; };
+  add("circle", { r: 86, fill: "none", stroke: "#c9a24f", "stroke-width": 1.6 });
+  add("circle", { r: 80, fill: "none", stroke: "#8a6a2a", "stroke-width": .8 });
+  add("circle", { r: 46, fill: "none", stroke: "#8a6a2a", "stroke-width": .8 });
+  for (let i = 0; i < 32; i++) {
+    const a = i * Math.PI / 16, long = i % 4 === 0;
+    add("line", { x1: Math.sin(a) * (long ? 70 : 76), y1: -Math.cos(a) * (long ? 70 : 76), x2: Math.sin(a) * 80, y2: -Math.cos(a) * 80,
+      stroke: "#c9a24f", "stroke-width": long ? 1.4 : .7 });
+  }
+  const point = (deg, len, w, fill) => {
+    const a = deg * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), ps = Math.sin(a + Math.PI / 2), pc = Math.cos(a + Math.PI / 2);
+    add("polygon", { points: [[s * len, -c * len], [ps * w, -pc * w], [-ps * w, pc * w]].map(p => p.join(",")).join(" "), fill });
+  };
+  [45, 135, 225, 315].forEach(d => point(d, 52, 9, "#8a6a2a"));
+  [0, 90, 180, 270].forEach(d => point(d, 78, 12, "#c9a24f"));
+  add("circle", { r: 6, fill: "#1c2740", stroke: "#c9a24f", "stroke-width": 1.4 });
+  return svg;
+}
+
+// ---------------------------------------------------------------- the book
+function setBook(b) {
+  const L = b.labels || {};
+  const [ui, lang] = LANG[b.lang] || ["en", "en"];
+  words = UI[ui] || UI.en;
+  paintWords();
+  const book = document.getElementById("book");
+  book.replaceChildren();
+  book.lang = lang;
+  const hero = b.hero || {};
+  document.title = (L.title || "Travel Diary") + " - " + clean(hero.name);
+
+  // the cover
+  const cover = sheet("cover");
+  cover.appendChild(el("div", "frame"));
+  const head = el("div", "head");
+  head.appendChild(el("div", "title", L.title || "Travel Diary"));
+  if (hero.begun) head.appendChild(el("div", "begun", clean(hero.begun)));
+  cover.appendChild(head);
+  cover.appendChild(rose());
+  const foot = el("div", "foot");
+  foot.appendChild(el("div", "of", L.of || ""));
+  foot.appendChild(el("div", "name", clean(hero.name)));
+  foot.appendChild(el("div", "who", [hero.race, hero.class].filter(Boolean).map(clean).join("  -  ")));
+  cover.appendChild(foot);
+  book.appendChild(cover);
+
+  // the contents
+  const chapters = Array.isArray(b.chapters) ? b.chapters : [];
+  const toc = sheet();
+  toc.appendChild(el("h2", null, L.contents || "Contents"));
+  const list = el("ol", "toc");
+  chapters.forEach(ch => {
+    const li = el("li");
+    li.appendChild(el("span", "num", clean(ch.roman)));
+    li.appendChild(el("span", null, clean(ch.title)));
+    li.appendChild(el("span", "sub", clean(ch.sub)));
+    list.appendChild(li);
+  });
+  toc.appendChild(list);
+  book.appendChild(toc);
+
+  // the prologue in one's own words
+  if (b.prologue) {
+    const s = sheet("prologue");
+    s.appendChild(el("h2", null, L.prologue || ""));
+    paragraphs(s, b.prologue);
+    book.appendChild(s);
+  }
+
+  // the chapters, each on a new page
+  chapters.forEach(ch => {
+    const s = sheet("chapter");
+    const h = el("header", "chapter-head");
+    h.appendChild(el("div", "num", (L.chapter || "Chapter") + " " + clean(ch.roman)));
+    h.appendChild(el("div", "ctitle", clean(ch.title)));
+    h.appendChild(el("div", "sub", clean(ch.sub)));
+    h.appendChild(rule());
+    s.appendChild(h);
+    (Array.isArray(ch.days) ? ch.days : []).forEach(d => {
+      const day = el("article", "day");
+      day.appendChild(el("h3", null, clean(d.head)));
+      paragraphs(day, d.story);
+      if (d.own) {
+        const own = el("div", "own");
+        own.appendChild(el("span", "label", (L.own || "") + " "));
+        own.appendChild(document.createTextNode(clean(d.own)));
+        day.appendChild(own);
+      }
+      s.appendChild(day);
+    });
+    book.appendChild(s);
+  });
+
+  // the keepsakes: deeds, finds, honours (each part only if there is something in it)
+  const deeds = Array.isArray(b.deeds) ? b.deeds : [], finds = Array.isArray(b.finds) ? b.finds : [];
+  const honours = Array.isArray(b.honours) ? b.honours : [];
+  if (deeds.length || finds.length || honours.length) {
+    const s = sheet("keepsakes");
+    s.appendChild(el("h2", null, L.keepsakes || ""));
+    const part = (title, items, fill, cls) => {
+      if (!items.length) return;
+      s.appendChild(el("h4", null, title || ""));
+      const ul = el("ul", "entries" + (cls ? " " + cls : ""));
+      items.forEach(it => { const li = el("li"); fill(li, it); ul.appendChild(li); });
+      s.appendChild(ul);
+    };
+    part(L.deeds, deeds, (li, it) => { li.appendChild(el("span", "when", clean(it.when))); li.appendChild(document.createTextNode(clean(it.text))); });
+    part(L.found, finds, (li, it) => {
+      li.appendChild(el("span", "when", clean(it.when)));
+      li.appendChild(el("span", it.epic ? "epic" : null, clean(it.text)));
+    });
+    part(L.honours, honours, (li, it) => {
+      li.appendChild(document.createTextNode(clean(it.name)));
+      if (it.of > 1) li.appendChild(el("span", "tier", "  " + it.tier + "/" + it.of));
+      li.appendChild(el("span", "note", clean(it.text)));
+    }, "honours");
+    book.appendChild(s);
+  }
+
+  // in memoriam, for a hardcore character who fell
+  if (Array.isArray(b.eulogy) && b.eulogy.length) {
+    const s = sheet("memoriam");
+    s.appendChild(el("h2", null, L.memoriam || "In memoriam"));
+    if (b.epitaph) s.appendChild(el("p", "epitaph", clean(b.epitaph)));
+    b.eulogy.forEach(p => s.appendChild(el("p", null, clean(p))));
+    book.appendChild(s);
+  }
+
+  // the colophon: a narrowing column, as old prints close
+  const c = b.colophon || {};
+  const s = sheet("colophon");
+  s.appendChild(el("div", "kicker", L.colophon || ""));
+  [c.ends, c.of].forEach(t => { if (t) s.appendChild(el("div", "line", clean(t))); });
+  s.appendChild(el("div", "cname", clean(hero.name)));
+  [[hero.race, hero.class].filter(Boolean).join("  -  "), c.begun, c.zone, c.days, c.close].forEach(t => { if (t) s.appendChild(el("div", "line", clean(t))); });
+  if (c.finis) s.appendChild(el("div", "finis", clean(c.finis)));
+  s.appendChild(el("div", "mark", "W"));
+  if (c.foot) s.appendChild(el("div", "cfoot", clean(c.foot)));
+  book.appendChild(s);
+
+  document.getElementById("desk").hidden = true;
+  document.getElementById("bar").hidden = false;
+  book.hidden = false;
+  window.scrollTo(0, 0);
+}
+
+function read(text) {
+  const start = text.indexOf("{");
+  if (start < 0) return null;
+  try {
+    const b = JSON.parse(text.slice(start, text.lastIndexOf("}") + 1));
+    return b && b.kind === "wfd-book" ? b : null;
+  } catch (e) { return null; }
+}
+
+document.getElementById("set").addEventListener("click", () => {
+  const text = document.getElementById("paste").value.trim();
+  const err = document.getElementById("error");
+  if (!text) { err.textContent = words.empty; return; }
+  const b = read(text);
+  if (!b) { err.textContent = words.bad; return; }
+  err.textContent = "";
+  setBook(b);
+});
+document.getElementById("print").addEventListener("click", () => window.print());
+document.getElementById("again").addEventListener("click", () => {
+  document.getElementById("book").hidden = true;
+  document.getElementById("bar").hidden = true;
+  document.getElementById("desk").hidden = false;
+  words = UI[browserLang] || UI.en;
+  paintWords();
+  document.getElementById("paste").focus();
+});
+</script>
+</body>
+</html>
