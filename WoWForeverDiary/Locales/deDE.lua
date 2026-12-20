@@ -1993,3 +1993,83 @@ L["I defeated the boss %s."] = "Ich bezwang den Boss %s."
 L["For the printed book"] = "Für das gedruckte Buch"
 L["Ctrl+C copies. Then open Book.html in the addon folder and paste it there."] = "Strg+C kopiert. Dann Book.html im Addon-Ordner öffnen und dort einfügen."
 L["Copy for the printed book"] = "Für das gedruckte Buch kopieren"
+
+-- N6: the voices of the narrator and the lines of a folk or a class (every third day at the end)
+loc.narratorVoices = {
+    plain = {
+        birth = { "Tag 1. %s, %s. Aufgewacht %s." },
+        begin = { "Tag 1. Tagebuch begonnen." },
+        open = { "Tag %d. %s." },
+        walk = { "%s km zu Fuß%s." },
+        fly = " Rest geflogen.",
+        kills = { "%d {Gegner|Gegner} besiegt." },
+        top = { "Am häufigsten: %s (%dx)." },
+        deaths = { "Tode: %d.%s" },
+        deathBy = " Zuletzt durch %s.",
+        noDeath = { "Keine Tode." },
+        questDone = { "Quests erledigt: %s." },
+        questAcc = { "Neue Quests: %d." },
+        quote = { "%s: %s" },
+        npcs = { "{Gesprochen mit %s.|Gesprochen mit %d Leuten, darunter %s.}" },
+        gain = { "Beutel: %s mehr." },
+        loss = { "Beutel: %s weniger." },
+        item = { "Bester Fund: %s." },
+        levels = { "Stufe %s erreicht." },
+        quiet = { "Ruhiger Tag." },
+        close = { "Ende des Eintrags." },
+        closeLong = { "Zeit unterwegs: %s." },
+    },
+    heroic = {
+        birth = { "Tag 1. Ich, %s und %s, erwachte %s, und so beginnt meine Geschichte." },
+        begin = { "Tag 1. Von diesem Tag an sollen meine Taten aufgeschrieben werden." },
+        open = { "Tag %d. Mein Weg ging <in> weiter, und ich folgte ihm.", "Tag %d. Erneut rief %s, und ich folgte." },
+        walk = { "Meine Füße trugen mich gut %s Kilometer weit%s.", "%s Kilometer Weg lagen hinter mir%s." },
+        fly = " Den Rest überwand ich auf Schwingen.",
+        kills = { "{Ein Feind fiel|%d Feinde fielen} vor mir.", "{Ein Gegner fand|%d Gegner fanden} durch meine Hand ihr Ende." },
+        top = { "Vor allem %s fiel mir zum Opfer (%dx).", "Vor allem %s lernte mich fürchten (%dx)." },
+        deaths = { "{Einmal|%d-mal} fiel ich und stand wieder auf.%s" },
+        deathBy = " Zuletzt streckte mich %s nieder.",
+        noDeath = { "Keine Klinge, keine Klaue konnte mich heute fällen.", "Der Tod ging heute an mir vorüber." },
+        questDone = { "{Eine Tat ist vollbracht|%d Taten sind vollbracht}: %s.", "Erfüllt, wie versprochen: %s." },
+        questAcc = { "Und schon {wartet ein neuer Ruf|warten %d neue Rufe} auf mich." },
+        quote = { "So sprach %s: %s", "Die Worte von %s klingen noch in mir nach: %s" },
+        npcs = { "{Ich hielt Rat mit %s.|Ich hielt Rat mit %d Seelen, darunter %s.}" },
+        gain = { "Mein Beutel wurde um %s reicher.", "Das Glück lächelte: %s mehr im Beutel." },
+        loss = { "Der Tag kostete mich %s, ein Preis, der sich lohnte.", "Mein Beutel wurde um %s leichter." },
+        item = { "Die schönste Beute des Tages: %s.", "Das Glück schenkte mir %s." },
+        levels = { "Und meine Kraft wuchs: Stufe %s!", "Stufe %s. Der Weg macht mich stärker." },
+        quiet = { "Ein ruhiger Tag, die Stille vor dem Sturm.", "Heute hielt die Welt den Atem an." },
+        close = { "Nun ruhe ich. Morgen ruft der Weg erneut.", "So endet dieser Tag. Die Geschichte geht weiter." },
+        closeLong = { "Nach %s unterwegs ruhe ich, bereit für den nächsten Morgen.", "%s Reise liegen hinter mir. Morgen geht es weiter." },
+    },
+}
+loc.narrator.kin = {
+    race = {
+        Human = { "Irgendwie findet ein Mensch immer einen Weg.", "Ein warmes Bett in Sturmwind wäre jetzt genau das Richtige." },
+        Dwarf = { "Ein Krug Dunkelbräu würde den Tag schön abrunden.", "Mein Bart hat schon schlimmere Tage gesehen." },
+        NightElf = { "Die Sterne haben über mich gewacht, wie immer.", "In tausend Jahren werde ich mich noch an diesen Tag erinnern." },
+        Gnome = { "Für die Hälfte davon hätte ich ein Gerät bauen können.", "Klein, ja. Aber schnell und schlau." },
+        Draenei = { "Das Licht war mit mir, wie immer.", "So weit weg von zu Hause, und noch immer geht der Weg weiter." },
+        Orc = { "Stärke und Ehre. Das war ein guter Tag.", "Für die Horde, und heute Abend ein warmes Essen." },
+        Scourge = { "Kein Herzschlag, aber noch reichlich Groll.", "Die Lebenden starren. Sollen sie doch." },
+        Tauren = { "Die Erdenmutter ging heute neben mir.", "Auf den Ebenen wäre es ruhiger gewesen." },
+        Troll = { "Die Loa waren mir heute gnädig.", "Die Geister waren mit mir. Meistens sind sie das." },
+        BloodElf = { "Nicht elegant, aber wirkungsvoll.", "In Silbermond würde mir niemand glauben, was ich erlebt habe." },
+    },
+    class = {
+        WARRIOR = { "Mein Schild hat neue Beulen vorzuweisen.", "Ein neuer Tag, eine frisch geschärfte Klinge." },
+        PALADIN = { "Das Licht hat mich getragen.", "Mein Hammer und ich brauchen beide eine Pause." },
+        HUNTER = { "Mein Begleiter hat heute das beste Stück Fleisch verdient.", "Ich habe sie gesehen, bevor sie mich sahen." },
+        ROGUE = { "Niemand hat mich gesehen. So soll es sein.", "Meine Taschen sind etwas voller, als sie sein sollten." },
+        PRIEST = { "Ich habe gebetet, und der Tag hielt.", "Andere zu heilen ist anstrengende Arbeit." },
+        SHAMAN = { "Die Elemente sprachen, und ich hörte zu.", "Meine Totems und ich waren heute ein gutes Team." },
+        MAGE = { "Mein Mana hat gerade so gereicht.", "Schon wieder herbeigezaubertes Wasser. Irgendwann richtiges Essen." },
+        WARLOCK = { "Mein Dämon hat wieder gemeckert.", "Manche nennen es dunkle Magie. Ich nenne es Werkzeug." },
+        DRUID = { "Bär, Katze oder ich selbst: heute war ich alles davon.", "Der Wald hat seine Geheimnisse bewahrt, und meine." },
+    },
+}
+L["Voice of the narrator"] = "Stimme des Erzählers"
+L["Wry"] = "Augenzwinkernd"
+L["Plain"] = "Schlicht"
+L["Heroic"] = "Heldenhaft"
+L["For this character. Every day of the diary is told anew in it."] = "Für diesen Charakter. Jeder Tag des Tagebuchs wird darin neu erzählt."

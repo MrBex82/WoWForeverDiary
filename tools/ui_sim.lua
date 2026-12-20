@@ -2901,6 +2901,38 @@ step("printed book", function()
     assert(UI.transcript.text == s and not UI.transcript.format:IsShown(), "book: the window shows something else")
     UI.transcript:Hide()
 end)
+step("narrator voices", function()
+    -- the voices tell the same day in other words, the folk or the class has a line every third day at the end,
+    -- and a language without a voice keeps its usual one
+    local C = WFD.C
+    local day
+    for d in pairs(C.days) do if d % 3 == 0 and d ~= WFD:DayIndex() and (not day or d < day) then day = d end end
+    assert(day, "voices: no day divisible by three in the demo")
+    local saved = C.voice
+    C.voice = nil
+    local wry = WFD:Narrate(day)
+    C.voice = "plain"
+    local plain = WFD:Narrate(day)
+    C.voice = "heroic"
+    local heroic = WFD:Narrate(day)
+    assert(wry ~= plain and wry ~= heroic and plain ~= heroic, "voices: the voices tell the day alike")
+    assert(#plain < #wry, "voices: the plain voice is not shorter")
+    local n = WFD.loc.narrator
+    local kin = n and rawget(n, "kin")
+    if kin then
+        local lines = ((day / 3) % 2 == 1) and kin.race[C.raceFile] or kin.class[C.classFile]
+        local found = false
+        for _, l in ipairs(lines or {}) do if heroic:find(l, 1, true) then found = true end end
+        assert(found, "voices: no line of the folk or the class on day " .. day)
+    end
+    local voices = WFD.loc.narratorVoices
+    WFD.loc.narratorVoices = nil
+    if n then assert(WFD:Narrate(day) == (function() C.voice = nil local s = WFD:Narrate(day) C.voice = "heroic" return s end)(),
+        "voices: a language without the voice does not keep its usual one") end
+    WFD.loc.narratorVoices = voices
+    C.voice = saved
+    UI.Router.Go({ view = "settings", section = 2 })
+end)
 step("side windows", function()
     UI:ShowTranscript("text")
     UI:ShowTranscript("json")

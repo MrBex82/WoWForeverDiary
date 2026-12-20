@@ -75,7 +75,7 @@ local function build()
     local C = {
         born = born, name = "Aldric", realm = "Sunnyvale",
         class = classNames and classNames.PALADIN or "Paladin", race = okRace and raceInfo and raceInfo.raceName or "Human",
-        classFile = "PALADIN", startLevel = 1, fresh = true,
+        classFile = "PALADIN", raceFile = "Human", startLevel = 1, fresh = true,
         days = {}, mobs = {}, npcs = {}, quests = {}, events = {}, zones = {}, skills = {}, nemesis = {},
         wealth = 0, levelTimes = {}, killTotal = 0, questTotal = 0, npcCount = 0, itemTotal = 0,
         startZone = nil, xpTotal = 0,

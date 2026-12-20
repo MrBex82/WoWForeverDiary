@@ -387,6 +387,8 @@ WFD:On("PLAYER_LOGIN", function()
         C.startLevel = UnitLevel("player")
         C.fresh = (UnitLevel("player") == 1 and UnitXP("player") == 0)
     end
+    -- the folk as the game names it in every language (N6: the narrator's lines of a folk), kept since 20.12.
+    if not C.raceFile and UnitRace then C.raceFile = select(2, UnitRace("player")) end
     C.days = C.days or {}
     C.mobs = C.mobs or {}
     C.npcs = C.npcs or {}

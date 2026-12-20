@@ -155,6 +155,15 @@ function UI.SettingsSchema()
                 get = function() return S().lineGap or "normal" end,
                 set = function(v) UI.SetReading("lineGap", (v ~= "normal") and v or nil) end,
                 hint = L["For the diary and the reports: more space makes long text easier to follow."] },
+            -- (N6: kept with the character, the days are told anew in it)
+            { type = "choice", label = L["Voice of the narrator"],
+                options = { { "wry", L["Wry"] }, { "plain", L["Plain"] }, { "heroic", L["Heroic"] } },
+                get = function() return WFD.C and WFD.C.voice or "wry" end,
+                set = function(v)
+                    if WFD.C then WFD.C.voice = (v ~= "wry") and v or nil end
+                    UI:Reflow()
+                end,
+                hint = L["For this character. Every day of the diary is told anew in it."] },
             { type = "toggle", label = L["Plain headings"],
                 get = function() return S().plainHeads and true or false end,
                 set = function(v) UI.SetReading("plainHeads", v and true or nil) end,

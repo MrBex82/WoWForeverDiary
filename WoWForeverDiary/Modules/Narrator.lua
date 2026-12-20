@@ -164,6 +164,32 @@ local EN = {
         "All in all %s on my feet. More tomorrow.",
     },
     none = "There is no entry for this day.",
+    -- a line of the folk or the class, every third day at the end (by the game's own keys of race and class)
+    kin = {
+        race = {
+            Human = { "Somewhere a human always finds a way.", "A warm bed in Stormwind would be just right now." },
+            Dwarf = { "A mug of stout would round the day off nicely.", "My beard has seen worse days." },
+            NightElf = { "The stars watched over me, as always.", "In a thousand years I will still remember this day." },
+            Gnome = { "I could have built a gadget for half of this.", "Small, yes. But quick, and clever." },
+            Draenei = { "The Light was with me, as it always is.", "So far from home, and still the road goes on." },
+            Orc = { "Strength and honour. That was a good day.", "For the Horde, and a hot meal tonight." },
+            Scourge = { "No heartbeat, but plenty of spite left.", "The living stare. Let them." },
+            Tauren = { "The Earth Mother walked beside me today.", "The plains would have been quieter." },
+            Troll = { "The loa were kind to me today.", "The spirits were with me. They usually are." },
+            BloodElf = { "Not elegant, but effective.", "Silvermoon would never believe what I have been through." },
+        },
+        class = {
+            WARRIOR = { "My shield has new dents to show for it.", "Another day, another sharpened blade." },
+            PALADIN = { "The Light carried me through.", "My hammer and I both need a rest." },
+            HUNTER = { "My pet deserves the best piece of meat tonight.", "I saw them before they saw me." },
+            ROGUE = { "Nobody saw me. As it should be.", "My pockets are a little fuller than they should be." },
+            PRIEST = { "I prayed, and the day held.", "Healing others is tiring work." },
+            SHAMAN = { "The elements spoke, and I listened.", "My totems and I made a good team today." },
+            MAGE = { "My mana was barely enough.", "Conjured water again. Some day, real food." },
+            WARLOCK = { "My demon grumbled again.", "Some call it dark magic. I call it a tool." },
+            DRUID = { "Bear, cat or myself: today I was all of them.", "The forest kept its secrets, and mine." },
+        },
+    },
     -- a day from an earlier year (or 30, 100, 365 days ago), told on the Today page
     memory = {
         years = "{A year ago today|%d years ago today}",
@@ -181,12 +207,77 @@ local EN = {
     },
 }
 
+-- the voices (see templates below); the lines of a folk or a class (kin) are the same in every voice
+local EN_VOICES = {
+    -- short and matter-of-fact, almost a log book
+    plain = {
+        birth = { "Day 1. %s, %s. Starting point: %s." },
+        begin = { "Day 1. Diary begun." },
+        open = { "Day %d. %s." },
+        walk = { "%s km on foot%s." },
+        fly = " The rest by air.",
+        kills = { "%d {enemy|enemies} defeated." },
+        top = { "Most often: %s (%dx)." },
+        deaths = { "Deaths: %d.%s" },
+        deathBy = " Last one: %s.",
+        noDeath = { "No deaths." },
+        questDone = { "Quests completed: %s." },
+        questAcc = { "New quests: %d." },
+        quote = { "%s: %s" },
+        npcs = { "{Spoke with %s.|Spoke with %d people, including %s.}" },
+        gain = { "Purse: %s more." },
+        loss = { "Purse: %s less." },
+        item = { "Best find: %s." },
+        levels = { "Level %s reached." },
+        quiet = { "Quiet day." },
+        close = { "End of entry." },
+        closeLong = { "Time on the road: %s." },
+    },
+    -- raised, like a saga
+    heroic = {
+        birth = { "Day 1. I, a %s %s, awoke in %s, and so my tale begins." },
+        begin = { "Day 1. From this day on, my deeds shall be written down." },
+        open = { "Day %d. The road led me to %s.", "Day %d. Once more %s called, and I answered." },
+        walk = { "My feet carried me some %s kilometres%s.", "%s kilometres of road lay behind me%s." },
+        fly = " The rest I crossed on wings.",
+        kills = { "{One foe|%d foes} fell before me.", "{A single enemy|%d enemies} met their end by my hand." },
+        top = { "Most of all, %s fell to me (%dx).", "%s above all learned to fear me (%dx)." },
+        deaths = { "{Once|%d times} I fell, and rose again.%s" },
+        deathBy = " The last to strike me down was %s.",
+        noDeath = { "No blade, no claw could bring me down today.", "Death passed me by today." },
+        questDone = { "{One deed was done|%d deeds were done}: %s.", "Fulfilled, as promised: %s." },
+        questAcc = { "And already {a new call awaits|%d new calls await} me." },
+        quote = { "Thus spoke %s: %s", "The words of %s still ring in my ears: %s" },
+        npcs = { "{I held counsel with %s.|I held counsel with %d souls, %s among them.}" },
+        gain = { "My purse grew richer by %s.", "Fortune smiled: %s more in my purse." },
+        loss = { "The day cost me %s, a price worth paying.", "My purse grew lighter by %s." },
+        item = { "The finest spoil of the day: %s.", "Fortune granted me %s." },
+        levels = { "And my strength grew: level %s!", "Level %s. The road makes me stronger." },
+        quiet = { "A quiet day, the calm before the storm.", "Today the world held its breath." },
+        close = { "Rest now. Tomorrow the road calls again.", "So ends this day. The tale goes on." },
+        closeLong = { "After %s on the road I rest, ready for the next dawn.", "%s of travel lie behind me. Tomorrow, onward." },
+    },
+}
+
 -- The language is applied at ADDON_LOADED (after this file loads), so templates are looked up per call.
+-- The voice of the narrator (N6, 20.12.), chosen per character (C.voice): nil is the wry voice of the templates
+-- above; "plain" and "heroic" replace only the lines that carry the tone. A language without the chosen voice tells
+-- in its usual one (no English sentence in a German day); a line a voice leaves out comes from the usual one.
+WFD.VOICES = { "wry", "plain", "heroic" }
 local function templates()
     local n = WFD.loc.narrator
-    if not n then return EN end
-    if not getmetatable(n) then setmetatable(n, { __index = EN }) end
-    return n
+    if n and not getmetatable(n) then setmetatable(n, { __index = EN }) end
+    local base = n or EN
+    local voice = WFD.C and WFD.C.voice
+    if voice and voice ~= "wry" then
+        local set = n and WFD.loc.narratorVoices or (not n and EN_VOICES) or nil
+        local v = set and set[voice]
+        if v then
+            if not getmetatable(v) then setmetatable(v, { __index = base }) end
+            return v
+        end
+    end
+    return base
 end
 
 local function pick(list, seed)
@@ -642,11 +733,31 @@ function WFD:Narrate(idx)
     elseif today then
         if sections > 0 then paras[#paras + 1] = pick(T.ongoing, seed + 13) end
     elseif (d.online or 0) >= 3600 then
-        paras[#paras + 1] = format(pick(T.closeLong, seed + 13), self:DurationText(d.online))
+        -- (a time ending in an abbreviation "Min." closes the sentence itself: no "Min..")
+        local tpl, dur = pick(T.closeLong, seed + 13), self:DurationText(d.online)
+        if tpl:find("%%s%.") then dur = dur:gsub("%.$", "") end
+        paras[#paras + 1] = format(tpl, dur)
     else
         paras[#paras + 1] = pick(T.close, seed + 13)
     end
+    -- every third day a line of the folk or the class, by turns, at the very end (not today, not the last day)
+    local kin = self:KinLine(idx, seed)
+    if kin and not today and not (ob and ob.day == idx) then paras[#paras] = paras[#paras] .. SPACE .. kin end
     return join(paras, "\n\n")
+end
+
+-- the line of the folk or the class for a day, or nil: every third day, folk and class by turns
+function WFD:KinLine(idx, seed)
+    if idx % 3 ~= 0 then return nil end
+    local C, n = self.C, self.loc.narrator
+    -- (only the language's own lines: an English line in a German day would stand out)
+    local kin = n and rawget(n, "kin") or (not n and EN.kin) or nil
+    if not kin then return nil end
+    local list
+    if (idx / 3) % 2 == 1 then list = kin.race and C.raceFile and kin.race[C.raceFile] end
+    if not list then list = kin.class and C.classFile and kin.class[C.classFile] end
+    if not list and kin.race and C.raceFile then list = kin.race[C.raceFile] end
+    return list and #list > 0 and pick(list, (seed or idx) + 17) or nil
 end
 
 ------------------------------------------------------------------------
