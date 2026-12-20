@@ -78,6 +78,8 @@ UI:RegisterView({
         v.crest = mark:CreateTexture(nil, "ARTWORK", nil, 2)
         v.crest:SetSize(46, 46)
         v.crest:SetPoint("CENTER")
+        -- my journey so far, to copy into a chat (N4): under the printer's mark, where the book has been told
+        v.share = K.Button(box, L["Share my journey"], "secondary", function() UI:ShowTranscript("share") end)
         v.foot = K.Text(box, "small", "muted", "CENTER")
         v.foot:SetPoint("BOTTOM", box, "BOTTOM", 0, 0)
 
@@ -147,6 +149,7 @@ UI:RegisterView({
             end
             UI.FitText(self.name, W, 40, 18)
             list[#list + 1] = { self.mark, 26 }
+            list[#list + 1] = { self.share, 18 }
             self.kicker:SetWidth(W)
             self.foot:SetWidth(W)
             local y = 0

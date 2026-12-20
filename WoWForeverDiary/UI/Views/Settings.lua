@@ -206,6 +206,7 @@ function UI.SettingsSchema()
                 hint = L["Names from the game (places, creatures, items) stay in the language of the game client."] .. " "
                     .. L["Korean and Chinese text needs a game client with those fonts."] },
             { type = "buttons", label = L["Transcript"], buttons = {
+                { L["My journey so far, to share"], function() UI:ShowTranscript("share") end },
                 { L["Copy the diary as text"], function() UI:ShowTranscript("text") end },
                 { L["Copy the diary as JSON"], function() UI:ShowTranscript("json") end },
                 { L["Copy for forum or Discord (Markdown)"], function() UI:ShowTranscript("markdown") end },

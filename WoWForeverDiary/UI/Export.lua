@@ -157,6 +157,101 @@ function WFD:ExportJSON()
 end
 
 ------------------------------------------------------------------------
+-- My journey so far (N4, 20.12.): the whole character in a few sentences in the first person, to copy into a chat,
+-- a forum or Discord. Only what the diary holds; a hardcore character who fell is told by the eulogy instead.
+------------------------------------------------------------------------
+function WFD:ShareText(md)
+    local C = self.C
+    local name = C.name or UnitName("player") or "?"
+    local days = self:NumDays()
+    local out = {}
+    local who = format(L["%s, level %d, %s %s"], name, self:LevelAt(time()), C.race or "", C.class or "")
+    out[#out + 1] = md and ("**" .. who .. "**") or who
+    out[#out + 1] = ""
+    local p = {}
+    if C.obituary and self.Eulogy then
+        for _, para in ipairs(self:Eulogy()) do p[#p + 1] = para end
+    else
+        -- the beginning
+        if C.fresh and C.startZone then
+            p[#p + 1] = self:Count("I came into the world in %s and have been on the road for %d {day|days}.", self:Place(C.startZone, "in"), days)
+        else
+            p[#p + 1] = self:Count("I began this diary at level %d and have kept it for %d {day|days}.", C.startLevel or 1, days)
+        end
+        -- the areas, and the one stayed in longest
+        local zt, nz, best, bestT = {}, 0, nil, 0
+        for _, d in pairs(C.days or {}) do
+            for z, t in pairs(d.zones or {}) do zt[z] = (zt[z] or 0) + t end
+        end
+        for z, t in pairs(zt) do
+            nz = nz + 1
+            if t > bestT then best, bestT = z, t end
+        end
+        if nz > 1 and best then
+            p[#p + 1] = self:Count("My road led through %d {area|areas}, I stayed longest in %s.", nz, self:Place(best, "in"))
+        end
+        -- at most two of the strongest things: the longest tale, then a boss, a heroic deed or a rare foe
+        local story
+        for _, st in ipairs(self:QuestStories()) do
+            if st.done and st.title and (not story or #st.parts > #story.parts) then story = st end
+        end
+        if story then
+            p[#p + 1] = self:Count("The longest tale was %s, %d {quest|quests} long.", self:Quote(story.title), #story.parts)
+        end
+        local bosses, lastBoss, rares = 0, nil, 0
+        for _, ev in ipairs(C.events or {}) do
+            if ev.k == "boss" then
+                bosses = bosses + 1
+                local m = ev.npc and C.mobs and C.mobs[ev.npc]
+                if m and m.name then lastBoss = m.name end
+            elseif ev.k == "rare" then
+                rares = rares + 1
+            end
+        end
+        local heroic = 0
+        for _, e in ipairs(self:Deeds()) do if self:IsDeed(e) and e.k ~= "escape" then heroic = heroic + 1 end end
+        if bosses == 1 and lastBoss then
+            p[#p + 1] = format(L["I defeated the boss %s."], lastBoss)
+        elseif bosses > 1 and lastBoss then
+            p[#p + 1] = self:Count("I defeated %d {boss|bosses}, the last was %s.", bosses, lastBoss)
+        elseif heroic > 0 then
+            p[#p + 1] = self:Count("I stood alone against a stronger foe %d {time|times}.", heroic)
+        elseif rares > 0 then
+            p[#p + 1] = self:Count("I brought down %d rare {foe|foes}.", rares)
+        end
+        -- the falls, with the last hand that felled me
+        local tt = self:Totals()
+        if tt.deaths > 0 then
+            local last
+            for day = 1, days do
+                local d = C.days[day]
+                local list = d and type(d.deathBy) == "table" and d.deathBy
+                if list and #list > 0 then last = list[#list] end
+            end
+            if last then
+                p[#p + 1] = self:Count("I died %d {time|times}, last at the hands of %s.", tt.deaths, last)
+            else
+                p[#p + 1] = self:Count("I died %d {time|times}.", tt.deaths)
+            end
+        elseif days > 1 then
+            p[#p + 1] = L["I have never died."]
+        end
+        -- company
+        local m = self:Mourners(1)[1]
+        if m and m.n >= 2 then p[#p + 1] = self:Count("I travelled most often with %s, %d {time|times}.", m.name, m.n) end
+    end
+    out[#out + 1] = table.concat(p, " ")
+    local tt = self:Totals()
+    local figures = format(L["%s foes slain  |  %s quests  |  %s km on foot"], self:Int(tt.kills), self:Int(tt.quests),
+        self:Dec((tt.steps * 0.9144) / 1000))
+    out[#out + 1] = ""
+    out[#out + 1] = md and ("*" .. figures .. "*") or figures
+    local foot = L["From my travel diary, kept with WoW Forever Diary"]
+    out[#out + 1] = md and ("-# " .. foot) or ("(" .. foot .. ")")
+    return concat(out, "\n")
+end
+
+------------------------------------------------------------------------
 -- The transcript window (opened from the settings)
 ------------------------------------------------------------------------
 function UI:ShowTranscript(kind)
@@ -194,10 +289,21 @@ function UI:ShowTranscript(kind)
             local range = self:GetVerticalScrollRange() or 0
             self:SetVerticalScroll(math.max(0, math.min(range, (self:GetVerticalScroll() or 0) - delta * 60)))
         end)
-        pop.edit, pop.sf = eb, sf
+        pop.edit, pop.sf, pop.box = eb, sf, box
+        -- my journey so far: plain text or Discord (Markdown), the choice is kept
+        pop.format = K.Segmented(pop.body, { { "text", L["Plain text"] }, { "md", L["Discord (Markdown)"] } },
+            function() return WFD.S and WFD.S.shareMd and "md" or "text" end,
+            function(v) if WFD.S then WFD.S.shareMd = v == "md" or nil end UI:ShowTranscript("share") end)
+        pop.format:SetPoint("TOPRIGHT", 0, 2)
         self.transcript = pop
     end
+    local share = kind == "share"
+    pop.title:SetText(share and L["My journey so far"] or L["Transcript"])
+    pop.format:SetShown(share)
+    if share then pop.format:Refresh() end
+    pop.box:SetPoint("TOPLEFT", 0, share and -36 or -22)
     local ok, text = pcall(function()
+        if share then return WFD:ShareText(WFD.S and WFD.S.shareMd) end
         if kind == "json" then return WFD:ExportJSON() end
         if kind == "markdown" then return WFD:ExportMarkdown() end
         return WFD:ExportText()
