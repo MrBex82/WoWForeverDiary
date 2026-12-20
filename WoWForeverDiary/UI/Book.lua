@@ -457,7 +457,7 @@ local function buildCover(holder)
     cart:SetPoint("TOP", cv, "TOP", cx, AY(52))
     if not hasArt then UI.Backdrop(cart, "tooltip", 12, 3, { 0.06, 0.03, 0.015, 0.75 }, { 0.85, 0.66, 0.30, 0.9 }) end
     cv.title = UI.Text(cart, 30, c.gold, "CENTER", UI.HEAD, true)
-    cv.title:SetPoint("CENTER", 0, hasArt and 7 or -1)
+    cv.title:SetPoint("CENTER", 0, hasArt and 10 or -1)      -- (20.12.: 7 px left no room for the day under it)
     cv.title:SetText(L["Travel Diary"])
     UI.FitText(cv.title, AX(250), 30, 16)      -- the title field is 272 px wide; long titles shrink
     if not hasArt then
@@ -551,7 +551,7 @@ local function buildCover(holder)
 
     -- the day it was begun, under the title in the title field
     cv.since = UI.Text(cv, 12, { 0.85, 0.70, 0.42, 1 }, "CENTER", UI.HEAD, true)
-    cv.since:SetPoint("TOP", cart, "BOTTOM", 0, AX(22))
+    cv.since:SetPoint("TOP", cart, "BOTTOM", 0, AX(18))
     cv.hint = UI.Text(cv, 12, { 0.80, 0.64, 0.36, 1 }, "CENTER", UI.HEAD, true)
     cv.hint:SetPoint("TOP", cv, "TOP", cx, AY(hasArt and 478 or 511))      -- (under the rose, on the map)
     cv.hint:SetText(L["Click to open"])
