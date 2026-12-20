@@ -1,0 +1,182 @@
+-- Replays a run of game events through the real modules (outside the game) and checks what the diary kept.
+-- Usage:  lua tools/replay_sim.lua [addon folder]      (default: WoWForeverDiary)   exit code 1 on a failed check
+--
+-- Why: a module that exists twice (it happened with the quests in 0.5.0: every turn-in was noted twice) loads
+-- without an error and passes every look at the screen, but the numbers are wrong. Here each event runs once and
+-- the numbers are compared with what must come out.
+
+local dir = arg and arg[1] or "WoWForeverDiary"
+
+------------------------------------------------------------------------ fake game (plain values, nothing secret)
+local scripts, now = {}, 1700000000
+local anyFn
+local function stubObject()
+    local o
+    o = setmetatable({}, { __index = function() return anyFn end, __call = function() return o end })
+    return o
+end
+anyFn = function() return stubObject() end
+local env = {}
+setmetatable(env, { __index = function(_, k)
+    local v = _G[k]
+    if v ~= nil then return v end
+    if type(k) == "string" and k:find("^[A-Z][A-Za-z]+$") and not k:find("^[A-Z_]+$") then return anyFn end
+end })
+env._G = env
+env.time = function() return now end
+env.date, env.difftime = os.date, os.difftime
+env.bit = { band = function(a, b) return a & b end, bor = function(a, b) return a | b end,
+    bxor = function(a, b) return a ~ b end, lshift = function(a, b) return a << b end, rshift = function(a, b) return a >> b end }
+env.Enum = { TooltipDataType = { Item = 0 } }
+env.WFDiaryDB, env.WFDiaryChar = {}, {}
+env.issecretvalue = function() return false end
+env.GetBuildInfo = function() return "1.15.8", "1", "Jan 1 2026", 11508 end
+env.GetLocale = function() return "enUS" end
+env.GetTime = function() return os.clock() end
+env.GetRealmName = function() return "Realm" end
+env.strsplit = function(sep, s)
+    local out, pos = {}, 1
+    while true do
+        local a, b = s:find(sep, pos, true)
+        if not a then out[#out + 1] = s:sub(pos) break end
+        out[#out + 1] = s:sub(pos, a - 1)
+        pos = b + 1
+    end
+    return table.unpack(out)
+end
+env.format, env.floor, env.min, env.max = string.format, math.floor, math.min, math.max
+env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
+env.tinsert, env.tremove = table.insert, table.remove
+env.CreateFrame = function()
+    local f = stubObject()
+    local mt = getmetatable(f)
+    local rawf = {}
+    function rawf.SetScript(_, name, fn) scripts[f] = scripts[f] or {}; scripts[f][name] = fn end
+    function rawf.HookScript(_, name, fn) scripts[f] = scripts[f] or {}; scripts[f][name] = scripts[f][name] or fn end
+    function rawf.RegisterEvent() return true end
+    mt.__index = function(_, k) return rawf[k] or anyFn end
+    return f
+end
+env.C_Timer = { After = function() end, NewTicker = function() return stubObject() end }
+env.hooksecurefunc = function() end
+env.SlashCmdList = {}
+env.IsInInstance = function() return false, "none" end
+env.GetNumGroupMembers = function() return 0 end
+env.IsInRaid = function() return false end
+env.UnitExists = function() return false end
+env.UnitGUID = function(u) if u == "player" then return "Player-1-00000001" end end
+env.UnitName = function(u) if u == "player" then return "Tester" end end
+env.UnitLevel = function() return 10 end
+env.UnitClass = function() return "Warrior", "WARRIOR", 1 end
+env.UnitRace = function() return "Human", "Human", 1 end
+env.UnitXP, env.UnitXPMax = function() return 0 end, function() return 100 end
+env.GetMoney = function() return 0 end
+env.GetXPExhaustion = function() return 0 end
+env.GetNumSkillLines = function() return 0 end
+env.GetNumQuestLogEntries = function() return 0 end
+env.GetTitleText = function() return env.__title end
+env.GetRewardText = function() return "Well done. You have saved us." end
+env.GetQuestText = function() return "Please bring me ten wolf pelts. The village needs them." end
+env.GetZoneText, env.GetRealZoneText = function() return "Elwynn Forest" end, function() return "Elwynn Forest" end
+env.TooltipDataProcessor = { AddTooltipPostCall = function() end }
+
+------------------------------------------------------------------------ load the addon (without the UI)
+local WFD = {}
+local f = assert(io.open(dir .. "/WoWForeverDiary.toc", "r"))
+local toc = f:read("a")
+f:close()
+local loadErrors, files = {}, {}
+for line in toc:gmatch("[^\r\n]+") do
+    if not line:find("^#") and line:find("%.lua%s*$") and not line:find("^UI[\\/]") then
+        local rel = line:gsub("\\", "/"):gsub("%s+$", "")
+        files[#files + 1] = rel
+        local path = dir .. "/" .. rel
+        local chunk, err = loadfile(path, "t", env)
+        if not chunk then loadErrors[#loadErrors + 1] = line .. ": " .. tostring(err)
+        else
+            local ok, e = pcall(chunk, "WoWForeverDiary", WFD)
+            if not ok then loadErrors[#loadErrors + 1] = line .. ": " .. tostring(e) end
+        end
+    end
+end
+local errors = {}
+WFD.Error = function(_, where, err) errors[#errors + 1] = tostring(where) .. ": " .. tostring(err) end
+env.print = function() end
+
+local function fire(event, ...)
+    local fn = scripts[WFD.evf] and scripts[WFD.evf].OnEvent
+    if fn then fn(WFD.evf, event, ...) end
+end
+fire("ADDON_LOADED", "WoWForeverDiary")
+fire("PLAYER_LOGIN")
+fire("PLAYER_ENTERING_WORLD")
+
+------------------------------------------------------------------------ checks
+local failed, passed = {}, 0
+local function check(name, got, want)
+    if got == want then passed = passed + 1
+    else failed[#failed + 1] = string.format("%s: got %s, want %s", name, tostring(got), tostring(want)) end
+end
+local function count(t, v) local n = 0 for _, x in ipairs(t or {}) do if x == v then n = n + 1 end end return n end
+
+local logged
+-- 1. a quest: taken, then handed in. Everything is noted exactly once.
+do
+    local C = WFD.C
+    assert(C, "no character data after login")
+    env.__title = "Wolf Pelts"
+    local realLog = WFD.Log
+    logged = {}
+    WFD.Log = function(self, kind, text) logged[text] = (logged[text] or 0) + 1 return realLog(self, kind, text) end
+    fire("QUEST_DETAIL")
+    now = now + 5
+    fire("QUEST_ACCEPTED", 1, 100)
+    fire("QUEST_LOG_UPDATE")
+    local d = WFD:Day()
+    check("quest taken: one entry in the day", count(d.qa, 100), 1)
+    check("quest taken: stored once", C.quests[100] and C.quests[100].title, "Wolf Pelts")
+    check("quest taken: one line in the day's log", logged["Quest accepted: Wolf Pelts"], 1)
+
+    now = now + 600
+    fire("QUEST_COMPLETE")
+    fire("QUEST_TURNED_IN", 100, 250, 500)
+    d = WFD:Day()
+    check("quest done: one entry in the day", count(d.qd, 100), 1)
+    check("quest done: total counts once", C.questTotal, 1)
+    check("quest done: xp kept", C.quests[100].xp, 250)
+    check("quest done: money kept", C.quests[100].money, 500)
+    check("quest done: closing words kept", type(C.quests[100].endQuote), "string")
+    check("quest done: one line in the day's log", logged["Quest completed: Wolf Pelts"], 1)
+    check("quest done: no longer open", C.quests[100].open, nil)
+
+    -- the same event again (a log update, a second hand-in message) adds nothing
+    fire("QUEST_LOG_UPDATE")
+    check("quest done: log update adds no second entry", count(WFD:Day().qd, 100), 1)
+end
+
+-- 2. no function of the addon is defined twice (a module copied into a second file does exactly that)
+do
+    local seen, dup = {}, {}
+    for _, rel in ipairs(files) do
+        local path = dir .. "/" .. rel
+        local fh = io.open(path)
+        local text = fh:read("a")
+        fh:close()
+        for name in text:gmatch("\nfunction (WFD[:.][%w_]+)%s*%(") do
+            if seen[name] and seen[name] ~= path then dup[#dup + 1] = name .. " (" .. seen[name] .. " and " .. path .. ")" end
+            seen[name] = seen[name] or path
+        end
+    end
+    check("functions defined in two files: " .. table.concat(dup, ", "), #dup, 0)
+end
+
+------------------------------------------------------------------------ report
+for _, e in ipairs(loadErrors) do print("LOAD  " .. e) end
+for _, e in ipairs(errors) do failed[#failed + 1] = "handler error " .. e end
+if #failed == 0 then
+    print("OK: " .. passed .. " replay checks")
+    os.exit(0)
+end
+print(#failed .. " replay check(s) failed:")
+for _, e in ipairs(failed) do print("  " .. e) end
+os.exit(1)

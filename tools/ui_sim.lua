@@ -1,5 +1,8 @@
 -- A load test of the interface outside the game.
 -- Usage:  lua tools/ui_sim.lua [addon folder]      (default: WoWForeverDiary)
+--         lua tools/ui_sim.lua [addon folder] CHARACTER.lua [ACCOUNT.lua]
+--   with saved data (the WoWForeverDiary.lua of a character, and of the account): the update test. The diary of
+--   a real character is loaded as the game would, every view is opened with it, the demo is not switched on.
 --
 -- Loads every file of the addon (the interface too) with a fake game: frames, textures and font strings that keep
 -- their state (size, anchors, text, shown or hidden). Then it logs in, switches the demo on, opens the window and
@@ -424,6 +427,18 @@ env.SlashCmdList = {}
 env.OKAY, env.CLOSE, env.CANCEL = "Okay", "Schließen", "Abbrechen"
 env.print = function() end
 env.WFDiaryDB, env.WFDiaryChar = {}, {}
+local SAVED = arg and arg[2]
+if SAVED then
+    for i = 2, 3 do
+        if arg[i] then
+            local scratch = {}
+            local chunk = assert(loadfile(arg[i], "t", scratch))
+            chunk()
+            for k, v in pairs(scratch) do env[k] = v end
+        end
+    end
+    env.WFDiaryDB, env.WFDiaryChar = env.WFDiaryDB or {}, env.WFDiaryChar or {}
+end
 
 local function flushTimers()
     for _ = 1, 5 do
@@ -625,7 +640,7 @@ step("cover and endpaper", function()
     local w, h = UI.CoverSize()
     if h ~= 688 or w < 530 or w > 550 then error("cover size " .. w .. " x " .. h) end
     local art = UI.cover.art:GetTexture() or ""
-    if not art:find("foliant\\cover_leder", 1, true) then error("cover art " .. art) end
+    if not SAVED and not art:find("foliant\\cover_leder", 1, true) then error("cover art " .. art) end
     WFD.S.binding = "faction"
     UI:RefreshCover()
     art = UI.cover.art:GetTexture() or ""
@@ -678,16 +693,27 @@ step("cover and endpaper", function()
     if not UI.inShell or Rt.cur.view ~= "vorsatz" then error("the cover did not open at the endpaper") end
     WFD.S.coverMode = nil
 end)
+if SAVED then
+    everywhere("saved")
+    step("close", function() UI:Hide() end)
+else
 everywhere("empty")
 step("close", function() UI:Hide() end)
 step("demo", function() WFD:ToggleDemo() end)
 everywhere("demo")
+end
 for _, theme in ipairs({ "parchment", "modern", "contrast", "codex" }) do
     step("theme " .. theme, function() UI.SetTheme(theme) end)
     step("theme " .. theme .. " book", function() UI.Router.Go(UI.PartRoute("bestiary")) end)
     step("theme " .. theme .. " start", function() UI:OpenStart() end)
 end
 for _, k in ipairs({ 1.1, 1.2, 1.3, 1.4, 1.5, 1 }) do step("font " .. k, function() UI.SetFontScale(k) end) end
+if SAVED then          -- (the checks below expect the demo's data: with saved data the test ends here)
+    if #errors == 0 then print("OK: saved data of " .. tostring(arg[2]) .. " loaded, every view opened without an error") os.exit(0) end
+    print(#errors .. " error(s) with saved data:")
+    for _, e in ipairs(errors) do print("  " .. e) end
+    os.exit(1)
+end
 for _, size in ipairs({ { 760, 520 }, { 1400, 900 }, { 1080, 700 } }) do
     step("size " .. size[1], function()
         UI.holder:SetSize(size[1], size[2])

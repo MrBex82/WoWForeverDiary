@@ -14,4 +14,10 @@ $PY tools/check_usage.py || fail=1
 if command -v lua >/dev/null 2>&1; then
     out=$(lua tools/ui_sim.lua WoWForeverDiary 2>&1) || { echo "$out" | grep -v "^Methods"; fail=1; }
 fi
+# the events of a quest run through the real modules: every number comes out once (a module loaded twice shows here)
+if command -v lua >/dev/null 2>&1; then
+    out=$(lua tools/replay_sim.lua WoWForeverDiary 2>&1) || { echo "$out"; fail=1; }
+    # the update test: the saved diaries of real characters (newest backup) open in every view; only where they exist
+    if [ -d /d/Git/WFD-Backups ]; then sh tools/update_sim.sh || fail=1; fi
+fi
 exit $fail
