@@ -389,6 +389,27 @@ WFD:On("PLAYER_LOGIN", function()
     end
     -- the folk as the game names it in every language (N6: the narrator's lines of a folk), kept since 20.12.
     if not C.raceFile and UnitRace then C.raceFile = select(2, UnitRace("player")) end
+    -- Before 0.5.0 the quest book was loaded twice for a while (19.12. and 20.12.), so every hand-in and new quest
+    -- was noted twice in a row: once only, those days lose the second entry and the count of quests follows.
+    if not C.questTwiceFixed then
+        C.questTwiceFixed = true
+        local from = time({ year = 2026, month = 12, day = 19, hour = 0 })
+        for idx, d in pairs(C.days or {}) do
+            if type(idx) == "number" and C.born and C.born + (idx - 1) * 86400 >= from then
+                for _, key in ipairs({ "qd", "qa" }) do
+                    local list = d[key]
+                    if list then
+                        for i = #list, 2, -1 do
+                            if list[i] == list[i - 1] then
+                                table.remove(list, i)
+                                if key == "qd" and (C.questTotal or 0) > 0 then C.questTotal = C.questTotal - 1 end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
     C.days = C.days or {}
     C.mobs = C.mobs or {}
     C.npcs = C.npcs or {}
