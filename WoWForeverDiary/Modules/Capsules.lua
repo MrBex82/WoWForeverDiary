@@ -11,7 +11,6 @@ function WFD:SealLetter(text, kind, value)
     if kind == "level" then letter.openLevel = value else letter.openDay = self:DayIndex() + value end
     C.capsules[#C.capsules + 1] = letter
     C.capsuleDraft = nil
-    self:Log("capsule", L["A letter for later was sealed."])
     self:Touch()
     return letter
 end

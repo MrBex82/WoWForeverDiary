@@ -85,7 +85,6 @@ local function momentTerms(s, k)
     local name = s:match("^.-:%s*(.+)$")
     return name and { (name:gsub("!$", "")) } or nil
 end
-UI.MomentTerms = momentTerms
 
 local function momentReport(rp, key)
     local ev = momentBy(key)
@@ -96,12 +95,9 @@ local function momentReport(rp, key)
     rp:EntryHead({ zone = ev.zone, t = ev.t, day = day, terms = momentTerms(ev.s, ev.k), noLevel = ev.k == "level" })
     if ev.gear and next(ev.gear) then rp:Gap(4) rp:Picture(ev, 140, true) end
     rp:OpenDay(day)
-    -- (the name of the file only outside the book: in the book the picture says enough; 8.12.)
-    if ev.shot and not UI.Kit.IsBook() then rp:Text(L["Screenshot:"] .. " " .. ev.shot, "muted", "small") end
     rp:Gap(4)
     momentLinks(rp, ev)
 end
-UI.MomentLinks = momentLinks
 
 UI.CollectionView({
     key = "milestones", label = "Milestones", group = "chronicle",
@@ -119,19 +115,6 @@ UI.CollectionView({
         end
         if n == 0 then return nil end
         return WFD:Count("My diary holds %d {milestone|milestones} from %d {day|days}.", n, nd)
-    end,
-    summary = function()
-        local n, days = 0, {}
-        local nd = 0
-        for _, ev in ipairs(WFD.C.events or {}) do
-            if UI.SEAL[ev.k] and (ev.k ~= "challenge" or ev.all) then
-                n = n + 1
-                if ev.day and not days[ev.day] then days[ev.day] = true nd = nd + 1 end
-            end
-        end
-        -- (the lead says both figures already: no second line of them, 8.12.)
-        if K.IsBook() then return {} end
-        return { { n, L["Milestones"] }, { nd, L["Days"] } }
     end,
     data = milestoneData,
     row = {
@@ -175,12 +158,6 @@ UI.CollectionView({
         for _, def in ipairs(WFD.FIRSTS or {}) do if WFD.C.firsts and WFD.C.firsts[def.key] then got = got + 1 end end
         if got == 0 then return nil end
         return WFD:Count("%d of %d first times are behind me.", got, #(WFD.FIRSTS or {}))
-    end,
-    summary = function()
-        local got = 0
-        for _, def in ipairs(WFD.FIRSTS or {}) do if WFD.C.firsts and WFD.C.firsts[def.key] then got = got + 1 end end
-        if K.IsBook() then return {} end
-        return { { got .. " / " .. #(WFD.FIRSTS or {}), L["First times"] } }
     end,
     data = function(state)
         local C = WFD.C
@@ -295,7 +272,6 @@ UI.CollectionView({
         if hero + esc == 0 then return nil end
         return WFD:Count("%d {heroic deed|heroic deeds} and %d narrow {escape|escapes}.", hero, esc)
     end,
-    summary = function() return {} end,
     data = function(state)
         local hero, esc = {}, {}
         for i, e in ipairs(WFD:Deeds()) do
@@ -423,7 +399,6 @@ UI.CollectionView({
         return WFD:Count("%d {story|stories} told in %d quests.", #list, parts) .. " "
             .. format(L["The longest: %s, %d parts."], long.title or "?", #long.parts)
     end,
-    summary = function() return {} end,
     data = function(state)
         local done, open = {}, {}
         for _, s in ipairs(WFD:QuestStories()) do
@@ -633,7 +608,7 @@ UI.ReportView({
             { WFD:DurationText(total), L["Played for these levels"] },
             { n, L["Levels"] },
             { n > 0 and WFD:DurationText(total / n) or "-", L["Per level"] },
-        }, 3, n > 0 and L["{2} {2:level|levels} in {1}, {3} per level on average."] or nil)
+        }, n > 0 and L["{2} {2:level|levels} in {1}, {3} per level on average."] or nil)
         if #steps == 0 then rp:Text(L["No level-ups recorded yet."], "soft", "body") return end
         for _, s in ipairs(slow == fast and { fast } or { fast, slow }) do
             local isFast = s == fast
@@ -724,7 +699,7 @@ UI.ReportView({
                 { y.days, L["Days with entries"] }, { y.kills, L["Kills"] }, { y.quests, L["Quests"] },
                 { WFD:Dec(y.steps * 0.9144 / 1000), L["Kilometres"] }, { UI.CoinIcons(y.income, 12), L["Income"], nil, "pos" },
                 { y.deaths, L["Deaths"], nil, y.deaths > 0 and "neg" or nil },
-            }, 3, L["{1} {1:day|days} with entries, {2} {2:kill|kills} and {3} {3:quest|quests}, {4} km on foot, {5} earned and {6} {6:death|deaths}."])
+            }, L["{1} {1:day|days} with entries, {2} {2:kill|kills} and {3} {3:quest|quests}, {4} km on foot, {5} earned and {6} {6:death|deaths}."])
             local lines = {}
             if y.busiest then
                 rp:Line({ name = format(L["Busiest day: %s with %d kills"], WFD:DateStr(y.busiest.day), y.busiest.kills), wrap = true,
@@ -872,7 +847,6 @@ UI.CollectionView({
         if n == 0 then return nil end
         return WFD:Count("%d great {moment hangs|moments hang} in my gallery.", n)
     end,
-    summary = function() if K.IsBook() then return {} end return { { #galleryList(), L["Pictures"] } } end,
     data = function(state)
         local list = {}
         for _, ev in ipairs(galleryList()) do
@@ -1195,7 +1169,6 @@ UI.ReportView({
         end,
         function(v, dir) return dir < 0 or (v.route and v.route.week or 1) > 0 end },
     fill = function(rp, v)
-        local R = UI.Router
         local week = v.route and v.route.week or 1
         if week < 0 then week = 0 end
         local from, to = WFD:WeekRange(week)
@@ -1318,13 +1291,6 @@ UI.ReportView({
         if s.best then
             rp:Line({ name = L["Best day"], sub = format(L["Day %d"], s.best) .. ", " .. WFD:Count("%d kills", s.bestK),
                 icon = UI.Icon("bestiary"), col = { 0.62, 0.10, 0.06 }, go = UI.DayGo(s.best) })
-        end
-        -- (in the book the foot of the page leads to the week before and after: not twice, 8.12.)
-        if not K.IsBook() then
-            rp:Button(L["Week before"], function() R.Go({ view = "recap", week = week + 1 }, { noHistory = true }) end, "ghost")
-            if week > 0 then
-                rp:Button(L["Week after"], function() R.Go({ view = "recap", week = week - 1 }, { noHistory = true }) end, "ghost")
-            end
         end
 
         -- page two: the rubrics (in large writing the title page runs over a leaf by itself: there page two follows

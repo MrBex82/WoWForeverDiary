@@ -227,8 +227,6 @@ local function countKill(id, destName)
         end
     elseif rare and m.kills == 1 then
         WFD:Milestone("rare", format(L["Rare creature slain: %s"], destName or "?"), true, { npc = id })
-    elseif boss then
-        WFD:Log("boss", format(L["Boss %s defeated again (%dx)"], destName or "?", m.kills))
     end
 
     local total = (C.killTotal or 0) + 1

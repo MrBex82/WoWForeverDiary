@@ -111,7 +111,6 @@ local function save()
         if n >= MAX_BOOKS or total >= MAX_TOTAL then return end
         b = { t = t.t, who = UnitName("player"), zone = t.zone, sub = t.sub, creator = t.creator, pages = {}, title = t.title }
         list[id] = b
-        WFD:Log("book", t.title)
     end
     local chars, count = 0, 0
     for p, text in pairs(t.pages) do b.pages[p] = text end

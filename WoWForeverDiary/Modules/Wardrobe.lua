@@ -3,7 +3,6 @@
 -- oldest first. seen = noted after the change (a milestone of an older diary, or a change while the diary was off):
 -- the day is the latest it can be, not the day it was put on.
 local ADDON, WFD = ...
-local floor = math.floor
 
 WFD.WARDROBE_SLOTS = { 1, 2, 3, 15, 5, 4, 19, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
 local MAX_PER_SLOT = 60

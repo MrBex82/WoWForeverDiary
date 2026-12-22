@@ -117,7 +117,7 @@ UI.ReportView({
         local C = WFD.C
         rp:Title(L["Waters and tackle"], "display")
         rp:Text(L["Where it bites, and what I fished with"], "soft", "small", 12)
-        rp:Tiles({ { C.catchCasts or 0, L["Casts in all"] }, { C.catchLured or 0, L["Casts with a lure"] } }, 2,
+        rp:Tiles({ { C.catchCasts or 0, L["Casts in all"] }, { C.catchLured or 0, L["Casts with a lure"] } },
             L["{1} {1:cast|casts} in all, {2} of them with a lure."])
         local waters = {}
         for map, z in pairs(C.catchZone or {}) do
@@ -549,7 +549,7 @@ local function makeStrip(parent)
 end
 local function drawStrip(f, w, openId)
     f.word:SetText(L["Put back"])
-    local books, copies, notes = sorted()
+    local books, copies = sorted()
     local all = {}
     for _, l in ipairs({ books, copies }) do for _, e in ipairs(l) do all[#all + 1] = e end end
     local x, n, room = POST + 6, 0, STRIP_H - 20 - 4
@@ -852,8 +852,6 @@ UI.ReportView({
     key = "capsule", label = "Time capsule", group = "keep", spread = true,
     fill = function(rp)
         local C = WFD.C
-        -- (in the book the ways on are links in ink, not golden buttons, 8.12.)
-        local act = UI.Kit.IsBook() and "ghost" or "primary"
         rp:Title(L["Time capsule"], "display")
         rp:Text(L["Letters to my future self"], "soft", "small", 12)
         -- the letter being written
@@ -863,16 +861,16 @@ UI.ReportView({
             rp:Paragraph(draft, "soft", false, true)
             rp:Button(L["Change the letter"], writeLetter, "ghost")
             rp:Kicker(L["Seal the letter and open it ..."])
-            rp:Button(L["in a week"], function() seal("days", 7) end, act)
-            rp:Button(L["in a month"], function() seal("days", 30) end, act)
+            rp:Button(L["in a week"], function() seal("days", 7) end)
+            rp:Button(L["in a month"], function() seal("days", 30) end)
             local lvl, cap = UnitLevel("player") or 1, (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
             if lvl < cap then
                 local goal = min(cap, (floor(lvl / 10) + 1) * 10)
-                rp:Button(format(L["at level %d"], goal), function() seal("level", goal) end, act)
+                rp:Button(format(L["at level %d"], goal), function() seal("level", goal) end)
             end
             rp:Text(L["Until then the letter stays sealed. Not even I can read it."], "muted", "small")
         else
-            rp:Button(L["Write a letter"], writeLetter, act)
+            rp:Button(L["Write a letter"], writeLetter)
         end
         rp:Turn()
         -- the letters on the right page: sealed ones first (soonest to open on top), then the opened ones, newest first

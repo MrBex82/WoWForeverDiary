@@ -269,8 +269,8 @@ function WFD:MovingCode()
         if e.who == C.name then creatures[id] = e end
     end
     -- the diary put aside stays on this computer
-    local previous, backup = C.previous, C.backup
-    C.previous, C.backup = nil, nil
+    local previous, backup, damaged = C.previous, C.backup, C.damaged
+    C.previous, C.backup, C.damaged = nil, nil, nil
     -- the names of the characters whose counts these kinds carry (S.charNames, keyed like the counts)
     local names = {}
     for _, e in pairs(creatures) do
@@ -280,7 +280,7 @@ function WFD:MovingCode()
     local pages = self.UI and self.UI.NotebookPagesOf and self.UI.NotebookPagesOf(self:FamilyKey()) or nil
     local ok, raw = pcall(self.Serialize, self, { v = 1, addon = self.version, char = C, family = fam, creatures = creatures,
         names = names, notebook = pages })
-    C.previous, C.backup = previous, backup
+    C.previous, C.backup, C.damaged = previous, backup, damaged
     if not ok then error(raw, 0) end
     local packed = self:Pack(raw)
     return format("%s:%.0f:%.0f:%s", HEAD, #raw, sum(raw), packed), #raw

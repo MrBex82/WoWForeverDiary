@@ -2,7 +2,6 @@
 local ADDON, WFD = ...
 local UI = WFD.UI
 local L = WFD.L
-local K = UI.Kit
 
 -- { what to press, what it does } (looked up when shown: the language is known only after loading)
 local function sections()

@@ -532,16 +532,14 @@ local function everywhere(label)
             local v = UI.ViewInstance(key)
             for _, b in ipairs(v.chips or {}) do b:Click() end
             if v.chips and v.chips[1] then v.chips[1]:Click() end
-            if v.sort then
-                for _, so in ipairs(v.sortKeys or {}) do v.state.sort = so v:Refresh() end
-            end
+            for _, so in ipairs(v.def and v.def.sorts or {}) do v.state.sort = so[1] v:Refresh() end
             if v.search then v.search:SetText("a") v.search:SetText("") end
             for item, f in pairs(v.list and v.list.active or {}) do
                 local click = f:GetScript("OnClick")
                 if click and item.entry and not item.entry.hint then click(f, "LeftButton") break end
             end
             if v.report and v.selected ~= nil then reportsOpened = reportsOpened + 1 end
-            if v.next and v.next:IsShown() then v.next:Click() v.prev:Click() end
+            if v.detail and v.cnext and v.cnext:IsShown() then v.cnext:Click() v.cprev:Click() end
             if v.detail and v.detail:IsShown() then v:CloseDetail() end
             -- the right page at a glance (the window here is too narrow to show it by itself): every short list
             -- is written once, errors are not caught here
@@ -854,7 +852,7 @@ for _, theme in ipairs({ "parchment", "modern", "contrast", "codex" }) do
         if v.fewEntries then
             for _, b in ipairs(v.chips) do if b:IsShown() then error("a short list shows its filter") end end
         else
-            local f = (v.bk and v.bk.filter:IsShown()) and v.bk.filter or v.filter
+            local f = v.bk.filter
             if not f:IsShown() then error("seven chips in a small window with big writing did not fold") end
             f:Click()
             UI.Kit.CloseMenu()
@@ -958,7 +956,7 @@ step("route keeps the state", function()
     if mark.chip then error("the route given was changed") end
     -- with a filter the button to reset it shows, and takes it all back
     v.search:SetText("zzqx")
-    local function clearShown() return v.clear:IsShown() or (v.bk and v.bk.clear:IsShown()) end
+    local function clearShown() return v.bk.clear:IsShown() end
     if not clearShown() then error("no button to reset the filter") end
     v.emptyClear:Click()
     if v.state.chip ~= v.chips[1].key or v.state.q ~= "" or Rt.cur.chip or Rt.cur.q then error("resetting the filter left something") end
@@ -1684,6 +1682,15 @@ step("tapes, notebook, reading ribbon", function()
     local Rt = UI.Router
     Rt.Go({ view = "notebook" })
     local nb = UI.ViewInstance("notebook")
+    -- (a note longer than the page can be scrolled: from 8.12. to 0.5.0 the sheet had no height, 22.12.)
+    do
+        local eb, high = nb.edit, (nb.sf:GetHeight() or 0) + 500
+        eb.GetHeight = function() return high end
+        nb:Sheet()
+        eb.GetHeight = nil
+        if nb.sf.contentH < high then error("a long note cannot be scrolled: the sheet is " .. tostring(nb.sf.contentH) .. " high") end
+        if not (nb.rules[1] and nb.rules[1]:IsShown()) then error("the sheet of the notebook is not ruled") end
+    end
     if nb.del:GetParent() ~= nb.left then error("the notebook still has the cross at the head of its page") end
     -- the reading ribbon: in the list of a part to the overview of its book, larger to hit
     Rt.Go(UI.PartRoute("milestones"))
@@ -1862,7 +1869,6 @@ step("controls: reading ribbon and running head", function()
     local pt, _, rel = rib:GetPoint(1)
     if pt ~= "BOTTOM" or rel ~= "TOPLEFT" then error("the reading ribbon does not hang at the head of the book: " .. tostring(pt) .. " " .. tostring(rel)) end
     v:Select(first)
-    if v.close:IsShown() then error("the cross still closes the card in the book") end
     local go, name, list = UI.BackTarget()
     if not (go and list) then error("the reading ribbon does not lead back to the list beside an open quest") end
     if name ~= UI.PartLabel("quests") then error("the ribbon names a wrong list: " .. tostring(name)) end
@@ -2406,7 +2412,7 @@ step("page flow", function()
     Rt.Go(UI.GroupRoute(UI.NAV_GROUP.hunt))
     local gv = UI.ViewInstance("group")
     for i = 1, gv.n or 0 do
-        local h = (gv.list or gv.cards)[i]:Measure(400)
+        local h = gv.list[i]:Measure(400)
         if h > 70 then error("the entry of a part is " .. h .. " high") end
     end
 end)

@@ -1766,7 +1766,7 @@ function UI.Painting(parent, w, h)
     for _, e in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
         UI.EdgeFade(vignette, e, 26, { 0.10, 0.06, 0.02 }, 0.55, "OVERLAY")
     end
-    -- in the styles of the book the picture is pasted into the diary: a strip of tape over each upper corner
+    -- the picture is pasted into the diary: a strip of tape over each upper corner
     local tape = CreateFrame("Frame", nil, f)
     tape:SetAllPoints(f)
     tape:SetFrameLevel(f:GetFrameLevel() + 8)
@@ -1780,15 +1780,9 @@ function UI.Painting(parent, w, h)
         -- no tips show at the foot of the leaf before the one the picture stands on; play test 6.12., gallery)
         t:SetPoint("CENTER", f, corner[1], corner[3], -12)
         if t.SetRotation then t:SetRotation(corner[2]) end
+        t:SetVertexColor(0.86, 0.80, 0.62, 0.55)
         f.tape[i] = t
     end
-    UI.Skin.Add(tape, function()
-        local on = UI.Kit and UI.Kit.IsBook and UI.Kit.IsBook()
-        for _, t in ipairs(f.tape) do
-            t:SetVertexColor(0.86, 0.80, 0.62, 0.55)
-            t:SetShown(on and true or false)
-        end
-    end)
     f.plaque = UI.Frame(vignette, 160, 18)
     f.plaque:SetPoint("BOTTOM", 0, 6)
     UI.Backdrop(f.plaque, "tooltip", 8, 2, { 0.55, 0.40, 0.14, 1 }, { 1, 0.85, 0.42, 1 })

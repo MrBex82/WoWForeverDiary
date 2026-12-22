@@ -1,6 +1,6 @@
 #!/bin/sh
-# Checks before a commit: Lua syntax of every file, complete translations, no unused or missing keys, the interface,
-# the events and the saved diaries in the fake game.
+# Checks before a commit: Lua syntax of every file, complete translations, no unused or missing keys, every file
+# in the TOC, the interface, the events and the saved diaries in the fake game.
 # The checks do not depend on each other: they run side by side, each writes into a file of its own, and what they
 # say is shown in the same order as always. One that fails fails the whole run.
 # Install as a hook once with:  sh tools/install_hooks.sh
@@ -43,6 +43,7 @@ start() {
 start syntax syntax
 start locales $PY tools/check_locales.py
 start usage $PY tools/check_usage.py
+start toc $PY tools/check_toc.py
 if command -v lua >/dev/null 2>&1; then
     start interface interface
     start events events

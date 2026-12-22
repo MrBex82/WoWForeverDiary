@@ -1,7 +1,6 @@
 -- Footsteps, distance, time online and time per zone
 local ADDON, WFD = ...
 local sqrt, format = math.sqrt, string.format
-local L = WFD.L
 
 local lastPos
 local acc = 0
@@ -55,9 +54,7 @@ local function Tick(el)
     -- a flight is counted when it begins, not when a destination was clicked
     if onTaxi and not inAir then
         d.flights = (d.flights or 0) + 1
-        local dest = WFD.flightDest and WFD.flightDest:gsub(",.*$", "") or "?"
-        WFD:Log("flight", format(L["Took a flight to %s"], dest))
-        WFD.flightDest = nil
+        WFD:Touch()
     end
     inAir = onTaxi
 

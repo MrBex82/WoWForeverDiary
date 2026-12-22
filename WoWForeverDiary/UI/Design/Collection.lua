@@ -374,7 +374,6 @@ function UI.CollectionView(def)
             V.note = note
 
             -- the summary: a sentence in the voice of the diary (def.lead), then a row of figures
-            V.tiles = {}
             V.top = CreateFrame("Frame", nil, host)
             V.top:SetPoint("TOPLEFT", 0, 0)
             V.top:SetPoint("TOPRIGHT", 0, 0)
@@ -383,7 +382,7 @@ function UI.CollectionView(def)
             V.pdiv = K.Divider(V.top)
             V.porn = K.Headpiece(V.top)
             V.lead = K.Text(V.top, "body", "ink")
-            -- in the styles of the book the figures are one line in the margin, as on the page of today
+            -- the figures are one line in the margin, as on the page of today
             V.figline = K.Text(V.top, "small", "rubric")
             V.figline:SetJustifyH("LEFT")
             V.figline:SetSpacing(2)
@@ -410,7 +409,7 @@ function UI.CollectionView(def)
             -- the filter bar
             V.chips = {}
             for _, ch in ipairs(def.chips or {}) do
-                local b = K.Button(V.top, L[ch[2]], "secondary", function(self)
+                local b = K.Button(V.top, L[ch[2]], "tab", function(self)
                     V.state.chip = self.key
                     note("chip", self.key, CHIP0)
                     V:Refresh()
@@ -418,23 +417,9 @@ function UI.CollectionView(def)
                 b.key, b.minH = ch[1], 28
                 V.chips[#V.chips + 1] = b
             end
-            -- the chips folded into one button (a narrow window, big writing): a menu of them
-            -- (written like "Order and search", not a boxed button: "Filter: All" stood in a box beside it, 8.12.)
-            V.filter = K.Button(V.top, "", "ghost", function(self)
-                local items = {}
-                for _, b in ipairs(V.chips) do items[#items + 1] = { b.key, b.label:GetText() } end
-                K.Menu(self, items, V.state.chip, function(key)
-                    for _, b in ipairs(V.chips) do if b.key == key then b:Click() end end
-                end)
-            end)
-            V.filter:AddArrow("down")
-            V.filter.minH = 28
-            V.filter:Hide()
             if def.search ~= false then
-                local e = K.Box(V.top, "inset", "line", "EditBox")
-                e:SetSize(floor(190 * UI.FK() + 0.5), 28)
+                local e = CreateFrame("EditBox", nil, V.top)
                 e:SetAutoFocus(false)
-                e:SetTextInsets(8, 8, 0, 0)
                 e:SetFontObject(ChatFontNormal)
                 UI.Skin.Add(e, function(s)
                     local font, size = UI.TypeFont("body")
@@ -442,7 +427,6 @@ function UI.CollectionView(def)
                     s:SetTextColor(UI.Tok("ink"))
                 end)
                 e.hint = K.Text(e, "body", "muted")
-                e.hint:SetPoint("LEFT", 8, 0)
                 e.hint:SetText(L["Filter by name"])
                 e:SetScript("OnTextChanged", function(s)
                     s.hint:SetShown((s:GetText() or "") == "" and not s:HasFocus())
@@ -453,28 +437,11 @@ function UI.CollectionView(def)
                         V:Refresh()
                     end
                 end)
-                e:SetScript("OnEditFocusGained", function(s)
-                    s.hint:Hide()
-                    if K.IsBook() then s:SetSurface(nil, nil) else s:SetSurface("inset", "gold") end
-                end)
-                e:SetScript("OnEditFocusLost", function(s)
-                    s.hint:SetShown((s:GetText() or "") == "")
-                    if K.IsBook() then s:SetSurface(nil, nil) else s:SetSurface("inset", "line") end
-                end)
+                e:SetScript("OnEditFocusGained", function(s) s.hint:Hide() end)
+                e:SetScript("OnEditFocusLost", function(s) s.hint:SetShown((s:GetText() or "") == "") end)
                 e:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
                 e:SetScript("OnEnterPressed", function(s) s:ClearFocus() end)
                 V.search = e
-            end
-            if def.sorts then
-                local sorts = {}
-                for _, so in ipairs(def.sorts) do sorts[#sorts + 1] = { so[1], L[so[2]] } end
-                V.sortKeys = {}
-                for _, so in ipairs(def.sorts) do V.sortKeys[#V.sortKeys + 1] = so[1] end
-                V.sort = K.Dropdown(V.top, sorts, function() return V.state.sort end, function(v)
-                    V.state.sort = v
-                    note("sort", v, SORT0)
-                    V:Refresh()
-                end, 190)
             end
             -- a chip other than the first, or words in the filter: one button takes it all back
             function V:Filtered()
@@ -491,23 +458,8 @@ function UI.CollectionView(def)
                 end
                 self:Refresh()
             end
-            -- in the book the search and the order wait behind one link
-            V.tools = K.Button(V.top, L["Order and search"], "ghost", function()
-                V.toolsOpen = not V.toolsOpen
-                V:Arrange()
-                if V.toolsOpen and V.search then V.search:SetFocus() end
-            end)
-            V.tools:AddArrow("down")
-            V.tools.minH = 28
-            V.clear = K.Button(V.top, L["Reset filter"], "ghost", function() V:ClearFilter() end)
-            V.clear:AddArrow("close")
-            V.clear.minH = 28
             V.emptyClear = K.Button(host, L["Reset filter"], "secondary", function() V:ClearFilter() end)
-            V.extra = {}
-            for _, x in ipairs(def.extra or {}) do
-                V.extra[#V.extra + 1] = K.Button(V.top, L[x[1]], "ghost", function() x[2]() end)
-            end
-            -- in the book: two quiet lines of small writing instead of buttons. Above, the chips and on the right
+            -- the tools: two quiet lines of small writing. Above, the chips and on the right
             -- "See also:" with the ways to the related parts (a cross reference, as in old books); below, "Sorted:"
             -- with the order as a word in gold, and the search as a line to write on (8.12.)
             V.bk = {}
@@ -615,20 +567,11 @@ function UI.CollectionView(def)
             V.detail:SetPoint("TOPRIGHT", 0, 0)
             V.detail:SetPoint("BOTTOMRIGHT", 0, 0)
             V.detail:Hide()
-            V.prev = K.IconButton(V.detail, "left", { L["Previous"] }, function() V:Step(-1) end, 28)
-            V.prev:SetPoint("TOPLEFT", 12, -10)
-            V.next = K.IconButton(V.detail, "right", { L["Next"] }, function() V:Step(1) end, 28)
-            V.next:SetPoint("LEFT", V.prev, "RIGHT", 4, 0)
-            V.pos = K.Text(V.detail, "small", "soft", "CENTER")
-            V.pos:SetPoint("LEFT", V.next, "RIGHT", 6, 0)
-            V.close = K.IconButton(V.detail, "close", { CLOSE or "Close" }, function() V:CloseDetail() end, 28)
-            V.close:SetPoint("TOPRIGHT", -12, -10)
-            V.close:SetFlat(true)
             V.dock = CreateFrame("Frame", nil, V.detail)
             V.dock:SetPoint("TOPLEFT", 0, -46)
             V.dock:SetPoint("BOTTOMRIGHT", 0, 0)
-            -- in the styles of the book the way to the card before and after are the arrows in the corners at the
-            -- foot of the page, as in the old book (placed in ShowingCard; the buttons above stay in Modern)
+            -- the way to the card before and after are the arrows in the corners at the foot of the page, as in the
+            -- old book (placed in ShowingCard)
             V.cprev = K.CornerArrow(V.detail, -1, L["Previous"], function() V:Step(-1) end)
             V.cnext = K.CornerArrow(V.detail, 1, L["Next"], function() V:Step(1) end)
 
@@ -676,7 +619,7 @@ function UI.CollectionView(def)
                 rp:Title(L["At a glance"], "display")
                 self.glanceShown = {}
                 local tiles = def.summary and def.summary(self.state) or {}
-                if #tiles > 0 then rp:Tiles(tiles, 2, tiles.say) end
+                if #tiles > 0 then rp:Tiles(tiles, tiles.say) end
                 -- the cross reference of the part (beside the chips while a report stands here): below the sentence it
                 -- belongs to and in line with it (it stood above, indented as a line of a list)
                 for _, x in ipairs(def.extra or {}) do
@@ -772,26 +715,17 @@ function UI.CollectionView(def)
                 note("key", key)
                 local at
                 for i, k in ipairs(self.order) do if k == key then at = i break end end
-                self.pos:SetText("")
                 self.book:SetFolio(nil, at and string.format(L["%d of %d"], at, #self.order) or nil)
                 local many = #self.order > 1
-                local book = K.IsBook()
-                self.prev:SetShown(many and not book)
-                self.next:SetShown(many and not book)
-                self.cprev:SetShown(many and book)
-                self.cnext:SetShown(many and book)
+                self.cprev:SetShown(many)
+                self.cnext:SetShown(many)
                 self.cprev:SetEnabled(at ~= nil and at > 1)
                 self.cnext:SetEnabled(at ~= nil and at < #self.order)
-                self.prev:SetEnabled(at ~= nil and at > 1)
-                self.next:SetEnabled(at ~= nil and at < #self.order)
-                -- (in the book the way back to the list is the reading ribbon and the running head, no cross)
-                self.close:SetShown(not book)
-                if book then
-                    local page = self.book.right
-                    K.PlaceCornerArrows(self.cprev, page, self.cnext, page)
-                end
+                -- (the way back to the list is the reading ribbon and the running head, no cross)
+                local page = self.book.right
+                K.PlaceCornerArrows(self.cprev, page, self.cnext, page)
                 -- (room at the foot of the card for the arrows, which grow with the writing)
-                self.dock:SetPoint("BOTTOMRIGHT", 0, (many and book) and (K.CornerArrowSize() - 10) or 0)
+                self.dock:SetPoint("BOTTOMRIGHT", 0, many and (K.CornerArrowSize() - 10) or 0)
                 self.list:Reveal(function(item) return item.entry and def.keyOf and def.keyOf(item.entry) == key end)
                 if UI.PaintBack then UI.PaintBack() end
                 if UI.PageTurned then UI.PageTurned() end
@@ -861,13 +795,11 @@ function UI.CollectionView(def)
             function V:Folios() return self:NumSpreads() end
 
             function V:PlaceTop(w)
-                local x, y, rowH = PAD, -12, 0
-                local bare = false          -- (the title and the telling head the list, beside the glance as well)
-                self.ptitle:SetShown(not bare)
+                local y = -12
                 -- the gilt headpiece over the title (10.12.)
                 -- (on one sheet of big writing the choice whose it is takes its room: else the first row of cards of the
                 -- angler's log went over to the next leaf, layoutcheck 22.12.)
-                local piece = not bare and not (self.scoped and not K.TwoPages())
+                local piece = not (self.scoped and not K.TwoPages())
                 self.porn:SetShown(piece)
                 self.pdiv:SetShown(piece)
                 self.porn:ClearAllPoints()
@@ -878,14 +810,12 @@ function UI.CollectionView(def)
                 self.ptitle:SetText(L[def.label])
                 self.ptitle:ClearAllPoints()
                 self.ptitle:SetPoint("TOP", self.top, "TOPLEFT", w / 2, y)
-                if not bare then
-                    y = y - self.ptitle:GetStringHeight() - 8
-                    self.pdiv:SetWidth(min(240, w - 2 * PAD))
-                    self.pdiv:ClearAllPoints()
-                    self.pdiv:SetPoint("TOP", self.top, "TOPLEFT", w / 2, y)
-                    -- (12 less where the choice stands in the place of the line: it is set 12 higher below)
-                    y = y - (piece and 9 + 14 or 12)
-                end
+                y = y - self.ptitle:GetStringHeight() - 8
+                self.pdiv:SetWidth(min(240, w - 2 * PAD))
+                self.pdiv:ClearAllPoints()
+                self.pdiv:SetPoint("TOP", self.top, "TOPLEFT", w / 2, y)
+                -- (12 less where the choice stands in the place of the line: it is set 12 higher below)
+                y = y - (piece and 9 + 14 or 12)
                 -- whose it is, in the middle under the title
                 if self.whose then
                     self.whose:SetShown(self.scoped and true or false)
@@ -898,7 +828,7 @@ function UI.CollectionView(def)
                 end
                 -- first the telling, then the counting
                 local ok, text = pcall(function() return def.lead and def.lead(self.state) end)
-                text = ok and not bare and text or nil
+                text = ok and text or nil
                 self.lead:SetShown(text ~= nil)
                 if text then
                     self.lead:SetWidth(max(60, w - 2 * PAD))
@@ -911,9 +841,8 @@ function UI.CollectionView(def)
                 -- (at a glance the figures stand on the right page)
                 -- (and a part with nothing in it has no figures worth a line yet)
                 if self.glance or self.anyEntries == false then tiles = {} end
-                local bookFig = K.IsBook() and #tiles > 0
-                self.figline:SetShown(bookFig)
-                if bookFig then
+                self.figline:SetShown(#tiles > 0)
+                if #tiles > 0 then
                     -- a sentence where the part has one, else the figures in a row, parted by commas (not by "|",
                     -- which looked like a form, 8.12.)
                     local text
@@ -929,125 +858,13 @@ function UI.CollectionView(def)
                     self.figline:ClearAllPoints()
                     self.figline:SetPoint("TOPLEFT", self.top, "TOPLEFT", PAD, y)
                     y = y - self.figline:GetStringHeight() - 12
-                    tiles = {}
                 end
-                for i, t in ipairs(tiles) do
-                    local f = self.tiles[i]
-                    if not f then
-                        f = K.Box(self.top, "inset", nil)
-                        f.value = K.Text(f, "value", "ink")
-                        f.value:SetPoint("TOPLEFT", 10, -7)
-                        f.label = K.Text(f, "small", "muted")
-                        f.label:SetPoint("TOPLEFT", f.value, "BOTTOMLEFT", 0, -2)
-                        f.mark = K.Fill(f, "rubric", "ARTWORK", 1, 0.7)
-                        f.mark:SetWidth(2)
-                        f.mark:SetPoint("TOPLEFT", 0, -6)
-                        f.mark:SetPoint("BOTTOMLEFT", 0, 6)
-                        self.tiles[i] = f
-                    end
-                    -- in the book a figure is a note in the margin, elsewhere a small box
-                    local book = K.IsBook()
-                    local bg = "inset"
-                    if book then bg = nil end
-                    f:SetSurface(bg, nil)
-                    f.mark:SetShown(book)
-                    f.value:SetText(t[1])
-                    f.label:SetText(t[2])
-                    local tw = max(f.value:GetStringWidth(), f.label:GetStringWidth()) + 22
-                    local th = 7 + f.value:GetStringHeight() + 2 + f.label:GetStringHeight() + 8
-                    if x > PAD and x + tw > w - PAD then x, y = PAD, y - rowH - 8 end
-                    f:SetSize(tw, th)
-                    f:ClearAllPoints()
-                    f:SetPoint("TOPLEFT", self.top, "TOPLEFT", x, y)
-                    f:Show()
-                    x = x + tw + 8
-                    rowH = max(rowH, th)
-                end
-                UI.HideRest(self.tiles, #tiles)
-                if #tiles > 0 then y = y - rowH - 12 end
-                -- chips, then search, order and the extra buttons; a line breaks where the room ends
-                x, rowH = PAD, 0
-                if K.IsBook() then return self:BookTools(w, y) end
-                for _, f in pairs({ self.bk.sortPre, self.bk.sort, self.bk.filter, self.bk.filterPre, self.bk.clear, self.bk.seePre }) do f:Hide() end
-                for _, f in ipairs(self.bk.see) do f:Hide() end
-                if self.search then
-                    local e = self.search
-                    e.under:Hide()
-                    if not e:HasFocus() then e:SetSurface("inset", "line") end
-                    -- back to the box of the other styles: the body writing, inset from its edge
-                    local font, size = UI.TypeFont("body")
-                    e:SetFont(font, size, "")
-                    e.hint:SetFont(font, size, "")
-                    e:SetTextInsets(8, 8, 0, 0)
-                    e.hint:ClearAllPoints()
-                    e.hint:SetPoint("LEFT", 8, 0)
-                    e:SetSize(floor(190 * UI.FK() + 0.5), 28)
-                end
-                local function put(f, gapAfter)
-                    local fw, fh = f:GetWidth(), f:GetHeight()
-                    if x > PAD and x + fw > w - PAD then x, y = PAD, y - rowH - 8 rowH = 0 end
-                    f:ClearAllPoints()
-                    f:SetPoint("TOPLEFT", self.top, "TOPLEFT", x, y)
-                    x = x + fw + (gapAfter or 6)
-                    rowH = max(rowH, fh)
-                end
-                -- the chips; when they would need more than one row they fold into one button with a menu
-                local need = 0
-                for _, b in ipairs(self.chips) do need = need + b:GetWidth() + 4 end
-                local fold = #self.chips > 3 and need > w - 2 * PAD
-                self.filter:SetShown(fold)
-                local book = K.IsBook()
-                for _, b in ipairs(self.chips) do
-                    local on = b.key == self.state.chip
-                    b.style = book and (on and "tabOn" or "tab") or (on and "primary" or "secondary")
-                    K.Repaint(b)
-                    b:SetShown(not fold)
-                    if not fold then put(b, 4) end
-                end
-                if fold then
-                    local label
-                    for _, b in ipairs(self.chips) do if b.key == self.state.chip then label = b.label:GetText() end end
-                    -- (in the book a link in ink, not a box, 8.12.)
-                    self.filter.style = book and "ghost" or (self.state.chip ~= CHIP0 and "primary" or "secondary")
-                    K.Repaint(self.filter)
-                    self.filter:SetLabel(L["Filter"] .. ": " .. (label or ""))
-                    put(self.filter, 4)
-                end
-                if #self.chips > 0 then x = x + 12 end
-                -- in the book: search and order behind a link, open while they are in use
-                local inUse = (self.state.q or "") ~= "" or (self.state.sort ~= SORT0)
-                local closed = book and not self.toolsOpen and not inUse and (self.search or self.sort) and true or false
-                -- (a part with nothing in it yet has nothing to order or search, 8.12.)
-                local bare = self.anyEntries == false and not inUse
-                self.tools:SetShown(closed and not bare)
-                if closed and not bare then put(self.tools) end
-                if self.search then
-                    self.search:SetShown(not closed and not bare)
-                    if not closed and not bare then
-                        local _, fsz = UI.TypeFont("body")
-                        self.search:SetSize(floor(190 * UI.FK() + 0.5), max(28, fsz + 14))
-                        put(self.search)
-                    end
-                end
-                self.clear:SetShown(self:Filtered())
-                if self.clear:IsShown() then put(self.clear) end
-                if self.sort then
-                    self.sort:SetShown(not closed and not bare)
-                    if not closed and not bare then self.sort:Refresh() put(self.sort) end
-                end
-                for _, b in ipairs(self.extra) do put(b) end
-                y = y - rowH - 12
-                self.top:SetHeight(-y)
-                return -y
+                return self:PlaceTools(w, y)
             end
 
-            -- the tools in the book (see V.bk): two lines of small writing, the rule below them
-            function V:BookTools(w, y)
+            -- the tools (see V.bk): two lines of small writing, the rule below them
+            function V:PlaceTools(w, y)
                 local bk = self.bk
-                local book = true
-                for _, f in ipairs({ self.filter, self.tools, self.clear }) do f:Hide() end
-                if self.sort then self.sort:Hide() end
-                for _, b in ipairs(self.extra) do b:Hide() end
                 local inUse = (self.state.q or "") ~= "" or (self.state.sort ~= SORT0)
                 local bare = (self.anyEntries == false or self.fewEntries) and not inUse
                 -- line 1: the chips, one pattern in every list (U2.2, 11.12.): two to four as a row of words, five and
@@ -1112,7 +929,8 @@ function UI.CollectionView(def)
                 end
                 -- line 2: "Sorted:" with the order in gold, the reset where a filter is set, the search on the right;
                 -- on the line of the chips where no cross reference stands there
-                local any2 = not bare and (self.sort ~= nil or self.search ~= nil)
+                local sorted = not bare and def.sorts ~= nil
+                local any2 = not bare and (def.sorts ~= nil or self.search ~= nil)
                 local h2 = 0
                 if hasSee or rowH == 0 then
                     if rowH > 0 then y = y - rowH - 6 end
@@ -1121,21 +939,16 @@ function UI.CollectionView(def)
                     x = x + 16
                     h2 = rowH
                 end
-                bk.sortPre:SetShown(any2 and self.sort ~= nil)
-                bk.sort:SetShown(any2 and self.sort ~= nil)
-                if any2 and self.sort then
+                bk.sortPre:SetShown(sorted)
+                bk.sort:SetShown(sorted)
+                if sorted then
                     local label
-                    for _, so in ipairs(def.sorts or {}) do if so[1] == self.state.sort then label = L[so[2]] end end
+                    for _, so in ipairs(def.sorts) do if so[1] == self.state.sort then label = L[so[2]] end end
                     bk.sort:SetLabel(label or "")
                     if x > PAD and x + bk.sortPre:GetStringWidth() + 5 + bk.sort:GetWidth() > w - PAD then
                         y = y - h2 - 6
                         x, h2 = PAD, 0
                     end
-                end
-                if any2 and self.sort then
-                    local label
-                    for _, so in ipairs(def.sorts or {}) do if so[1] == self.state.sort then label = L[so[2]] end end
-                    bk.sort:SetLabel(label or "")
                     bk.sortPre:ClearAllPoints()
                     bk.sortPre:SetPoint("TOPLEFT", self.top, "TOPLEFT", x, y - 3)
                     x = x + bk.sortPre:GetStringWidth() + 5
@@ -1163,7 +976,6 @@ function UI.CollectionView(def)
                     if any2 then
                         local r, g, b = UI.Tok("muted")
                         self.search.under:SetColorTexture(r, g, b, 0.6)
-                        self.search:SetSurface(nil, nil)
                         local sw2 = floor(125 * UI.FK() + 0.5)          -- (narrow enough to stand beside the order)
                         -- the search is written in the small writing of the line beside it, on a hairline
                         local font, fsz = UI.TypeFont("small")

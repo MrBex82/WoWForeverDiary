@@ -273,20 +273,15 @@ end
 ------------------------------------------------------------------------
 -- Buttons
 ------------------------------------------------------------------------
--- style: primary (the main action), secondary, ghost (looks like a link), danger (destroys something)
--- (primary and danger are gilded: their surface is drawn below, hover and press only change its light)
+-- A button is a word in ink with a line under it, never a box. The style says what it is for: "danger" destroys
+-- something and is written in red; "tab" and "tabOn" are the words of a register, only the chosen one underlined;
+-- every other one ("primary", "secondary", "ghost") is a link, always underlined (a link that looks like the writing
+-- around it is not seen as one), the line darker under the mouse
+local LINK = { text = "rubric", hoverText = "title", link = true }
 local BUTTON = {
-    primary = { text = "onGold" },
-    secondary = { bg = "inset", border = "line", text = "ink", hoverBg = "hover", hoverBorder = "gold", downBg = "inset", downBorder = "gold" },
-    ghost = { text = "gold", hoverBg = "hover", hoverText = "title", downBg = "inset" },
-    danger = { text = "white" },
-    -- tabs of a register in the styles of the book: only the word, the chosen one darker and underlined
+    danger = { text = "danger", hoverText = "title", link = true },
     tab = { text = "rubric", hoverText = "title" },
     tabOn = { text = "title" },
-    -- a quiet button in the styles of the book: a link in ink, always underlined (a link that looks like the
-    -- writing around it is not seen as one), the line darker under the mouse
-    link = { text = "rubric", hoverText = "title", downBg = nil },
-    dangerLink = { text = "danger", hoverText = "title" },
 }
 
 -- a pressed button: what it carries moves down by a pixel while the mouse button is held
@@ -315,142 +310,46 @@ local function pressable(b, paint, ...)
     b:HookScript("OnDisable", function(self) set(self, false) end)
 end
 
--- a button that cannot be used: sunk into the desk, a fine edge, muted writing (not only paler)
-local function paintOff(b)
-    b.bgKey, b.borderKey = "inset", "line"          -- a whole button, sunk and muted (an empty frame looked cut off)
-    paintBox(b)
-    if b.gild then b.gild:Hide() b.edge:Hide() end
-    if b.sheen then b.sheen:Hide() end
-    b.label.colorKey = "muted"
-    paintText(b.label)
-    if b.glyph then b.glyph:SetColorKey("muted") end
-    b:SetAlpha(0.8)
-end
-
 local function paintButton(b)
-    -- in the styles of the book a quiet button is a link in ink (K.IsBook is defined further down)
-    local style = b.style
-    -- in the book there are no boxed buttons at all: every button is a word in ink with a line under it
-    local book = K.IsBook and K.IsBook()
-    if book and (style == "ghost" or style == "primary" or style == "secondary") then style = "link"
-    elseif book and style == "danger" then style = "dangerLink" end
-    local isLink = style == "link" or style == "dangerLink"
-    -- (an arrow that leads on: a link in ink needs none, its line says it already; drawn behind the line it did not
-    -- look like ink, Verbesserungsliste 8.12.)
-    if b.glyph and b.arrowShape == "right" then
-        local show = not isLink
-        if b.glyph:IsShown() ~= show or not b.arrowLaid then
-            b.arrowLaid = true
-            b.glyph:SetShown(show)
-            b.label:ClearAllPoints()
-            if show then
-                b.label:SetPoint("LEFT", 12, 0)
-                b.label:SetPoint("RIGHT", -26, 0)
-                b.label:SetJustifyH("LEFT")
-            else
-                b.label:SetPoint("CENTER", 0, 0)
-                b.label:SetJustifyH("CENTER")
-            end
-        end
-    end
-    local st = BUTTON[style] or BUTTON.secondary
+    local st = BUTTON[b.style] or LINK
     local on = b:IsEnabled()
     local hot = b.hover and on
-    local down = b.pressed and on
-    if not on and isLink then
-        -- a link that cannot be used: only muted writing, no box
-        b.bgKey, b.borderKey = nil, nil
-        paintBox(b)
-        if b.gild then b.gild:Hide() b.edge:Hide() end
-        if b.sheen then b.sheen:Hide() end
-        if b.under then b.under:Hide() end
-        b.label.colorKey = "muted"
-        paintText(b.label)
-        if b.glyph then b.glyph:SetColorKey("muted") end
-        b:SetAlpha(0.8)
-    elseif not on then
-        paintOff(b)
-    else
-        b.bgKey = down and (st.downBg or st.bg) or hot and (st.hoverBg or st.bg) or st.bg
-        b.borderKey = down and (st.downBorder or st.border) or hot and (st.hoverBorder or st.border) or st.border
-        paintBox(b)
-    end
-    -- the main action is gilded: a gold that darkens towards the foot, a darker rim, a light edge at the top
-    if not on then
-        -- painted above
-    elseif style == "primary" or style == "danger" then
-        if not b.gild then
-            b.gild = b:CreateTexture(nil, "BACKGROUND", nil, 1)
-            b.gild:SetTexture(WHITE)
-            b.gild:SetPoint("TOPLEFT", 1, -1)
-            b.gild:SetPoint("BOTTOMRIGHT", -1, 1)
-            b.edge = b:CreateTexture(nil, "ARTWORK", nil, 1)
-            b.edge:SetTexture(WHITE)
-            b.edge:SetHeight(1)
-            b.edge:SetPoint("TOPLEFT", 1, -1)
-            b.edge:SetPoint("TOPRIGHT", -1, -1)
-        end
-        local r, g, bl = Tok(b.style == "danger" and "danger" or "gold")
-        -- lighter under the mouse; pressed, the light comes from below (the gilding turned over) and darker
-        local k = down and 0.86 or (hot and 1.12 or 1)
-        local dark = { r * 0.62 * k, g * 0.58 * k, bl * 0.55 * k, 1 }
-        local light = { min(1, r * 0.98 * k), min(1, g * 0.92 * k), min(1, bl * 0.90 * k), 1 }
-        if down then UI.Gradient(b.gild, "VERTICAL", light, dark) else UI.Gradient(b.gild, "VERTICAL", dark, light) end
-        -- the light edge is the colour of the button itself, half way to white (pressed: no light edge)
-        b.edge:SetVertexColor(r + (1 - r) * 0.5, g + (1 - g) * 0.5, bl + (1 - bl) * 0.5, down and 0 or 0.35)
-        b:SetBackdropBorderColor(r * 0.5, g * 0.5, bl * 0.5, 1)
-        b:SetBackdropColor(0, 0, 0, 0)          -- the flat colour would lie over the gilding
-        b.gild:Show()
-        b.edge:Show()
-    elseif b.gild then
-        b.gild:Hide()
-        b.edge:Hide()
-    end
+    -- (one that cannot be used: only muted writing, without its line)
+    b.label.colorKey = not on and "muted" or (hot and st.hoverText or st.text)
+    paintText(b.label)
+    if b.glyph then b.glyph:SetColorKey(b.label.colorKey) end
+    b:SetAlpha(on and 1 or 0.8)
     if on then
-        b.label.colorKey = hot and (st.hoverText or st.text) or st.text
-        paintText(b.label)
-        if b.glyph then b.glyph:SetColorKey(b.label.colorKey) end
-        b:SetAlpha(1)
-        local tab = b.style == "tab" or b.style == "tabOn" or isLink
-        if b.sheen then b.sheen:SetShown(not tab and not down and (b.style ~= "ghost" or hot)) end
         -- the line under a tab: under the chosen one always, under another while the mouse is on it
-        if tab and not b.under then
+        if not b.under then
             b.under = b:CreateTexture(nil, "ARTWORK", nil, 2)
             b.under:SetTexture(WHITE)
         end
-        if b.under then
-            -- (strong contrast: thick lines)
-            K.Thin(b.under, UI.THEME == "contrast" and 2 or 1)
-            b.under:ClearAllPoints()
-            b.under:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -3)
-            b.under:SetPoint("TOPRIGHT", b.label, "BOTTOMRIGHT", 0, -3)
-            local r, g, bl = Tok(b.style == "tabOn" and "title" or style == "dangerLink" and "danger" or "rubric")
-            b.under:SetVertexColor(r, g, bl, (isLink and not hot) and 0.45 or 0.9)
-            b.under:SetShown(tab and (b.style == "tabOn" or hot or isLink) or false)
-        end
+        -- (strong contrast: thick lines)
+        K.Thin(b.under, UI.THEME == "contrast" and 2 or 1)
+        b.under:ClearAllPoints()
+        b.under:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -3)
+        b.under:SetPoint("TOPRIGHT", b.label, "BOTTOMRIGHT", 0, -3)
+        local r, g, bl = Tok(st.link and st.text or b.style == "tabOn" and "title" or "rubric")
+        b.under:SetVertexColor(r, g, bl, (st.link and not hot) and 0.45 or 0.9)
+        b.under:SetShown(st.link or b.style == "tabOn" or hot or false)
+    elseif b.under then
+        b.under:Hide()
     end
     -- the width follows the label (it changes with the size of the writing and the language)
+    -- (a word without a box needs little room, but one with an arrow keeps the room of a button for it)
     if not b.fixedW then
-        local arrow = b.glyph and b.glyph:IsShown()
-        local extra = arrow and 18 or 0
-        -- a word without a box needs little room, but a link with an arrow keeps the room of a button for it
-        local pad = (not arrow and (b.style == "tab" or b.style == "tabOn" or isLink)) and 14 or 28
-        b:SetWidth(floor(b.label:GetStringWidth() + pad + extra + 0.5))
+        b:SetWidth(floor(b.label:GetStringWidth() + (b.glyph and 46 or 14) + 0.5))
     end
     local _, size = UI.TypeFont("strong")
     b:SetHeight(max(b.minH or 30, size + 16))
 end
 
 function K.Button(parent, text, style, onClick, width)
-    local b = CreateFrame("Button", nil, parent, BT)
+    local b = CreateFrame("Button", nil, parent)
     b.style = style or "secondary"
     b.fixedW = width
     if width then b:SetWidth(width) end
-    b.sheen = b:CreateTexture(nil, "ARTWORK", nil, -1)
-    b.sheen:SetTexture(WHITE)
-    b.sheen:SetPoint("TOPLEFT", 1, -1)
-    b.sheen:SetPoint("BOTTOMRIGHT", -1, 1)
-    UI.Gradient(b.sheen, "VERTICAL", { 0, 0, 0, 0.14 }, { 1, 1, 1, 0.09 })
     b.label = b:CreateFontString(nil, "OVERLAY")
     b.label.role, b.label.colorKey = "strong", "ink"
     paintText(b.label)          -- a font first: the game refuses text on a string without one
@@ -467,10 +366,9 @@ function K.Button(parent, text, style, onClick, width)
         paintButton(self)
     end
     pressable(b, paintButton, "label", "glyph")
-    -- a small arrow behind the label (a choice that opens a list)
+    -- a small arrow behind the label (a choice that opens a list; a link that leads on needs none, its line says it)
     function b:AddArrow(shape)
         self.glyph = K.Glyph(self, shape or "down", 12, "soft")
-        self.arrowShape = shape or "down"
         self.glyph:SetPoint("RIGHT", -10, 0)
         self.label:ClearAllPoints()
         self.label:SetPoint("LEFT", 12, 0)
@@ -506,7 +404,7 @@ function K.IconButton(parent, glyph, tip, onClick, size)
         local on = self:IsEnabled()
         local hot = self.hover and on
         local down = self.pressed and on
-        local lit = self.active or hot or down
+        local lit = hot or down
         -- pressed: sunk into the desk with a gold edge; not usable: no surface, a muted sign
         self.bgKey = down and "inset" or (lit and "hover" or (self.flat and nil or (on and "inset" or nil)))
         self.borderKey = lit and "gold" or ((self.flat or not on) and nil or "line")
@@ -518,7 +416,6 @@ function K.IconButton(parent, glyph, tip, onClick, size)
         self:SetAlpha(on and 1 or 0.55)
     end
     b.Paint = paint
-    function b:SetActive(on) self.active = on paint(self) end
     function b:SetFlat(on) self.flat = on paint(self) end
     b:SetScript("OnEnter", function(self) self.hover = true paint(self) end)
     b:SetScript("OnLeave", function(self) self.hover = nil paint(self) end)
@@ -537,14 +434,8 @@ end
 -- a switch with its label: get() and set(v) read and write the setting; hint is a line below
 function K.Toggle(parent, label, get, set, hint)
     local row = CreateFrame("Button", nil, parent)
-    row.track = K.Box(row, "inset", "line")
-    row.track:SetSize(36, 20)
-    row.track:SetPoint("TOPLEFT", 0, -2)
-    row.track:EnableMouse(false)
-    row.knob = K.Fill(row.track, "muted", "OVERLAY", 0)
-    row.knob:SetSize(14, 14)
     row.label = K.Text(row, "body", "ink")
-    row.label:SetPoint("TOPLEFT", row.track, "TOPRIGHT", 12, -2)
+    row.label:SetPoint("TOPLEFT", 48, -4)
     row.label:SetText(label)
     if hint then
         row.hint = K.Text(row, "small", "muted")
@@ -553,22 +444,13 @@ function K.Toggle(parent, label, get, set, hint)
     end
     function row:Refresh()
         local on = get() and true or false
-        self.track:SetSurface(on and "gold" or "inset", on and "gold" or "line")
-        self.knob.colorKey = on and "onGold" or "muted"
-        K.Repaint(self.knob)
-        self.knob:ClearAllPoints()
-        self.knob:SetPoint("LEFT", self.track, "LEFT", on and 19 or 3, 0)
-        -- in the book a switch is a ring to tick, as on a form (K.CheckBox is made further down)
-        local book = K.IsBook()
-        if book and not self.ring then self.ring = K.CheckBox(self) end
-        self.track:SetShown(not book)
-        if self.ring then
-            self.ring:SetShown(book)
-            self.ring:Fit(18)
-            self.ring:ClearAllPoints()
-            self.ring:SetPoint("CENTER", self.track, "CENTER", 0, 0)
-            self.ring:SetDone(on)
+        -- a switch is a ring to tick, as on a form
+        if not self.ring then
+            self.ring = K.CheckBox(self)
+            self.ring:SetPoint("CENTER", self, "TOPLEFT", 18, -12)
         end
+        self.ring:Fit(18)
+        self.ring:SetDone(on)
     end
     -- the height of the row at width w (the texts get their width first, so long ones wrap before measuring)
     function row:Measure(w)
@@ -585,8 +467,6 @@ function K.Toggle(parent, label, get, set, hint)
         set(not get())
         self:Refresh()
     end)
-    row:SetScript("OnEnter", function(self) self.track:SetSurface(self.track.bgKey, "title") end)
-    row:SetScript("OnLeave", function(self) self:Refresh() end)
     Skin.Add(row, function(r) r:Refresh() end)
     return row
 end
@@ -615,11 +495,10 @@ function K.Segmented(parent, items, get, set)
         local cur = get()
         local x, y, widest = 0, 0, 0
         local bh = self.buttons[1] and self.buttons[1]:GetHeight() or 30
-        local book = K.IsBook()
         local total = 0
         for _, b in ipairs(self.buttons) do
             local on = b.value == cur
-            b.style = book and (on and "tabOn" or "tab") or (on and "primary" or "secondary")
+            b.style = on and "tabOn" or "tab"
             paintButton(b)
             total = total + b:GetWidth() - 1
         end
@@ -897,13 +776,6 @@ function K.Dropdown(parent, items, get, set, width)
             self:Refresh()
         end)
     end
-    -- (in the book a choice in ink with its arrow, not a boxed button: Einheit-Plan step 4)
-    local function style()
-        b.style = K.IsBook() and "ghost" or "secondary"
-        K.Repaint(b)
-    end
-    style()
-    UI.OnRestyle(style)
     b:HookScript("OnHide", function() if menu and menu.owner == b then menu:Hide() end end)
     b.menuFrame = function() return menu end          -- for the load test
     b:Refresh()
@@ -1816,8 +1688,7 @@ function K.PageTitleKey()
 end
 
 -- An arrow in the corner at the foot of a page, as in the old book (the spell book's arrows of the game):
--- dir -1 back, 1 on; tip: the word for the tooltip. Used in the styles of the book only; Modern and Strong
--- contrast keep their buttons.
+-- dir -1 back, 1 on; tip: the word for the tooltip.
 -- The arrow grows with the writing (K.CornerArrowSize), or it looks lost beside big writing.
 -- From entry to entry (a quest, a creature, a person, a day): two links in ink at the foot of the page, "< Previous"
 -- left and "Next >" right of the leaf's number, clear of the dog's ears (34 px in the outer corners) and as far in
@@ -2064,13 +1935,13 @@ function K.ShrinkTo(fs, font, size, flags, lo, w, tw)
 end
 
 function K.Edit(parent, w)
-    local e = K.Box(parent, "inset", "line", "EditBox")
+    local e = CreateFrame("EditBox", nil, parent)
     e:SetSize(w or 200, 30)
     e:SetAutoFocus(false)
-    e:SetTextInsets(8, 8, 0, 0)
+    e:SetTextInsets(4, 4, 0, 0)
     e:SetFontObject(ChatFontNormal)
-    -- in the book a line to write on, as in a printed form: no box, a rule of ink under the writing that turns to
-    -- the accent while one writes (Einheit-Plan step 4); out of the book the boxed field
+    -- a line to write on, as in a printed form: no box, a rule of ink under the writing that turns to the accent
+    -- while one writes (Einheit-Plan step 4)
     e.rule = e:CreateTexture(nil, "ARTWORK")
     e.rule:SetTexture(UI.WHITE)
     e.rule:SetHeight(1)
@@ -2078,18 +1949,9 @@ function K.Edit(parent, w)
     e.rule:SetPoint("BOTTOMRIGHT", -2, 3)
     local function frame(s)
         local focus = s:HasFocus()
-        if K.IsBook() then
-            s:SetSurface(nil, nil)
-            local r, g, b = Tok(focus and "gold" or "soft")
-            s.rule:SetVertexColor(r, g, b, focus and 0.9 or 0.6)
-            s.rule:SetHeight(focus and 2 or 1)
-            s.rule:Show()
-            s:SetTextInsets(4, 4, 0, 0)
-        else
-            s:SetSurface("inset", focus and "gold" or "line")
-            s.rule:Hide()
-            s:SetTextInsets(8, 8, 0, 0)
-        end
+        local r, g, b = Tok(focus and "gold" or "soft")
+        s.rule:SetVertexColor(r, g, b, focus and 0.9 or 0.6)
+        s.rule:SetHeight(focus and 2 or 1)
     end
     Skin.Add(e, function(s)
         local font, size = UI.TypeFont("body")
@@ -2254,7 +2116,7 @@ function K.Spread(parent)
         self.headBtn2:SetSize(max(1, h2:GetStringWidth() + 8), max(1, h2:GetStringHeight() + 8))
         self.headBtn2:SetShown(self.split ~= nil and self.headList ~= nil)
     end
-    -- at the foot of each page a small flourish, as printed books have (in the styles of the book only)
+    -- at the foot of each page a small flourish, as printed books have
     b.orn = {}
     for i, side in ipairs({ b.left, b.right }) do
         local o = CreateFrame("Frame", nil, b)
@@ -2551,38 +2413,4 @@ function K.StatusMark(parent)
         return size
     end
     return b
-end
-
--- every style is a book (Einheit-Plan 8.12.): links, tabs and switches instead of boxed buttons, figures without
--- boxes, the same double page. The styles differ only in paper, ink and writing (CLASSIC: the textured materials)
-function K.IsBook() return true end
-
--- A section of a page (Start, the overviews): in the styles of the book it is writing on the page itself, set apart
--- by its heading; in Modern and Strong contrast it lies on the page as a card. The card is a sibling below the
--- section, so it never covers what the section holds.
-function K.Section(parent)
-    local c = CreateFrame("Frame", nil, parent)
-    local bg = K.Card(parent)
-    bg:SetAllPoints(c)
-    c.cardBg = bg
-    local function show() bg:SetShown(c:IsShown() and not K.IsBook()) bg:SetFrameLevel(max(0, c:GetFrameLevel() - 1)) end
-    c:HookScript("OnShow", show)
-    c:HookScript("OnHide", function() bg:Hide() end)
-    UI.Skin.Add(c, show)
-    return c
-end
-
--- A figure in a small box (K.Box with value and label) becomes a note in the margin in the styles of the book: no box,
--- a thin line in the ink of the headings at its left. t:rest() puts it back after the mouse leaves.
-function K.AsFigure(t)
-    t.mark = K.Fill(t, "rubric", "ARTWORK", 1, 0.7)
-    t.mark:SetWidth(2)
-    t.mark:SetPoint("TOPLEFT", 0, -6)
-    t.mark:SetPoint("BOTTOMLEFT", 0, 6)
-    function t:rest()
-        if K.IsBook() then self:SetSurface(nil, nil) else self:SetSurface("inset", nil) end
-        self.mark:SetShown(K.IsBook())
-    end
-    UI.Skin.Add(t, function(s) s:rest() end)
-    return t
 end

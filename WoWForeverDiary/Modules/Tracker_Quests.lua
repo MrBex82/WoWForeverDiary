@@ -110,7 +110,7 @@ local function accepted(id, title, byEvent, header)
         tostring(q.zone), tostring(map), tostring(q.giver)))
     local d = WFD:Day()
     d.qa[#d.qa + 1] = id
-    WFD:Log("quest", format(L["Quest accepted: %s"], q.title or ("#" .. id)))
+    WFD:Touch()
 end
 
 function scan(initial)
@@ -166,7 +166,7 @@ function scan(initial)
                         q.open = nil
                         q.abandoned = time()
                         trace(format("GONE %d %s", qid, tostring(q.title)))
-                        WFD:Log("quest", format(L["Quest abandoned: %s"], q.title or ("#" .. qid)))
+                        WFD:Touch()
                     end
                 end)
             end
@@ -262,7 +262,6 @@ WFD:On("QUEST_TURNED_IN", function(_, id, xp, money)
     local d = WFD:Day()
     d.qd[#d.qd + 1] = id
     C.questTotal = (C.questTotal or 0) + 1
-    WFD:Log("quest", format(L["Quest completed: %s"], q.title or ("#" .. id)))
     if QUEST_STEPS[C.questTotal] then
         if C.questTotal == 1 then
             WFD:Milestone("quest", format(L["First quest completed: %s"], q.title or "?"), true)

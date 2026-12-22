@@ -80,11 +80,11 @@ local function makeRow(parent)
         self.sub:SetText(o.sub or "")
         self.go, self.tip = o.go, o.tip
         local hasRight = (o.right or "") ~= ""
-        -- in the book a name too long for its line takes the whole line, and the figure goes down beside the line
+        -- a name too long for its line takes the whole line, and the figure goes down beside the line
         -- under it (8.12.: "Ehrung erhalten: Tauschhändler (Si..." and the like were cut in many lists)
         local full = (self:GetWidth() or 0) - 56 - 10
         local unb = (self.name.GetUnboundedStringWidth and self.name:GetUnboundedStringWidth()) or self.name:GetStringWidth() or 0
-        local long = K.IsBook() and hasRight and unb > room + 1 and full > room
+        local long = hasRight and unb > room + 1 and full > room
         self.right2:SetShown(not long)
         -- (down on the line under it the figure takes that line's small writing: in the large one it stood
         -- higher and bigger than the words beside it, "12:06" in the milestones, D8 11.12.)
@@ -99,7 +99,7 @@ local function makeRow(parent)
             return
         end
         local nameW = math.min(self.name:GetStringWidth() or 0, self.name:GetWidth() or 0)
-        local show = K.IsBook() and hasRight and nameW > 0
+        local show = hasRight and nameW > 0
         self.dots:SetShown(show)
         self.right:ClearAllPoints()
         if show then
@@ -205,7 +205,7 @@ local function personReport(rp, key)
     table.sort(quests, function(a, b) return (a.q.acc or a.q.done or 0) < (b.q.acc or b.q.done or 0) end)
     local firstDay = n.first and WFD:DayIndex(n.first)
     rp:Tiles({ { n.talks or 0, L["Conversations"], nil, (n.talks or 0) >= REGULAR and "gold" or nil }, { #quests, L["Quests"] },
-        { firstDay and format(L["Day %d"], firstDay) or "-", L["First met"] } }, 3,
+        { firstDay and format(L["Day %d"], firstDay) or "-", L["First met"] } },
         firstDay and L["{1} {1:conversation|conversations} and {2} {2:quest|quests}, first met on {3}."] or nil)
     if n.zone then rp:Text(n.zone .. ((n.sub and n.sub ~= "") and (", " .. n.sub) or ""), "soft", "body") end
     rp:DayLink(firstDay, n.first, L["First met"])

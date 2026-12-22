@@ -4,14 +4,10 @@ local ADDON, WFD = ...
 local UI = WFD.UI
 local L = WFD.L
 local c = UI.c
-local col4 = UI.col4
 local floor, max, min, ceil, format = math.floor, math.max, math.min, math.ceil, string.format
 
 -- geometry ------------------------------------------------------------
 local PW, PH, GUT, BRD = 420, 560, 22, 18
-UI.PW, UI.PH = PW, PH
-UI.TOP, UI.BOTTOM = 50, 54                  -- text area inside a page
-UI.INNER, UI.OUTER = 38, 34                 -- margins at the spine / at the outer edge
 local BW, BH = PW * 2 + GUT + BRD * 2, PH + BRD * 2
 
 -- part = { group, order, line on the group's overview page }. Parts have no tab of their own:

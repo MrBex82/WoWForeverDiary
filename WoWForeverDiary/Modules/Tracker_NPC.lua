@@ -1,7 +1,6 @@
 -- Everyone you talk to: quest givers, vendors, trainers, flight masters ...
 local ADDON, WFD = ...
-local L = WFD.L
-local time, format = time, string.format
+local time = time
 
 local lastTalk = {}
 
@@ -36,10 +35,7 @@ local function interact(role)
         n.talks = n.talks + 1
         local d = WFD:Day()
         d.npcs[key] = (d.npcs[key] or 0) + 1
-        if isNew then
-            WFD:Log("npc", format(L["Met %s (%s)"], name, n.zone or "?"))
-            C.npcCount = (C.npcCount or 0) + 1
-        end
+        if isNew then C.npcCount = (C.npcCount or 0) + 1 end
         WFD:Touch()
     end
 end
@@ -88,7 +84,7 @@ WFD:On("CHAT_MSG_SYSTEM", function(_, msg)
         local loc = msg:match(p)
         if loc then
             WFD.C.bind = loc
-            WFD:Log("bind", format(L["Hearthstone bound to %s"], loc))
+            WFD:Touch()
         end
     end
 end)

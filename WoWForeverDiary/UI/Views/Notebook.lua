@@ -11,7 +11,7 @@ local R = UI.Router
 local floor, max, min, format = math.floor, math.max, math.min, string.format
 
 local MAX_PAGES, MAX_LETTERS = 300, 20000
-local PAD = 18
+local PAD, MARGIN = 18, 14          -- (MARGIN: from the edge of the sheet to its margin rule)
 
 ------------------------------------------------------------------------
 -- The pages, one notebook for the whole account (WFDiaryDB.notebook = { pages = { { id, title, text, t, by, byKey,
@@ -56,7 +56,6 @@ local function bringAlong(nb, S, C)
     end
     S.notebookFrom[key] = time()
 end
-UI.NotebookBringAlong = bringAlong          -- (for the load test)
 
 function UI.Notebook()
     local S, C = WFD.S, WFD.C
@@ -130,7 +129,7 @@ UI:RegisterView({
     still = true,       -- (your own pages: not redrawn when the diary changes)
     build = function(outer)
         local book, host = K.BookHost(outer)
-        local v = { book = book, rows = {}, nums = {} }
+        local v = { book = book, rows = {}, rules = {} }
 
         --------------------------------------------------------------------
         -- the left page: the pages
@@ -239,8 +238,9 @@ UI:RegisterView({
         v.rule:SetPoint("TOPLEFT", v.byline, "BOTTOMLEFT", 0, -4)
         v.rule:SetPoint("RIGHT", right, "RIGHT", -PAD, 0)
 
-        -- the sheet to write on: a well with the numbers of the lines at its left
-        local well = K.Box(right, "inset", "line")
+        -- the sheet to write on: the page itself, a red margin rule at its left (no numbers of the lines, as an
+        -- editor would have them: 8.12.)
+        local well = CreateFrame("Frame", nil, right)
         v.well = well
         well:SetPoint("TOPLEFT", v.rule, "BOTTOMLEFT", 0, -10)
         well:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -PAD, PAD)
@@ -249,20 +249,15 @@ UI:RegisterView({
         sf:SetPoint("TOPLEFT", 1, -1)
         sf:SetPoint("BOTTOMRIGHT", -1, 1)
         local area = sf.content
-        v.gutter = area:CreateTexture(nil, "BACKGROUND", nil, 1)
-        v.gutter:SetTexture(UI.WHITE)
-        v.gutter:SetPoint("TOPLEFT")
-        v.gutter:SetPoint("BOTTOMLEFT")
-        v.gutterLine = area:CreateTexture(nil, "BACKGROUND", nil, 2)
-        v.gutterLine:SetTexture(UI.WHITE)
-        v.gutterLine:SetWidth(1)
-        v.gutterLine:SetPoint("TOPLEFT", v.gutter, "TOPRIGHT")
-        v.gutterLine:SetPoint("BOTTOMLEFT", v.gutter, "BOTTOMRIGHT")
-        UI.Skin.Add(well, function()
-            local r, g, b = UI.Tok("shade")
-            v.gutter:SetVertexColor(r, g, b, 0.18)
-            local lr, lg, lb, la = UI.Tok("line")
-            v.gutterLine:SetVertexColor(lr, lg, lb, la or 0.3)
+        v.margin = area:CreateTexture(nil, "BACKGROUND", nil, 2)
+        v.margin:SetTexture(UI.WHITE)
+        v.margin:SetWidth(1)
+        -- (it runs down the whole sheet, not only as far as the text)
+        v.margin:SetPoint("TOPLEFT", well, "TOPLEFT", MARGIN + 1, 0)
+        v.margin:SetPoint("BOTTOMLEFT", well, "BOTTOMLEFT", MARGIN + 1, 0)
+        UI.Skin.Add(v.margin, function(t)
+            local r, g, b = UI.Tok("rubric")
+            t:SetVertexColor(r, g, b, 0.45)
         end)
 
         local eb = CreateFrame("EditBox", nil, area)
@@ -281,7 +276,6 @@ UI:RegisterView({
             e:SetTextColor(UI.Tok("ink"))
             UI.EditBold(e)
             measure:SetFont(font, size, "")
-            for _, n in ipairs(v.nums) do n:SetFont(font, max(9, size - 1), "") end
         end)
         eb.hint = K.Text(area, "body", "muted")
         eb.hint:SetPoint("TOPLEFT", eb, "TOPLEFT", 0, 0)
@@ -303,9 +297,9 @@ UI:RegisterView({
                     end
                 end
             end
-            v:QueueNumbers()
+            v:QueueSheet()
         end)
-        eb:SetScript("OnSizeChanged", function() v:QueueNumbers() end)
+        eb:SetScript("OnSizeChanged", function() v:QueueSheet() end)
         -- the line with the cursor stays in sight
         eb:SetScript("OnCursorChanged", function(e, _, y, _, h)
             if not e:HasFocus() then return end
@@ -320,59 +314,24 @@ UI:RegisterView({
         area:EnableMouse(true)
         area:SetScript("OnMouseUp", function() eb:SetFocus() eb:SetCursorPosition(#(eb:GetText() or "")) end)
 
-        -- the numbers of the lines: one for each line of the text, at the height where it begins
-        function v:QueueNumbers()
-            if self.numPending then return end
-            self.numPending = true
+        -- the sheet: as tall as the text (or it could not be scrolled), a faint line under every line of writing, down
+        -- to the foot
+        function v:QueueSheet()
+            if self.sheetPending then return end
+            self.sheetPending = true
             C_Timer.After(0, function()
-                self.numPending = nil
-                if host:IsVisible() then self:Numbers() end
+                self.sheetPending = nil
+                if host:IsVisible() then self:Sheet() end
             end)
         end
-        function v:Numbers()
-            local text = eb:GetText() or ""
-            local w = eb:GetWidth() or 0
-            if w <= 1 then return end
-            -- (in the book the page has no line numbers, as an editor would: only the red margin rule)
-            if K.IsBook() then UI.HideRest(self.nums, 0) return end
-            measure:SetWidth(w)
-            local y, n = 0, 0
-            for line in (text .. "\n"):gmatch("([^\n]*)\n") do
-                n = n + 1
-                local num = self.nums[n]
-                if not num then
-                    num = area:CreateFontString(nil, "ARTWORK")
-                    local font, size = UI.TypeFont("body")
-                    num:SetFont(font, max(9, size - 1), "")
-                    num:SetJustifyH("RIGHT")
-                    self.nums[n] = num
-                end
-                num:SetTextColor(UI.Tok("muted"))
-                num:SetText(n)
-                num:SetWidth(self.gw - 8)
-                num:ClearAllPoints()
-                num:SetPoint("TOPLEFT", area, "TOPLEFT", 0, -(8 + y))
-                num:Show()
-                measure:SetText(line ~= "" and line or " ")
-                y = y + max(1, measure:GetStringHeight() or 0)
-            end
-            UI.HideRest(self.nums, n)
-            -- a wider margin when the numbers get longer
-            local digits = #tostring(n)
-            if digits ~= self.digits then
-                self.digits = digits
-                self:Arrange()
-                return
-            end
-            local h = max(sf:GetHeight() or 0, (eb:GetHeight() or 0) + 16, y + 16)
+        function v:Sheet()
+            if (eb:GetWidth() or 0) <= 1 then return end
+            local h = max(sf:GetHeight() or 0, (eb:GetHeight() or 0) + 16)
             area:SetHeight(h)
             sf:SetContentHeight(h)
-            -- in the book the sheet is ruled: a faint line under every line of writing, down to the foot
-            self.rules = self.rules or {}
-            local book = K.IsBook()
             measure:SetText("Ag")
             local lh = max(8, measure:GetStringHeight() or 14)
-            local count = book and floor((h - 8) / lh) or 0
+            local count = floor((h - 8) / lh)
             local r, g, b = UI.Tok("rubric")
             for i = 1, count do
                 local t = self.rules[i]
@@ -383,7 +342,7 @@ UI:RegisterView({
                     self.rules[i] = t
                 end
                 t:ClearAllPoints()
-                t:SetPoint("TOPLEFT", area, "TOPLEFT", self.gw + 4, -(8 + i * lh))
+                t:SetPoint("TOPLEFT", area, "TOPLEFT", MARGIN + 4, -(8 + i * lh))
                 t:SetPoint("RIGHT", area, "RIGHT", -6, 0)
                 t:SetVertexColor(r, g, b, 0.16)
                 t:Show()
@@ -420,16 +379,13 @@ UI:RegisterView({
             hint(self.edit)
             self.del:SetEnabled(p ~= nil)
             self.sf:ScrollTo(0)
-            self:QueueNumbers()
+            self:QueueSheet()
         end
 
         --------------------------------------------------------------------
         -- the layout: the pages on the left page, the open page on the right
         --------------------------------------------------------------------
         function v:Arrange()
-            -- (in the book "New page" is a link in ink, as "Remove this page" beside it, 8.12.)
-            local as = K.IsBook() and "ghost" or "secondary"
-            if self.add.style ~= as then self.add.style = as K.Repaint(self.add) end
             local W, H = self.w or host:GetWidth() or 0, self.fullH and self.fullH - K.BookH() or host:GetHeight() or 0
             if W <= 0 or H <= 0 then return end
             local lw = K.Sides(book, W)          -- the pages on the left page of the folio, the open page on the right one
@@ -445,41 +401,13 @@ UI:RegisterView({
             right:ClearAllPoints()
             right:SetPoint("TOPLEFT", host, "TOPLEFT", lw, 0)
             right:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", 0, 0)
-            -- the margin with the numbers: as wide as the longest number
-            measure:SetWidth(0)
-            measure:SetText(string.rep("8", max(2, self.digits or 2)))
-            self.gw = floor((measure:GetStringWidth() or 16) + 16)
-            -- in the book: the sheet is the page itself, a red margin rule instead of the numbers (8.12.: the line
-            -- numbers looked like an editor)
-            local bk = K.IsBook()
-            if bk then
-                self.gw = 14
-                well:SetSurface(nil, nil)
-                local rr, rg, rb = UI.Tok("rubric")
-                self.gutterLine:SetVertexColor(rr, rg, rb, 0.45)
-            else
-                well:SetSurface("inset", "line")
-                local lr, lg, lb, la = UI.Tok("line")
-                self.gutterLine:SetVertexColor(lr, lg, lb, la or 0.3)
-            end
-            self.gutter:SetShown(not bk)
-            self.gutter:SetWidth(self.gw)
-            -- (the margin rule runs down the whole sheet, not only as far as the text)
-            self.gutterLine:ClearAllPoints()
-            if bk then
-                self.gutterLine:SetPoint("TOPLEFT", well, "TOPLEFT", self.gw + 1, 0)
-                self.gutterLine:SetPoint("BOTTOMLEFT", well, "BOTTOMLEFT", self.gw + 1, 0)
-            else
-                self.gutterLine:SetPoint("TOPLEFT", self.gutter, "TOPRIGHT")
-                self.gutterLine:SetPoint("BOTTOMLEFT", self.gutter, "BOTTOMRIGHT")
-            end
-            local ew = max(60, W - lw - 2 * PAD - 2 - self.gw - 12 - 16)
+            local ew = max(60, W - lw - 2 * PAD - 2 - MARGIN - 12 - 16)
             eb:ClearAllPoints()
-            eb:SetPoint("TOPLEFT", area, "TOPLEFT", self.gw + 10, -8)
+            eb:SetPoint("TOPLEFT", area, "TOPLEFT", MARGIN + 10, -8)
             eb:SetWidth(ew)
-            area:SetWidth(self.gw + 10 + ew + 6)
+            area:SetWidth(MARGIN + 10 + ew + 6)
             self:FillList()
-            self:QueueNumbers()
+            self:QueueSheet()
         end
 
         function v:Show(route)

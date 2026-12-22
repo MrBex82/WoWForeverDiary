@@ -263,7 +263,6 @@ local EN_VOICES = {
 -- The voice of the narrator (N6, 20.12.), chosen per character (C.voice): nil is the wry voice of the templates
 -- above; "plain" and "heroic" replace only the lines that carry the tone. A language without the chosen voice tells
 -- in its usual one (no English sentence in a German day); a line a voice leaves out comes from the usual one.
-WFD.VOICES = { "wry", "plain", "heroic" }
 local function templates()
     local n = WFD.loc.narrator
     if n and not getmetatable(n) then setmetatable(n, { __index = EN }) end
@@ -442,7 +441,7 @@ local function lightOf(h)
     if h >= 22 or h < 5 then return "night" end
     return nil
 end
-WFD.PhaseOf, WFD.LightOf = phaseOf, lightOf
+WFD.PhaseOf = phaseOf
 -- " by night", " at sunrise", " at dusk" for an hour, or ""
 function WFD:AtLight(h)
     local l = lightOf(h)

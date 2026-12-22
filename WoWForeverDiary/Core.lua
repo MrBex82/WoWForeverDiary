@@ -124,7 +124,7 @@ function WFD:PerfStop()
 end
 -- (a measuring survives /reload and logging in again: it was lost after ten minutes of play, 9.12.)
 function WFD:PerfKeep()
-    if perf and self.S then 
+    if perf and self.S then
         self.S.perf = { on = true, data = perf, places = perfPlaces, slow = perfSlow, secs = GetTime() - (self.perfSince or GetTime()) }
     end
 end
@@ -350,9 +350,110 @@ WFD:On("ADDON_ACTION_BLOCKED", refused)
 ------------------------------------------------------------------------
 -- Saved variables
 ------------------------------------------------------------------------
+-- Saved data of the wrong kind (a file edited by hand, or written by something else) stopped the start half way.
+-- Looked at before anything reads it: what cannot be used is taken out and put aside in "damaged" (the values as they
+-- were, for BACKUP_DAYS), the rest of the diary stays. Sound data and missing fields are left alone.
+local BACKUP_DAYS = 30
+
+local KINDS = {
+    account = {
+        table = { "blocked", "catches", "charNames", "compPos", "creatures", "errors", "family", "floatPos", "hints",
+            "layoutCheck", "library", "notebook", "notebookFrom", "perf", "places", "pos", "scope", "styleBack", "toastPos", "tour", "worldLayers" },
+        number = { "angle", "compScale", "fontScale", "scale", "toastSize" },
+        string = { "binding", "coverMode", "language", "notify", "openAt", "theme" },
+        -- lists that hold nothing but tables
+        entries = { "blocked", "catches", "creatures", "errors", "family", "library", "places" },
+    },
+    diary = {
+        table = { "anniversaryShown", "announced", "auctions", "backup", "booksRead", "boughtFrom", "capsules", "catch",
+            "catchZone", "challenges", "companions", "crafts", "dayNotes", "days", "deeds", "encounters", "events",
+            "fates", "firsts", "gather", "gatherTally", "honourTiers", "instances", "landmarks", "levelPlayed",
+            "levelTimes", "marks", "mobs", "monthly", "mounts", "myGoals", "nemesis", "npcs", "obituary", "partSeen",
+            "previous", "qtrace", "quests", "rares", "rep", "rests", "runs", "showcase", "sighted", "skills", "spells",
+            "tackle", "talentRanks", "talents", "taxiNodes", "tough", "traders", "wardrobe", "weekly", "zoneAlias",
+            "zoneMaps", "zones" },
+        number = { "born", "catchTotal", "deathTotal", "fishCaught", "gatherCount", "hearthCount", "itemTotal",
+            "killTotal", "npcCount", "questTotal", "startLevel", "subCount", "wealth", "xpTotal" },
+        string = {},
+        entries = { "auctions", "capsules", "catch", "challenges", "companions", "days", "deeds", "events", "fates", "firsts", "gather",
+            "mobs", "monthly", "nemesis", "npcs", "quests", "rep", "rests", "runs", "sighted", "spells", "traders",
+            "wardrobe", "weekly", "zones" },
+    },
+}
+
+-- of those the ones numbered one after the other
+local LISTS_IN_A_ROW = { blocked = true, capsules = true, deeds = true, errors = true, events = true, fates = true, rests = true, runs = true }
+
+local repairs = {}          -- what was taken out, told at login
+local function checkSaved(saved, which)
+    local kinds, bad = KINDS[which], nil
+    local function aside(name, value, note)
+        bad = bad or {}
+        bad[name] = value
+        repairs[#repairs + 1] = which .. ": " .. name .. " " .. note
+    end
+    if type(saved) ~= "table" then
+        aside("everything", saved, "was a " .. type(saved))
+        saved = {}
+    end
+    for _, want in ipairs({ "table", "number", "string" }) do
+        for _, key in ipairs(kinds[want]) do
+            local v = saved[key]
+            if v ~= nil and type(v) ~= want then
+                aside(key, v, "was a " .. type(v))
+                saved[key] = nil
+            end
+        end
+    end
+    for _, key in ipairs(kinds.entries) do
+        local list, out, n = saved[key], nil, 0
+        for k, e in pairs(list or {}) do
+            -- (the days are counted: a day under a name belongs nowhere)
+            if type(e) ~= "table" or (key == "days" and type(k) ~= "number") then
+                out = out or {}
+                out[k] = e
+                n = n + 1
+            end
+        end
+        if out then
+            -- (a list in a row closes up again, one kept by number or name just loses the entry)
+            local size = #list
+            for k in pairs(out) do list[k] = nil end
+            if LISTS_IN_A_ROW[key] then
+                local at = 0
+                for i = 1, size do
+                    local e = list[i]
+                    if e ~= nil then
+                        at = at + 1
+                        if at ~= i then list[at], list[i] = e, nil end
+                    end
+                end
+            end
+            aside(key .. " (entries)", out, "- " .. n .. " of the wrong kind")
+        end
+    end
+    -- without its first day the diary would count from today: the oldest event tells it
+    if which == "diary" and not saved.born and bad then
+        for _, ev in ipairs(saved.events or {}) do
+            if type(ev.t) == "number" and ev.t < (saved.born or math.huge) then saved.born = ev.t end
+        end
+    end
+    local old = saved.damaged
+    if type(old) ~= "table" or type(old.values) ~= "table" or time() - (tonumber(old.t) or 0) > BACKUP_DAYS * 86400 then
+        old = nil
+    end
+    if bad then
+        old = old or { values = {} }
+        old.t, old.version = time(), WFD.version
+        for k, v in pairs(bad) do old.values[k] = v end
+    end
+    saved.damaged = old
+    return saved
+end
+
 WFD:On("ADDON_LOADED", function(_, name)
     if name ~= ADDON then return end
-    WFDiaryDB = WFDiaryDB or {}
+    WFDiaryDB = checkSaved(WFDiaryDB or {}, "account")
     local S = WFDiaryDB
     -- screenshots at milestones are off unless switched on; the old default (on) is turned off once
     if not S.shotsOffByDefault then
@@ -392,10 +493,8 @@ WFD:On("ADDON_LOADED", function(_, name)
     -- the key binding (Bindings.xml) as the game's key binding list shows it
     _G.BINDING_HEADER_WOWFOREVERDIARY = "WoW Forever Diary"
     _G.BINDING_NAME_WOWFOREVERDIARY_TOGGLE = (L["open or close the diary"]:gsub("^%l", string.upper))
-    WFDiaryChar = WFDiaryChar or {}
+    WFDiaryChar = checkSaved(WFDiaryChar or {}, "diary")
 end)
-
-local BACKUP_DAYS = 30
 
 -- A copy of the diary as the last version left it (the diary put aside and an older copy are not part of it).
 function WFD:SnapshotDiary(C)
@@ -407,12 +506,14 @@ function WFD:SnapshotDiary(C)
     end
     local data = {}
     for k, v in pairs(C) do
-        if k ~= "previous" and k ~= "backup" then data[k] = copy(v) end
+        if k ~= "previous" and k ~= "backup" and k ~= "damaged" then data[k] = copy(v) end
     end
     C.backup = { version = C.lastVersion or "?", t = time(), data = data }
 end
 
 WFD:On("PLAYER_LOGIN", function()
+    for i = 1, #repairs do WFD:Error("saved data", repairs[i]) end
+    repairs = {}
     local C = WFDiaryChar
     -- A new character with the name of a deleted one finds that one's diary (the game keeps it by name).
     -- The GUID tells them apart; diaries from before it was kept are checked by class.
@@ -598,16 +699,6 @@ function WFD:LevelAt(t)
 end
 
 ------------------------------------------------------------------------
--- Logging
-------------------------------------------------------------------------
--- Something worth a line happened. The lines themselves are not kept (no page shows them, and they made up
--- a third of the saved file); what matters is stored by the trackers in their own records.
-function WFD:Log(kind, text)
-    if self.paused or not self.C then return end
-    self:Touch()
-end
-
-------------------------------------------------------------------------
 -- Footsteps of past days, packed into a string: five letters per map cell (cell number in three,
 -- how often it was walked in two). A table of cells is about five times larger in the saved file.
 ------------------------------------------------------------------------
@@ -704,7 +795,7 @@ function WFD:Milestone(kind, text, shot, extra)
     end
     local list = self.C.events
     list[#list + 1] = ev
-    self:Log("milestone", text)
+    self:Touch()          -- (before those who listen look at the diary)
     self:Signal("milestone", ev)
     if shot and self.S and self.S.screenshots and not self.S.shotBlocked then
         C_Timer.After(0.8, function()

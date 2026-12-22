@@ -135,7 +135,7 @@ local function makeLine(parent)
         local ind = o.indent or 0
         self.disc:ClearAllPoints()
         self.disc:SetPoint("TOPLEFT", 4 + ind, -6)
-        local plain = K.IsBook() and not (o.col or o.icon or o.num or o.mark)
+        local plain = not (o.col or o.icon or o.num or o.mark)
         self.disc:SetShown(not o.bare and not plain and not o.icon)
         self.iframe:SetShown(not o.bare and o.icon ~= nil)
         if o.icon then self.iframe:SetVertexColor(col[1], col[2], col[3], o.col and 1 or 0.6) end
@@ -188,9 +188,9 @@ local function makeLine(parent)
             self.newDot:ClearAllPoints()
             self.newDot:SetPoint("LEFT", self.name, "LEFT", math.min(self.name:GetStringWidth() or 0, room) + 7, 0)
         end
-        -- in the book: dots lead from a one line name to the figure on the right, as in an index
+        -- dots lead from a one line name to the figure on the right, as in an index
         local nameW = math.min(self.name:GetStringWidth() or 0, room)
-        local dots = K.IsBook() and o.dots ~= false and (o.right or "") ~= "" and not o.wrap and nameW > 0
+        local dots = o.dots ~= false and (o.right or "") ~= "" and not o.wrap and nameW > 0
         self.dots:SetShown(dots)
         self.right:ClearAllPoints()
         if dots then
@@ -249,28 +249,13 @@ function UI.SayText(template, list)
     end))
 end
 
--- a figure with its caption (a click leads on, when it can)
-local function makeTile(parent)
-    local t = K.Box(parent, "inset", nil, "Button")
+-- a figure with the words after it, written as a part of a sentence (a click leads on, when it can)
+local function makeFigure(parent)
+    local t = CreateFrame("Button", nil, parent)
     t.value = K.Text(t, "strong", "ink")
-    t.value:SetPoint("TOPLEFT", 9, -7)
     t.label = K.Text(t, "small", "muted")
-    t.label:SetPoint("TOPLEFT", t.value, "BOTTOMLEFT", 0, -2)
-    t.mark = K.Fill(t, "rubric", "ARTWORK", 1, 0.7)
-    t.mark:SetWidth(2)
-    t.mark:SetPoint("TOPLEFT", 0, -6)
-    t.mark:SetPoint("BOTTOMLEFT", 0, 6)
-    t.rest = function(self)
-        if K.IsBook() then self:SetSurface(nil, nil) else self:SetSurface("inset", nil) end
-        self.mark:SetShown(K.IsBook())
-    end
-    t:SetScript("OnEnter", function(self)
-        if not self.go then return end
-        if self.prose then K.Recolor(self.label, "ink") else self:SetSurface("hover", "gold") end
-    end)
-    t:SetScript("OnLeave", function(self)
-        if self.prose then K.Recolor(self.label, "soft") else self:rest() end
-    end)
+    t:SetScript("OnEnter", function(self) if self.go then K.Recolor(self.label, "ink") end end)
+    t:SetScript("OnLeave", function(self) K.Recolor(self.label, "soft") end)
     t:SetScript("OnClick", function(self) if self.go then self.go() end end)
     return t
 end
@@ -463,7 +448,7 @@ function K.Report(parent)
         text = stock(function(p) return K.Text(p, "small", "soft") end),
         head = stock(function(p) return K.SectionHead(p, "") end),
         line = stock(makeLine),
-        tile = stock(makeTile),
+        figure = stock(makeFigure),
         icon = stock(makeIcon),
         pressed = stock(makePressed),
         bar = stock(function(p) return K.Bar(p, 6) end),
@@ -478,23 +463,16 @@ function K.Report(parent)
         end),
         empty = stock(function(p) return K.Empty(p) end),
         chip = stock(function(p)
-            local b = K.Box(p, "inset", "line", "Button")
+            local b = CreateFrame("Button", nil, p)
             b.text = K.Text(b, "small", "ink")
             b.text:SetPoint("CENTER", 0, 0)
-            -- a chip that leads somewhere lights up like a button
-            -- (in the book a chip is a word in the margin: no box, under the mouse the ink darkens)
-            b.rest = function(s)
-                if s.inBook then s:SetSurface(nil, nil) else s:SetSurface("inset", "line") end
-            end
+            -- (a chip is a word in the margin: no box, under the mouse the ink of one that leads somewhere darkens)
             b:SetScript("OnEnter", function(s)
-                if s.go then
-                    if s.inBook then K.Recolor(s.text, "title") else s:SetSurface("hover", "gold") end
-                end
+                if s.go then K.Recolor(s.text, "title") end
                 if s.tip then K.ShowTip(s, s.tip[1], { select(2, unpack(s.tip)) }) end
             end)
             b:SetScript("OnLeave", function(s)
-                if s.inBook then K.Recolor(s.text, s.ink or "ink") end
-                s:rest()
+                K.Recolor(s.text, s.ink)
                 GameTooltip:Hide()
             end)
             b:SetScript("OnClick", function(s) if s.go then s.go() end end)
@@ -748,17 +726,14 @@ function K.Report(parent)
         return ra, rb
     end
 
-    -- In the book the figures are written as a line of the text, not set in boxes (idea 3, 8.12.: grids of tiles
+    -- The figures are written as a line of the text, not set in boxes (idea 3, 8.12.: grids of tiles
     -- looked like a form): "12 days, 34.5 kilometres, 210 kills and 17 quests." The figure in its colour, the
     -- caption in soft ink, a line breaks only between two figures; a figure that leads on brightens under the mouse.
     local function proseTiles(self, list)
         local n = #list
         local x, rowH = 0, 0
         for i, it in ipairs(list) do
-            local t = st.tile:Take(area)
-            t.prose = true
-            t:SetSurface(nil, nil)
-            t.mark:Hide()
+            local t = st.figure:Take(area)
             t.value:SetText(tostring(it[1]))
             K.Recolor(t.value, it[4] or "gold", "strong")
             local sep = (i == n) and "." or ((i == n - 1) and (WFD.loc and WFD.loc.listAnd or " and ") or ",")
@@ -832,10 +807,7 @@ function K.Report(parent)
         local space = max(3, aa - self.measureSpace:GetStringWidth())
         local x, rowH = 0, 0
         for _, tk in ipairs(tokens) do
-            local t = st.tile:Take(area)
-            t.prose = true
-            t:SetSurface(nil, nil)
-            t.mark:Hide()
+            local t = st.figure:Take(area)
             local it = tk.fig
             local fig = it and tostring(it[1]) or ""
             -- (a figure ending in a full stop, "2 hrs 03 min.", takes no second one)
@@ -872,70 +844,11 @@ function K.Report(parent)
         mark(self)
     end
 
-    -- figures: { { value, caption, go, key, n = number for the words that agree with it } }, per = tiles in a row
-    -- (by default as many as fit); say = a sentence for them in the book (see rp:Say)
-    function rp:Tiles(list, per, say)
-        if K.IsBook() and say then return self:Say(say, list) end
-        if K.IsBook() and #list > 0 then return proseTiles(self, list) end
-        per = per or ((self.w >= 420 * UI.FK()) and 4 or 2)          -- two to a row in a narrow column or with big writing
-        per = min(per, #list)
-        if per < 1 then return end
-        -- fewer to a row when a figure would break onto a second line ("12 h 21 min" in a narrow tile)
-        if not self.measure then
-            self.measure = K.Text(area, "value", "ink")
-            self.measure:Hide()
-        end
-        -- (and when a word of a label is longer than the tile: a label may wrap between its words, not inside one)
-        if not self.measureWord then
-            self.measureWord = K.Text(area, "small", "muted")
-            self.measureWord:Hide()
-        end
-        local function width(fs, text)
-            fs:SetText(text)
-            return (fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth() or 0
-        end
-        local widest = 0
-        for _, it in ipairs(list) do
-            widest = max(widest, width(self.measure, tostring(it[1])))
-            for word in tostring(it[2] or ""):gmatch("%S+") do widest = max(widest, width(self.measureWord, word)) end
-        end
-        while per > 1 and (self.w - (per - 1) * 8) / per - 16 < widest do per = per - 1 end
-        local tw = (self.w - (per - 1) * 8) / per
-        local rowH, first = 0, st.tile.n + 1
-        for i, it in ipairs(list) do
-            local t = st.tile:Take(area)
-            if t.prose then
-                t.prose = nil
-                t.value:ClearAllPoints()
-                t.value:SetPoint("TOPLEFT", 9, -7)
-                t.label:ClearAllPoints()
-                t.label:SetPoint("TOPLEFT", t.value, "BOTTOMLEFT", 0, -2)
-                K.Recolor(t.label, "muted", "small")
-                K.Recolor(t.value, nil, "strong")
-            end
-            t.value:SetText(tostring(it[1]))
-            K.Recolor(t.value, it[4] or (it[3] and "gold") or "ink")
-            t.label:SetText(it[2] or "")
-            t.value:SetWidth(tw - 16)
-            t.label:SetWidth(tw - 16)
-            t.go = it[3]
-            t:rest()
-            rowH = max(rowH, 7 + t.value:GetStringHeight() + 2 + t.label:GetStringHeight() + 8)
-            if i % per == 0 or i == #list then
-                -- a row of tiles is as tall as its tallest
-                local from = first + (floor((i - 1) / per) * per)
-                for j = from, first + i - 1 do
-                    local tj = st.tile.list[j]
-                    tj:SetSize(tw, rowH)
-                    tj:ClearAllPoints()
-                    tj:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + (j - from) * (tw + 8), -self.y)
-                end
-                self.y = self.y + rowH + 8
-                mark(self)
-                rowH = 0
-            end
-        end
-        self.y = self.y + 4
+    -- figures: { { value, caption, go, key, n = number for the words that agree with it } }; say = a sentence for them
+    -- (see rp:Say), without one they stand in a row, each with its caption
+    function rp:Tiles(list, say)
+        if say then return self:Say(say, list) end
+        if #list > 0 then proseTiles(self, list) end
     end
 
     -- places and names, one per line with a small diamond
@@ -1103,17 +1016,16 @@ function K.Report(parent)
         return t
     end
 
-    -- small boxes in a row that breaks where the room ends: { { text, key, tip, go } } (go: where a click leads)
+    -- words in a row that breaks where the room ends: { { text, key, tip, go } } (go: where a click leads)
     function rp:Chips(list)
         -- right under the title of the page they stand centred, row by row
         local centred = self.head == "title"
         if centred then self.head = "sub" else flushHead(self) end
         local x, rowH = 0, 0
-        local book = K.IsBook()
         local row = {}
         local function centre()
             if centred and #row > 0 then
-                local shift = math.floor((self.w - x + (book and 14 or 6)) / 2)
+                local shift = math.floor((self.w - x + 14) / 2)
                 for _, b in ipairs(row) do
                     b:ClearAllPoints()
                     b:SetPoint("TOPLEFT", area, "TOPLEFT", b.atX + math.max(0, shift), b.atY)
@@ -1124,11 +1036,9 @@ function K.Report(parent)
         for _, it in ipairs(list) do
             local b = st.chip:Take(area)
             b.text:SetText(it[1])
-            b.inBook = book
-            b.ink = it[2] or (book and "rubric") or "ink"
+            b.ink = it[2] or "rubric"
             K.Recolor(b.text, b.ink, "small")
-            b:rest()
-            local bw, bh = b.text:GetStringWidth() + (book and 4 or 18), b.text:GetStringHeight() + (book and 4 or 10)
+            local bw, bh = b.text:GetStringWidth() + 4, b.text:GetStringHeight() + 4
             b:SetSize(bw, bh)
             if x > 0 and x + bw > self.w then
                 centre()
@@ -1139,7 +1049,7 @@ function K.Report(parent)
             b.atX, b.atY = PAD + x, -self.y
             b.tip, b.go = it[3], it[4]
             row[#row + 1] = b
-            x = x + bw + (book and 14 or 6)
+            x = x + bw + 14
             rowH = max(rowH, bh)
         end
         centre()
@@ -1616,11 +1526,10 @@ function UI.ReportView(def)
             end
             function v:PlaceArrows()
                 if not self.cprev then return end
-                local on = K.IsBook()
                 K.PlaceCornerArrows(self.cprev, self.two and book.left or book, self.cnext, self.two and book.right or book)
                 -- (a link that leads nowhere stays, dimmed, as everywhere in the book)
-                self.cprev:SetShown(on)
-                self.cnext:SetShown(on)
+                self.cprev:Show()
+                self.cnext:Show()
                 self.cprev:SetEnabled(def.step[4](self, -1) and true or false)
                 self.cnext:SetEnabled(def.step[4](self, 1) and true or false)
             end

@@ -63,7 +63,7 @@ local function companionReport(rp, key)
         if not r then return end
         rp:Kicker(L["Regular customers"])
         rp:Title(rname)
-        rp:Tiles({ { r.n, L["Trades"] }, { UI.CoinIcons(r.sum, 12), L["Received"] } }, nil,
+        rp:Tiles({ { r.n, L["Trades"] }, { UI.CoinIcons(r.sum, 12), L["Received"] } },
             L["{1} {1:purchase|purchases} from me, {2} for me in all."])
         rp:Head(L["Bought from me"], tostring(r.n))
         for i = 1, math.min(12, #r.list) do
@@ -79,7 +79,7 @@ local function companionReport(rp, key)
         if not t then return end
         rp:Kicker(L["Trading partners"])
         rp:Title(tname)
-        rp:Tiles({ { t.count or 0, L["Trades"] }, { UI.CoinIcons(t.got or 0, 12), L["Received"] }, { UI.CoinIcons(t.gave or 0, 12), L["Given"] } }, nil,
+        rp:Tiles({ { t.count or 0, L["Trades"] }, { UI.CoinIcons(t.got or 0, 12), L["Received"] }, { UI.CoinIcons(t.gave or 0, 12), L["Given"] } },
             L["{1} {1:trade|trades}, {2} received and {3} given."])
         if t.first then rp:DayLink(WFD:DayIndex(t.first), t.first, L["First trade"]) end
         if t.last and t.last ~= t.first then rp:DayLink(WFD:DayIndex(t.last), t.last, L["Last trade"]) end
@@ -92,7 +92,7 @@ local function companionReport(rp, key)
     local days = {}
     for d in pairs(e.days or {}) do if type(d) == "number" then days[#days + 1] = d end end
     table.sort(days)
-    rp:Tiles({ { e.groups or 0, L["Grouped"] }, { WFD:Int(e.kills or 0), L["Kills"] }, { #days, L["Days"] } }, nil,
+    rp:Tiles({ { e.groups or 0, L["Grouped"] }, { WFD:Int(e.kills or 0), L["Kills"] }, { #days, L["Days"] } },
         L["In a group {1} {1:time|times}, {2} {2:kill|kills} on {3} {3:day|days} together."])
     if e.level then rp:Text(format(L["Level %d"], e.level), "soft", "body") end
     if e.zone then rp:Text(e.zone, "soft", "body") end
@@ -414,7 +414,7 @@ UI.PART_VIEW.ledger = "ledger"
 UI.VIEW_PLACE.ledger = { "people", "ledger" }
 UI.PART_LABEL.ledger = "Ledger"
 
-local PAD, GAP = 16, 14
+local PAD = 16
 local DAYS_SHOWN = 14
 
 local function signed(v) return (v < 0 and "-" or "+") .. UI.CoinIcons(v, 12) end
@@ -436,7 +436,7 @@ local function ledgerDays()
 end
 
 local function card(parent, title)
-    local c = K.Section(parent)
+    local c = CreateFrame("Frame", nil, parent)
     c.head = K.SectionHead(c, title)
     c.head:SetPoint("TOPLEFT", PAD, -PAD)
     c.head:SetPoint("RIGHT", c, "RIGHT", -PAD, 0)
@@ -646,14 +646,10 @@ UI:RegisterView({
             function pool:End() for i = self.n + 1, #self do self[i]:Hide() end end
             return pool
         end
-        local function hideHeadInBook(c)
-            local book = K.IsBook()
-            c.head:SetShown(not book)
-            return book and 4 or (PAD + 18 + 12)
-        end
+        local TOP = 4          -- (the purse, its line and the days stand under the head of the page, without one of their own)
 
         -- the purse: what is in it now, the mean of a day and the savings goal beside it
-        local purse = card(area, L["Ledger"])
+        local purse = CreateFrame("Frame", nil, area)
         purse.label = K.Text(purse, "small", "muted")
         purse.big = K.Text(purse, "title", "ink")
         purse.avg = K.Text(purse, "small", "soft", "RIGHT")
@@ -694,7 +690,7 @@ UI:RegisterView({
         end
         function purse:Measure(w)
             self:SetWidth(w)
-            local y = hideHeadInBook(self)
+            local y = TOP
             local inner = w - 2 * PAD
             self.label:ClearAllPoints()
             self.label:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
@@ -720,15 +716,15 @@ UI:RegisterView({
         end
 
         -- the purse over the days
-        local chart = card(area, L["The purse over the days"])
+        local chart = CreateFrame("Frame", nil, area)
         chart.chart = makeChart(chart)
         chart.none = K.Text(chart, "body", "soft")
         chart.none:SetText(L["Every coin I earn or spend is drawn here, day by day."])
         function chart:Fill(days) self.days = days end
         function chart:Measure(w)
             self:SetWidth(w)
-            local y = hideHeadInBook(self)
-            local h = K.IsBook() and max(110, min(150, floor(w * 0.3))) or max(140, min(260, floor(w * 0.32)))
+            local y = TOP
+            local h = max(110, min(150, floor(w * 0.3)))
             self.chart:ClearAllPoints()
             self.chart:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
             self.chart:Draw(self.days or {}, w - 2 * PAD, h)
@@ -739,7 +735,7 @@ UI:RegisterView({
         end
 
         -- the days as lines of the book: newest first, as many as the page holds (all on request)
-        local dayCard = card(area, L["Day"])
+        local dayCard = CreateFrame("Frame", nil, area)
         dayCard.rows = {}
         dayCard.rubric = rulePool(dayCard, "rubric", 0.6)
         -- the lines stand in a scroll area of their own: with all days shown it scrolls on the page instead of the
@@ -801,12 +797,11 @@ UI:RegisterView({
             self.n = shown
             self.total = #days
             self.more:SetLabel(v.all and L["Show fewer"] or format(L["Show all %d days"], #days))
-            self.head:Set(L["Day"], tostring(#days))
         end
         -- room: the height left on the page (nil: no limit)
         function dayCard:Measure(w, room)
             self:SetWidth(w)
-            local y = hideHeadInBook(self)
+            local y = TOP
             local inner = w - 2 * PAD
             local rh = floor(24 * max(1, UI.FONT_SCALE or 1) + 0.5)
             self.rubric:Begin()
@@ -1173,15 +1168,15 @@ UI:RegisterView({
                 cd:SetPoint("TOPLEFT", area, "TOPLEFT", x, -at)
                 cd:SetWidth(cw)
                 cd:SetHeight(h)
-                return at + h + (K.IsBook() and 6 or GAP)
+                return at + h + 6
             end
             local yl = put(purse, 20, y)
             yl = put(chart, 20, yl)
-            -- in the book the days end on the page (the rest on request), out of it they run on
+            -- the days end on the page (the rest on request)
             -- (the leaf is the height of the scroll area, less the foot of the page: 16 px left the hint of the days
             -- on the next leaf, play test 10.12.)
             local pageH = scroll:GetHeight() or host:GetHeight() or 0
-            local room = (K.IsBook() and pageH > 0 and not sheet) and (pageH - yl - 48) or nil
+            local room = (pageH > 0 and not sheet) and (pageH - yl - 48) or nil
             yl = put(dayCard, 20, yl, room)
             local yr = put(acct, x2, sheet and yl or 20)
             yr = put(ah, x2, yr)

@@ -305,15 +305,9 @@ UI:RegisterView({
         v.readL.fill = function() v.leftDay = nil v:ShowSpread(v.spread) end
         v.readL.scroll.turnsView = true
 
-        -- below the page: the day before and after, where you are, the bookmark
+        -- below the page: the bookmark
         v.foot = CreateFrame("Frame", nil, v.book)
-        v.prev = K.Button(v.foot, L["Day before"], "secondary", function() v:Turn(-1, true) end)
-        v.prev:AddArrow("left")
-        v.nextB = K.Button(v.foot, L["Day after"], "secondary", function() v:Turn(1, true) end)
-        v.nextB:AddArrow("right")
         v.mark = K.Button(v.foot, L["Bookmark"], "secondary", function() v:ToggleMark() end)     -- (a deed: a button)
-        v.where = K.Text(v.foot, "small", "muted", "CENTER")
-        v.where:SetWordWrap(false)
         -- in a narrow window the index folds away: these two open it and ask for a day
         v.indexBtn = K.Button(v.foot, L["Chapters"], "ghost", function()
             v.indexOpen = not v.indexOpen
@@ -322,8 +316,7 @@ UI:RegisterView({
             v:Arrange()
         end)
         v.jumpBtn = K.Button(v.foot, L["Go to day"], "ghost", function() v.jump:Click() end)
-        -- in the styles of the book the day before and after are the arrows in the outer corners of the open book,
-        -- as in the old book; Modern and Strong contrast keep the two buttons in the foot
+        -- the day before and after are the arrows in the outer corners of the open book, as in the old book
         v.cprev = K.CornerArrow(v.book, -1, L["Day before"], function() v:Turn(-1, true) end)
         v.cnext = K.CornerArrow(v.book, 1, L["Day after"], function() v:Turn(1, true) end)
 
@@ -410,41 +403,28 @@ UI:RegisterView({
 
         function v:PaintFoot()
             local days = self:Days()
-            local book = K.IsBook()
-            self.prev:SetShown(not book)
-            self.nextB:SetShown(not book)
-            self.cprev:SetShown(book)
-            self.cnext:SetShown(book)
-            local back, on = self:CanTurn(-1), self:CanTurn(1)
-            self.prev:SetEnabled(back)
-            self.nextB:SetEnabled(on)
-            self.cprev:SetEnabled(back)
-            self.cnext:SetEnabled(on)
+            -- (shown again: every change of place takes the controls away, K.HideControls)
+            self.cprev:Show()
+            self.cnext:Show()
+            self.cprev:SetEnabled(self:CanTurn(-1))
+            self.cnext:SetEnabled(self:CanTurn(1))
             -- (the day before at the foot of the left page, or of the only page when the index is folded away)
             local left = self.book.split and self.book.left or self.book.right
             K.PlaceCornerArrows(self.cprev, left, self.cnext, self.book.right)
             self.mark:SetLabel(self:Marked() and L["Remove the bookmark"] or L["Set a bookmark"])
-            self.where:SetText(self.day and format(L["Day %d of %d"], self.day, days[#days] or self.day) or "")
             -- the place in the diary stands at the foot of the page, as the number of a printed page
-            self.book:SetFolio(nil, self.where:GetText())
+            self.book:SetFolio(nil, self.day and format(L["Day %d of %d"], self.day, days[#days] or self.day) or "")
             -- (big writing and a high day: only the two numbers, or the line ran into "Day after")
             local t, pw = self.book.orn[2].text, self.book.right:GetWidth() or 0
             local tw = t.GetUnboundedStringWidth and t:GetUnboundedStringWidth() or t:GetStringWidth() or 0
             if pw > 100 and tw / 2 + 10 > pw / 2 - K.CORNER_IN - self.cnext:GetWidth() then
                 self.book:SetFolio(nil, self.day .. " / " .. (days[#days] or self.day))
             end
-            self.where:SetText("")
-            -- shown only where it fits whole between the buttons (larger writing, a narrow window)
-            local room = (self.foot:GetWidth() or 0) - self.prev:GetWidth() - self.nextB:GetWidth() - self.mark:GetWidth() - 36 - (self.narrow and 70 or 0)
-            self.where:SetShown(self.where:GetStringWidth() <= room)
             -- very narrow (big writing, a small window): the bookmark stays in the head bar, its button here goes
+            -- (one sheet: the bookmark in the middle between "Chapters" and "Go to day")
             local fw = self.foot:GetWidth() or 0
-            if self.narrow then
-                -- (one sheet: the bookmark in the middle between "Chapters" and "Go to day")
-                self.mark:SetShown(fw <= 0 or 2 * max(self.indexBtn:GetWidth(), self.jumpBtn:GetWidth()) + self.mark:GetWidth() + 16 <= fw)
-            else
-                self.mark:SetShown(fw <= 0 or self.prev:GetWidth() + self.nextB:GetWidth() + self.mark:GetWidth() + 24 <= fw)
-            end
+            local beside = self.narrow and max(self.indexBtn:GetWidth(), self.jumpBtn:GetWidth()) + 8 or 0
+            self.mark:SetShown(fw <= 0 or 2 * beside + self.mark:GetWidth() <= fw)
         end
 
         ------------------------------------------------------------------------
@@ -634,9 +614,6 @@ UI:RegisterView({
         function v:Arrange()
             local W, H = self.w or host:GetWidth() or 0, self.h or host:GetHeight() or 0
             if W <= 0 or H <= 0 then return end
-            -- (in the book "Go to day" is a link in ink, 8.12.)
-            local js = K.IsBook() and "ghost" or "secondary"
-            if self.jump.style ~= js then self.jump.style = js K.Repaint(self.jump) end
             local k = max(1, UI.FONT_SCALE or 1)
             local iw = floor(max(INDEX_MIN, min(INDEX_MAX, W * 0.26)) * k + 0.5)          -- wider with bigger writing
             -- (the folio always lies open on two pages: the index on the left one, the day on the right one)
@@ -684,29 +661,16 @@ UI:RegisterView({
             self.foot:ClearAllPoints()
             self.foot:SetPoint("TOPLEFT", self.page, "BOTTOMLEFT", 0, -2)
             self.foot:SetSize(pw, footH - 8)
-            self.prev:ClearAllPoints()
-            self.prev:SetPoint("LEFT", self.foot, "LEFT", 0, 0)
-            self.nextB:ClearAllPoints()
-            self.nextB:SetPoint("RIGHT", self.foot, "RIGHT", 0, 0)
-            -- (in the styles of the book the two buttons give way to the arrows in the corners)
             -- (the bookmark in the middle of the foot, the corner below belongs to the arrow; "Go to day" at the
             -- inner foot of the index, away from the arrow in its outer corner)
-            local inBook = K.IsBook()
             self.mark:ClearAllPoints()
-            if inBook then self.mark:SetPoint("CENTER", self.foot, "CENTER", 0, 0) else self.mark:SetPoint("RIGHT", self.nextB, "LEFT", -6, 0) end
+            self.mark:SetPoint("CENTER", self.foot, "CENTER", 0, 0)
             self.jump:ClearAllPoints()
-            if inBook then
-                self.jump:SetPoint("BOTTOMRIGHT", self.index, "BOTTOMRIGHT", -14, 12)
-            else
-                self.jump:SetPoint("BOTTOMLEFT", self.index, "BOTTOMLEFT", 14, 12)
-            end
+            self.jump:SetPoint("BOTTOMRIGHT", self.index, "BOTTOMRIGHT", -14, 12)
             self.indexBtn:ClearAllPoints()
-            if inBook then self.indexBtn:SetPoint("LEFT", self.foot, "LEFT", 0, 0) else self.indexBtn:SetPoint("LEFT", self.prev, "RIGHT", 6, 0) end
+            self.indexBtn:SetPoint("LEFT", self.foot, "LEFT", 0, 0)
             self.jumpBtn:ClearAllPoints()
             self.jumpBtn:SetPoint("RIGHT", self.foot, "RIGHT", 0, 0)
-            self.where:ClearAllPoints()
-            self.where:SetPoint("LEFT", narrow and self.indexBtn or self.prev, "RIGHT", 8, 0)
-            self.where:SetPoint("RIGHT", self.mark, "LEFT", -8, 0)
             self:PaintFoot()
         end
 

@@ -1,14 +1,12 @@
--- The overview of a group on the travel desk: its crest and name, one card for every part (its figure, a line on
--- what it holds, what is new). A click on a card opens the part.
+-- The overview of a group: its crest and name, one line for every part (its figure, a line on what it holds, what is
+-- new). A click on a line opens the part.
 local ADDON, WFD = ...
 local UI = WFD.UI
 local L = WFD.L
 local K = UI.Kit
 local R = UI.Router
-local floor, max, min, format = math.floor, math.max, math.min, string.format
+local max, min, format = math.max, math.min, string.format
 
-local PAD, GAP = 18, 14
-local CP, RING = 10, 32          -- (a card of a part is a compact line: up to six fit one page beside the head)
 local GROUP_EXTRA
 -- the picture of a part that has no page in the book any more, and its line
 local VIEW_ICON = { bestiary = "beast", fishbook = "fish", treasures = "loot", honour = "honour", tasks = "task",
@@ -69,7 +67,7 @@ GROUP_EXTRA = {
         rp:Head(UI.PartLabel("ledger"))
         rp:Tiles({ { UI.CoinIcons(inc, 12), L["Income"], open, "pos" },
             { UI.CoinIcons(sp, 12), L["Expenses"], open, "neg" },
-            { (bal < 0 and "-" or "") .. UI.CoinIcons(bal, 12), L["Balance"], open, bal < 0 and "neg" or "ink" } }, 3,
+            { (bal < 0 and "-" or "") .. UI.CoinIcons(bal, 12), L["Balance"], open, bal < 0 and "neg" or "ink" } },
             L["{1} came in, {2} went out, {3} on balance."])
         return true
     end,
@@ -95,88 +93,7 @@ GROUP_EXTRA = {
     end,
 }
 
-local function newCard(parent)
-    local c = K.Card(parent)
-    c:EnableMouse(true)
-    c.hl = c:CreateTexture(nil, "ARTWORK", nil, 0)
-    c.hl:SetTexture(UI.WHITE)
-    c.hl:SetAllPoints()
-    c.hl:Hide()
-    c.ring = UI.Circle(c, RING, { 1, 1, 1, 1 }, "ARTWORK", 1)
-    c.ring:SetPoint("TOPLEFT", CP, -CP)
-    c.icon = c:CreateTexture(nil, "ARTWORK", nil, 3)
-    c.icon:SetSize(RING - 6, RING - 6)
-    c.icon:SetPoint("CENTER", c.ring, "CENTER")
-    c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    UI.Round(c.icon, c)
-    c.stat = K.Text(c, "value", "ink", "RIGHT")
-    c.stat:SetPoint("TOPRIGHT", -CP, -CP)
-    c.new = K.Text(c, "small", "gold", "RIGHT")
-    c.new:SetPoint("TOPRIGHT", c.stat, "BOTTOMRIGHT", 0, -3)
-    c.name = K.Text(c, "heading", "title")
-    c.name:SetPoint("TOPLEFT", c.ring, "TOPRIGHT", 10, 0)
-    c.name:SetWordWrap(false)
-    c.sub = K.Text(c, "small", "soft")
-    c.sub:SetWordWrap(false)
-    c.name.mayCut, c.sub.mayCut = true, true          -- (the tooltip of the card shows them whole)
-    c:SetScript("OnEnter", function(self)
-        local r, g, b = UI.Tok("gold")
-        self.hl:SetVertexColor(r, g, b, 0.08)
-        self.hl:Show()
-        self.borderKey = "gold"
-        K.Repaint(self)
-        K.ShowFull(self, "ANCHOR_RIGHT", self.name, self.sub)
-    end)
-    c:SetScript("OnLeave", function(self)
-        GameTooltip:Hide()
-        self.hl:Hide()
-        self.borderKey = "line"
-        K.Repaint(self)
-    end)
-    c:SetScript("OnMouseUp", function(self) if self.key then R.Go(UI.PartRoute(self.key)) end end)
-    function c:Set(key, col, counts)
-        self.key = key
-        local icon, sub = partInfo(key)
-        local empty = UI.IsEmptyPart and UI.IsEmptyPart(key)
-        self.ring:SetVertexColor(col[1], col[2], col[3], 1)
-        self.icon:SetTexture(UI.Icon(icon))
-        self.icon:SetDesaturated(empty and true or false)
-        self.name:SetText(UI.PartLabel(key))
-        self.sub:SetText(emptyLine(key, empty, sub))
-        K.Recolor(self.sub, empty and "muted" or "soft")
-        local v = UI.PartStat and UI.PartStat(key)
-        self.stat:SetText(v ~= nil and tostring(v) or "")
-        local n = counts[key] or 0
-        self.new:SetText(n > 0 and format(L["%d new"], n) or "")
-    end
-    -- one line for the name and the figure, one below for what the part holds and what is new
-    -- (tight: 1 smaller margins, 2 also without the line below; the tooltip shows it)
-    function c:Measure(w, tight)
-        tight = tight or 0
-        local CP = tight > 0 and 6 or CP
-        self:SetWidth(w)
-        self.ring:ClearAllPoints()
-        self.ring:SetPoint("TOPLEFT", CP, -CP)
-        self.stat:ClearAllPoints()
-        self.stat:SetPoint("TOPRIGHT", -CP, -CP)
-        self.sub:SetShown(tight < 2)
-        local left = CP + RING + 10
-        local statW = self.stat:GetStringWidth() or 0
-        local newW = ((self.new:GetText() or "") ~= "") and (self.new:GetStringWidth() or 0) or 0
-        self.name:SetWidth(max(40, w - left - CP - statW - 10))
-        self.new:ClearAllPoints()
-        self.new:SetPoint("TOPRIGHT", self.stat, "BOTTOMRIGHT", 0, -3)
-        self.sub:ClearAllPoints()
-        self.sub:SetPoint("TOPLEFT", self.name, "BOTTOMLEFT", 0, -4)
-        self.sub:SetWidth(max(40, w - left - CP - (newW > 0 and (newW + 10) or 0)))
-        local h = max(RING, self.name:GetStringHeight() + (tight < 2 and (4 + self.sub:GetStringHeight()) or 0),
-            self.stat:GetStringHeight() + (newW > 0 and (3 + self.new:GetStringHeight()) or 0))
-        return CP + h + CP
-    end
-    return c
-end
-
--- In the book a part is a line of the table of contents, not a card (idea 4, 8.12.: cards looked like an app and cut
+-- A part is a line of the table of contents, not a card (idea 4, 8.12.: cards looked like an app and cut
 -- names and lines with "..."): its picture, the name in the hand of the headings, dots leading to its figure, below it
 -- what it holds, wrapped whole; under the mouse the name turns gold.
 local function newEntry(parent)
@@ -251,7 +168,7 @@ UI:RegisterView({
     key = "group",
     build = function(outer)
         local book, host = K.BookHost(outer)
-        local v = { cards = {} }
+        local v = { list = {} }
         local scroll = K.Scroll(host)
         scroll:SetAllPoints(host)
         local area = scroll.content
@@ -283,19 +200,14 @@ UI:RegisterView({
             local counts = UI.NewCounts and UI.NewCounts() or {}
             local parts = UI.PartsOf(g)
             local new = 0
-            local book = K.IsBook()
-            self.entries = self.entries or {}
-            local pool, other = book and self.entries or self.cards, book and self.cards or self.entries
             for i, key in ipairs(parts) do
-                local c = pool[i] or (book and newEntry(area) or newCard(area))
-                pool[i] = c
+                local c = self.list[i] or newEntry(area)
+                self.list[i] = c
                 c:Set(key, col, counts)
                 c:Show()
                 new = new + (counts[key] or 0)
             end
-            UI.HideRest(pool, #parts)
-            UI.HideRest(other, 0)
-            self.list = pool
+            UI.HideRest(self.list, #parts)
             self.n = #parts
             self.sub:SetText(format(L["%d parts"], #parts) .. (new > 0 and (", " .. format(L["%d new since I last read"], new)) or ""))
             self.parts, self.counts, self.col = parts, counts, col
@@ -401,27 +313,19 @@ UI:RegisterView({
             self.pdiv:ClearAllPoints()
             self.pdiv:SetPoint("TOP", area, "TOPLEFT", cx, -y)
             y = y + 9 + 12
-            local list = self.list or self.cards
-            local entries = list == self.entries
-            local cols = entries and 1 or ((W >= 900) and 3 or ((W >= 560) and 2 or 1))
-            local cw = (W - (cols - 1) * GAP) / cols
-            -- the overview fits one leaf (as in the old book): with many parts or large writing the cards close up,
+            -- the overview fits one leaf (as in the old book): with many parts or large writing the lines close up,
             -- then lose their second line
             local H = scroll:GetHeight() or 0
             local top, used = y, y
             for tight = 0, 2 do
                 y = top
-                local step = entries and (tight > 0 and 8 or 14) or (tight > 0 and 4 or 8)
-                for i = 1, self.n or 0, cols do
-                    local rowH = 0
-                    for k = i, min(self.n, i + cols - 1) do rowH = max(rowH, list[k]:Measure(cw, tight)) end
-                    for k = i, min(self.n, i + cols - 1) do
-                        local c = list[k]
-                        c:ClearAllPoints()
-                        c:SetPoint("TOPLEFT", area, "TOPLEFT", x0 + (k - i) * (cw + GAP), -y)
-                        c:SetHeight(rowH)
-                    end
-                    y = y + rowH + step
+                for i = 1, self.n or 0 do
+                    local c = self.list[i]
+                    local h = c:Measure(W, tight)
+                    c:ClearAllPoints()
+                    c:SetPoint("TOPLEFT", area, "TOPLEFT", x0, -y)
+                    c:SetHeight(h)
+                    y = y + h + (tight > 0 and 8 or 14)
                 end
                 used = y + 6 + 14
                 self.tight = tight

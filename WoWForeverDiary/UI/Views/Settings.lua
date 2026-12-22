@@ -427,13 +427,6 @@ local function buttonRow(parent, list)
             if type(b[1]) == "function" then self:SetLabel(b[1]()) end
         end)
         btn.labelFn = type(b[1]) == "function" and b[1] or nil
-        -- (in the book a link in ink, not a boxed button; 8.12.)
-        local function style()
-            btn.style = K.IsBook() and "ghost" or "secondary"
-            K.Repaint(btn)
-        end
-        style()
-        UI.OnRestyle(style)
         btn.shownFn = b[3]          -- (optional: the button is there only while this says so)
         f.buttons[i] = btn
     end
@@ -601,7 +594,7 @@ UI:RegisterView({
         tabs:SetWidth(200)
         v.tabs = {}
         for i, sec in ipairs(UI.SettingsSchema()) do
-            local b = K.Box(tabs, nil, nil, "Button")
+            local b = CreateFrame("Button", nil, tabs)
             b:SetHeight(58)
             b:SetPoint("TOPLEFT", tabs, "TOPLEFT", 10, -16 - (i - 1) * 62)
             b:SetPoint("RIGHT", tabs, "RIGHT", -10, 0)
@@ -613,7 +606,7 @@ UI:RegisterView({
             b.sub:SetWidth(200 - 20 - 20)
             b.sub:SetText(sec.sub)
             if b.sub.SetMaxLines then b.sub:SetMaxLines(2) end
-            -- in the book the chosen section is marked by a fine gold rule at its left, as a thumb index, not a
+            -- the chosen section is marked by a fine gold rule at its left, as a thumb index, not a
             -- filled box (8.12.)
             b.mark = b:CreateTexture(nil, "ARTWORK")
             b.mark:SetWidth(2)
@@ -621,7 +614,7 @@ UI:RegisterView({
             b.mark:SetPoint("BOTTOMLEFT", 0, 8)
             b:SetScript("OnEnter", function(self)
                 if v.section == i then return end
-                if K.IsBook() then K.Recolor(self.title, "gold") else self:SetSurface("hover") end
+                K.Recolor(self.title, "gold")
             end)
             b:SetScript("OnLeave", function(self) v:PaintTabs() end)
             b:SetScript("OnClick", function() R.Go({ view = "settings", section = i }, { noHistory = true }) end)
@@ -629,11 +622,10 @@ UI:RegisterView({
         end
         function v:PaintTabs()
             for i, b in ipairs(self.tabs) do
-                local on, bk = i == self.section, K.IsBook()
-                b:SetSurface((on and not bk) and "hover" or nil)
+                local on = i == self.section
                 K.Recolor(b.title, on and "title" or "ink")
-                b.mark:SetShown(on and bk)
-                if on and bk then b.mark:SetColorTexture(UI.Tok("gold")) end
+                b.mark:SetShown(on)
+                if on then b.mark:SetColorTexture(UI.Tok("gold")) end
             end
         end
 

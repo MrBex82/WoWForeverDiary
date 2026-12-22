@@ -198,7 +198,6 @@ local function paintBook()
     for _, t in ipairs(S.gilt) do t:SetShown(UI.THEME ~= "modern") end
     if UI.RefreshTabs then UI:RefreshTabs() end
 end
-UI.PaintBook = paintBook
 
 -- the open pages as one broad sheet (on) or as two with the fold between them: told by the book of the view (Lay)
 function UI.SetSheet(on)
@@ -227,7 +226,6 @@ for i, lb in ipairs(LIBRI) do
     lb.index = i
     for _, g in ipairs(lb.groups) do LIBER_OF[g] = i end
 end
-UI.LIBER_OF = LIBER_OF
 
 -- "Liber V" and the names of its groups ("Hunt and loot")
 function UI.LiberName(lb) return "Liber " .. lb.roman end
@@ -563,7 +561,6 @@ function UI:RefreshTabs()
         b:Paint()
     end
 end
-UI.RefreshRail = UI.RefreshTabs
 
 ------------------------------------------------------------------------
 -- The ribbons: red for the bookmarks, gold for today
@@ -807,7 +804,6 @@ local function readingOrder()
     end
     return out
 end
-UI.ReadingOrder = readingOrder
 
 -- the place next to the open one in the order of the book (dir 1: after, -1: before), or nil
 local function neighbourPlace(dir)
@@ -1269,9 +1265,8 @@ paintChips = function()
     local res = S.results
     local x, y, rowH = 8, -8, 0
     for _, ch in ipairs(res.chips) do
-        -- (in the book the kinds are tabs of writing, as the chips above a list; 8.12.)
-        local on = ch.kind == res.kind
-        if K.IsBook() then ch.style = on and "tabOn" or "tab" else ch.style = on and "primary" or "secondary" end
+        -- (the kinds are tabs of writing, as the chips above a list; 8.12.)
+        ch.style = ch.kind == res.kind and "tabOn" or "tab"
         K.Repaint(ch)
         local w, h = ch:GetWidth(), ch:GetHeight()
         if x > 8 and x + w > res:GetWidth() - 8 then
@@ -1306,21 +1301,14 @@ local function buildSearch(top)
     box.hint:SetPoint("RIGHT", -8, 0)
     box.hint:SetWordWrap(false)
     box.hint:SetText(L["Search the diary"] .. "  (" .. L["Ctrl + F"] .. ")")
-    -- in the book the field is a line to write on, not a box (8.12.: the search lay as a box over the head)
+    -- the field is a line to write on, not a box (8.12.: the search lay as a box over the head)
     box.under = box:CreateTexture(nil, "ARTWORK")
     K.Thin(box.under)
     box.under:SetPoint("BOTTOMLEFT", 0, 1)
     box.under:SetPoint("BOTTOMRIGHT", 0, 1)
     function box:Paint(focus)
-        if K.IsBook() then
-            self:SetSurface(nil, nil)
-            local r, g, b = UI.Tok(focus and "gold" or "muted")
-            self.under:SetColorTexture(r, g, b, focus and 0.9 or 0.6)
-            self.under:Show()
-        else
-            self:SetSurface("inset", focus and "gold" or "line")
-            self.under:Hide()
-        end
+        local r, g, b = UI.Tok(focus and "gold" or "muted")
+        self.under:SetColorTexture(r, g, b, focus and 0.9 or 0.6)
     end
     box:Paint(false)
     UI.Skin.Add(box, function(e) e:Paint(e:HasFocus()) end)
@@ -1443,8 +1431,6 @@ local function buildSearch(top)
     res:Hide()
     res:SetScript("OnShow", function(self)
         self:SetScale(box:GetEffectiveScale() / UIParent:GetEffectiveScale())
-        -- in the book a leaf laid on the page with a fine edge, not a golden frame
-        self:SetSurface("panel", K.IsBook() and "line" or "gold")
         local rw = floor(460 * UI.FK() + 0.5)
         self:SetWidth(rw)
         self.none:SetWidth(rw - 28)

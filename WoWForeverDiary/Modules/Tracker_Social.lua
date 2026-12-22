@@ -44,7 +44,6 @@ local function roster()
                 if not e then
                     e = { first = now, days = {}, kills = 0, groups = 0 }
                     C.companions[key] = e
-                    WFD:Log("companion", format(L["Grouped with %s"], name))
                 end
                 if not current[key] then e.groups = e.groups + 1 end
                 e.name = name

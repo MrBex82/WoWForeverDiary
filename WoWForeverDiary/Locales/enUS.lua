@@ -3,7 +3,6 @@ local ADDON, WFD = ...
 local L, loc = WFD:NewLocale("enUS")
 
 L["Distance travelled"] = "Distance traveled"
-L["%d more, then in colour"] = "%d more, then in color"
 
 -- the remaining diary templates fall back to the English defaults in Narrator.lua
 loc.listAnd = " and "
@@ -29,9 +28,6 @@ L["Honours"] = "Honors"
 L["Honour earned"] = "Honor earned"
 L["Walk %d kilometres this week."] = "Walk %d kilometers this week."
 L["Earn %d honour tiers this week."] = "Earn %d honor tiers this week."
-L["Next metal at %d honour points (now %d)."] = "Next metal at %d honor points (now %d)."
-L["One gem for every ten honour tiers (now %d)."] = "One gem for every ten honor tiers (now %d)."
 L["First honour"] = "First honor"
 L["Walk one kilometre today."] = "Walk one kilometer today."
-L["A sketch: %d more and it is in colour."] = "A sketch: %d more and it is in color."
 L["Scales like armour. Mind the tail."] = "Scales like armor. Mind the tail."

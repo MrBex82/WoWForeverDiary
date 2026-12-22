@@ -7,7 +7,7 @@ local UI = WFD.UI
 local L = WFD.L
 local K = UI.Kit
 local R = UI.Router
-local floor, max, min, format = math.floor, math.max, math.min, string.format
+local max, format = math.max, string.format
 
 local MARBLE = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\marble"
 

@@ -38,11 +38,8 @@ WFD:On("CHAT_MSG_MONEY", function() bump("loot", 2) end)
 if hooksecurefunc then
     if RepairAllItems then pcall(hooksecurefunc, "RepairAllItems", function() bump("repair", 3) end) end
     if TakeTaxiNode then
-        pcall(hooksecurefunc, "TakeTaxiNode", function(i)
-            bump("flight", 4)
-            -- only the destination is noted here; the flight counts once the character is in the air
-            WFD.flightDest = TaxiNodeName and TaxiNodeName(i) or nil
-        end)
+        -- (only the coins: the flight counts once the character is in the air, Tracker_Path)
+        pcall(hooksecurefunc, "TakeTaxiNode", function() bump("flight", 4) end)
     end
     -- the coins of a sale come by mail: taken from a letter of the auction house (Auctions.lua knows which)
     -- they count as auction house, not as mail

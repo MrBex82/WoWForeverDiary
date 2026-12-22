@@ -115,12 +115,10 @@ local function refreshZone()
         local d = WFD:Day()
         d.route = d.route or {}
         if d.route[#d.route] ~= zone and #d.route < 12 then d.route[#d.route + 1] = zone end
-        WFD:Log("zone", format(L["Entered %s"], zone))
     end
     if sub and sub ~= "" and not z.sub[sub] then
         z.sub[sub] = time()
         C.subCount = (C.subCount or 0) + 1
-        WFD:Log("sub", format(L["Discovered: %s (%s)"], sub, zone))
         WFD:NotePlace(zone, sub)
         -- a small note for the new place; not when the whole land is new (that note says enough), and not for a
         -- spot that carries the land's own name
@@ -220,7 +218,7 @@ WFD:On("PLAYER_ENTERING_WORLD", function()
                     WFD.C.instances[name] = time()
                     WFD:Milestone("dungeon", format(L["First visit to the dungeon %s"], name), true, { dungeon = name })
                 else
-                    WFD:Log("dungeon", format(L["Entered the dungeon %s"], name))
+                    WFD:Touch()
                 end
             end
         end
@@ -302,7 +300,7 @@ WFD:On("CHAT_MSG_SKILL", function(_, msg)
     if not name or not rank then return end
     local C = WFD.C
     C.skills[name] = rank
-    WFD:Log("skill", format(L["%s increased to %d"], name, rank))
+    WFD:Touch()
     if rank % 75 == 0 then
         WFD:Milestone("skill", format(L["%s mastered up to %d"], name, rank), false)
     end
@@ -338,5 +336,5 @@ WFD:On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
     if unit ~= "player" or spellID ~= 8690 then return end
     if WFD.paused or not WFD.C then return end
     WFD.C.hearthCount = (WFD.C.hearthCount or 0) + 1
-    WFD:Log("hearth", L["Used the hearthstone"])
+    WFD:Touch()
 end)

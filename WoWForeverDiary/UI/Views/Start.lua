@@ -13,34 +13,15 @@ local PAD, GAP = 16, 14
 ------------------------------------------------------------------------
 -- Small parts of the cards
 ------------------------------------------------------------------------
-local function tile(parent)
-    local t = K.Box(parent, "inset", "line", "Button")
-    t.value = K.Text(t, "value", "ink")
-    t.value:SetPoint("TOPLEFT", 10, -8)
-    t.value:SetPoint("RIGHT", -8, 0)
-    t.value:SetWordWrap(false)
-    t.label = K.Text(t, "small", "muted")
-    t.label:SetPoint("TOPLEFT", t.value, "BOTTOMLEFT", 0, -3)
-    t.label:SetPoint("RIGHT", -8, 0)
-    t.label:SetWordWrap(false)
-    t:SetScript("OnEnter", function(self) if self.go then self:SetSurface("hover", "gold") end end)
-    t:SetScript("OnLeave", function(self) self:SetSurface("inset", "line") end)
-    t:SetScript("OnClick", function(self) if self.go then self.go() end end)
-    function t:Height() return 8 + self.value:GetStringHeight() + 3 + self.label:GetStringHeight() + 9 end
-    return t
-end
-
--- a line that leads somewhere: a coloured dot, the text, a figure, an arrow
+-- a line that leads somewhere: a mark, the text, a figure
 local function leadRow(parent)
     local r = K.Box(parent, nil, nil, "Button")
     r.dot = r:CreateTexture(nil, "ARTWORK")
     r.dot:SetTexture(UI.WHITE)
     r.dot:SetSize(8, 8)
     r.dot:SetPoint("LEFT", 6, 0)
-    r.arrow = K.Glyph(r, "right", 10, "muted")
-    r.arrow:SetPoint("RIGHT", -6, 0)
     r.count = K.Text(r, "strong", "gold", "RIGHT")
-    r.count:SetPoint("RIGHT", r.arrow, "LEFT", -8, 0)
+    r.count:SetPoint("RIGHT", r, "RIGHT", -6, 0)
     r.text = K.Text(r, "body", "ink")
     r.text:SetPoint("LEFT", r.dot, "RIGHT", 10, 0)
     r.text:SetPoint("RIGHT", r.count, "LEFT", -8, 0)
@@ -49,11 +30,8 @@ local function leadRow(parent)
     -- in the book a line of the contents: a small diamond in red ink, the part as a link in gold, the figure softly
     -- at the right, no square of colour and no arrow (A4, rest seen 9.12.)
     r.dot:SetAlpha(0)
-    r.arrow:Hide()
     r.dia = UI.Diamond(r, 6, { 1, 1, 1, 1 }, "ARTWORK", 1)
     r.dia:SetPoint("CENTER", r.dot, "CENTER")
-    r.count:ClearAllPoints()
-    r.count:SetPoint("RIGHT", r, "RIGHT", -6, 0)
     r.under = r:CreateTexture(nil, "ARTWORK")
     r.under:SetTexture(UI.WHITE)
     K.Thin(r.under)
@@ -114,15 +92,13 @@ local cards = {}
 
 -- Today: the day in four figures, its mood and its first lines
 function cards.today(parent)
-    local c = K.Section(parent)
+    local c = CreateFrame("Frame", nil, parent)
     -- the head of the page of today, as in the old book: "Today" large and centred, the date below, the ornament
     c.head = K.PageHead(c)
-    c.mood = K.Box(c, "inset", "line")
+    c.mood = CreateFrame("Frame", nil, c)
     c.mood.text = K.Text(c.mood, "small", "soft", "CENTER")
     c.mood.text:SetPoint("CENTER", 0, 0)
-    c.tiles = {}
-    for i = 1, 4 do c.tiles[i] = tile(c) end
-    c.margin = K.Text(c, "small", "rubric")
+    c.margin = K.Text(c, "small", "soft")
     c.margin:SetWordWrap(true)
     c.story = K.Text(c, "body", "ink")
     c.story:SetSpacing(3)
@@ -139,34 +115,10 @@ function cards.today(parent)
         self.mood.text:SetText(mood and L[mood] or "")
         self.mood:SetShown(mood ~= nil)
         local net = WFD:Sum(d.income or {}) - WFD:Sum(d.spend or {})
-        local vals = {
-            { d.killTotal or 0, L["Kills"], "bestiary" },
-            { #(d.qd or {}), L["Quests"], "quests" },
-            { WFD:Dec((d.steps or 0) * 0.9144 / 1000) .. " km", L["on foot"], "atlas" },
-            { (net < 0 and "-" or "+") .. UI.CoinIcons(net, 13), L["Gold today"], "ledger", net < 0 and "neg" or "pos" },
-        }
-        local line = {}
-        for _, v in ipairs(vals) do line[#line + 1] = v[1] .. " " .. v[2] end
-        self.marginItems = line
-        self.margin:SetText(table.concat(line, "   |   "))
-        -- the way to the day: a link in ink in the book, a gilded button elsewhere
-        local book = K.IsBook()
-        -- in the book the day in one sentence, the figures in gold, and its mood as a line of the writing, not
-        -- in a box (8.12.)
-        self.sentence = book and UI.SayText(L["{1} {1:kill|kills}, {2} {2:quest|quests}, {3} on foot and {4} today."],
-            { { vals[1][1] }, { vals[2][1] }, { vals[3][1] }, { vals[4][1] } }) or nil
-        self.mood:SetSurface(not book and "inset" or nil, not book and "line" or nil)
-        self.read.style = book and "ghost" or "primary"
-        self.resume.style = book and "ghost" or "secondary"
-        K.Repaint(self.read)
-        K.Repaint(self.resume)
-        for i, v in ipairs(vals) do
-            local t = self.tiles[i]
-            t.value:SetText(v[1])
-            K.Recolor(t.value, v[4] or "ink")
-            t.label:SetText(v[2])
-            t.go = function() R.Go(UI.PartRoute(v[3])) end
-        end
+        -- the day in one sentence, the figures in gold
+        self.margin:SetText(UI.SayText(L["{1} {1:kill|kills}, {2} {2:quest|quests}, {3} on foot and {4} today."], {
+            { d.killTotal or 0 }, { #(d.qd or {}) }, { WFD:Dec((d.steps or 0) * 0.9144 / 1000) .. " km" },
+            { (net < 0 and "-" or "+") .. UI.CoinIcons(net, 13) } }))
         local story = WFD:Narrate(day) or ""
         local paras = {}
         for p in (story .. "\n\n"):gmatch("(.-)\n\n") do
@@ -191,75 +143,32 @@ function cards.today(parent)
         self.mood:SetPoint("TOP", self, "TOPLEFT", w / 2, -y + 6)
         self.mood:SetSize(self.mood.text:GetStringWidth() + 20, 24)
         if self.mood:IsShown() then y = y + 24 + 6 end
-        -- in the book: the figures as one line in the margin, the story right below
-        local book = K.IsBook()
-        self.margin:SetShown(book)
-        for _, t in ipairs(self.tiles) do t:SetShown(not book) end
-        if book then
-            self.margin:SetWidth(w - 2 * PAD)
-            K.Recolor(self.margin, "soft", "small")
-            self.margin:SetText(self.sentence or "")
-            self.margin:ClearAllPoints()
-            self.margin:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y + 4)
-            y = y + self.margin:GetStringHeight() + 10
-            self.story:SetWidth(min(w - 2 * PAD, 640))
-            self.story:ClearAllPoints()
-            self.story:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-            y = y + self.story:GetStringHeight() + 10
-            self.read:ClearAllPoints()
-            self.read:SetPoint("TOPLEFT", self, "TOPLEFT", PAD - 6, -y)
-            self.resume:ClearAllPoints()
-            -- side by side when both fit on the page, else the way back to the last day below (it ran over the fold)
-            if not self.resume:IsShown() or self.read:GetWidth() + 6 + self.resume:GetWidth() <= w - 2 * PAD + 12 then
-                self.resume:SetPoint("LEFT", self.read, "RIGHT", 6, 0)
-                return y + self.read:GetHeight() + PAD
-            end
-            self.resume:SetPoint("TOPLEFT", self.read, "BOTTOMLEFT", 0, -2)
-            return y + self.read:GetHeight() + 2 + self.resume:GetHeight() + PAD
-        end
-        local cols = (w >= 520 * UI.FK()) and 4 or 2          -- two to a row when the writing is big or the card narrow
-        -- and two to a row when a figure would not fit its tile whole (the gold of the day with its coins was cut)
-        -- (measured on the figure itself: a separate measure counted the coins a point too narrow, "-37 90" was cut)
-        if cols == 4 then
-            for _, t in ipairs(self.tiles) do
-                local need = t.value.GetUnboundedStringWidth and t.value:GetUnboundedStringWidth() or t.value:GetStringWidth()
-                if (need or 0) + 18 + 2 > (w - 2 * PAD - 30) / 4 then cols = 2 break end
-            end
-        end
-        local tw = (w - 2 * PAD - (cols - 1) * 10) / cols
-        local th = 0
-        for i, t in ipairs(self.tiles) do
-            t:SetWidth(tw)
-            th = max(th, t:Height())
-        end
-        for i, t in ipairs(self.tiles) do
-            local col, row = (i - 1) % cols, floor((i - 1) / cols)
-            t:SetHeight(th)
-            t:ClearAllPoints()
-            t:SetPoint("TOPLEFT", self, "TOPLEFT", PAD + col * (tw + 10), -y - row * (th + 10))
-        end
-        local rows = floor((#self.tiles - 1) / cols) + 1
-        y = y + rows * th + (rows - 1) * 10 + 14
+        -- the figures as one line in the margin, the story right below
+        self.margin:SetWidth(w - 2 * PAD)
+        self.margin:ClearAllPoints()
+        self.margin:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y + 4)
+        y = y + self.margin:GetStringHeight() + 10
         self.story:SetWidth(min(w - 2 * PAD, 640))
         self.story:ClearAllPoints()
         self.story:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-        y = y + self.story:GetStringHeight() + 14
+        y = y + self.story:GetStringHeight() + 10
         self.read:ClearAllPoints()
-        self.read:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
+        self.read:SetPoint("TOPLEFT", self, "TOPLEFT", PAD - 6, -y)
         self.resume:ClearAllPoints()
-        if not self.resume:IsShown() or self.read:GetWidth() + 10 + self.resume:GetWidth() <= w - 2 * PAD then
-            self.resume:SetPoint("LEFT", self.read, "RIGHT", 10, 0)
+        -- side by side when both fit on the page, else the way back to the last day below (it ran over the fold)
+        if not self.resume:IsShown() or self.read:GetWidth() + 6 + self.resume:GetWidth() <= w - 2 * PAD + 12 then
+            self.resume:SetPoint("LEFT", self.read, "RIGHT", 6, 0)
             return y + self.read:GetHeight() + PAD
         end
-        self.resume:SetPoint("TOPLEFT", self.read, "BOTTOMLEFT", 0, -8)
-        return y + self.read:GetHeight() + 8 + self.resume:GetHeight() + PAD
+        self.resume:SetPoint("TOPLEFT", self.read, "BOTTOMLEFT", 0, -2)
+        return y + self.read:GetHeight() + 2 + self.resume:GetHeight() + PAD
     end
     return c
 end
 
 -- the tasks of the day and of the week
 function cards.tasks(parent)
-    local c = K.Section(parent)
+    local c = CreateFrame("Frame", nil, parent)
     head(c, L["Tasks of the day"])
     c.rows = {}
     c.rule = K.Rule(c, "line")
@@ -354,7 +263,7 @@ end
 
 -- what came into the book since it was last put away
 function cards.new(parent)
-    local c = K.Section(parent)
+    local c = CreateFrame("Frame", nil, parent)
     head(c, L["New since I last read"])
     c.rows = {}
     c.none = K.Text(c, "body", "soft")
@@ -409,7 +318,7 @@ end
 
 -- this day in an earlier year, and the anniversaries that are due
 function cards.memory(parent)
-    local c = K.Section(parent)
+    local c = CreateFrame("Frame", nil, parent)
     head(c, L["A memory"])
     c.jubilee = K.Text(c, "strong", "title")
     c.jubilee:SetSpacing(2)
@@ -466,7 +375,7 @@ end
 
 -- the landmark of the day: a place not seen yet
 function cards.destination(parent)
-    local c = K.Section(parent)
+    local c = CreateFrame("Frame", nil, parent)
     head(c, L["Destination of the day"])
     c.icon = c:CreateTexture(nil, "ARTWORK")
     c.icon:SetSize(36, 36)
@@ -484,9 +393,6 @@ function cards.destination(parent)
             self.name:SetText(dest.name)
             self.kind:SetText(dest.group .. ". " .. L["I have not seen this place yet."])
             self.go:SetLabel(dest.go and L["Set a waypoint"] or L["All landmarks"])
-            -- something done here is a button, a way to another page a link
-            self.go.style = (dest.go and not K.IsBook()) and "secondary" or "ghost"
-            K.Repaint(self.go)
             self.go.onClick = function()
                 if not (dest.go and dest.go()) then R.Go(UI.PartRoute("landmarks")) end
             end
@@ -495,8 +401,6 @@ function cards.destination(parent)
             self.name:SetText(L["Every landmark seen"])
             self.kind:SetText(L["I have seen every landmark. Remarkable!"])
             self.go:SetLabel(L["All landmarks"])
-            self.go.style = "ghost"
-            K.Repaint(self.go)
             self.go.onClick = function() R.Go(UI.PartRoute("landmarks")) end
         end
     end
@@ -514,7 +418,7 @@ function cards.destination(parent)
         self.kind:SetPoint("TOPLEFT", self.name, "BOTTOMLEFT", 0, -3)
         y = y + max(36, self.name:GetStringHeight() + 3 + self.kind:GetStringHeight()) + 8
         self.go:ClearAllPoints()
-        self.go:SetPoint("TOPLEFT", self, "TOPLEFT", self.go.style == "ghost" and PAD - 10 or PAD, -y)
+        self.go:SetPoint("TOPLEFT", self, "TOPLEFT", PAD - 10, -y)
         return y + self.go:GetHeight() + PAD - 6
     end
     return c
@@ -522,7 +426,7 @@ end
 
 -- the honours closest to their next tier
 function cards.almost(parent)
-    local c = K.Section(parent)
+    local c = CreateFrame("Frame", nil, parent)
     head(c, L["Almost there"])
     c.rows = {}
     for i = 1, 2 do
@@ -606,55 +510,6 @@ function cards.almost(parent)
     return c
 end
 
--- how far every collection has come
-local PROGRESS = { "bestiary", "atlas", "honour", "landmarks", "fishbook", "people", "runs", "library" }
-function cards.progress(parent)
-    local c = K.Section(parent)
-    head(c, L["Collections"])
-    c.tiles = {}
-
-    function c:Fill()
-        local n = 0
-        for _, key in ipairs(PROGRESS) do
-            local v = UI.PartStat and UI.PartStat(key)
-            if v ~= nil and UI.PART_VIEW and UI.PART_VIEW[key] then
-                n = n + 1
-                local t = self.tiles[n] or tile(self)
-                self.tiles[n] = t
-                t.value:SetText(v)
-                t.label:SetText(UI.PartLabel(key))
-                t.go = function() R.Go(UI.PartRoute(key)) end
-            end
-        end
-        self.count = n
-        for i, t in ipairs(self.tiles) do t:SetShown(i <= n) end
-    end
-
-    function c:Measure(w)
-        self:SetWidth(w)
-        local y = PAD + 18 + 10
-        local n = self.count or 0
-        if n == 0 then return y + PAD end
-        local perRow = (w >= 760 * UI.FK()) and min(n, 8) or min(n, 4)
-        local tw = (w - 2 * PAD - (perRow - 1) * 10) / perRow
-        local th = 0
-        for i = 1, n do
-            self.tiles[i]:SetWidth(tw)
-            th = max(th, self.tiles[i]:Height())
-        end
-        for i = 1, n do
-            local t = self.tiles[i]
-            local row, col = floor((i - 1) / perRow), (i - 1) % perRow
-            t:SetHeight(th)
-            t:ClearAllPoints()
-            t:SetPoint("TOPLEFT", self, "TOPLEFT", PAD + col * (tw + 10), -(y + row * (th + 10)))
-        end
-        local rows = floor((n - 1) / perRow) + 1
-        return y + rows * (th + 10) - 10 + PAD
-    end
-    return c
-end
-
 -- First steps: five small things that show what the diary can do; ticked off as they are done, gone when all are
 -- done or the card is put away
 local FIRST_STEPS = {
@@ -686,7 +541,7 @@ local function stepRow(parent)
 end
 
 function cards.first(parent)
-    local c = K.Section(parent)
+    local c = CreateFrame("Frame", nil, parent)
     head(c, L["First steps"])
     c.rows = {}
     for i = 1, #FIRST_STEPS do c.rows[i] = stepRow(c) end
@@ -742,7 +597,7 @@ UI:RegisterView({
         scroll:SetPoint("BOTTOMRIGHT", 0, 0)
         local area = scroll.content
         local C = {}
-        for _, key in ipairs({ "first", "today", "tasks", "new", "memory", "destination", "almost", "progress" }) do
+        for _, key in ipairs({ "first", "today", "tasks", "new", "memory", "destination", "almost" }) do
             C[key] = cards[key](area)
         end
         v.cards = C
@@ -762,11 +617,10 @@ UI:RegisterView({
         end
 
         -- the open book, wide enough: today on the left page (the first steps, today, the tasks, the memory),
-        -- what comes next on the right page (new, where to go, almost done, the collections)
+        -- what comes next on the right page (new, where to go, almost done)
         function v:ArrangeSpread(BW)
             local half = K.Fold(BW)
             book:Lay(half)
-            C.progress:Hide()          -- (the collections stand in their album, not on the open book)
             local mem = (not C.memory.off) and C.memory or nil
             -- nothing new: the right page begins with where to go (no line that only says there is nothing)
             local new = (C.new.count or 0) > 0 and C.new or nil
@@ -869,7 +723,6 @@ UI:RegisterView({
             local W = BW - 2 * 20
             if W <= 0 then return end
             -- (one sheet of big writing: the cards below each other, over its whole width)
-            C.progress:Hide()
             C.new:Hide()
             local y = 20
             for _, card in ipairs({ C.first, C.today, C.tasks, C.new, C.destination, C.almost, C.memory }) do

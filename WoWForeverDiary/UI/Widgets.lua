@@ -13,7 +13,6 @@ UI.WHITE = WHITE
 UI.BINDING_ART = "Interface\\AddOns\\" .. ADDON .. "\\Media\\binding"
 -- blood, sweat and tears on the parchment (four cells of 256: two blood, sweat, tears; tools/gen_stains.py)
 UI.STAINS_ART = "Interface\\AddOns\\" .. ADDON .. "\\Media\\stains"
-UI.BT = BT
 UI.FONT = "Fonts\\FRIZQT__.TTF"
 UI.HEAD = "Fonts\\MORPHEUS.TTF"
 UI.DECO = "Fonts\\SKURRI.TTF"

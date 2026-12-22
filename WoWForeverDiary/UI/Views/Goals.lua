@@ -43,7 +43,7 @@ end
 
 -- a card with a heading; lines are added by the view
 local function card(parent, title)
-    local c = K.Section(parent)
+    local c = CreateFrame("Frame", nil, parent)
     c.head = K.SectionHead(c, title)
     c.head:SetPoint("TOPLEFT", PAD, -PAD)
     c.head:SetPoint("RIGHT", c, "RIGHT", -PAD, 0)
@@ -91,53 +91,22 @@ local function taskLine(parent)
     return r
 end
 
--- figures in a row of tiles
-local function tilesRow(parent, n)
+-- figures told in one sentence
+local function tally(parent)
     local f = CreateFrame("Frame", nil, parent)
-    f.tiles = {}
-    for i = 1, n do
-        local t = K.Box(f, "inset", nil)
-        t.value = K.Text(t, "value", "ink")
-        t.value:SetPoint("TOPLEFT", 10, -8)
-        t.label = K.Text(t, "small", "muted")
-        t.label:SetPoint("TOPLEFT", t.value, "BOTTOMLEFT", 0, -3)
-        f.tiles[i] = t
-    end
-    -- (in the book the figures are one sentence, not boxes, 8.12.)
     f.say = K.Text(f, "body", "ink")
     f.say:SetJustifyH("LEFT")
     f.say:SetPoint("TOPLEFT", 0, 0)
-    function f:Set(list, say)
-        self.book = K.IsBook() and say ~= nil
-        for i, t in ipairs(self.tiles) do
-            t.value:SetText(list[i] and list[i][1] or "")
-            t.label:SetText(list[i] and list[i][2] or "")
-            t:SetShown(not self.book)
-        end
-        self.say:SetShown(self.book)
-        if self.book then self.say:SetText(UI.SayText(say, list)) end
+    function f:Set(say, ...)
+        local list = {}
+        for i = 1, select("#", ...) do list[i] = { (select(i, ...)) } end
+        self.say:SetText(UI.SayText(say, list))
     end
     function f:Measure(w)
-        if self.book then
-            self.say:SetWidth(w)
-            local h = self.say:GetStringHeight()
-            self:SetSize(w, h)
-            return h
-        end
-        local n = #self.tiles
-        local tw = (w - (n - 1) * 10) / n
-        local th = 0
-        for i, t in ipairs(self.tiles) do
-            t.label:SetWidth(tw - 16)
-            th = max(th, 8 + t.value:GetStringHeight() + 3 + t.label:GetStringHeight() + 9)
-        end
-        for i, t in ipairs(self.tiles) do
-            t:SetSize(tw, th)
-            t:ClearAllPoints()
-            t:SetPoint("TOPLEFT", self, "TOPLEFT", (i - 1) * (tw + 10), 0)
-        end
-        self:SetSize(w, th)
-        return th
+        self.say:SetWidth(w)
+        local h = self.say:GetStringHeight()
+        self:SetSize(w, h)
+        return h
     end
     return f
 end
@@ -236,9 +205,8 @@ UI:RegisterView({
         -- the day
         -- the day: read in full on Start; here only how far it is and the runs of days
         local day = card(area, L["Tasks of the day"])
-        day.tiles = tilesRow(day, 3)
+        day.tally = tally(day)
         day.start = K.Button(day, L["The tasks of the day on Start"], "ghost", function() R.Go({ view = "start" }) end)
-        day.start:AddArrow("right")
         function day:Fill()
             local tasks = WFD.TodayChallenges and WFD:TodayChallenges()
             local list = tasks and tasks.list or {}
@@ -246,15 +214,14 @@ UI:RegisterView({
             for i in ipairs(list) do if tasks.done[i] then doneN = doneN + 1 end end
             self.head:Set(L["Tasks of the day"], #list > 0 and (doneN .. " / " .. #list) or nil)
             local full, total, best = WFD:ChallengeStats()
-            self.tiles:Set({ { full, L["Perfect days"] }, { best, L["Longest run"] }, { total, L["Tasks done"] } },
-                L["{3} {3:task|tasks} done, {1} perfect {1:day|days}, the longest run {2} {2:day|days}."])
+            self.tally:Set(L["{3} {3:task|tasks} done, {1} perfect {1:day|days}, the longest run {2} {2:day|days}."], full, best, total)
         end
         function day:Measure(w)
             self:SetWidth(w)
             local y = PAD + 18 + 12
-            self.tiles:ClearAllPoints()
-            self.tiles:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-            y = y + self.tiles:Measure(w - 2 * PAD) + 10
+            self.tally:ClearAllPoints()
+            self.tally:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
+            y = y + self.tally:Measure(w - 2 * PAD) + 10
             self.start:ClearAllPoints()
             self.start:SetPoint("TOPLEFT", self, "TOPLEFT", PAD - 8, -y)
             return y + self.start:GetHeight() + PAD - 4
@@ -265,7 +232,7 @@ UI:RegisterView({
         long.week = taskLine(long)
         long.monthHead = K.SectionHead(long, L["Task of the month"])
         long.month = taskLine(long)
-        long.tiles = tilesRow(long, 2)
+        long.tally = tally(long)
         function long:Fill()
             local wk, w
             if WFD.ThisWeek then wk, w = WFD:ThisWeek() end
@@ -292,8 +259,7 @@ UI:RegisterView({
             self.month:SetShown(self.hasMonth)
             local months = 0
             for _, e in pairs(WFD.C and WFD.C.monthly or {}) do if e.done then months = months + 1 end end
-            self.tiles:Set({ { WFD:WeeksDone(), L["Weeks done"] }, { months, L["Months done"] } },
-                L["{1} {1:week|weeks} and {2} {2:month|months} done."])
+            self.tally:Set(L["{1} {1:week|weeks} and {2} {2:month|months} done."], WFD:WeeksDone(), months)
         end
         function long:Measure(w)
             self:SetWidth(w)
@@ -312,9 +278,9 @@ UI:RegisterView({
                 self.month:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
                 y = y + self.month:Measure(w - 2 * PAD) + 14
             end
-            self.tiles:ClearAllPoints()
-            self.tiles:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
-            return y + self.tiles:Measure(w - 2 * PAD) + PAD
+            self.tally:ClearAllPoints()
+            self.tally:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
+            return y + self.tally:Measure(w - 2 * PAD) + PAD
         end
 
         -- your own goals
@@ -322,7 +288,7 @@ UI:RegisterView({
         own.rows = {}
         own.none = K.Text(own, "body", "soft")
         own.none:SetText(L["What I want to do next goes here, ticked off when it is done."])
-        own.add = K.Button(own, L["Add a goal"], K.IsBook() and "ghost" or "primary", function()
+        own.add = K.Button(own, L["Add a goal"], "primary", function()
             UI:Ask({
                 title = L["What do I want to do next?"], ok = L["Add a goal"], input = { max = 48 },
                 onOk = function(text)
@@ -539,27 +505,20 @@ UI:RegisterView({
             r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -3)
             -- the bar below the line under the name (on the foot of the sign it ran through big writing)
             r.bar = K.Bar(r, 6)
+            r.bar:SetHeight(2)
             r.bar:SetPoint("TOPLEFT", r.sub, "BOTTOMLEFT", 0, -6)
             r.bar:SetPoint("RIGHT", r, "RIGHT", -16, 0)
             r:SetHeight(72)
-            -- in the book an album is written on the page, not boxed: a hairline under it, a faint wash under the
+            -- an album is written on the page, not boxed: a hairline under it, a faint wash under the
             -- mouse, and a fine ruled line of ink for how far it has come (8.12.: boxed cards with bars)
             r.rule = r:CreateTexture(nil, "ARTWORK")
             r.rule:SetHeight(1)
             r.rule:SetPoint("BOTTOMLEFT", 14, 0)
             r.rule:SetPoint("BOTTOMRIGHT", -14, 0)
             function r:Paint(hover)
-                if K.IsBook() then
-                    self:SetSurface(hover and "hover" or nil, nil)
-                    local cr, cg, cb = UI.Tok("muted")
-                    self.rule:SetColorTexture(cr, cg, cb, 0.35)
-                    self.rule:Show()
-                    self.bar:SetHeight(2)
-                else
-                    self:SetSurface(hover and "hover" or "card", hover and "gold" or "line")
-                    self.rule:Hide()
-                    self.bar:SetHeight(6)
-                end
+                self:SetSurface(hover and "hover" or nil, nil)
+                local cr, cg, cb = UI.Tok("muted")
+                self.rule:SetColorTexture(cr, cg, cb, 0.35)
             end
             r:SetScript("OnEnter", function(self) self:Paint(true) end)
             r:SetScript("OnLeave", function(self) self:Paint(false) end)
@@ -677,7 +636,7 @@ UI:RegisterView({
             end
             local close = H >= 100 and total(false) > H
             local gap = close and 6 or 10
-            local left, right = {}, {}
+            local right = {}
             local yL = y
             for _, r in ipairs(self.rows) do
                 local h = measure(r, close)

@@ -77,7 +77,7 @@ local function treasureReport(rp, id)
         local e = C.days[d] and C.days[d].loot and C.days[d].loot[id]
         if e then days[#days + 1] = { d = d, n = e.n or 1, src = e.src } end
     end
-    rp:Tiles({ { a.n, L["Found"] }, { #days, L["Days"] } }, nil, L["Found {1} {1:time|times} on {2} {2:day|days}."])
+    rp:Tiles({ { a.n, L["Found"] }, { #days, L["Days"] } }, L["Found {1} {1:time|times} on {2} {2:day|days}."])
     local mob = a.src and UI.MobByName(a.src)
     if mob then
         rp:Head(L["Bestiary"])
@@ -412,10 +412,9 @@ UI.CollectionView({
             local isTitle = WFD.C and WFD.C.title == h.key
             local inCase = WFD:InShowcase(h.key)
             r.title.key, r.show.key = h.key, h.key
-            -- in the book the two choices are tabs of the line (the chosen one underlined), elsewhere buttons
-            local book = K.IsBook()
-            r.title.style = book and (isTitle and "tabOn" or "tab") or (isTitle and "primary" or "secondary")
-            r.show.style = book and (inCase and "tabOn" or "tab") or (inCase and "primary" or "secondary")
+            -- the two choices are tabs of the line (the chosen one underlined)
+            r.title.style = isTitle and "tabOn" or "tab"
+            r.show.style = inCase and "tabOn" or "tab"
             K.Repaint(r.title)
             K.Repaint(r.show)
             r.earned, r.isTitle, r.inCase = earned, isTitle, inCase

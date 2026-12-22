@@ -122,15 +122,11 @@ local function check(name, got, want)
 end
 local function count(t, v) local n = 0 for _, x in ipairs(t or {}) do if x == v then n = n + 1 end end return n end
 
-local logged
 -- 1. a quest: taken, then handed in. Everything is noted exactly once.
 do
     local C = WFD.C
     assert(C, "no character data after login")
     env.__title = "Wolf Pelts"
-    local realLog = WFD.Log
-    logged = {}
-    WFD.Log = function(self, kind, text) logged[text] = (logged[text] or 0) + 1 return realLog(self, kind, text) end
     fire("QUEST_DETAIL")
     now = now + 5
     fire("QUEST_ACCEPTED", 1, 100)
@@ -138,7 +134,6 @@ do
     local d = WFD:Day()
     check("quest taken: one entry in the day", count(d.qa, 100), 1)
     check("quest taken: stored once", C.quests[100] and C.quests[100].title, "Wolf Pelts")
-    check("quest taken: one line in the day's log", logged["Quest accepted: Wolf Pelts"], 1)
 
     now = now + 600
     fire("QUEST_COMPLETE")
@@ -149,7 +144,6 @@ do
     check("quest done: xp kept", C.quests[100].xp, 250)
     check("quest done: money kept", C.quests[100].money, 500)
     check("quest done: closing words kept", type(C.quests[100].endQuote), "string")
-    check("quest done: one line in the day's log", logged["Quest completed: Wolf Pelts"], 1)
     check("quest done: no longer open", C.quests[100].open, nil)
 
     -- the same event again (a log update, a second hand-in message) adds nothing
@@ -235,6 +229,68 @@ do
         end
     end
     check("functions defined in two files: " .. table.concat(dup, ", "), #dup, 0)
+end
+
+-- 3. saved data of the wrong kind: the diary starts all the same, only what is broken goes, and it is put aside
+do
+    local function start(db, char)
+        env.WFDiaryDB, env.WFDiaryChar = db, char
+        errors = {}
+        fire("ADDON_LOADED", "WoWForeverDiary")
+        fire("PLAYER_LOGIN")
+        fire("PLAYER_ENTERING_WORLD")
+        local told, other = 0, {}
+        for _, e in ipairs(errors) do
+            if e:find("^saved data") then told = told + 1 else other[#other + 1] = e end
+        end
+        errors = {}
+        return env.WFDiaryDB, env.WFDiaryChar, told, table.concat(other, "; ")
+    end
+    local first = now - 10 * 86400
+    -- a day as WFD:Day makes it
+    local function day()
+        return { kills = {}, killTotal = 0, qa = {}, qd = {}, npcs = {}, income = {}, spend = {}, loot = {}, zones = {},
+            deaths = 0, xp = 0, online = 0, steps = 0, jumps = 0, path = {}, kcells = {}, dpos = {}, levels = {},
+            instances = {}, flights = 0, deathBy = {} }
+    end
+    local function sound()
+        return { born = first, name = "Tester", realm = "Realm", startLevel = 1, killTotal = 7, wealth = 12,
+            days = { day() }, mobs = { [299] = { name = "Young Wolf", kills = 7 } },
+            events = { { t = first, day = 1, k = "level", s = "a" }, { t = first + 60, day = 1, k = "level", s = "b" } } }
+    end
+    local S, C, told, other = start({}, {})
+    check("guard: a new character is told nothing", told .. other, "0")
+    check("guard: nothing put aside for a new character", S.damaged or C.damaged, nil)
+    S, C, told, other = start({ scale = 0.9, theme = "modern" }, sound())
+    check("guard: a sound diary is told nothing", told .. other, "0")
+    check("guard: a sound diary stays", C.killTotal == 7 and #C.events == 2 and C.mobs[299].kills == 7 and S.scale == 0.9 and not C.damaged, true)
+
+    S, C, told, other = start("broken", 5)
+    check("guard: nothing readable: told", told, 2)
+    check("guard: nothing readable: no other error", other, "")
+    check("guard: nothing readable: put aside", S.damaged.values.everything == "broken" and C.damaged.values.everything == 5, true)
+
+    S, C, told, other = start({ scale = "x", theme = 3, blocked = "x", errors = "x", creatures = { [6] = 1 } }, {})
+    check("guard: settings: no other error", other, "")
+    check("guard: settings: back to the usual", S.scale == 1 and S.theme == nil and S.creatures[6] == nil, true)
+    check("guard: settings: put aside", S.damaged.values.scale, "x")
+
+    local bad = sound()
+    bad.quests, bad.killTotal, bad.born = "x", {}, "x"
+    bad.mobs[6], bad.days.x = 4, {}
+    table.insert(bad.events, 2, "x")
+    S, C, told, other = start({}, bad)
+    check("guard: diary: no other error", other, "")
+    check("guard: diary: the first day comes from the events", C.born, first)
+    check("guard: diary: the sound entries stay", C.mobs[299].kills == 7 and #C.events == 2 and C.events[2].s == "b" and C.days[1] ~= nil, true)
+    check("guard: diary: the broken ones are gone", C.mobs[6] == nil and C.days.x == nil and type(C.quests) == "table", true)
+    check("guard: diary: put aside", C.damaged.values.quests == "x" and C.damaged.values["mobs (entries)"][6], 4)
+    local _, again, t2 = start(S, C)
+    check("guard: diary: told once", t2, 0)
+    check("guard: diary: what was put aside stays", again.damaged and again.damaged.values.quests, "x")
+    again.damaged.t = now - 40 * 86400
+    _, again = start(S, again)
+    check("guard: diary: dropped after 30 days", again.damaged, nil)
 end
 
 ------------------------------------------------------------------------ report

@@ -86,7 +86,6 @@ local WARDED = { PARRY = true, BLOCK = true, RESIST = true, IMMUNE = true, ABSOR
 -- consumables that are no rescue: elixir, flask, scroll, food and drink, weapon oils and stones
 local NO_RESCUE = { [2] = true, [3] = true, [4] = true, [5] = true, [6] = true }
 local RANK = { elite = 3, rare = 2, escape = 1, tough = 0 }
-WFD.DEED_RANK = RANK
 
 local recent = {}       -- the last blows and casts: { t = GetTime(), k, name }
 local fight             -- the fight going on, or the one just over (fight.over)

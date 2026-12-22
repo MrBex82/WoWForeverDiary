@@ -83,9 +83,6 @@ WFD:On("CHAT_MSG_LOOT", function(_, msg)
     C.itemTotal = (C.itemTotal or 0) + (count or 1)
     WFD:Signal("loot", link, quality, count or 1, id)
 
-    if quality >= 2 then
-        WFD:Log("loot", format(L["Found %s"], link))
-    end
     if quality >= 3 then
         C.rares = C.rares or {}
         if not C.rares[id] then
