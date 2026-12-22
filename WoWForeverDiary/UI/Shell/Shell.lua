@@ -1136,11 +1136,12 @@ local function closeResults()
     return false
 end
 
+-- the hit Enter opens, the only one that is lit (none: Enter opens the register)
 local function chooseRow(i)
     local res = S.results
     local n = 0
     for _, r in ipairs(res.rows) do if r:IsShown() then n = n + 1 end end
-    res.sel = n > 0 and ((((i or 1) - 1) % n) + 1) or nil
+    res.sel = i and n > 0 and (((i - 1) % n) + 1) or nil
     for k, r in ipairs(res.rows) do r:SetSurface(k == res.sel and "hover" or nil) end
 end
 
@@ -1167,9 +1168,11 @@ local function showResults()
         res.kind, res.before = res.before or nil, nil
         hits, q = UI.Search.Find(text, res.kind)
     end
+    -- (nothing written yet: the field opens with the kinds and the filters for days, which nobody found before they
+    -- had already searched)
     local typed = #text >= 2 or #hits > 0
-    if not typed then res:Hide() return end
-    if WFD.S then WFD.S.searched = true end
+    if not typed and not S.search:HasFocus() then res:Hide() return end
+    if typed and WFD.S then WFD.S.searched = true end
     res:Show()
     res.moved = nil
     paintChips()
@@ -1213,9 +1216,9 @@ local function showResults()
     end
     UI.HideRest(res.heads, hi)
     -- nothing found: what to try instead, and when other kinds have it, a button that searches them all
-    res.none:SetShown(#hits == 0)
+    res.none:SetShown(typed and #hits == 0)
     res.widen:Hide()
-    if #hits == 0 then
+    if typed and #hits == 0 then
         local all = (res.kind and not filtered) and #UI.Search.Find(text, nil) or 0
         if all > 0 then
             res.none:SetText(format(L["Nothing found under %s."], UI.Search.KindLabel(res.kind)))
@@ -1234,11 +1237,11 @@ local function showResults()
             y = y - res.widen:GetHeight() - 4
         end
     end
-    -- every hit on a double page of its own, the register (U3.4): from the first hit on, not only when there are
-    -- more than the list shows (the sentence of a day is read there)
+    -- every hit on a double page of its own, the register (U3.4), also when the list shows them all (the sentence of
+    -- a day is read there); a single hit needs none, Enter opens it ("All 1 hits", play test 22.12.)
     res.more:Hide()
-    res.all:SetShown(#hits > 0)
-    if #hits > 0 then
+    res.all:SetShown(#hits > 1)
+    if #hits > 1 then
         res.all:SetLabel(format(L["All %d hits in the register"], #hits))
         res.all:ClearAllPoints()
         res.all:SetPoint("TOPLEFT", res, "TOPLEFT", 10, y - 4)
@@ -1247,7 +1250,10 @@ local function showResults()
     res.hint:ClearAllPoints()
     res.hint:SetPoint("TOPLEFT", res, "TOPLEFT", 14, y - 8)
     res:SetHeight(-y + 8 + res.hint:GetStringHeight() + 12)
-    chooseRow(1)
+    -- (the first hit was lit although Enter opened the register: only a hit chosen with the keys is lit now, or the
+    -- only one there is)
+    res.moved = #hits == 1 or nil
+    chooseRow(#hits == 1 and 1 or nil)
 end
 
 local function openRow(row)
@@ -1302,7 +1308,7 @@ local function buildSearch(top)
     box.hint:SetText(L["Search the diary"] .. "  (" .. L["Ctrl + F"] .. ")")
     -- in the book the field is a line to write on, not a box (8.12.: the search lay as a box over the head)
     box.under = box:CreateTexture(nil, "ARTWORK")
-    box.under:SetHeight(1)
+    K.Thin(box.under)
     box.under:SetPoint("BOTTOMLEFT", 0, 1)
     box.under:SetPoint("BOTTOMRIGHT", 0, 1)
     function box:Paint(focus)
@@ -1324,13 +1330,13 @@ local function buildSearch(top)
         s.hint:Hide()
         s:Paint(true)
         -- back in the field with words in it: the results are there again
-        if (s:GetText() or "") ~= "" and not S.results:IsShown() then showResults() end
+        if not S.results:IsShown() then showResults() end
     end)
     box:SetScript("OnEditFocusLost", function(s)
         s.hint:SetShown((s:GetText() or "") == "")
         s:Paint(false)
-        -- nothing written and no results: the line goes away
-        if (s:GetText() or "") == "" and not S.results:IsShown() then UI:CloseSearch() end
+        -- nothing written: the line goes away, and the kinds and filters below it
+        if (s:GetText() or "") == "" then UI:CloseSearch() end
     end)
     box:SetScript("OnTextChanged", function(s)
         s.hint:SetShown((s:GetText() or "") == "" and not s:HasFocus())
@@ -1357,7 +1363,7 @@ local function buildSearch(top)
         local res = S.results
         if not res:IsShown() then return end
         res.moved = true
-        if key == "DOWN" then chooseRow((res.sel or 0) + 1) elseif key == "UP" then chooseRow((res.sel or 2) - 1) end
+        if key == "DOWN" then chooseRow((res.sel or 0) + 1) elseif key == "UP" then chooseRow((res.sel or 1) - 1) end
     end)
 
     -- the results below the field, over everything else
@@ -1392,11 +1398,15 @@ local function buildSearch(top)
         row.text:SetPoint("RIGHT", row.kind, "LEFT", -8, 0)
         row.text:SetWordWrap(false)
         row.text.mayCut = true          -- (the tooltip of the result shows it whole)
+        -- (under the mouse a hit is lit for the click; Enter follows it only once the keys have chosen one)
         row:SetScript("OnEnter", function(self)
-            chooseRow(i)
+            if res.moved then chooseRow(i) else self:SetSurface("hover") end
             K.ShowFull(self, "ANCHOR_RIGHT", self.text)
         end)
-        row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        row:SetScript("OnLeave", function(self)
+            if res.sel ~= i then self:SetSurface(nil) end
+            GameTooltip:Hide()
+        end)
         row:SetScript("OnClick", function(self) openRow(self) end)
         res.rows[i] = row
     end
@@ -1423,7 +1433,12 @@ local function buildSearch(top)
     res.hint = K.Text(res, "small", "muted")
     res.hint:SetWidth(460 - 28)
     res.hint:SetText(L["Narrow down the days: z:region  lv:20-30  d:30 (the last 30 days)"])
-    K.CloseOnClickAway(res, function() return { box } end)
+    -- (the tab of the search closes it itself)
+    K.CloseOnClickAway(res, function() return { box, S.register } end)
+    -- closed with nothing written: the field goes with it
+    res:HookScript("OnHide", function()
+        if (box:GetText() or "") == "" and box:HasFocus() then box:ClearFocus() end
+    end)
     K.EscapeLayer(res, "WoWForeverDiarySearch")
     res:Hide()
     res:SetScript("OnShow", function(self)
@@ -2080,6 +2095,8 @@ function UI:Toggle()
 end
 
 function UI:OnDataSwitched()
+    -- (the search kept the diary before for up to half a minute, the demo or one's own)
+    if UI.Search then UI.Search.Forget() end
     if not S or not self.inShell then return end
     self.storyCache = {}
     local v = R.cur and views[R.cur.view]

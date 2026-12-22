@@ -100,7 +100,7 @@ local function makeLine(parent)
     -- button with an arrow, Bedienung-Plan U2.5, 11.12.)
     r.under = r:CreateTexture(nil, "ARTWORK")
     r.under:SetTexture(UI.WHITE)
-    r.under:SetHeight(1)
+    K.Thin(r.under)
     r.under:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -1)
     r.under:Hide()
     function r:PaintLink(hot)
@@ -143,7 +143,8 @@ local function makeLine(parent)
         if plain then self.dia:SetVertexColor(UI.Tok("rubric")) end
         self.name:ClearAllPoints()
         -- (tight: a line of a register, as the contents, as tall as its writing; the disc and the room for it go)
-        self.name:SetPoint("TOPLEFT", (o.tight and 8 or 32) + ind, o.tight and -3 or -6)
+        -- (snug: closer still, for large writing on a page that has to hold it all)
+        self.name:SetPoint("TOPLEFT", (o.tight and 8 or 32) + ind, o.snug and -2 or o.tight and -3 or -6)
         -- lead: a numeral hanging left of the name, in the margin of indent (Liber "V" in the contents)
         self.lead:SetShown(o.lead ~= nil)
         if o.lead then
@@ -214,7 +215,7 @@ local function makeLine(parent)
             self.bar:SetFill(nil, o.barCol or col)
             h = h + 8
         end
-        if o.tight then h = max(18, h) else h = max(32, h + 7) end
+        if o.tight then h = max(18, o.snug and h - 2 or h) else h = max(32, h + 7) end
         self:SetHeight(h)
         return h
     end
@@ -720,6 +721,31 @@ function K.Report(parent)
         r:SetPoint("TOPLEFT", area, "TOPLEFT", PAD - 4, -self.y)
         self.y = self.y + h
         return r
+    end
+
+    -- two short lines side by side (o as for Line); where one is too long for half the page, one below the other
+    function rp:Pair(a, b)
+        local w = self.w + 8
+        local half = math.floor(w / 2)
+        local top, ra, rb = self.y, st.line:Take(area), st.line:Take(area)
+        local h = math.max(ra:Set(a, half), rb:Set(b, half))
+        local function fits(r, o)
+            local nw = (r.name.GetUnboundedStringWidth and r.name:GetUnboundedStringWidth()) or r.name:GetStringWidth() or 0
+            return nw + 32 + (o.indent or 0) + 6 <= half
+        end
+        ra:ClearAllPoints()
+        rb:ClearAllPoints()
+        ra:SetPoint("TOPLEFT", area, "TOPLEFT", PAD - 4, -top)
+        if fits(ra, a) and fits(rb, b) then
+            rb:SetPoint("TOPLEFT", area, "TOPLEFT", PAD - 4 + half, -top)
+            self.y = top + h
+        else
+            local ha = ra:Set(a, w)
+            local hb = rb:Set(b, w)
+            rb:SetPoint("TOPLEFT", area, "TOPLEFT", PAD - 4, -(top + ha))
+            self.y = top + ha + hb
+        end
+        return ra, rb
     end
 
     -- In the book the figures are written as a line of the text, not set in boxes (idea 3, 8.12.: grids of tiles
@@ -1415,7 +1441,7 @@ function K.Report(parent)
     end
 
     -- everything else ends the head of the page first (with its ornament under a title)
-    for _, name in ipairs({ "Progress", "Head", "Line", "Tiles", "Bullets", "Icons", "Pressed", "Picture", "Model", "Paragraph",
+    for _, name in ipairs({ "Progress", "Head", "Line", "Pair", "Tiles", "Bullets", "Icons", "Pressed", "Picture", "Model", "Paragraph",
         "Button", "Link", "DayLink", "Empty", "End" }) do
         local fn = rp[name]
         if fn then rp[name] = function(self, ...) flushHead(self) return fn(self, ...) end end
@@ -1423,11 +1449,13 @@ function K.Report(parent)
     -- a page may begin before each piece (one piece may write others: only the outer one counts); a heading or
     -- a small title stays with what follows it
     local depth = 0
-    for _, name in ipairs({ "Title", "Kicker", "Text", "Chips", "Progress", "Head", "Line", "Tiles", "Bullets", "Icons",
+    for _, name in ipairs({ "Title", "Kicker", "Text", "Chips", "Progress", "Head", "Line", "Pair", "Tiles", "Bullets", "Icons",
         "Pressed", "Picture", "Model", "Paragraph", "Button", "Link", "DayLink", "Empty", "Flourish" }) do
         local fn = rp[name]
         local heads = name == "Head" or name == "Title" or name == "Kicker"
         rp[name] = function(self, ...)
+            -- (heads: a line that heads what follows, the name of a book in the contents)
+            local heads = heads or (name == "Line" and (...).heads)
             depth = depth + 1
             if depth == 1 then
                 mark(self)

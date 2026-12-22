@@ -32,6 +32,11 @@ local function emptyLine(key, empty, sub)
     return sub and L[sub] or ""
 end
 
+-- what stands in the tooltip of an empty part (nil: it holds something, or one writes it oneself)
+function UI.EmptyHint(key)
+    if UI.IsEmptyPart(key) and not SELF_WRITTEN[key] then return L["Fills as soon as there is something to tell."] end
+end
+
 -- the picture of a part (its empty page shows it too)
 function UI.PartIcon(key) return UI.Icon((partInfo(key))) end
 

@@ -628,6 +628,38 @@ local function everywhere(label)
         box:SetFocus()
         if not res:IsShown() then error("the results did not come back with the focus") end
         box:SetText("")
+        -- nothing written: the kinds and the filters stand there, no hit and no "nothing found"; closed with it the
+        -- field goes too
+        if not res:IsShown() or res.none:IsShown() or res.all:IsShown() or res.sel then error("the empty search does not show its kinds and filters alone") end
+        res:Hide()
+        if box:IsShown() then error("the empty search field stayed when its kinds closed") end
+        -- Enter opens the register; a hit only once it was chosen with the keys, and only that one is lit
+        if label == "demo" and not SAVED then
+            UI:FocusSearch()
+            box:SetText("wolf")
+            if res.sel then error("a hit is lit although Enter opens the register") end
+            box._scripts.OnArrowPressed(box, "DOWN")
+            if res.sel ~= 1 then error("the arrow down did not choose the first hit: " .. tostring(res.sel)) end
+            box:SetText("wolf")
+            box._scripts.OnEnterPressed(box)
+            if Rt.cur.view ~= "register" then error("Enter did not open the register: " .. tostring(Rt.cur.view)) end
+            -- several words, in any order: every one of them, and each marked
+            local one, both, turned = #UI.Search.Find("wolf"), UI.Search.Find("young wolf"), UI.Search.Find("wolf young")
+            if #both == 0 or #turned < #both or #turned > one then error("words in another order find " .. #turned .. " of " .. #both) end
+            -- a single hit: it is lit, Enter opens it, no way to a register of one
+            local find = UI.Search.Find
+            UI.Search.Find = function(q, k) local h, w, f = find(q, k) return { h[1] }, w, f end
+            UI:FocusSearch()
+            box:SetText("wolf")
+            UI.Search.Find = find
+            if res.sel ~= 1 or res.all:IsShown() then error("a single hit is not chosen alone") end
+            box._scripts.OnEnterPressed(box)
+            if Rt.cur.view == "register" then error("Enter on a single hit opened the register") end
+            if #UI.Search.Find("wolf zzqx") > 0 then error("a word that is nowhere still finds something") end
+            local m = UI.Search.Mark("Young Wolf", "wolf young")
+            if m ~= "|cffffb347Young|r |cffffb347Wolf|r" then error("the words are not marked: " .. m) end
+            UI:OpenStart()
+        end
     end)
 end
 
@@ -1710,6 +1742,29 @@ step("contents", function()
     if name ~= WFD.L["Contents"] then error("the reading ribbon on an overview leads to " .. tostring(name)) end
     go()
     if Rt.cur.view ~= "contents" then error("the reading ribbon did not open the contents") end
+    -- at 120 % still one spread, and the name of a book never alone at the foot of a page (the lines as tall as in
+    -- the game, 1.15 of the size: measured on a picture of the contents, 22.12.2026)
+    local flat = FS.GetStringHeight
+    FS.GetStringHeight = function(s) return flat(s) * 1.15 end
+    UI.SetFontScale(1.2)
+    Rt.Go({ view = "start" })
+    Rt.Go({ view = "contents" })
+    v = UI.ViewInstance("contents")
+    if v:NumSpreads() ~= 1 then error("the contents take " .. v:NumSpreads() .. " spreads at 120 %") end
+    for _, p in ipairs(v.pages) do
+        local found = K.PageAudit(p.scroll)
+        if #found > 0 then error("contents at 120 %: " .. found[1]) end
+    end
+    FS.GetStringHeight = flat
+    -- a part with nothing in it says when it fills
+    local empty = UI.IsEmptyPart
+    UI.IsEmptyPart = function(k) return k == "runs" end
+    v:Fill()
+    names = {}
+    for _, p in ipairs(v.pages) do walk(p) end
+    local r = lineOf(UI.PartLabel("runs"))
+    UI.IsEmptyPart = empty
+    if not (r and r.tip) then error("an empty part does not say when it fills") end
     -- at 150 % the contents may go on on a second spread, but never run over their leaves
     UI.SetFontScale(1.5)
     Rt.Go({ view = "start" })
@@ -1717,6 +1772,20 @@ step("contents", function()
     v = UI.ViewInstance("contents")
     if v:NumSpreads() > 2 then error("the contents take " .. v:NumSpreads() .. " spreads at 150 %") end
     UI.SetFontScale(1)
+end)
+-- play test 22.12.: a line of one unit is never lower than one point of the screen, also when the book gets smaller
+step("fine lines", function()
+    local had, k = env.GetPhysicalScreenSize, UI.holder:GetScale()
+    env.GetPhysicalScreenSize = function() return 1024, 768 end
+    UI.holder:SetScale(1)
+    local t = UI.holder:CreateTexture()
+    UI.Kit.Thin(t)
+    local whole = t:GetHeight()
+    UI.holder:SetScale(0.5)
+    local half = t:GetHeight()
+    env.GetPhysicalScreenSize = had
+    UI.holder:SetScale(k)
+    if whole ~= 1 or half ~= 2 then error("a fine line is " .. tostring(whole) .. " and " .. tostring(half) .. " high, not 1 and 2") end
 end)
 -- play test 5.12.: a painted memory shows the land only from the map of a zone, not from the plan of a dungeon or
 -- a cave with names written on it

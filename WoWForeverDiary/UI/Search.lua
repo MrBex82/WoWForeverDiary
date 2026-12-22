@@ -143,10 +143,33 @@ local function buildIndex()
     index, indexAt = out, time()
 end
 
+-- the words of a search ("wolf elwynn"); a single letter between them does not count
+local function wordsOf(q)
+    local out = {}
+    for w in q:gmatch("%S+") do if #w > 1 then out[#out + 1] = w end end
+    return out
+end
+
+-- where a search stands in a text: the words as they were typed, else every one of them somewhere in it (true: as
+-- typed)
+local function matchAt(hay, q, words)
+    local pos = hay:find(q, 1, true)
+    if pos then return pos, true end
+    if #words < 2 then return nil end
+    local first
+    for _, w in ipairs(words) do
+        local at = hay:find(w, 1, true)
+        if not at then return nil end
+        first = min(first or at, at)
+    end
+    return first, false
+end
+
 -- a few words around the match, cut at word ends and never inside a letter
 local function snippet(full, hay, q)
-    local s = hay:find(q, 1, true)
+    local s, typed = matchAt(hay, q, wordsOf(q))
     if not s then return "" end
+    if not typed then q = "" end
     local a = max(1, s - 28)
     local b = min(#full, s + #q + 40)
     while a > 1 and full:byte(a) and full:byte(a) >= 128 and full:byte(a) < 192 do a = a - 1 end
@@ -159,9 +182,24 @@ end
 
 -- the words searched for, marked in a warm colour (lower case keeps the length of every letter)
 local function mark(text, q)
-    local s, e = lower(text):find(q, 1, true)
-    if not s then return text end
-    return text:sub(1, s - 1) .. "|cffffb347" .. text:sub(s, e) .. "|r" .. text:sub(e + 1)
+    local low = lower(text)
+    local s, e = low:find(q, 1, true)
+    if s then return text:sub(1, s - 1) .. "|cffffb347" .. text:sub(s, e) .. "|r" .. text:sub(e + 1) end
+    -- (several words: each where it stands first; one inside another is marked once)
+    local spans = {}
+    for _, w in ipairs(wordsOf(q)) do
+        local a, b = low:find(w, 1, true)
+        if a then spans[#spans + 1] = { a, b } end
+    end
+    table.sort(spans, function(x, y) return x[1] < y[1] or (x[1] == y[1] and x[2] > y[2]) end)
+    local out, at = "", 1
+    for _, sp in ipairs(spans) do
+        if sp[1] >= at then
+            out = out .. text:sub(at, sp[1] - 1) .. "|cffffb347" .. text:sub(sp[1], sp[2]) .. "|r"
+            at = sp[2] + 1
+        end
+    end
+    return out .. text:sub(at)
 end
 
 -- Filters for days, typed into the field: z:Elwynn (the region), lv:20-30 or lv:25 (the level), d:30 (the last
@@ -186,26 +224,28 @@ local function find(q, kind)
     -- built again when it is older than half a minute (the diary grows while you play)
     if not index or not indexAt or time() - indexAt > 30 then buildIndex() end
     local hits = {}
+    local words = wordsOf(q)
     local today = WFD:NumDays()
     for _, e in ipairs(index) do
         if not kind or e.kind == kind then
-            local ok, pos = true, 1
+            local ok, pos, typed = true, 1, true
             if filters then
                 if filters.zone and not (e.zoneLow or ""):find(filters.zone, 1, true) then ok = false end
                 if filters.lo and not (e.level and e.level >= filters.lo and e.level <= filters.hi) then ok = false end
                 if filters.last and not (e.day and e.day > today - filters.last) then ok = false end
-                if ok and #q > 0 then pos = e.hay:find(q, 1, true) ok = pos ~= nil end
+                if ok and #q > 0 then pos, typed = matchAt(e.hay, q, words) ok = pos ~= nil end
             else
-                pos = e.hay:find(q, 1, true)
+                pos, typed = matchAt(e.hay, q, words)
                 ok = pos ~= nil
             end
-            if ok then hits[#hits + 1] = { e = e, starts = (pos == 1) } end
+            if ok then hits[#hits + 1] = { e = e, starts = typed and pos == 1, typed = typed } end
         end
     end
     -- by rank, and within a rank by kind (the results are shown in groups of one kind)
     table.sort(hits, function(a, b)
         if a.e.rank ~= b.e.rank then return a.e.rank < b.e.rank end
         if a.e.kind ~= b.e.kind then return a.e.kind < b.e.kind end
+        if a.typed ~= b.typed then return a.typed end
         if a.starts ~= b.starts then return a.starts end
         if a.e.day and b.e.day then return a.e.day > b.e.day end
         return a.e.text < b.e.text

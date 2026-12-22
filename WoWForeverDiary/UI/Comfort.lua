@@ -375,6 +375,8 @@ function UI:Build()
     if not fresh then return end
     setupKeys(self.holder)
     restorePosition(self.holder)
+    -- the fine lines keep at least one point of the screen in every size of the book
+    hooksecurefunc(self.holder, "SetScale", function() UI.Kit.ThinAll() end)
     -- closed: the next opening marks the news of the part it opens at again
     self.holder:HookScript("OnHide", function() UI.EnterPart(nil) end)
 end

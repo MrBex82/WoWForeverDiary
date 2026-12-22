@@ -543,7 +543,7 @@ function UI.CollectionView(def)
             end
             if V.search then
                 V.search.under = V.search:CreateTexture(nil, "ARTWORK")
-                V.search.under:SetHeight(1)
+                K.Thin(V.search.under)
                 V.search.under:SetPoint("BOTTOMLEFT", 0, 2)
                 V.search.under:SetPoint("BOTTOMRIGHT", 0, 2)
                 V.search.under:Hide()
@@ -674,13 +674,16 @@ function UI.CollectionView(def)
                 -- (the right page while nothing is chosen, where a chosen entry will stand: the title of the part, its
                 -- telling and the list stay on the left page, so the list never changes sides, Einheit-Plan step 3)
                 rp:Title(L["At a glance"], "display")
-                -- the cross reference of the part (beside the chips while a report stands here)
-                for _, x in ipairs(def.extra or {}) do
-                    rp:Link(L["See also:"] .. " " .. L[x[1]], nil, function() x[2]() end)
-                end
                 self.glanceShown = {}
                 local tiles = def.summary and def.summary(self.state) or {}
                 if #tiles > 0 then rp:Tiles(tiles, 2, tiles.say) end
+                -- the cross reference of the part (beside the chips while a report stands here): below the sentence it
+                -- belongs to and in line with it (it stood above, indented as a line of a list)
+                for _, x in ipairs(def.extra or {}) do
+                    rp:Line({ name = L["See also:"] .. " " .. L[x[1]], bare = true, asLink = true, tight = true, indent = -4,
+                        go = function() x[2]() end })
+                end
+                if #(def.extra or {}) > 0 then rp:Gap(6) end
                 -- (all characters: who of them has how many stands first)
                 if def.overview and self.state.scope then
                     local ok, err = pcall(def.overview, rp, self)

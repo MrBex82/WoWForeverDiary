@@ -1,7 +1,8 @@
 -- The contents: the spread behind the title page. Liber I to VII, the numeral of each in red hanging in the margin
 -- and its name beside it in capitals, the parts below the name; then the notebook, the settings, the help and the
 -- colophon. No leaves and no dots (play test 9.12.: shown only for parts opened before, they made the page uneven);
--- what is new is a red dot behind the name, the tooltip says how much. Every line opens its place. One spread;
+-- what is new is a red dot behind the name, the tooltip says how much; a part with nothing in it yet is written
+-- softer, its tooltip says when it fills. Every line opens its place. One spread;
 -- where the writing is too large for it, the contents go on on a second one (UI.ReportView runs then as one text
 -- over both pages).
 local ADDON, WFD = ...
@@ -29,31 +30,37 @@ end
 UI.ReportView({
     key = "contents", label = "Contents", spread = true,
     fill = function(rp, v)
-        -- (K.PageAudit: the contents fit one spread)
-        for _, p in ipairs(v.pages) do p.scroll.onePage = UI.Kit.TwoPages() or nil end
+        -- (K.PageAudit: the contents fit one spread, each half its page or, in large writing, one text over both)
+        for _, p in ipairs(v.pages) do p.scroll.onePage = UI.Kit.TwoPages() and not v.flow or nil end
         local counts = UI.NewCounts and UI.NewCounts() or {}
         local M = margin()
+        -- (large writing: the lines closer together, so that the contents stay on one spread at 120 %)
+        local snug = (UI.FONT_SCALE or 1) > 1.05
         local function part(name, key, route)
             local n = (key and counts[key]) or 0
             -- how much a part holds, at the right, without dots (they looked broken, play test 11.12.) (Bedienung-Plan U3.6: the
             -- number of leaves would need every part laid out; only plain counts, the coins of the ledger stay off)
             local stat = key and UI.PartStat and UI.PartStat(key)
             local right = type(stat) == "number" and stat > 0 and tostring(stat) or nil
-            rp:Line({ name = name, new = n > 0, tip = n > 0 and { name, format(L["%d new"], n) } or nil, right = right, dots = false,
-                bare = true, tight = true, indent = M, go = route and function() UI.Router.Go(route) end or nil })
+            local empty = key and UI.EmptyHint(key) or nil
+            rp:Line({ name = name, new = n > 0, tip = n > 0 and { name, format(L["%d new"], n) } or empty and { name, empty } or nil,
+                right = right, dots = false, nameKey = empty and "muted" or nil,
+                bare = true, tight = true, snug = snug, indent = M, go = route and function() UI.Router.Go(route) end or nil })
         end
         -- the rubric of a book: its numeral in the margin, its name in capitals; itself the way to its overview
         local function rubric(roman, name, route)
-            rp:Line({ name = UI.Upper(name, 6), lead = roman, bare = true, tight = true, indent = M,
+            rp:Line({ name = UI.Upper(name, 6), lead = roman, bare = true, tight = true, snug = snug, indent = M, heads = true,
                 nameKey = "rubric", go = route and function() UI.Router.Go(route) end or nil })
         end
         -- (without the gilt headpiece: with it Liber IV no longer fitted on the left page, play test 10.12.)
         rp:Title(L["Contents"], "display", nil, true)
         for i, lb in ipairs(UI.LIBRI) do
             -- (Liber I to IV on the left page, V to VII and the rest on the right one)
-            if i == 5 then
+            -- (where the text flows over both pages the books follow one another, and the name of a book goes to the
+            -- next page with its parts: Liber IV stood alone at the foot of the left page at 120 %)
+            if i == 5 and not v.flow then
                 rp:Turn()
-                if v.cur and not v.flow then v.cur.head = "done" end
+                if v.cur then v.cur.head = "done" end
             end
             -- (6 between the books, not 12: with the gilt headpiece over the title Liber IV no longer fitted on the
             -- left page and the contents ran over two spreads, play test 10.12.)
@@ -75,10 +82,16 @@ UI.ReportView({
         rubric(nil, L["Appendix"])
         local inBooks = {}
         for _, lb in ipairs(UI.LIBRI) do for _, gk in ipairs(lb.groups) do inBooks[gk] = true end end
-        if not inBooks.notebook then part(L["Notebook"], "notebook", { view = "notebook" }) end
-        part(L["Settings"], "settings", { view = "settings" })
-        part(L["Help"], "help", { view = "help" })
-        part(L["Colophon"], "kolophon", { view = "kolophon" })
+        -- (side by side: with a line of its own for each the settings and the help went to a second spread at 120 %)
+        local function entry(name, view)
+            return { name = name, bare = true, tight = true, snug = snug, indent = M,
+                go = function() UI.Router.Go({ view = view }) end }
+        end
+        local last = { entry(L["Settings"], "settings"), entry(L["Help"], "help"), entry(L["Colophon"], "kolophon") }
+        if not inBooks.notebook then table.insert(last, 1, entry(L["Notebook"], "notebook")) end
+        for i = 1, #last, 2 do
+            if last[i + 1] then rp:Pair(last[i], last[i + 1]) else rp:Line(last[i]) end
+        end
     end,
 })
 

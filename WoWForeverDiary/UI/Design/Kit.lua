@@ -51,6 +51,20 @@ function K.Recolor(fs, key, role)
     paintText(fs)
 end
 
+-- A fine line (under a link, under the chosen word): never lower than one point of the screen. In a book made smaller
+-- one unit is less than a point (0.85 at 85 %), and the line went where it fell between two of them ("See also" and
+-- chosen words without their line, play test 22.12.). Set again when the book changes its size (K.ThinAll).
+local thin = setmetatable({}, { __mode = "k" })
+function K.Thin(tex, units)
+    units = units or thin[tex] or 1
+    thin[tex] = units
+    local _, high = 0, 0
+    if GetPhysicalScreenSize then _, high = GetPhysicalScreenSize() end
+    local point = (high or 0) > 0 and (tex:GetEffectiveScale() or 1) * high / 768 or 1
+    tex:SetHeight(point > 0 and point < 1 and units / point or units)
+end
+function K.ThinAll() for tex, units in pairs(thin) do K.Thin(tex, units) end end
+
 function K.Fill(parent, key, layer, sub, mul)
     local t = parent:CreateTexture(nil, layer or "ARTWORK", nil, sub or 0)
     t:SetTexture(WHITE)
@@ -403,11 +417,10 @@ local function paintButton(b)
         if tab and not b.under then
             b.under = b:CreateTexture(nil, "ARTWORK", nil, 2)
             b.under:SetTexture(WHITE)
-            b.under:SetHeight(1)
         end
         if b.under then
             -- (strong contrast: thick lines)
-            b.under:SetHeight(UI.THEME == "contrast" and 2 or 1)
+            K.Thin(b.under, UI.THEME == "contrast" and 2 or 1)
             b.under:ClearAllPoints()
             b.under:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -3)
             b.under:SetPoint("TOPRIGHT", b.label, "BOTTOMRIGHT", 0, -3)

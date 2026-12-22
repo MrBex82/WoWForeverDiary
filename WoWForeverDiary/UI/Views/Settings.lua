@@ -312,7 +312,7 @@ local function themeCards(parent)
         b.name = K.Text(b, "strong", "ink", "CENTER")
         b.name:SetText(themeName(key))
         b.under = tex(b, 2, { 1, 1, 1 })
-        b.under:SetHeight(1)
+        K.Thin(b.under)
         b:SetScript("OnClick", function(self)
             WFD.S.styleChosen = true
             if (UI.THEME or "codex") ~= self.key then UI.SetTheme(self.key) end
