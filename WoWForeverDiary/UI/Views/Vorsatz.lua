@@ -351,7 +351,7 @@ UI:RegisterView({
 
         function v:Fill()
             local C = WFD.C or {}
-            local name = C.name or UnitName("player") or ""
+            local name = WFD:FullName(C) or UnitName("player") or ""
             local path, tc = UI.FactionCrest()
             self.crest:SetTexture(path)
             self.crest:SetTexCoord(tc[1], tc[2], tc[3], tc[4])

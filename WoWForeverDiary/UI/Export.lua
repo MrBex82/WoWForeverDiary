@@ -11,7 +11,7 @@ function WFD:ExportText()
     local C = self.C
     local out = {}
     local function add(s) out[#out + 1] = s end
-    add(format("=== %s ===", format(L["Travel Diary of %s"], C.name or "?")))
+    add(format("=== %s ===", format(L["Travel Diary of %s"], WFD:FullName(C) or "?")))
     add(format("%s %s", C.race or "", C.class or ""))
     add(L["Born:"] .. " " .. date(WFD.loc.date .. " %H:%M", C.born))
     add("")
@@ -118,7 +118,7 @@ end
 function WFD:ExportJSON()
     local C = self.C
     local data = {
-        character = { name = C.name, realm = C.realm, class = C.class, race = C.race, born = C.born, startZone = C.startZone,
+        character = { name = C.name, surname = C.surname, realm = C.realm, class = C.class, race = C.race, born = C.born, startZone = C.startZone,
             startLevel = C.startLevel, prologue = C.prologue, epitaph = C.epitaph },
         obituary = C.obituary and { time = C.obituary.t, day = C.obituary.day, level = C.obituary.level, zone = C.obituary.zone,
             by = C.obituary.by, story = self.Eulogy and self:Eulogy() or nil } or nil,
@@ -163,7 +163,7 @@ end
 ------------------------------------------------------------------------
 function WFD:ExportBook()
     local C = self.C
-    local name = C.name or UnitName("player") or "?"
+    local name = WFD:FullName(C) or UnitName("player") or "?"
     local days = self:NumDays()
     local function day(t) return t and date(self.loc.date, t) or nil end
     local book = {
@@ -242,7 +242,7 @@ end
 ------------------------------------------------------------------------
 function WFD:ShareText(md)
     local C = self.C
-    local name = C.name or UnitName("player") or "?"
+    local name = WFD:FullName(C) or UnitName("player") or "?"
     local days = self:NumDays()
     local out = {}
     local who = format(L["%s, level %d, %s %s"], name, self:LevelAt(time()), C.race or "", C.class or "")
@@ -410,7 +410,7 @@ function WFD:ExportMarkdown()
     local C = self.C
     local out = {}
     local function add(s) out[#out + 1] = s end
-    add("# " .. format(L["Travel Diary of %s"], C.name or "?"))
+    add("# " .. format(L["Travel Diary of %s"], WFD:FullName(C) or "?"))
     add("*" .. (C.race or "") .. " " .. (C.class or "") .. "*  ")
     add("*" .. format(L["Begun on %s"], self:LongDate(1)) .. "*")
     add("")

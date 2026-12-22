@@ -721,7 +721,7 @@ local function kinPage(rp, v, key, e)
         WFD:SetGone(key, gone)
         v:Refresh()
     end
-    local name = e.name or "?"
+    local name = WFD:FullName(e) or "?"
     local over = e.gone or e.dead
     rp:Gap(10)
     rp:Kicker(over and L["In memoriam"] or L["Family book"], over and "muted" or nil)
@@ -781,19 +781,19 @@ UI.ReportView({
             local bits = { (((e.race or "") .. " " .. (e.class or "")):gsub("^%s+", "")) }
             local over = e.dead or e.gone
             if over then bits[#bits + 1] = L["In memoriam"] end
-            if e.ask then bits[#bits + 1] = format(L["Is %s gone?"], e.name or "?") end
+            if e.ask then bits[#bits + 1] = format(L["Is %s gone?"], WFD:FullName(e) or "?") end
             local more = {}
             local title = e.titleKey and WFD:HonourDef(e.titleKey)
             if title then more[#more + 1] = L[title.name] end
             if not f.me and not over and e.last then more[#more + 1] = format(L["Last seen %s"], date(WFD.loc.date, e.last)) end
-            local tip = { e.name or "?" }
+            local tip = { WFD:FullName(e) or "?" }
             if #more > 0 then tip[#tip + 1] = table.concat(more, ", ") end
             tip[#tip + 1] = WFD:Count("%d days of life, %d creatures slain, %d quests completed", e.days or 0, e.kills or 0, e.quests or 0)
             tip[#tip + 1] = L["Deaths"] .. ": " .. (e.deaths or 0) .. "   " .. L["On foot"] .. ": " .. WFD:Dec(e.km or 0) .. " km"
             tip[#tip + 1] = L["Time online"] .. ": " .. WFD:DurationText(e.online or 0)
             tip[#tip + 1] = format(L["%d honour points"], e.points or 0)
             if not f.me then tip[#tip + 1] = { L["Click for the page of this character."], 0.5, 0.8, 1 } end
-            rp:Line({ name = (e.name or "?") .. (f.me and (" (" .. L["me"] .. ")") or ""), nameKey = over and "muted" or "ink",
+            rp:Line({ name = (WFD:FullName(e) or "?") .. (f.me and (" (" .. L["me"] .. ")") or ""), nameKey = over and "muted" or "ink",
                 icon = path, coords = coords, col = over and { 0.46, 0.39, 0.30 } or { col[1], col[2], col[3] },
                 sub = table.concat(filled(bits), ", "), right = format(L["Level %d"], e.level or 0),
                 go = not f.me and function() R.Go({ view = "family", key = f.key }) end or nil, tip = tip })
@@ -810,7 +810,7 @@ UI.ReportView({
             local best
             for _, f in ipairs(fam) do
                 local d = r.level and f.e.levels and f.e.levels[r.level] or (r.first and f.e.firsts and f.e.firsts[r.first])
-                if d and (not best or d < best.day) then best = { name = f.e.name, day = d, cls = f.e.classFile } end
+                if d and (not best or d < best.day) then best = { name = WFD:FullName(f.e), day = d, cls = f.e.classFile } end
             end
             if best then races[#races + 1] = { r = r, best = best } end
         end
@@ -834,7 +834,7 @@ UI.ReportView({
                     if secs then
                         n = n + 1
                         if f.me then mine = secs end
-                        if not best or secs < best.secs then best = { name = f.e.name, secs = secs, cls = f.e.classFile } end
+                        if not best or secs < best.secs then best = { name = WFD:FullName(f.e), secs = secs, cls = f.e.classFile } end
                     end
                 end
                 if best and n >= 2 then pace[#pace + 1] = { r = r, best = best, mine = mine } end
@@ -854,7 +854,7 @@ UI.ReportView({
         local best = {}
         for _, f in ipairs(fam) do
             for key, tier in pairs(f.e.honours or {}) do
-                if WFD:HonourDef(key) and (not best[key] or tier > best[key].tier) then best[key] = { key = key, tier = tier, who = f.e.name } end
+                if WFD:HonourDef(key) and (not best[key] or tier > best[key].tier) then best[key] = { key = key, tier = tier, who = WFD:FullName(f.e) } end
             end
         end
         local top = {}
@@ -975,7 +975,7 @@ UI.ReportView({
             rp:Text(L["Nobody has defeated me yet. Long may it last!"], "soft", "body")
             return
         end
-        rp:Title(C.name or "?", "display")
+        rp:Title(WFD:FullName(C) or "?", "display")
         rp:Text(UI.Upper((C.race or "") .. "  -  " .. (C.class or "") .. "  -  " .. format(L["Level %d"], o.level or 0)), "soft", "small", 4)
         rp:Text(date(WFD.loc.date, C.born) .. "  -  " .. date(WFD.loc.date, o.t), "ink", "body", 12)
         local killerId

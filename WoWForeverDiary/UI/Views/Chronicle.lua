@@ -931,6 +931,15 @@ local PHASE_WEATHER = {
 -- L["A red sky at dusk, campfires to be expected."] L["%s was out mostly in the evening."]
 -- L["Mostly dark, with moonlight and wolves."] L["%s was out mostly at night."]
 
+-- a boss by its name alone: the moment is a whole sentence ("First victory over the boss Hogger!"), and the headline
+-- read "Aldric defeats First victory over the boss Hogger!!"
+local function bossName(ev)
+    local s = ev.s or "?"
+    local pre, post = L["First victory over the boss %s!"]:match("^(.-)%%s(.*)$")
+    if pre and #s > #pre + #post and s:sub(1, #pre) == pre and s:sub(#s - #post + 1) == post then return s:sub(#pre + 1, #s - #post) end
+    local m = ev.npc and WFD.C.mobs and WFD.C.mobs[ev.npc]
+    return m and m.name or s
+end
 local function after(s) return s and (s:match(":%s*(.+)$") or s) or "?" end
 -- an article the game writes at the head of a name stands small inside the sentence ("darunter das Brachland",
 -- as on the title page, Vorsatz.lua)
@@ -959,7 +968,7 @@ function UI.Gazette(from, to)
     for _, ev in ipairs(C.events or {}) do
         if ev.day and ev.day >= from and ev.day <= to then
             if ev.k == "zone" then zonesByDay[ev.day] = (zonesByDay[ev.day] or 0) + 1
-            elseif ev.k == "boss" then bosses[#bosses + 1] = after(ev.s)
+            elseif ev.k == "boss" then bosses[#bosses + 1] = bossName(ev)
             elseif ev.k == "rare" then rares[#rares + 1] = after(ev.s)
             elseif ev.k == "epic" or ev.k == "rareitem" then finds[#finds + 1] = { name = after(ev.s), epic = ev.k == "epic", t = ev.t } end
         end

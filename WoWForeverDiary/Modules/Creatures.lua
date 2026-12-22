@@ -75,9 +75,9 @@ end)
 WFD:OnInit(function()
     local C, S = WFD.C, WFD.S
     if not C or not S or WFD.demo then return end
-    local key, old = WFD:AccountKey(), WFD:FamilyKey()
+    local key, old = WFD:AccountKey(), WFD:FamilyKey(true)
     S.charNames = S.charNames or {}
-    S.charNames[key] = C.name or S.charNames[key]
+    S.charNames[key] = WFD:FullName(C) or S.charNames[key]
     -- counts written under realm and name (the first days of this feature) move to the GUID
     if key ~= old then
         for _, e in pairs(S.creatures or {}) do

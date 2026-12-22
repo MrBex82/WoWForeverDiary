@@ -260,11 +260,11 @@ loc.narrator = {
         evening = { "Casi todo al caer la tarde.", "Salí sobre todo al anochecer." },
     },
     heroElite = {
-        "Solo me enfrenté a %s, una élite %d {nivel|niveles} por encima de mí, y salí victorioso.",
+        "Sin ayuda me enfrenté a %s, una élite %d {nivel|niveles} por encima de mí, y vencí.",
         "%s, una élite %d {nivel|niveles} por encima de mí, cayó ante mí sin ayuda de nadie.",
     },
     heroRare = {
-        "Solo derroté a %s, un enemigo raro por encima de mi nivel.",
+        "Sin ayuda derroté a %s, un enemigo raro por encima de mi nivel.",
         "%s, raro y más fuerte que yo, cayó ante mí sin ayuda de nadie.",
     },
     escape = {
@@ -1780,8 +1780,8 @@ L["Heroic deeds"] = "Hazañas"
 L["Narrow escapes"] = "Escapes por los pelos"
 L["Narrow escape"] = "Escape por los pelos"
 L["Heroic deed"] = "Hazaña"
-L["What I stood alone, and where I got away"] = "Lo que afronté solo, y dónde logré escapar"
-L["%d {heroic deed|heroic deeds} and %d narrow {escape|escapes}."] = "%d {hazaña|hazañas} y %d {escapada|escapadas} por los pelos."
+L["What I stood alone, and where I got away"] = "Lo que afronté sin ayuda, y dónde logré escapar"
+L["%d {heroic deed|heroic deeds} and %d narrow {escape|escapes}."] = "%d {hazaña|hazañas} y %d {escape|escapes} por los pelos."
 L["Elite, level ??"] = "Élite, nivel ??"
 L["Rare elite"] = "Élite rara"
 L["Foe"] = "Enemigo"
@@ -1945,7 +1945,7 @@ loc.narrator.kin = {
         Human = { "Un humano siempre encuentra la manera.", "Una cama caliente en Ventormenta vendría de maravilla ahora." },
         Dwarf = { "Una jarra de cerveza negra remataría bien el día.", "Mi barba ha visto días peores." },
         NightElf = { "Las estrellas velaron por mí, como siempre.", "Dentro de mil años aún recordaré este día." },
-        Gnome = { "Con la mitad de esto habría construido un artilugio.", "Pequeño, sí. Pero rápido y listo." },
+        Gnome = { "Con la mitad de esto habría construido un artilugio.", "Poca altura, sí. Pero mucha rapidez e ingenio." },
         Draenei = { "La Luz estuvo conmigo, como siempre.", "Tan lejos de casa, y el camino sigue." },
         Orc = { "Fuerza y honor. Fue un buen día.", "Por la Horda, y una comida caliente esta noche." },
         Scourge = { "Sin latido, pero con rencor de sobra.", "Los vivos miran. Que miren." },
@@ -1962,7 +1962,7 @@ loc.narrator.kin = {
         SHAMAN = { "Los elementos hablaron, y escuché.", "Mis tótems y yo formamos un buen equipo hoy." },
         MAGE = { "Mi maná apenas alcanzó.", "Otra vez agua conjurada. Algún día, comida de verdad." },
         WARLOCK = { "Mi demonio volvió a refunfuñar.", "Unos lo llaman magia oscura. Yo lo llamo herramienta." },
-        DRUID = { "oso, felino o yo en persona: hoy fui todo eso.", "El bosque guardó sus secretos, y los míos." },
+        DRUID = { "Oso, felino o yo en persona: hoy fui todo eso.", "El bosque guardó sus secretos, y los míos." },
     },
 }
 L["Voice of the narrator"] = "Voz del narrador"

@@ -1,6 +1,6 @@
 # ENGLISH
 
-> **Version 0.5.0:** your diary as a real book you can print, heroic deeds and narrow escapes, quests told as one story, a newspaper about your week, "My journey so far" to share, and a narrator who speaks wry, plain or heroic. Your diary survives updates; when the way it is saved changes, the addon keeps a copy of the old state for 30 days ("/wfd backup" brings it back). If you notice something, a comment helps a lot.
+> **Version 0.5.1:** writing up to 200% and bold, a bestiary and an angler's log for all your characters together, a page in memoriam for characters that are gone, a search that takes several words, and a printed book with page numbers and several characters in one volume. Your diary survives updates; when the way it is saved changes, the addon keeps a copy of the old state for 30 days ("/wfd backup" brings it back). If you notice something, a comment helps a lot.
 
 **WoW Forever Diary** writes a book about your character while you play. You log in, you play, and it takes notes. Each evening there is a page in plain sentences, like "Today I helped three people in Elwynn Forest, lost 40 copper to a vendor and died once to a Defias Pillager", instead of a table of numbers.
 
@@ -13,7 +13,8 @@ Your diary does not have to stay in the game. **Settings, Data, "Copy for the pr
 - **a cover** in navy leather and gold with a compass rose, your name and your people
 - **a table of contents**, then every chapter on a new page with a large initial, every day told in full, with your own thoughts beside it
 - **keepsakes at the end:** heroic deeds, rare finds, honours, and for a hardcore character who fell, the obituary
-- **page numbers and a colophon**, ready to print or to save as PDF
+- **page numbers, also in the contents, and a colophon**, ready to print or to save as PDF
+- **several characters in one volume**, if you like, each with a title page of its own
 
 Book.html loads nothing from the internet and sends nothing anywhere: it only sets the text you paste, with labels in the language of your diary.
 
@@ -70,13 +71,13 @@ The diary never writes into your chat on its own.
 - Made for **WoW Forever**. It should also run on Classic Era, but it has been played there much less. Data is stored per character in your SavedVariables, nothing leaves your computer.
 - Characters you already play start their diary on the day you install it. A few "firsts" are filled in from what can still be worked out, but the addon can't know your past.
 - Available in English, German, French, Spanish, Portuguese, Russian, Korean and Traditional Chinese. The diary entries are written in your game language too.
-- If something looks wrong or you have an idea, leave a comment or open a ticket. Translation fixes are welcome, I'm not a native speaker in most of these languages.
+- If something looks wrong or you have an idea, leave a comment or open a ticket. Settings, Data, "Copy a report of errors" gives you a text to paste there (version, settings and error messages, not your diary). Translation fixes are welcome, I'm not a native speaker in most of these languages.
 
 ---
 
 # DEUTSCH
 
-> **Version 0.5.0:** dein Tagebuch als echtes Buch zum Drucken, Heldentaten und knappe Rettungen, Quests als eine Geschichte erzählt, eine Zeitung über deine Woche, "Mein Weg bisher" zum Teilen und ein Erzähler, der augenzwinkernd, schlicht oder heldenhaft spricht. Dein Tagebuch übersteht Updates; ändert sich die Art der Speicherung, legt das Addon 30 Tage lang eine Kopie des alten Stands an („/wfd backup“ holt sie zurück). Wenn dir etwas auffällt, hilft ein Kommentar sehr.
+> **Version 0.5.1:** Schrift bis 200 % und kräftig, Bestiarium und Anglerbuch für alle deine Charaktere zusammen, ein Gedenkblatt für Charaktere, die es nicht mehr gibt, eine Suche für mehrere Wörter und ein gedrucktes Buch mit Seitenzahlen und mehreren Charakteren in einem Band. Dein Tagebuch übersteht Updates; ändert sich die Art der Speicherung, legt das Addon 30 Tage lang eine Kopie des alten Stands an („/wfd backup“ holt sie zurück). Wenn dir etwas auffällt, hilft ein Kommentar sehr.
 
 **WoW Forever Diary** schreibt ein Buch über deinen Charakter, während du spielst. Du loggst dich ein, spielst, und es schreibt mit. Am Abend steht eine Seite in ganz normalen Sätzen da, zum Beispiel „Heute habe ich drei Leuten im Wald von Elwynn geholfen, 40 Kupfer an einen Händler verloren und bin einmal an einem Defias-Räuber gestorben“, statt einer Tabelle voller Zahlen.
 
@@ -89,7 +90,8 @@ Dein Tagebuch muss nicht im Spiel bleiben. **Einstellungen, Daten, „Für das g
 - **ein Einband** aus dunkelblauem Leder und Gold mit Windrose, deinem Namen und deinem Volk
 - **ein Inhaltsverzeichnis**, dann jedes Kapitel auf einer neuen Seite mit großer Initiale, jeder Tag ausführlich erzählt, deine eigenen Gedanken daneben
 - **Andenken am Ende:** Heldentaten, seltene Funde, Ehrungen und bei einem gefallenen Hardcore-Charakter der Nachruf
-- **Seitenzahlen und ein Kolophon**, fertig zum Drucken oder als PDF
+- **Seitenzahlen, auch im Inhalt, und ein Kolophon**, fertig zum Drucken oder als PDF
+- **mehrere Charaktere in einem Band**, wenn du magst, jeder mit eigenem Titelblatt
 
 Book.html lädt nichts aus dem Internet und schickt nichts weg: Es setzt nur den Text, den du einfügst, mit Beschriftungen in der Sprache deines Tagebuchs.
 
@@ -146,7 +148,7 @@ Das Tagebuch schreibt von sich aus nichts in deinen Chat.
 - Gemacht für **WoW Forever**. Unter Classic Era sollte es auch laufen, wurde dort aber deutlich weniger gespielt. Die Daten liegen pro Charakter in den SavedVariables, nichts verlässt deinen Rechner.
 - Bei Charakteren, die du schon spielst, beginnt das Tagebuch am Tag der Installation. Ein paar „Premieren“ werden aus dem nachgetragen, was sich noch herausfinden lässt, deine Vergangenheit kennt das Addon aber nicht.
 - Verfügbar auf Deutsch, Englisch, Französisch, Spanisch, Portugiesisch, Russisch, Koreanisch und Traditionell Chinesisch. Auch die Tagebucheinträge erscheinen in deiner Spielsprache.
-- Wenn etwas komisch aussieht oder du eine Idee hast, schreib einen Kommentar oder ein Ticket. Korrekturen an den Übersetzungen sind willkommen, in den meisten dieser Sprachen bin ich kein Muttersprachler.
+- Wenn etwas komisch aussieht oder du eine Idee hast, schreib einen Kommentar oder ein Ticket. Einstellungen, Daten, „Fehlerbericht kopieren“ gibt dir einen Text dafür (Version, Einstellungen und Fehlermeldungen, nicht dein Tagebuch). Korrekturen an den Übersetzungen sind willkommen, in den meisten dieser Sprachen bin ich kein Muttersprachler.
 
 ---
 

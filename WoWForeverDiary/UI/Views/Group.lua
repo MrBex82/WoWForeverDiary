@@ -85,7 +85,7 @@ GROUP_EXTRA = {
             local e = list[i].e
             local path, coords = UI.ClassCrest(e.classFile)
             local col = UI.ClassColor(e.classFile)
-            rp:Line({ name = e.name or "?", icon = path, coords = coords, col = { col[1], col[2], col[3] },
+            rp:Line({ name = WFD:FullName(e) or "?", icon = path, coords = coords, col = { col[1], col[2], col[3] },
                 sub = format(L["Last seen %s"], date(WFD.loc.date, e.last)), right = format(L["Level %d"], e.level or 0),
                 go = function() R.Go(UI.PartRoute("family")) end })
         end

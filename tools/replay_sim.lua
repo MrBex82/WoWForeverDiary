@@ -354,6 +354,32 @@ do
     prev.guid = "Player-1-D"
     S = login({}, { born = now - 86400, name = "Tester", realm = "Realm", classFile = "MAGE", guid = "Player-1-D", previous = prev }, "Player-1-D", "Mage")
     check("family: a replaced diary is nobody else", entries(S), 1)
+
+    -- surnames (WoW Forever): the second value of UnitName. Two living characters of one first name are two entries,
+    -- nobody is asked about, and the entry and pages from before surnames were noted go along
+    local build, unit = env.GetBuildInfo, env.UnitName
+    env.GetBuildInfo = function() return "1.60.1", "1", "Jan 1 2026", 16001 end
+    local surname = "Marakon"
+    env.UnitName = function(u) if u == "player" then return "Tester", surname elseif u == "party1" then return "Mira", "Mondklaue" end end
+    local born = now - 86400 * 3
+    local db = { family = { [KEY] = { name = "Tester", realm = "Realm", classFile = "MAGE", born = born, level = 13 } },
+        notebook = { pages = { { id = 1, title = "a", text = "a", t = now, made = now, byKey = KEY } }, next = 2 } }
+    -- the other Tester logs in first: the entry of the one without a surname is left alone
+    surname = "Steinhammer"
+    S = login(db, { born = now - 86400, name = "Tester", realm = "Realm", classFile = "MAGE" }, "Player-1-S", "Mage")
+    check("surname: two entries", entries(S), 2)
+    check("surname: nobody is asked about", S.family[KEY] and S.family[KEY].ask, nil)
+    check("surname: the whole name", WFD:FullName(S.family[KEY .. " Steinhammer"]), "Tester Steinhammer")
+    surname = "Marakon"
+    S, C = login(S, { born = born, name = "Tester", realm = "Realm", classFile = "MAGE",
+        companions = { ["Boris-Fordering"] = { name = "Boris", groups = 1 } } }, "Player-1-M", "Mage")
+    check("surname: the old entry moved", (S.family[KEY] == nil) and entries(S), 2)
+    check("surname: its page moved", S.notebook.pages[1].byKey, KEY .. " Marakon")
+    check("surname: a companion from before", WFD:FullName(C.companions["Boris-Fordering"]), "Boris Fordering")
+    check("surname: a player nearby", select(3, WFD:PlayerNames("party1")), "Mira Mondklaue")
+    env.GetBuildInfo = function() return "1.15.8", "1", "Jan 1 2026", 11508 end
+    check("surname: elsewhere the second value is a realm", select(3, WFD:PlayerNames("party1")), "Mira")
+    env.GetBuildInfo, env.UnitName = build, unit
 end
 
 -- 5. pictures: a screenshot leaves place and hour in the day; several in a row are one entry; not the diary's own
@@ -380,6 +406,23 @@ do
     env.WFDiaryDB = { scale = 1 }
     fire("ADDON_LOADED", "WoWForeverDiary")
     check("news: after an update they are due", env.WFDiaryDB.newsSeen, "")
+end
+
+-- 6. a text is cut by letters, not by bytes (half of a Russian prologue was lost)
+do
+    local ru = ("\208\150"):rep(200)
+    check("cut: letters of two bytes", WFD:CutText(ru, 120), ("\208\150"):rep(120))
+    check("cut: a text that fits stays", WFD:CutText(ru, 200), ru)
+    -- (another language than the game's: its own words for the coins)
+    local was, G, S, K = WFD.locale, env.GOLD_AMOUNT, env.SILVER_AMOUNT, env.COPPER_AMOUNT
+    env.GOLD_AMOUNT, env.SILVER_AMOUNT, env.COPPER_AMOUNT = "%d Gg", "%d Ss", "%d Kk"
+    check("coins: the game's words", WFD:CoinWords(3884), "38 Ss 84 Kk")
+    WFD.locale = was == "deDE" and "enUS" or "deDE"
+    check("coins: the words of the diary's language", WFD:CoinWords(3884), was == "deDE" and "38 silver 84 copper" or "38 Silber 84 Kupfer")
+    WFD.locale, env.GOLD_AMOUNT, env.SILVER_AMOUNT, env.COPPER_AMOUNT = was, G, S, K
+    check("cut: plain letters", WFD:CutText("abcdef", 3), "abc")
+    WFD:SetPrologue(("\208\150"):rep(5000))
+    check("cut: a long prologue is kept", #WFD:Prologue(), 10000)
 end
 
 ------------------------------------------------------------------------ report

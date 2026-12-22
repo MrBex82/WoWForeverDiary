@@ -955,7 +955,7 @@ function UI.CollectionView(def)
                     bk.sort:ClearAllPoints()
                     bk.sort:SetPoint("TOPLEFT", self.top, "TOPLEFT", x, y)
                     x = x + bk.sort:GetWidth() + 14
-                    h2 = bk.sort:GetHeight()
+                    h2 = max(h2, bk.sort:GetHeight())          -- (the chips on this line are taller: the search ran into them)
                 end
                 bk.clear:SetShown(self:Filtered())
                 if self:Filtered() then

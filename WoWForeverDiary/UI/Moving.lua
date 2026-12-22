@@ -127,11 +127,12 @@ function UI:ShowMovingImport()
             for _ in pairs(ch.days or {}) do days = days + 1 end
             local lines = {
                 format(L["Diary of %s (%s), %d days, %d kinds of creatures, %d people."],
-                    ch.name or "?", ch.class or "?", days, count(ch.mobs), count(ch.npcs)),
+                    WFD:FullName(ch) or "?", ch.class or "?", days, count(ch.mobs), count(ch.npcs)),
             }
-            local me = UnitName("player")
-            if ch.name and me and ch.name ~= me then
-                lines[#lines + 1] = "|cffff6650" .. format(L["Careful: this code belongs to %s, but you are playing %s."], ch.name, me) .. "|r"
+            local mine, who = WFD.realC or WFD.C, WFD:FullName(ch)
+            local me = ch.surname and WFD:FullName(mine) or mine.name
+            if who and me and who ~= me then
+                lines[#lines + 1] = "|cffff6650" .. format(L["Careful: this code belongs to %s, but you are playing %s."], who, WFD:FullName(mine)) .. "|r"
             end
             lines[#lines + 1] = "|cffff6650" .. L["The diary of this character on this computer will be replaced."] .. "|r"
             f.status:SetText(table.concat(lines, "\n"))

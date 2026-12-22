@@ -83,7 +83,7 @@ local function buildIndex()
         local names = {}
         for key in pairs(type(by) == "table" and by or {}) do
             local n = S.charNames and S.charNames[key] or (type(key) == "string" and key:match("([^%-]+)$"))
-            if n and n ~= C.name then names[#names + 1] = n end
+            if n and n ~= C.name and n ~= WFD:FullName(C) then names[#names + 1] = n end
         end
         table.sort(names)
         return names

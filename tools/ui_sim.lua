@@ -3089,6 +3089,11 @@ step("azeroth herald", function()
     C.events[2].k, C.events[3].k, C.events[4].k = "x", "x", "x"
     local g = UI.Gazette(from, to)
     assert(not g.head:find("Simrotter", 1, true) and g.head:find("12", 1, true), "herald: an escape made the headline: " .. g.head)
+    -- (a boss by its name alone, not the whole sentence of the moment)
+    table.insert(C.events, { day = from + 2, k = "boss", s = string.format(WFD.L["First victory over the boss %s!"], "Simboss") })
+    g = UI.Gazette(from, to)
+    assert(g.head == string.format(WFD.L["%s defeats %s!"], "Simhero", "Simboss"), "herald: the boss in the headline: " .. g.head)
+    table.remove(C.events)
     C.events[2].k, C.events[3].k, C.events[4].k = "zone", "zone", "zone"
     C.deeds = savedDeeds
     g = UI.Gazette(from, to)

@@ -222,7 +222,7 @@ local function refreshCover(self)
     self:RefreshCoverGrowth()
     -- the binding follows the setting (leather or faction)
     if cv.hasArt then cv.art:SetTexture(coverArt(UI.BindingKind())) end
-    cv.name:SetText(C.name or UnitName("player"))
+    cv.name:SetText(WFD:FullName(C) or UnitName("player"))
     local title = WFD.Title and WFD:Title()
     cv.who:SetText(UI.Raise((C.race or "") .. ", " .. (C.class or "")))
     if C.obituary then

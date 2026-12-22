@@ -255,19 +255,19 @@ loc.narrator = {
         evening = { "L'essentiel en soirée.", "J'étais dehors surtout le soir." },
     },
     heroElite = {
-        "Seul, j'ai affronté %s, une élite %d {niveau|niveaux} au-dessus de moi, et j'ai eu le dessus.",
-        "%s, une élite %d {niveau|niveaux} au-dessus de moi, est tombé sous mes coups, seul.",
+        "Sans aide, j'ai affronté %s, une élite %d {niveau|niveaux} au-dessus de moi, et j'ai eu le dessus.",
+        "%s, une élite %d {niveau|niveaux} au-dessus de moi, a succombé sous mes coups, sans l'aide de personne.",
     },
     heroRare = {
-        "Seul, j'ai terrassé %s, un adversaire rare au-dessus de mon niveau.",
-        "%s, rare et plus fort que moi, est tombé sous mes coups, seul.",
+        "Sans aide, j'ai terrassé %s, un adversaire rare au-dessus de mon niveau.",
+        "%s, rare et plus fort que moi, a succombé sous mes coups, sans l'aide de personne.",
     },
     escape = {
-        "Contre %s, seul %s m'a encore aidé à la fin, mais j'ai pu m'échapper.",
+        "Contre %s, il ne me restait à la fin que %s, mais j'ai pu m'échapper.",
         "%s a bien failli m'avoir, mais %s m'a sauvé la mise.",
     },
-    escapeAnon = "À la fin, seul %s m'a encore aidé, mais j'ai pu m'échapper.",
-    tough = "%s m'a frappé %d fois, et pourtant je suis resté debout.",
+    escapeAnon = "À la fin, il ne me restait que %s, mais j'ai pu m'échapper.",
+    tough = "%s m'a porté %d coups, et pourtant je tenais encore debout.",
     firstNight = "Ma première nuit dehors, dans le monde.",
     at = { night = " de nuit", dawn = " au lever du soleil", dusk = " au crépuscule" },
     item = {
@@ -1768,28 +1768,28 @@ L["Heroic deeds"] = "Exploits"
 L["Narrow escapes"] = "Échappées belles"
 L["Narrow escape"] = "Échappée belle"
 L["Heroic deed"] = "Exploit"
-L["What I stood alone, and where I got away"] = "Ce que j'ai affronté seul, et où j'ai échappé au pire"
-L["%d {heroic deed|heroic deeds} and %d narrow {escape|escapes}."] = "%d {haut fait|hauts faits} et %d {évasion|évasions} de justesse."
+L["What I stood alone, and where I got away"] = "Ce que j'ai affronté sans aide, et où j'ai échappé au pire"
+L["%d {heroic deed|heroic deeds} and %d narrow {escape|escapes}."] = "%d {exploit|exploits} et %d {évasion|évasions} de justesse."
 L["Elite, level ??"] = "Élite, niveau ??"
 L["Rare elite"] = "Élite rare"
 L["Foe"] = "Adversaire"
 L["Fight"] = "Combat"
 L["Blows"] = "Coups"
 L["Cast"] = "Lancé"
-L["What saved me"] = "Ce qui m'a sauvé"
+L["What saved me"] = "Ce qui m'a sauvé la vie"
 L["Potion"] = "Potion"
 L["none"] = "aucune"
 L["%d {blow|blows} taken"] = "%d {coup reçu|coups reçus}"
 L["%d critical"] = "%d {critique|critiques}"
 L["%d dodged"] = "%d {esquivé|esquivés}"
-L["No deed yet. An elite well above me, a rare foe, a potion at the last moment: they come by themselves."] = "Pas encore de haut fait. Une élite bien au-dessus de moi, un adversaire rare, une potion au dernier moment : cela vient tout seul."
+L["No deed yet. An elite well above me, a rare foe, a potion at the last moment: they come by themselves."] = "Pas encore d'exploit. Une élite bien au-dessus de moi, un adversaire rare, une potion au dernier moment : cela vient tout seul."
 L["The last seconds"] = "Les dernières secondes"
 L["-%d s"] = "-%d s"
-L["%s hit me %d {time|times}."] = "%s m'a frappé {une fois|%d fois}."
-L["I was hit %d {time|times}."] = "J'ai été frappé {une fois|%d fois}."
+L["%s hit me %d {time|times}."] = "%s m'a porté {un coup|%d coups}."
+L["I was hit %d {time|times}."] = "J'ai reçu {un coup|%d coups}."
 L["Then a critical blow."] = "Puis un coup critique."
 L["I dodged %d {blow|blows}."] = "J'ai esquivé {un coup|%d coups}."
-L["I was healed."] = "J'ai été soigné."
+L["I was healed."] = "J'ai reçu des soins."
 L["I cast %s %d times."] = "J'ai lancé %s %d fois."
 L["I cast %s."] = "J'ai lancé %s."
 L["I used %s."] = "J'ai pris %s."
@@ -1797,10 +1797,10 @@ L["Then everything went dark."] = "Puis tout est devenu noir."
 L["With a Whole Skin"] = "Sain et sauf"
 L["Escape by a hair %d times."] = "Échappez de justesse %d fois."
 L["Above My Level"] = "Au-dessus de mon niveau"
-L["Slay %d elites alone that were two levels or more above me."] = "Tuez seul %d élites qui avaient au moins deux niveaux de plus que moi."
+L["Slay %d elites alone that were two levels or more above me."] = "Tuez sans aide %d élites qui avaient au moins deux niveaux de plus que moi."
 L["David and Goliath"] = "David contre Goliath"
-L["Slay an elite alone that was three levels or more above me."] = "Tuez seul une élite qui avait au moins trois niveaux de plus que moi."
-L["Slay an elite alone that was two levels or more above me."] = "Tuez seul une élite qui avait au moins deux niveaux de plus que moi."
+L["Slay an elite alone that was three levels or more above me."] = "Tuez sans aide une élite qui avait au moins trois niveaux de plus que moi."
+L["Slay an elite alone that was two levels or more above me."] = "Tuez sans aide une élite qui avait au moins deux niveaux de plus que moi."
 L["Rare, level ??"] = "Rare, niveau ??"
 L["%d warded off"] = "%d {paré|parés}"
 L["I warded off %d {blow|blows}."] = "J'ai paré {un coup|%d coups}."
@@ -1878,7 +1878,7 @@ L["My journey so far, to share"] = "Mon parcours jusqu'ici, à partager"
 L["Share my journey"] = "Partager mon parcours"
 L["I defeated the boss %s."] = "J'ai vaincu le boss %s."
 L["For the printed book"] = "Pour le livre imprimé"
-L["Ctrl+C copies. Then open Book.html in the addon folder and paste it there."] = "Ctrl+C copie. Ouvre ensuite Book.html dans le dossier de l'addon et colle-le."
+L["Ctrl+C copies. Then open Book.html in the addon folder and paste it there."] = "Ctrl+C copie. Ouvrez ensuite Book.html dans le dossier de l'addon et collez-le."
 L["Copy for the printed book"] = "Copier pour le livre imprimé"
 loc.narratorVoices = {
     plain = {
@@ -1933,7 +1933,7 @@ loc.narrator.kin = {
         Human = { "Un humain finit toujours par trouver un chemin.", "Un lit bien chaud à Hurlevent tomberait à pic." },
         Dwarf = { "Une chope de bière brune couronnerait bien la journée.", "Ma barbe a connu de pires jours." },
         NightElf = { "Les étoiles veillaient sur moi, comme toujours.", "Dans mille ans, je me souviendrai encore de ce jour." },
-        Gnome = { "Avec la moitié de tout ça, j'aurais bricolé un engin.", "Petit, oui. Mais vif et malin." },
+        Gnome = { "Avec la moitié de tout ça, j'aurais bricolé un engin.", "De petite taille, oui. Mais de la vivacité et de la malice à revendre." },
         Draenei = { "La Lumière était avec moi, comme toujours.", "Si loin de chez moi, et la route continue." },
         Orc = { "Force et honneur. Quelle bonne journée.", "Pour la Horde, et un repas chaud ce soir." },
         Scourge = { "Pas de battement de cœur, mais de la rancune à revendre.", "Les vivants me dévisagent. Qu'ils le fassent." },
@@ -1943,9 +1943,9 @@ loc.narrator.kin = {
     },
     class = {
         WARRIOR = { "Mon bouclier porte de nouvelles bosses en souvenir.", "Un jour de plus, une lame fraîchement aiguisée." },
-        PALADIN = { "La Lumière m'a porté.", "Mon marteau et moi avons besoin de repos." },
+        PALADIN = { "La Lumière m'a donné la force de tenir.", "Mon marteau et moi avons besoin de repos." },
         HUNTER = { "Mon familier mérite le meilleur morceau ce soir.", "Je les ai vus avant qu'ils ne me voient." },
-        ROGUE = { "Personne ne m'a vu. Comme il se doit.", "Mes poches sont un peu plus pleines qu'elles ne devraient." },
+        ROGUE = { "Personne n'a rien vu. Comme il se doit.", "Mes poches sont un peu plus pleines qu'elles ne devraient." },
         PRIEST = { "J'ai prié, et la journée a tenu bon.", "Soigner les autres est un travail éreintant." },
         SHAMAN = { "Les éléments ont parlé, et j'ai écouté.", "Mes totems et moi avons fait bonne équipe aujourd'hui." },
         MAGE = { "Mon mana a tout juste suffi.", "De l'eau conjurée, encore. Un jour, un vrai repas." },
@@ -1957,7 +1957,7 @@ L["Voice of the narrator"] = "Voix du narrateur"
 L["Wry"] = "Malicieuse"
 L["Plain"] = "Sobre"
 L["Heroic"] = "Héroïque"
-L["For this character. Every day of the diary is told anew in it."] = "Pour ce personnage. Chaque jour du journal y est raconté à nouveau."
+L["For this character. Every day of the diary is told anew in it."] = "Pour ce personnage. Chaque jour du carnet y est raconté à nouveau."
 L["Copy a report of errors"] = "Copier un rapport d'erreurs"
 L["Report of errors"] = "Rapport d'erreurs"
 L["Ctrl+C copies. Paste it into a comment on the addon's page."] = "Ctrl+C copie. Collez-le ensuite dans un commentaire sur la page de l'addon."

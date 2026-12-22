@@ -324,7 +324,7 @@ function WFD:ApplyMovingCode(data)
     if S then
         if data.family then
             S.family = S.family or {}
-            S.family[(C.realm or GetRealmName() or "?") .. "-" .. (C.name or UnitName("player") or "?")] = data.family
+            S.family[(C.realm or GetRealmName() or "?") .. "-" .. (self:FullName(C) or UnitName("player") or "?")] = data.family
         end
         S.creatures = S.creatures or {}
         for id, e in pairs(data.creatures or {}) do

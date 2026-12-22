@@ -39,10 +39,10 @@ local function companionData(state)
         return { { items = list } }
     end
     for key, e in pairs(C.companions or {}) do
-        if UI.ListMatches(state.q, e.name or key, e.class, e.zone) then list[#list + 1] = { key = key, e = e } end
+        if UI.ListMatches(state.q, WFD:FullName(e) or key, e.class, e.zone) then list[#list + 1] = { key = key, e = e } end
     end
     if state.sort == "name" then
-        table.sort(list, function(a, b) return (a.e.name or a.key) < (b.e.name or b.key) end)
+        table.sort(list, function(a, b) return (WFD:FullName(a.e) or a.key) < (WFD:FullName(b.e) or b.key) end)
     elseif state.sort == "new" then
         table.sort(list, function(a, b) return (a.e.first or 0) > (b.e.first or 0) end)
     else
@@ -88,7 +88,7 @@ local function companionReport(rp, key)
     local e = C.companions and C.companions[key]
     if not e then return end
     rp:Kicker(e.class or L["Companions"])
-    rp:Title(e.name or key)
+    rp:Title(WFD:FullName(e) or key)
     local days = {}
     for d in pairs(e.days or {}) do if type(d) == "number" then days[#days + 1] = d end end
     table.sort(days)
@@ -164,7 +164,7 @@ UI.CollectionView({
                 short[#short + 1] = format(L["since %s"], date(WFD.loc.dayMonth, e.first))
             end
             if e.zone then bits[#bits + 1] = e.zone end
-            row:Set({ icon = path, ring = { col[1], col[2], col[3] }, name = e.name or x.key,
+            row:Set({ icon = path, ring = { col[1], col[2], col[3] }, name = WFD:FullName(e) or x.key,
                 sub = table.concat(short, ", "),
                 right = WFD:Count("%d kills together", e.kills or 0), right2 = WFD:Count("%d times grouped", e.groups or 0),
                 go = function(button)
@@ -172,7 +172,7 @@ UI.CollectionView({
                     UI.SelectIn("companions", x.key)
                 end,
                 tip = function(r)
-                    K.ShowTip(r, e.name or x.key, { table.concat(bits, ", "), WFD:Count("%d times grouped", e.groups or 0),
+                    K.ShowTip(r, WFD:FullName(e) or x.key, { table.concat(bits, ", "), WFD:Count("%d times grouped", e.groups or 0),
                         WFD:Count("%d kills together", e.kills or 0), { L["Click: the report. Right-click: the day."], 0.5, 0.8, 1 } }, "ANCHOR_RIGHT")
                 end })
             if coords then row.icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4]) end

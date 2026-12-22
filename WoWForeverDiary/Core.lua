@@ -5,7 +5,7 @@ _G.WoWForeverDiary = WFD
 local floor, min, format = math.floor, math.min, string.format
 local time, date = time, date
 
-WFD.version = "0.5.0"
+WFD.version = "0.5.1"
 -- The number of the way the diary is stored. Raise it only when an update converts old data (and must be able to
 -- put the old state back): then, and only then, the first start keeps one copy for 30 days.
 WFD.SCHEMA = 1
@@ -549,6 +549,15 @@ WFD:On("PLAYER_LOGIN", function()
         C.startLevel = UnitLevel("player")
         C.fresh = (UnitLevel("player") == 1 and UnitXP("player") == 0)
     end
+    -- (noted at every login: diaries from before 0.5.1 know only the first name)
+    C.surname = select(2, WFD:PlayerNames("player")) or C.surname
+    if WFD.HasSurnames() then
+        for key, e in pairs(C.companions or {}) do
+            if type(e) == "table" and e.name and not e.surname and key:sub(1, #e.name + 1) == e.name .. "-" then
+                e.surname = key:sub(#e.name + 2)
+            end
+        end
+    end
     -- the folk as the game names it in every language (N6: the narrator's lines of a folk), kept since 20.12.
     if not C.raceFile and UnitRace then C.raceFile = select(2, UnitRace("player")) end
     -- Before 0.5.0 the quest book was loaded twice for a while (19.12. and 20.12.), so every hand-in and new quest
@@ -832,9 +841,18 @@ end
 
 -- money in words for a sentence ("23 Silber 47 Kupfer"), with the game's own words; only the two largest
 -- coins, so it stays readable. Without those words in the client: the short form.
+local COIN_WORDS = {
+    enUS = { "%d gold", "%d silver", "%d copper" }, deDE = { "%d Gold", "%d Silber", "%d Kupfer" },
+    frFR = { "%d or", "%d argent", "%d cuivre" }, esES = { "%d oro", "%d plata", "%d cobre" },
+    ptBR = { "%d ouro", "%d prata", "%d cobre" }, ruRU = { "%d зол.", "%d сер.", "%d мед." },
+    koKR = { "%d골드", "%d실버", "%d코퍼" }, zhTW = { "%d金", "%d銀", "%d銅" },
+}
 function WFD:CoinWords(c)
     c = floor(math.abs(c or 0))
     local G, S, K = GOLD_AMOUNT, SILVER_AMOUNT, COPPER_AMOUNT
+    -- (a diary in another language than the game's: "38 Silber" stood in English sentences)
+    local own = self.locale ~= self.gameLocale and COIN_WORDS[self.locale]
+    if own then G, S, K = own[1], own[2], own[3] end
     if not (G and S and K) then return self:CoinText(c) end
     local g, s, k = floor(c / 10000), floor((c % 10000) / 100), c % 100
     local parts = {}
@@ -1043,6 +1061,37 @@ function WFD:ParseGUID(guid)
     if type(guid) ~= "string" or (issecretvalue and issecretvalue(guid)) then return end
     local kind, _, _, _, _, id = strsplit("-", guid)
     return kind, tonumber(id)
+end
+
+-- Surnames: in WoW Forever a character has a first name and a surname, and the game gives the surname where the other
+-- versions give the realm (UnitName, second value). Two characters may share a first name.
+function WFD.HasSurnames()
+    local toc = GetBuildInfo and select(4, GetBuildInfo()) or 0
+    return toc >= 16000 and toc < 20000
+end
+-- a character or companion by its whole name (anything with .name and maybe .surname)
+function WFD:FullName(e)
+    local name = e and e.name or nil
+    return name and e.surname and (name .. " " .. e.surname) or name
+end
+-- first name, surname and whole name of a player nearby; nothing while the game keeps the name secret
+function WFD:PlayerNames(unit)
+    local name, second = UnitName(unit)
+    if issecretvalue and (issecretvalue(name) or issecretvalue(second)) then return end
+    if not name or name == "" then return end
+    if not WFD.HasSurnames() or not second or second == "" then return name, nil, name end
+    return name, second, name .. " " .. second
+end
+
+-- the first n letters of a text; a letter of another script takes two to four bytes, and cutting by bytes lost half of
+-- a Russian text and ended inside a letter
+function WFD:CutText(text, n)
+    local seen = 0
+    for at in text:gmatch("()[^\128-\191]") do
+        seen = seen + 1
+        if seen > n then return text:sub(1, at - 1) end
+    end
+    return text
 end
 
 function WFD:ItemName(link)

@@ -254,11 +254,11 @@ loc.narrator = {
         evening = { "Quase tudo nas horas da noitinha.", "Saí principalmente ao entardecer." },
     },
     heroElite = {
-        "Sozinho enfrentei %s, uma elite %d {nível|níveis} acima de mim, e levei a melhor.",
+        "Sem ajuda enfrentei %s, uma elite %d {nível|níveis} acima de mim, e levei a melhor.",
         "%s, uma elite %d {nível|níveis} acima de mim, caiu diante de mim, sem ajuda de ninguém.",
     },
     heroRare = {
-        "Sozinho derrubei %s, um inimigo raro acima do meu nível.",
+        "Sem ajuda derrubei %s, um inimigo raro acima do meu nível.",
         "%s, raro e mais forte que eu, caiu diante de mim, sem ajuda de ninguém.",
     },
     escape = {
@@ -1767,7 +1767,7 @@ L["Heroic deeds"] = "Façanhas"
 L["Narrow escapes"] = "Escapadas por pouco"
 L["Narrow escape"] = "Escapada por pouco"
 L["Heroic deed"] = "Façanha"
-L["What I stood alone, and where I got away"] = "O que enfrentei sozinho, e onde escapei"
+L["What I stood alone, and where I got away"] = "O que enfrentei sem ajuda, e onde escapei"
 L["%d {heroic deed|heroic deeds} and %d narrow {escape|escapes}."] = "%d {façanha|façanhas} e %d {escapada|escapadas} por pouco."
 L["Elite, level ??"] = "Elite, nível ??"
 L["Rare elite"] = "Elite rara"
@@ -1785,10 +1785,10 @@ L["No deed yet. An elite well above me, a rare foe, a potion at the last moment:
 L["The last seconds"] = "Os últimos segundos"
 L["-%d s"] = "-%d s"
 L["%s hit me %d {time|times}."] = "%s me atingiu {uma vez|%d vezes}."
-L["I was hit %d {time|times}."] = "Fui atingido {uma vez|%d vezes}."
+L["I was hit %d {time|times}."] = "Levei {um golpe|%d golpes}."
 L["Then a critical blow."] = "Depois, um golpe crítico."
 L["I dodged %d {blow|blows}."] = "Esquivei {de um golpe|de %d golpes}."
-L["I was healed."] = "Fui curado."
+L["I was healed."] = "Recebi cura."
 L["I cast %s %d times."] = "Lancei %s %d vezes."
 L["I cast %s."] = "Lancei %s."
 L["I used %s."] = "Usei %s."
@@ -1796,10 +1796,10 @@ L["Then everything went dark."] = "Depois tudo escureceu."
 L["With a Whole Skin"] = "São e salvo"
 L["Escape by a hair %d times."] = "Escape por pouco %d vezes."
 L["Above My Level"] = "Acima do meu nível"
-L["Slay %d elites alone that were two levels or more above me."] = "Abata sozinho %d elites que estavam dois níveis ou mais acima de mim."
+L["Slay %d elites alone that were two levels or more above me."] = "Abata sem ajuda %d elites que estavam dois níveis ou mais acima de mim."
 L["David and Goliath"] = "Davi contra Golias"
-L["Slay an elite alone that was three levels or more above me."] = "Abata sozinho uma elite que estava três níveis ou mais acima de mim."
-L["Slay an elite alone that was two levels or more above me."] = "Abata sozinho uma elite que estava dois níveis ou mais acima de mim."
+L["Slay an elite alone that was three levels or more above me."] = "Abata sem ajuda uma elite que estava três níveis ou mais acima de mim."
+L["Slay an elite alone that was two levels or more above me."] = "Abata sem ajuda uma elite que estava dois níveis ou mais acima de mim."
 L["Rare, level ??"] = "Raro, nível ??"
 L["%d warded off"] = "%d {aparado|aparados}"
 L["I warded off %d {blow|blows}."] = "Aparei {um golpe|%d golpes}."
@@ -1932,7 +1932,7 @@ loc.narrator.kin = {
         Human = { "Um humano sempre encontra um jeito.", "Uma cama quentinha em Ventobravo cairia muito bem agora." },
         Dwarf = { "Uma caneca de cerveja escura fecharia bem o dia.", "Minha barba já viu dias piores." },
         NightElf = { "As estrelas cuidaram de mim, como sempre.", "Daqui a mil anos ainda vou me lembrar deste dia." },
-        Gnome = { "Com metade disso eu teria montado uma engenhoca.", "Pequeno, sim. Mas rápido e esperto." },
+        Gnome = { "Com metade disso eu teria montado uma engenhoca.", "Baixa estatura, sim. Mas rapidez e esperteza de sobra." },
         Draenei = { "A Luz esteve comigo, como sempre.", "Tão longe de casa, e a estrada continua." },
         Orc = { "Força e honra. Foi um bom dia.", "Pela Horda, e uma refeição quente esta noite." },
         Scourge = { "Sem batimentos, mas com rancor de sobra.", "Os vivos encaram. Que encarem." },

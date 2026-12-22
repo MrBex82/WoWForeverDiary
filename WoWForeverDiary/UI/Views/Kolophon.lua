@@ -105,7 +105,7 @@ UI:RegisterView({
             self.kicker:SetText(L["COLOPHON"])
             self.ends:SetText(kind == "open" and L["Here ends for now"] or L["Here ends"])
             self.of:SetText(L["the travel diary of"])
-            self.name:SetText(C.name or UnitName("player") or "")
+            self.name:SetText(WFD:FullName(C) or UnitName("player") or "")
             self.who:SetText(UI.Raise((C.race or "") .. "  -  " .. (C.class or "")))
             self.begun:SetText(C.born and format(L["begun on %s"], day(C.born)) or "")
             local first = C.days and C.days[1]

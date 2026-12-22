@@ -84,7 +84,7 @@ end)
 function WFD:Prologue() return self.C.prologue or "" end
 
 function WFD:SetPrologue(text)
-    text = (text or ""):sub(1, MAX_PROLOGUE)
+    text = self:CutText(text or "", MAX_PROLOGUE)
     self.C.prologue = text ~= "" and text or nil
     self:Touch()
 end

@@ -49,7 +49,7 @@ end
 
 -- the name of a character from its key: the name kept for it (its GUID as key), else the end of "Realm-Name"
 local function nameOfKey(key)
-    if key == WFD:AccountKey() then return WFD.C.name or UnitName("player") end
+    if key == WFD:AccountKey() then return WFD:FullName(WFD.C) or UnitName("player") end
     local names = WFD:AccountData().charNames
     if names and names[key] then return names[key] end
     return key and key:match("([^%-]+)$") or key or "?"

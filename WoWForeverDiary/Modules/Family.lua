@@ -4,9 +4,11 @@ local ADDON, WFD = ...
 local L = WFD.L
 local format = string.format
 
-function WFD:FamilyKey()
+-- (first: by the first name alone, as it was before 0.5.1)
+function WFD:FamilyKey(first)
     local C = self.C
-    return (C and C.realm or GetRealmName() or "?") .. "-" .. (C and C.name or UnitName("player") or "?")
+    local name = C and (first and C.name or self:FullName(C)) or UnitName("player")
+    return (C and C.realm or GetRealmName() or "?") .. "-" .. (name or "?")
 end
 
 -- What a page in memoriam needs once only the family book is left (the game loads nobody else's diary): where the
@@ -23,7 +25,8 @@ local function lifeOf(C)
     end
     for _, e in pairs(C.companions or {}) do
         local n = e.name and e.groups or 0
-        if n > (life.friendN or 0) or (n > 0 and n == life.friendN and e.name < life.friend) then life.friend, life.friendN = e.name, n end
+        local who = WFD:FullName(e)
+        if n > (life.friendN or 0) or (n > 0 and n == life.friendN and who < life.friend) then life.friend, life.friendN = who, n end
     end
     for name, e in pairs(C.nemesis or {}) do
         local n = e.n or 0
@@ -50,6 +53,7 @@ end
 -- entries were set apart, as far as that diary tells
 local function fromPrevious(old)
     local e = lifeOf(old)
+    e.surname = old.surname
     e.name, e.realm, e.class, e.classFile, e.race, e.born = old.name, old.realm, old.class, old.classFile, old.race, old.born
     e.kills, e.deaths, e.online, e.days = 0, 0, 0, 1
     local steps = 0
@@ -73,6 +77,17 @@ WFD:OnInit(function()
     if not C or not S or WFD.demo then return end
     S.family = S.family or {}
     local key, prev = WFD:FamilyKey(), C.previous
+    -- my entry from the days before surnames were noted moves to my whole name. Under the first name alone there may
+    -- stand another living character of mine: that entry waits for its own login
+    local short = WFD:FamilyKey(true)
+    local mine = key ~= short and not S.family[key] and S.family[short]
+    if mine and ((mine.guid and mine.guid == C.guid) or (not mine.guid and mine.born == C.born)) then
+        S.family[key], S.family[short] = mine, nil
+        for _, p in pairs(type(S.notebook) == "table" and type(S.notebook.pages) == "table" and S.notebook.pages or {}) do
+            if type(p) == "table" and p.byKey == short then p.byKey = key end
+        end
+        if type(S.notebookFrom) == "table" then S.notebookFrom[key] = S.notebookFrom[key] or S.notebookFrom[short] end
+    end
     -- the diary put aside belongs to somebody else (one replaced by a moving code or swapped has the same GUID)
     local other = type(prev) == "table" and prev.born
         and ((prev.guid and C.guid and prev.guid ~= C.guid) or (not prev.guid and prev.classFile and prev.classFile ~= C.classFile))
@@ -139,7 +154,7 @@ local function update()
     if C.obituary then e.epitaph = C.epitaph else e.epitaph = before and before.epitaph end
     for k, v in pairs({
         pace = pace,
-        name = C.name, realm = C.realm, class = C.class, classFile = C.classFile, race = C.race,
+        name = C.name, surname = C.surname, realm = C.realm, class = C.class, classFile = C.classFile, race = C.race,
         faction = UnitFactionGroup and UnitFactionGroup("player"), level = UnitLevel("player"),
         born = C.born, days = WFD:NumDays(), kills = kills, deaths = deaths, quests = C.questTotal or 0,
         km = steps * 0.9144 / 1000, online = online, points = sum and sum.points or 0,
@@ -172,7 +187,7 @@ function WFD:Family()
     table.sort(list, function(a, b)
         if a.me ~= b.me then return a.me end
         if (a.e.level or 0) ~= (b.e.level or 0) then return (a.e.level or 0) > (b.e.level or 0) end
-        return (a.e.name or "") < (b.e.name or "")
+        return (WFD:FullName(a.e) or "") < (WFD:FullName(b.e) or "")
     end)
     return list
 end
@@ -196,7 +211,7 @@ end
 function WFD:SetFamilyEpitaph(key, text)
     local e, me = self:FamilyEntry(key)
     if not e or me then return end
-    text = (text or ""):gsub("[\r\n]", " "):sub(1, self.MAX_EPITAPH)
+    text = self:CutText(((text or ""):gsub("[\r\n]", " ")), self.MAX_EPITAPH)
     e.epitaph = text ~= "" and text or nil
 end
 

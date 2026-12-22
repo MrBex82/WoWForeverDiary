@@ -77,7 +77,7 @@ WFD:OnSignal("milestone", function(ev)
 end)
 
 WFD:On("TRADE_SHOW", function()
-    note("trade", UnitName("NPC") or UnitName("npc"))
+    note("trade", (select(3, WFD:PlayerNames("npc"))))
 end)
 
 -- the destination of a flight, for "first flight"
@@ -98,7 +98,7 @@ local function poll()
     end
     if GetMoney and GetMoney() >= 10000 then note("gold") end
     if (GetNumGroupMembers and GetNumGroupMembers() or 0) > 1 then
-        local who = UnitName("party1")
+        local who = select(3, WFD:PlayerNames("party1"))
         note("group", who)
     end
     if (C.hearthCount or 0) > 0 then note("hearth", GetBindLocation and GetBindLocation() or nil) end

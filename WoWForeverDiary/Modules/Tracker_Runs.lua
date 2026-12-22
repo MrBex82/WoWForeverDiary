@@ -19,12 +19,12 @@ local function members()
     for i = 1, count do
         local u = prefix .. i
         if UnitExists(u) and not UnitIsUnit(u, "player") then
-            local name = UnitName(u)
+            local name = select(3, WFD:PlayerNames(u))
             local class, cf = UnitClass(u)
             local level = UnitLevel(u)
             if isSecret and (isSecret(class) or isSecret(cf)) then class, cf = nil, nil end
             if isSecret and isSecret(level) then level = nil end
-            if name and not (isSecret and isSecret(name)) then list[name] = { classFile = cf, class = class, level = level } end
+            if name then list[name] = { classFile = cf, class = class, level = level } end
         end
     end
     return list
@@ -172,8 +172,8 @@ WFD:On("UNIT_HEALTH", function(_, unit)
     local isSecret = issecretvalue
     if not run or type(unit) ~= "string" or (isSecret and isSecret(unit)) then return end
     if not (unit:find("^party%d") or unit:find("^raid%d")) then return end
-    local name = UnitName(unit)
-    if not name or (isSecret and isSecret(name)) or not run.party[name] then return end
+    local name = select(3, WFD:PlayerNames(unit))
+    if not name or not run.party[name] then return end
     local dead = UnitIsDeadOrGhost(unit)
     if isSecret and isSecret(dead) then return end
     if dead and not down[name] then

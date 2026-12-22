@@ -46,7 +46,7 @@ local function roster()
                     C.companions[key] = e
                 end
                 if not current[key] then e.groups = e.groups + 1 end
-                e.name = name
+                e.name, e.surname = name, select(2, WFD:PlayerNames(unit))
                 e.class, e.classFile = UnitClass(unit)
                 local lvl = UnitLevel(unit)
                 if lvl and not (isSecret and isSecret(lvl)) and lvl > 0 then e.level = lvl end
@@ -125,7 +125,7 @@ end
 ------------------------------------------------------------------------
 WFD:On("TRADE_SHOW", function()
     if WFD.paused or not WFD.C then return end
-    local name = UnitName("NPC") or UnitName("npc")
+    local name = select(3, WFD:PlayerNames("npc"))
     if not name then return end
     local C = WFD.C
     C.traders = C.traders or {}
@@ -199,7 +199,7 @@ end
 local MAX_EPITAPH = 120
 function WFD:Epitaph() return self.C.epitaph or "" end
 function WFD:SetEpitaph(text)
-    text = (text or ""):gsub("[\r\n]", " "):sub(1, MAX_EPITAPH)
+    text = self:CutText(((text or ""):gsub("[\r\n]", " ")), MAX_EPITAPH)
     self.C.epitaph = text ~= "" and text or nil
     self:Touch()
 end
@@ -209,7 +209,7 @@ WFD.MAX_EPITAPH = MAX_EPITAPH
 function WFD:Mourners(max)
     local out = {}
     for _, e in pairs(self.C.companions or {}) do
-        if e.name and (e.groups or 0) > 0 then out[#out + 1] = { name = e.name, n = e.groups } end
+        if e.name and (e.groups or 0) > 0 then out[#out + 1] = { name = WFD:FullName(e), n = e.groups } end
     end
     table.sort(out, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.name < b.name end)
     for i = #out, (max or 5) + 1, -1 do out[i] = nil end

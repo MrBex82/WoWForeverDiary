@@ -19,6 +19,7 @@ local function companionKey(name)
     local list = WFD.C.companions or {}
     if not name then return nil end
     if list[name] then return name end
+    for key, e in pairs(list) do if WFD:FullName(e) == name then return key end end
     for key, e in pairs(list) do if e.name == name then return key end end
 end
 
@@ -97,7 +98,7 @@ local function runReport(rp, key)
     end
 
     -- the whole group, however large
-    local people = { { name = C.name or UnitName("player"), classFile = C.classFile, class = C.class, level = r.level, me = true } }
+    local people = { { name = WFD:FullName(C) or UnitName("player"), classFile = C.classFile, class = C.class, level = r.level, me = true } }
     local names = {}
     for name in pairs(r.party or {}) do names[#names + 1] = name end
     table.sort(names)
