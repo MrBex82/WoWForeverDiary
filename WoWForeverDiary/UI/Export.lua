@@ -161,6 +161,31 @@ end
 -- already told and translated by the game (the page itself knows no language of the diary). Pasted by hand,
 -- nothing leaves the computer. Kind "wfd-book", version 1.
 ------------------------------------------------------------------------
+-- the pictures of a day for the book: when they were taken (the clock of the computer, as in the name of the file),
+-- where, what for, and whether only the world is in it (clean). The page finds the files itself, the diary knows none but those it took at a milestone.
+local function shotsOf(C, idx)
+    local out = {}
+    local function clock(t) return date("%Y%m%d%H%M%S", t) end
+    for _, s in ipairs(C.days[idx] and C.days[idx].shots or {}) do
+        if type(s) == "table" and type(s.t) == "number" then
+            local place = (s.sub and s.sub ~= s.zone and (s.sub .. ", ") or "") .. (s.zone or "")
+            out[#out + 1] = { t = s.t, from = clock(s.t), to = s.to and clock(s.to) or nil, n = s.n or 1,
+                place = place ~= "" and place or nil, time = date("%H:%M", s.t), clean = s.clean }
+        end
+    end
+    for _, ev in ipairs(C.events or {}) do
+        if ev.day == idx and type(ev.shot) == "string" and ev.t then
+            local m, d, y, clk = ev.shot:match("_(%d%d)(%d%d)(%d%d)_(%d%d%d%d%d%d)")
+            if m then
+                out[#out + 1] = { t = ev.t, from = "20" .. y .. m .. d .. clk, n = 1, place = ev.s, time = date("%H:%M", ev.t), moment = true, clean = ev.clean }
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.from < b.from end)
+    for _, s in ipairs(out) do s.t = nil end
+    return #out > 0 and out or nil
+end
+
 function WFD:ExportBook()
     local C = self.C
     local name = WFD:FullName(C) or UnitName("player") or "?"
@@ -185,7 +210,8 @@ function WFD:ExportBook()
         for _, d in ipairs(ch.days) do
             local own = C.dayNotes and C.dayNotes[d]
             e.days[#e.days + 1] = { head = self:LongDate(d) .. " (" .. format(L["Day %d"], d) .. ")",
-                story = self:Narrate(d), own = (own or "") ~= "" and own or nil }
+                story = self:Narrate(d), own = (own or "") ~= "" and own or nil,
+                date = date("%Y%m%d", self:DayTime(d)), shots = shotsOf(C, d) }
         end
         book.chapters[#book.chapters + 1] = e
     end

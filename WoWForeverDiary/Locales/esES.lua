@@ -2022,3 +2022,6 @@ L["The notes of today are full (%d letters). Not noted: %s"] = "Las notas de hoy
 L["last on %s in %s"] = "la última vez el %s en %s"
 L["last on %s"] = "la última vez el %s"
 L["Show in a companion's tooltip when we last travelled, and my note"] = "Mostrar en la descripción de un compañero cuándo viajamos juntos por última vez, y mi nota"
+L["take a picture without the interface and without names"] = "tomar una imagen sin la interfaz y sin nombres"
+L["The picture follows right after the fight."] = "La imagen llega justo después del combate."
+L["Milestone screenshots without the interface and without names"] = "Capturas en los hitos sin la interfaz y sin nombres"

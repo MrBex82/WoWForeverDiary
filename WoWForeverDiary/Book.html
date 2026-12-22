@@ -7,7 +7,8 @@
 <!--
   The diary as a real book (N5, 20.12.2026). Open this file in a browser, paste what the game copies under
   Settings > Data > "Copy for the printed book", and print it or save it as a PDF. Nothing is loaded from or sent
-  to anywhere: no fonts, no scripts, no images from outside; the pasted text is only ever set as text.
+  to anywhere: no fonts, no scripts, no images from outside; the pasted text is only ever set as text. Pictures of
+  one's own (22.12.2026) are read from the folder the reader chooses, by this page alone, and drawn anew.
 -->
 <style>
   :root {
@@ -137,6 +138,39 @@
     display: grid; place-items: center; color: var(--rubric); font-size: 15pt; font-style: italic; }
   .colophon .cfoot { margin-top: auto; font-size: 8.5pt; color: var(--ink-soft); }
 
+  /* pictures of one's own at the end of a day: plates in a fine gold line */
+  .plates .row { display: flex; gap: 5mm; align-items: flex-start; margin-top: 4.5mm; break-inside: avoid; }
+  .plates figure { flex: 1 1 0; min-width: 0; margin: 0; }
+  .plates img { display: block; width: 100%; height: auto; padding: 1mm; border: .6pt solid var(--gold-dk); }
+  .plates figcaption { margin-top: 1.8mm; font-size: 9pt; line-height: 1.3; font-style: italic; text-align: center; color: var(--ink-soft); }
+  .plates .at { margin-left: .35em; font-style: normal; color: var(--rubric); white-space: nowrap; }
+
+  /* ---------------------------------------------------------------- choosing the pictures */
+  .desk.wide { max-width: 64rem; margin: 3vh auto; }
+  .doing { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
+  dialog .doing { margin-bottom: 0; }
+  .desk .doing.sticky { position: sticky; top: 0; z-index: 1; margin: 1rem -1rem; padding: .75rem 1rem; background: var(--vellum); }
+  .act:disabled { opacity: .5; cursor: default; }
+  .day-of { margin: 1.6rem 0 .6rem; font-size: 13pt; font-weight: normal; color: var(--rubric); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.1rem 1rem; }
+  .card { font-size: 10pt; line-height: 1.35; color: var(--ink-soft); }
+  .card label { display: block; position: relative; cursor: pointer; }
+  .card canvas { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: .4rem; background: var(--vellum-dk);
+    outline: 1px solid var(--gold-dk); opacity: .55; }
+  .card input { position: absolute; left: .5rem; top: .5rem; width: 1.4rem; height: 1.4rem; margin: 0; accent-color: var(--rubric); }
+  .card.on { color: var(--ink); }
+  .card.on canvas { opacity: 1; outline: 3px solid var(--rubric); }
+  .card .at { margin-left: .4em; color: var(--rubric); }
+  .card .shows { display: block; font-style: italic; }
+  .card button, .link { padding: 0; font: inherit; border: 0; background: none; color: var(--rubric); text-decoration: underline; cursor: pointer; }
+  dialog { width: min(92vw, 150vh); max-width: none; max-height: 96vh; padding: 1.25rem 1.5rem; color: var(--ink); background: var(--vellum); border: 1px solid var(--gold); }
+  dialog::backdrop { background: rgba(18, 12, 8, .8); }
+  dialog h2 { margin: 0; text-align: left; }
+  dialog p { margin: .3rem 0 .8rem; }
+  .cover-on { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; cursor: crosshair; touch-action: none; user-select: none; }
+  .cover-on canvas { display: block; max-width: 100%; max-height: 66vh; }
+  .area { position: absolute; background: rgba(42, 29, 19, .82); outline: 2px solid var(--gold); cursor: pointer; }
+
   [hidden] { display: none !important; }
 
   @media screen and (max-width: 600px) {
@@ -157,7 +191,7 @@
   @page cover { margin: 0; @bottom-center { content: none; } }
   @media print {
     html, body { background: none; }
-    .bar, .desk, .count { display: none !important; }
+    .bar, .desk, .count, dialog { display: none !important; }
     .book { padding: 0; text-rendering: geometricPrecision; }
     .sheet { width: auto; min-height: 0; margin: 0; padding: 0; background: none; box-shadow: none; break-before: page;
       animation: none !important; }
@@ -189,9 +223,43 @@
   <p data-t="private" style="margin-top:1.2rem;font-size:9.5pt;color:var(--ink-soft)"></p>
 </main>
 
+<main class="desk wide" id="picker" hidden>
+  <h1 data-t="picsHead"></h1>
+  <p data-t="picsIntro"></p>
+  <p data-t="picsAsk"></p>
+  <div class="doing">
+    <button class="act" id="single" data-t="single"></button>
+    <button class="act quiet" id="folder" data-t="folder"></button>
+  </div>
+  <input type="file" id="folderIn" webkitdirectory multiple hidden>
+  <input type="file" id="singleIn" accept=".jpg,.jpeg,.png,.tga" multiple hidden>
+  <p id="fits" role="status"></p>
+  <p id="odd" role="status" hidden></p>
+  <p id="tga" hidden></p>
+  <p id="more" hidden><span></span> <button class="link" id="showMore" data-t="showMore"></button></p>
+  <p id="uiNote" data-t="uiNote" hidden></p>
+  <div class="doing sticky">
+    <button class="act" id="take"></button>
+    <button class="act quiet" id="all" data-t="all"></button>
+    <button class="act quiet" id="none" data-t="none"></button>
+  </div>
+  <div id="cards"></div>
+</main>
+<dialog id="coverer" aria-labelledby="coverHead">
+  <h2 id="coverHead" data-t="coverHead"></h2>
+  <p data-t="coverHelp"></p>
+  <div class="cover-on" id="coverOn"></div>
+  <div class="doing">
+    <button class="act" id="coverTake" data-t="coverTake"></button>
+    <button class="act quiet" id="coverNo" data-t="cancel"></button>
+  </div>
+</dialog>
+
 <div class="bar" id="bar" hidden>
   <span data-t="printHint"></span>
+  <span id="left" role="status" hidden></span>
   <button class="act" id="print" data-t="print"></button>
+  <button class="act" id="pics" data-t="pics" hidden></button>
   <button class="act quiet" id="add" data-t="add"></button>
   <button class="act quiet" id="again" data-t="again"></button>
 </div>
@@ -208,7 +276,32 @@ const UI = {
     printHint: "In the print dialog choose A5 paper and turn on background graphics for the cover.",
     private: "Everything stays on this computer: the page loads nothing and sends nothing.",
     bad: "This is not a diary for the book. Copy it in the game with \"Copy for the printed book\" and paste all of it.",
-    empty: "Paste the copied diary first." },
+    empty: "Paste the copied diary first.",
+    pics: "Add my pictures",
+    picsHead: "Pictures for the book",
+    picsIntro: "Open the folder Screenshots in the _forever_ folder of the game, mark all pictures with Ctrl+A and confirm. The page picks out those that belong to this diary.",
+    picsAsk: "Nothing leaves this computer. If you choose the whole folder instead, the window shows folders only, and the browser may ask whether to upload the files.",
+    folder: "Choose the whole folder",
+    single: "Choose pictures",
+    fits: "{n} pictures belong to this diary, {c} of them without the interface.",
+    odd: "{n} of the chosen pictures do not fit: the diary has no entry for the day they were taken, or they are no longer named as the game named them.",
+    more: "{n} more were taken on days of this diary, but are not noted in it.",
+    showMore: "Show these too",
+    loose: "Not noted in the diary",
+    tga: "{n} pictures are TGA files, which no browser can show. In the game, /console screenshotFormat jpeg makes new ones JPG.",
+    ui: "Shows the interface",
+    uiNote: "Pictures with the interface can show chat and the names of other players. They are never chosen by themselves; before you take one in, you can cover what nobody should read.",
+    take: "Put {n} pictures in the book",
+    takeNone: "Back to the book without pictures",
+    all: "All without the interface",
+    none: "None",
+    cover: "Cover areas",
+    coverHead: "Cover chat and names",
+    coverHelp: "Draw an area over everything nobody should read. Click an area to remove it. The areas become part of the picture; nothing stays beneath them.",
+    coverTake: "Take this picture",
+    cancel: "Cancel",
+    working: "Preparing the pictures: {n} of {m}",
+    broken: "{n} pictures could not be read and are left out." },
   de: { add: "Weiteren Charakter dazu", sofar: "Bisher im Buch:",
     heading: "Das Tagebuch als Buch", intro: "Setzt dein Reisetagebuch als druckbares Buch, mit Einband, Kapiteln, Andenken und Kolophon.",
     step1: "Im Spiel: Einstellungen, Daten, \u201eF\u00fcr das gedruckte Buch kopieren\u201c, dann Strg+C.", step2: "Unten einf\u00fcgen (Strg+V) und das Buch setzen.",
@@ -216,7 +309,32 @@ const UI = {
     printHint: "Im Druckdialog Papier A5 w\u00e4hlen und Hintergrundgrafiken f\u00fcr den Einband einschalten.",
     private: "Alles bleibt auf diesem Rechner: Die Seite l\u00e4dt nichts und sendet nichts.",
     bad: "Das ist kein Tagebuch f\u00fcr das Buch. Im Spiel mit \u201eF\u00fcr das gedruckte Buch kopieren\u201c kopieren und alles einf\u00fcgen.",
-    empty: "Zuerst das kopierte Tagebuch einf\u00fcgen." },
+    empty: "Zuerst das kopierte Tagebuch einf\u00fcgen.",
+    pics: "Eigene Bilder dazu",
+    picsHead: "Bilder f\u00fcr das Buch",
+    picsIntro: "\u00d6ffne im Spielordner _forever_ den Ordner Screenshots, markiere mit Strg+A alle Bilder und best\u00e4tige. Die Seite sucht die heraus, die zu diesem Tagebuch geh\u00f6ren.",
+    picsAsk: "Nichts verl\u00e4sst diesen Rechner. W\u00e4hlst du stattdessen den ganzen Ordner, zeigt das Fenster nur Ordner, und der Browser fragt vielleicht, ob die Dateien hochgeladen werden sollen.",
+    folder: "Ganzen Ordner w\u00e4hlen",
+    single: "Bilder w\u00e4hlen",
+    fits: "{n} Bilder geh\u00f6ren zu diesem Tagebuch, davon {c} ohne Oberfl\u00e4che.",
+    odd: "{n} der gew\u00e4hlten Bilder passen nicht: F\u00fcr den Tag der Aufnahme hat das Tagebuch keinen Eintrag, oder sie hei\u00dfen nicht mehr so, wie das Spiel sie benannt hat.",
+    more: "{n} weitere sind an Tagen dieses Tagebuchs entstanden, aber nicht darin vermerkt.",
+    showMore: "Auch diese zeigen",
+    loose: "Nicht im Tagebuch vermerkt",
+    tga: "{n} Bilder sind TGA-Dateien, die kein Browser zeigen kann. Im Spiel stellt /console screenshotFormat jpeg neue Bilder auf JPG um.",
+    ui: "Zeigt die Oberfl\u00e4che",
+    uiNote: "Bilder mit Oberfl\u00e4che k\u00f6nnen Chat und Namen anderer Spieler zeigen. Sie sind nie von selbst ausgew\u00e4hlt; bevor du eines nimmst, kannst du abdecken, was niemand lesen soll.",
+    take: "{n} Bilder ins Buch legen",
+    takeNone: "Ohne Bilder zur\u00fcck zum Buch",
+    all: "Alle ohne Oberfl\u00e4che",
+    none: "Keine",
+    cover: "Abdecken",
+    coverHead: "Chat und Namen abdecken",
+    coverHelp: "Ziehe eine Fl\u00e4che \u00fcber alles, was niemand lesen soll. Ein Klick auf eine Fl\u00e4che entfernt sie. Die Fl\u00e4chen werden Teil des Bildes, darunter bleibt nichts zur\u00fcck.",
+    coverTake: "Dieses Bild nehmen",
+    cancel: "Abbrechen",
+    working: "Bilder werden vorbereitet: {n} von {m}",
+    broken: "{n} Bilder lie\u00dfen sich nicht lesen und fehlen im Buch." },
   es: { add: "A\u00f1adir otro personaje", sofar: "En el libro hasta ahora:",
     heading: "El diario como libro", intro: "Convierte tu diario de viaje en un libro imprimible, con tapa, cap\u00edtulos, recuerdos y colof\u00f3n.",
     step1: "En el juego: Opciones, Datos, \u00abCopiar para el libro impreso\u00bb, luego Ctrl+C.", step2: "P\u00e9galo abajo (Ctrl+V) y compone el libro.",
@@ -224,7 +342,32 @@ const UI = {
     printHint: "En el di\u00e1logo de impresi\u00f3n elige papel A5 y activa los gr\u00e1ficos de fondo para la tapa.",
     private: "Todo se queda en este equipo: la p\u00e1gina no carga ni env\u00eda nada.",
     bad: "Esto no es un diario para el libro. C\u00f3pialo en el juego con \u00abCopiar para el libro impreso\u00bb y p\u00e9galo entero.",
-    empty: "Pega primero el diario copiado." },
+    empty: "Pega primero el diario copiado.",
+    pics: "A\u00f1adir mis im\u00e1genes",
+    picsHead: "Im\u00e1genes para el libro",
+    picsIntro: "Abre la carpeta Screenshots dentro de la carpeta _forever_ del juego, marca todas las im\u00e1genes con Ctrl+A y confirma. La p\u00e1gina busca las que pertenecen a este diario.",
+    picsAsk: "Nada sale de este equipo. Si eliges la carpeta entera, la ventana solo muestra carpetas y el navegador puede preguntar si quieres subir los archivos.",
+    folder: "Elegir la carpeta entera",
+    single: "Elegir im\u00e1genes",
+    fits: "{n} im\u00e1genes pertenecen a este diario, {c} de ellas sin la interfaz.",
+    odd: "{n} de las im\u00e1genes elegidas no encajan: el diario no tiene entrada del d\u00eda en que se tomaron, o ya no se llaman como las nombr\u00f3 el juego.",
+    more: "{n} m\u00e1s se tomaron en d\u00edas de este diario, pero no est\u00e1n anotadas en \u00e9l.",
+    showMore: "Mostrar tambi\u00e9n estas",
+    loose: "No anotada en el diario",
+    tga: "{n} im\u00e1genes son archivos TGA, que ning\u00fan navegador puede mostrar. En el juego, /console screenshotFormat jpeg guarda las nuevas en JPG.",
+    ui: "Muestra la interfaz",
+    uiNote: "Las im\u00e1genes con la interfaz pueden mostrar el chat y los nombres de otros jugadores. Nunca se eligen solas; antes de incluir una puedes cubrir lo que nadie deba leer.",
+    take: "Poner {n} im\u00e1genes en el libro",
+    takeNone: "Volver al libro sin im\u00e1genes",
+    all: "Todas sin la interfaz",
+    none: "Ninguna",
+    cover: "Cubrir zonas",
+    coverHead: "Cubrir el chat y los nombres",
+    coverHelp: "Dibuja una zona sobre todo lo que nadie deba leer. Haz clic en una zona para quitarla. Las zonas pasan a ser parte de la imagen; debajo no queda nada.",
+    coverTake: "Incluir esta imagen",
+    cancel: "Cancelar",
+    working: "Preparando las im\u00e1genes: {n} de {m}",
+    broken: "{n} im\u00e1genes no se pudieron leer y no aparecen." },
   fr: { add: "Ajouter un personnage", sofar: "Dans le livre jusqu'ici :",
     heading: "Le carnet en livre", intro: "Met en page ton carnet de voyage en livre imprimable, avec couverture, chapitres, souvenirs et colophon.",
     step1: "Dans le jeu : Param\u00e8tres, Donn\u00e9es, \u00ab Copier pour le livre imprim\u00e9 \u00bb, puis Ctrl+C.", step2: "Colle-le ci-dessous (Ctrl+V) et compose le livre.",
@@ -232,7 +375,32 @@ const UI = {
     printHint: "Dans la fen\u00eatre d'impression, choisis le papier A5 et active les graphismes d'arri\u00e8re-plan pour la couverture.",
     private: "Tout reste sur cet ordinateur : la page ne charge et n'envoie rien.",
     bad: "Ce n'est pas un carnet pour le livre. Copie-le dans le jeu avec \u00ab Copier pour le livre imprim\u00e9 \u00bb et colle-le en entier.",
-    empty: "Colle d'abord le carnet copi\u00e9." },
+    empty: "Colle d'abord le carnet copi\u00e9.",
+    pics: "Ajouter mes images",
+    picsHead: "Images pour le livre",
+    picsIntro: "Ouvre le dossier Screenshots dans le dossier _forever_ du jeu, s\u00e9lectionne toutes les images avec Ctrl+A et confirme. La page retient celles qui appartiennent \u00e0 ce carnet.",
+    picsAsk: "Rien ne quitte cet ordinateur. Si tu choisis tout le dossier, la fen\u00eatre n'affiche que des dossiers et le navigateur demandera peut-\u00eatre s'il faut importer les fichiers.",
+    folder: "Choisir tout le dossier",
+    single: "Choisir les images",
+    fits: "{n} images appartiennent \u00e0 ce carnet, dont {c} sans l'interface.",
+    odd: "{n} des images choisies ne conviennent pas : le carnet n'a rien pour le jour o\u00f9 elles ont \u00e9t\u00e9 prises, ou elles ne portent plus le nom donn\u00e9 par le jeu.",
+    more: "{n} autres ont \u00e9t\u00e9 prises des jours de ce carnet, mais n'y sont pas not\u00e9es.",
+    showMore: "Les montrer aussi",
+    loose: "Non not\u00e9e dans le carnet",
+    tga: "{n} images sont des fichiers TGA, qu'aucun navigateur ne peut afficher. Dans le jeu, /console screenshotFormat jpeg enregistre les nouvelles en JPG.",
+    ui: "Montre l'interface",
+    uiNote: "Les images avec l'interface peuvent montrer la discussion et les noms d'autres joueurs. Elles ne sont jamais choisies d'office ; avant d'en prendre une, tu peux couvrir ce que personne ne doit lire.",
+    take: "Mettre {n} images dans le livre",
+    takeNone: "Revenir au livre sans images",
+    all: "Toutes sans l'interface",
+    none: "Aucune",
+    cover: "Couvrir des zones",
+    coverHead: "Couvrir la discussion et les noms",
+    coverHelp: "Trace une zone sur tout ce que personne ne doit lire. Clique sur une zone pour l'enlever. Les zones font partie de l'image ; rien ne reste dessous.",
+    coverTake: "Prendre cette image",
+    cancel: "Annuler",
+    working: "Pr\u00e9paration des images : {n} sur {m}",
+    broken: "{n} images n'ont pas pu \u00eatre lues et manquent dans le livre." },
   pt: { add: "Adicionar outro personagem", sofar: "No livro at\u00e9 agora:",
     heading: "O di\u00e1rio como livro", intro: "Transforme seu di\u00e1rio de viagem em um livro para imprimir, com capa, cap\u00edtulos, lembran\u00e7as e colof\u00e3o.",
     step1: "No jogo: Configura\u00e7\u00f5es, Dados, \u201cCopiar para o livro impresso\u201d, depois Ctrl+C.", step2: "Cole abaixo (Ctrl+V) e monte o livro.",
@@ -240,7 +408,32 @@ const UI = {
     printHint: "Na janela de impress\u00e3o escolha papel A5 e ative os gr\u00e1ficos de fundo para a capa.",
     private: "Tudo fica neste computador: a p\u00e1gina n\u00e3o carrega nem envia nada.",
     bad: "Isto n\u00e3o \u00e9 um di\u00e1rio para o livro. Copie no jogo com \u201cCopiar para o livro impresso\u201d e cole tudo.",
-    empty: "Cole primeiro o di\u00e1rio copiado." },
+    empty: "Cole primeiro o di\u00e1rio copiado.",
+    pics: "Adicionar minhas imagens",
+    picsHead: "Imagens para o livro",
+    picsIntro: "Abra a pasta Screenshots dentro da pasta _forever_ do jogo, marque todas as imagens com Ctrl+A e confirme. A p\u00e1gina separa as que pertencem a este di\u00e1rio.",
+    picsAsk: "Nada sai deste computador. Se voc\u00ea escolher a pasta inteira, a janela mostra s\u00f3 pastas, e o navegador pode perguntar se deve enviar os arquivos.",
+    folder: "Escolher a pasta inteira",
+    single: "Escolher imagens",
+    fits: "{n} imagens pertencem a este di\u00e1rio, {c} delas sem a interface.",
+    odd: "{n} das imagens escolhidas n\u00e3o servem: o di\u00e1rio n\u00e3o tem registro do dia em que foram tiradas, ou elas n\u00e3o t\u00eam mais o nome dado pelo jogo.",
+    more: "Outras {n} foram tiradas em dias deste di\u00e1rio, mas n\u00e3o est\u00e3o anotadas nele.",
+    showMore: "Mostrar estas tamb\u00e9m",
+    loose: "N\u00e3o anotada no di\u00e1rio",
+    tga: "{n} imagens s\u00e3o arquivos TGA, que nenhum navegador mostra. No jogo, /console screenshotFormat jpeg grava as novas em JPG.",
+    ui: "Mostra a interface",
+    uiNote: "Imagens com a interface podem mostrar o chat e os nomes de outros jogadores. Elas nunca s\u00e3o escolhidas sozinhas; antes de incluir uma, voc\u00ea pode cobrir o que ningu\u00e9m deve ler.",
+    take: "Colocar {n} imagens no livro",
+    takeNone: "Voltar ao livro sem imagens",
+    all: "Todas sem a interface",
+    none: "Nenhuma",
+    cover: "Cobrir \u00e1reas",
+    coverHead: "Cobrir o chat e os nomes",
+    coverHelp: "Desenhe uma \u00e1rea sobre tudo o que ningu\u00e9m deve ler. Clique em uma \u00e1rea para remov\u00ea-la. As \u00e1reas viram parte da imagem; nada fica por baixo.",
+    coverTake: "Incluir esta imagem",
+    cancel: "Cancelar",
+    working: "Preparando as imagens: {n} de {m}",
+    broken: "{n} imagens n\u00e3o puderam ser lidas e ficaram de fora." },
   ru: { add: "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u043f\u0435\u0440\u0441\u043e\u043d\u0430\u0436\u0430", sofar: "\u0423\u0436\u0435 \u0432 \u043a\u043d\u0438\u0433\u0435:",
     heading: "\u0414\u043d\u0435\u0432\u043d\u0438\u043a \u043a\u0430\u043a \u043a\u043d\u0438\u0433\u0430", intro: "\u0421\u0432\u0435\u0440\u0441\u0442\u0430\u0442\u044c \u0434\u043d\u0435\u0432\u043d\u0438\u043a \u043f\u0443\u0442\u0435\u0448\u0435\u0441\u0442\u0432\u0438\u0439 \u0432 \u043a\u043d\u0438\u0433\u0443 \u0434\u043b\u044f \u043f\u0435\u0447\u0430\u0442\u0438: \u043e\u0431\u043b\u043e\u0436\u043a\u0430, \u0433\u043b\u0430\u0432\u044b, \u043f\u0430\u043c\u044f\u0442\u043d\u044b\u0435 \u0432\u0435\u0449\u0438, \u043a\u043e\u043b\u043e\u0444\u043e\u043d.",
     step1: "\u0412 \u0438\u0433\u0440\u0435: \u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438, \u0414\u0430\u043d\u043d\u044b\u0435, \u00ab\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0434\u043b\u044f \u043f\u0435\u0447\u0430\u0442\u043d\u043e\u0439 \u043a\u043d\u0438\u0433\u0438\u00bb, \u0437\u0430\u0442\u0435\u043c Ctrl+C.", step2: "\u0412\u0441\u0442\u0430\u0432\u044c\u0442\u0435 \u043d\u0438\u0436\u0435 (Ctrl+V) \u0438 \u0441\u0432\u0435\u0440\u0441\u0442\u0430\u0439\u0442\u0435 \u043a\u043d\u0438\u0433\u0443.",
@@ -248,7 +441,32 @@ const UI = {
     printHint: "\u0412 \u043e\u043a\u043d\u0435 \u043f\u0435\u0447\u0430\u0442\u0438 \u0432\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0431\u0443\u043c\u0430\u0433\u0443 A5 \u0438 \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u0435 \u0444\u043e\u043d\u043e\u0432\u0443\u044e \u0433\u0440\u0430\u0444\u0438\u043a\u0443 \u0434\u043b\u044f \u043e\u0431\u043b\u043e\u0436\u043a\u0438.",
     private: "\u0412\u0441\u0451 \u043e\u0441\u0442\u0430\u0451\u0442\u0441\u044f \u043d\u0430 \u044d\u0442\u043e\u043c \u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440\u0435: \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u0442 \u0438 \u043d\u0435 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u044f\u0435\u0442.",
     bad: "\u042d\u0442\u043e \u043d\u0435 \u0434\u043d\u0435\u0432\u043d\u0438\u043a \u0434\u043b\u044f \u043a\u043d\u0438\u0433\u0438. \u0421\u043a\u043e\u043f\u0438\u0440\u0443\u0439\u0442\u0435 \u0435\u0433\u043e \u0432 \u0438\u0433\u0440\u0435 \u043a\u043d\u043e\u043f\u043a\u043e\u0439 \u00ab\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0434\u043b\u044f \u043f\u0435\u0447\u0430\u0442\u043d\u043e\u0439 \u043a\u043d\u0438\u0433\u0438\u00bb \u0438 \u0432\u0441\u0442\u0430\u0432\u044c\u0442\u0435 \u0446\u0435\u043b\u0438\u043a\u043e\u043c.",
-    empty: "\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0432\u0441\u0442\u0430\u0432\u044c\u0442\u0435 \u0441\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0439 \u0434\u043d\u0435\u0432\u043d\u0438\u043a." },
+    empty: "\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0432\u0441\u0442\u0430\u0432\u044c\u0442\u0435 \u0441\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0439 \u0434\u043d\u0435\u0432\u043d\u0438\u043a.",
+    pics: "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0441\u0432\u043e\u0438 \u0441\u043d\u0438\u043c\u043a\u0438",
+    picsHead: "\u0421\u043d\u0438\u043c\u043a\u0438 \u0434\u043b\u044f \u043a\u043d\u0438\u0433\u0438",
+    picsIntro: "\u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u043f\u0430\u043f\u043a\u0443 Screenshots \u0432 \u043f\u0430\u043f\u043a\u0435 \u0438\u0433\u0440\u044b _forever_, \u0432\u044b\u0434\u0435\u043b\u0438\u0442\u0435 \u0432\u0441\u0435 \u0441\u043d\u0438\u043c\u043a\u0438 (Ctrl+A) \u0438 \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435. \u0421\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u0441\u0430\u043c\u0430 \u043e\u0442\u0431\u0435\u0440\u0435\u0442 \u0442\u0435, \u0447\u0442\u043e \u043e\u0442\u043d\u043e\u0441\u044f\u0442\u0441\u044f \u043a \u044d\u0442\u043e\u043c\u0443 \u0434\u043d\u0435\u0432\u043d\u0438\u043a\u0443.",
+    picsAsk: "\u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u043f\u043e\u043a\u0438\u0434\u0430\u0435\u0442 \u044d\u0442\u043e\u0442 \u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440. \u0415\u0441\u043b\u0438 \u0432\u044b\u0431\u0440\u0430\u0442\u044c \u0432\u0441\u044e \u043f\u0430\u043f\u043a\u0443, \u0432 \u043e\u043a\u043d\u0435 \u0432\u0438\u0434\u043d\u044b \u0442\u043e\u043b\u044c\u043a\u043e \u043f\u0430\u043f\u043a\u0438, \u0430 \u0431\u0440\u0430\u0443\u0437\u0435\u0440 \u043c\u043e\u0436\u0435\u0442 \u0441\u043f\u0440\u043e\u0441\u0438\u0442\u044c, \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u043b\u0438 \u0444\u0430\u0439\u043b\u044b.",
+    folder: "\u0412\u044b\u0431\u0440\u0430\u0442\u044c \u0432\u0441\u044e \u043f\u0430\u043f\u043a\u0443",
+    single: "\u0412\u044b\u0431\u0440\u0430\u0442\u044c \u0441\u043d\u0438\u043c\u043a\u0438",
+    fits: "\u0421\u043d\u0438\u043c\u043a\u043e\u0432 \u043a \u044d\u0442\u043e\u043c\u0443 \u0434\u043d\u0435\u0432\u043d\u0438\u043a\u0443: {n}, \u0438\u0437 \u043d\u0438\u0445 \u0431\u0435\u0437 \u0438\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430: {c}.",
+    odd: "\u041d\u0435 \u043f\u043e\u0434\u0445\u043e\u0434\u044f\u0442 \u0438\u0437 \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0445: {n}. \u0412 \u0434\u043d\u0435\u0432\u043d\u0438\u043a\u0435 \u043d\u0435\u0442 \u0437\u0430\u043f\u0438\u0441\u0438 \u0437\u0430 \u0434\u0435\u043d\u044c \u0441\u044a\u0435\u043c\u043a\u0438, \u0438\u043b\u0438 \u0438\u043c\u0435\u043d\u0430 \u0444\u0430\u0439\u043b\u043e\u0432 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u044b.",
+    more: "\u0415\u0449\u0435 \u0441\u043d\u0438\u043c\u043a\u043e\u0432, \u0441\u0434\u0435\u043b\u0430\u043d\u043d\u044b\u0445 \u0432 \u0434\u043d\u0438 \u044d\u0442\u043e\u0433\u043e \u0434\u043d\u0435\u0432\u043d\u0438\u043a\u0430, \u043d\u043e \u043d\u0435 \u043e\u0442\u043c\u0435\u0447\u0435\u043d\u043d\u044b\u0445 \u0432 \u043d\u0435\u043c: {n}.",
+    showMore: "\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u0438 \u0438\u0445",
+    loose: "\u041d\u0435 \u043e\u0442\u043c\u0435\u0447\u0435\u043d \u0432 \u0434\u043d\u0435\u0432\u043d\u0438\u043a\u0435",
+    tga: "\u0421\u043d\u0438\u043c\u043a\u043e\u0432 \u0432 \u0444\u043e\u0440\u043c\u0430\u0442\u0435 TGA: {n}. \u0411\u0440\u0430\u0443\u0437\u0435\u0440\u044b \u0438\u0445 \u043d\u0435 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u044e\u0442. \u0412 \u0438\u0433\u0440\u0435 \u043a\u043e\u043c\u0430\u043d\u0434\u0430 /console screenshotFormat jpeg \u0432\u043a\u043b\u044e\u0447\u0430\u0435\u0442 JPG \u0434\u043b\u044f \u043d\u043e\u0432\u044b\u0445 \u0441\u043d\u0438\u043c\u043a\u043e\u0432.",
+    ui: "\u0412\u0438\u0434\u0435\u043d \u0438\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441",
+    uiNote: "\u041d\u0430 \u0441\u043d\u0438\u043c\u043a\u0430\u0445 \u0441 \u0438\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u043e\u043c \u043c\u043e\u0433\u0443\u0442 \u0431\u044b\u0442\u044c \u0432\u0438\u0434\u043d\u044b \u0447\u0430\u0442 \u0438 \u0438\u043c\u0435\u043d\u0430 \u0434\u0440\u0443\u0433\u0438\u0445 \u0438\u0433\u0440\u043e\u043a\u043e\u0432. \u0421\u0430\u043c\u0438 \u043e\u043d\u0438 \u043d\u0438\u043a\u043e\u0433\u0434\u0430 \u043d\u0435 \u0432\u044b\u0431\u0438\u0440\u0430\u044e\u0442\u0441\u044f; \u043f\u0440\u0435\u0436\u0434\u0435 \u0447\u0435\u043c \u0432\u0437\u044f\u0442\u044c \u0442\u0430\u043a\u043e\u0439 \u0441\u043d\u0438\u043c\u043e\u043a, \u043c\u043e\u0436\u043d\u043e \u0437\u0430\u043a\u0440\u044b\u0442\u044c \u0442\u043e, \u0447\u0442\u043e \u043d\u0438\u043a\u0442\u043e \u043d\u0435 \u0434\u043e\u043b\u0436\u0435\u043d \u043f\u0440\u043e\u0447\u0435\u0441\u0442\u044c.",
+    take: "\u0412\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0432 \u043a\u043d\u0438\u0433\u0443, \u0441\u043d\u0438\u043c\u043a\u043e\u0432: {n}",
+    takeNone: "\u0412\u0435\u0440\u043d\u0443\u0442\u044c\u0441\u044f \u043a \u043a\u043d\u0438\u0433\u0435 \u0431\u0435\u0437 \u0441\u043d\u0438\u043c\u043a\u043e\u0432",
+    all: "\u0412\u0441\u0435 \u0431\u0435\u0437 \u0438\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430",
+    none: "\u041d\u0438 \u043e\u0434\u043d\u043e\u0433\u043e",
+    cover: "\u0417\u0430\u043a\u0440\u044b\u0442\u044c \u043e\u0431\u043b\u0430\u0441\u0442\u0438",
+    coverHead: "\u0417\u0430\u043a\u0440\u044b\u0442\u044c \u0447\u0430\u0442 \u0438 \u0438\u043c\u0435\u043d\u0430",
+    coverHelp: "\u041e\u0431\u0432\u0435\u0434\u0438\u0442\u0435 \u0432\u0441\u0435, \u0447\u0442\u043e \u043d\u0438\u043a\u0442\u043e \u043d\u0435 \u0434\u043e\u043b\u0436\u0435\u043d \u043f\u0440\u043e\u0447\u0435\u0441\u0442\u044c. \u0429\u0435\u043b\u0447\u043e\u043a \u043f\u043e \u043e\u0431\u043b\u0430\u0441\u0442\u0438 \u0443\u0431\u0438\u0440\u0430\u0435\u0442 \u0435\u0435. \u041e\u0431\u043b\u0430\u0441\u0442\u0438 \u0441\u0442\u0430\u043d\u043e\u0432\u044f\u0442\u0441\u044f \u0447\u0430\u0441\u0442\u044c\u044e \u0441\u043d\u0438\u043c\u043a\u0430, \u043f\u043e\u0434 \u043d\u0438\u043c\u0438 \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u043e\u0441\u0442\u0430\u0435\u0442\u0441\u044f.",
+    coverTake: "\u0412\u0437\u044f\u0442\u044c \u044d\u0442\u043e\u0442 \u0441\u043d\u0438\u043c\u043e\u043a",
+    cancel: "\u041e\u0442\u043c\u0435\u043d\u0430",
+    working: "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430 \u0441\u043d\u0438\u043c\u043a\u043e\u0432: {n} \u0438\u0437 {m}",
+    broken: "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043f\u0440\u043e\u0447\u0435\u0441\u0442\u044c \u0441\u043d\u0438\u043c\u043a\u043e\u0432: {n}. \u0412 \u043a\u043d\u0438\u0433\u0435 \u0438\u0445 \u043d\u0435\u0442." },
   ko: { add: "\ub2e4\ub978 \uce90\ub9ad\ud130 \ucd94\uac00", sofar: "\uc9c0\uae08\uae4c\uc9c0 \ucc45\uc5d0 \ub2f4\uae34 \uce90\ub9ad\ud130:",
     heading: "\ucc45\uc73c\ub85c \ub9cc\ub4dc\ub294 \uc77c\uae30", intro: "\uc5ec\ud589 \uc77c\uae30\ub97c \ud45c\uc9c0, \uc7a5, \uae30\ub150\ud488, \uac04\uae30\uac00 \uc788\ub294 \uc778\uc1c4\uc6a9 \ucc45\uc73c\ub85c \ub9cc\ub4ed\ub2c8\ub2e4.",
     step1: "\uac8c\uc784\uc5d0\uc11c: \uc124\uc815, \ub370\uc774\ud130, \u201c\uc778\uc1c4\uc6a9 \ucc45\uc73c\ub85c \ubcf5\uc0ac\u201d, \uadf8\ub2e4\uc74c Ctrl+C.", step2: "\uc544\ub798\uc5d0 \ubd99\uc5ec \ub123\uace0(Ctrl+V) \ucc45\uc744 \ub9cc\ub4dc\uc138\uc694.",
@@ -256,7 +474,32 @@ const UI = {
     printHint: "\uc778\uc1c4 \ucc3d\uc5d0\uc11c A5 \uc6a9\uc9c0\ub97c \uace0\ub974\uace0 \ud45c\uc9c0\ub97c \uc704\ud574 \ubc30\uacbd \uadf8\ub798\ud53d\uc744 \ucf1c\uc138\uc694.",
     private: "\ubaa8\ub4e0 \ub0b4\uc6a9\uc740 \uc774 \ucef4\ud4e8\ud130\uc5d0\ub9cc \ub0a8\uc2b5\ub2c8\ub2e4. \uc774 \ud398\uc774\uc9c0\ub294 \uc544\ubb34\uac83\ub3c4 \ubd88\ub7ec\uc624\uac70\ub098 \ubcf4\ub0b4\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4.",
     bad: "\ucc45\uc6a9 \uc77c\uae30\uac00 \uc544\ub2d9\ub2c8\ub2e4. \uac8c\uc784\uc5d0\uc11c \u201c\uc778\uc1c4\uc6a9 \ucc45\uc73c\ub85c \ubcf5\uc0ac\u201d\ub85c \ubcf5\uc0ac\ud55c \ub4a4 \uc804\ubd80 \ubd99\uc5ec \ub123\uc73c\uc138\uc694.",
-    empty: "\uba3c\uc800 \ubcf5\uc0ac\ud55c \uc77c\uae30\ub97c \ubd99\uc5ec \ub123\uc73c\uc138\uc694." },
+    empty: "\uba3c\uc800 \ubcf5\uc0ac\ud55c \uc77c\uae30\ub97c \ubd99\uc5ec \ub123\uc73c\uc138\uc694.",
+    pics: "\ub0b4 \uc0ac\uc9c4 \ucd94\uac00",
+    picsHead: "\ucc45\uc5d0 \ub123\uc744 \uc0ac\uc9c4",
+    picsIntro: "\uac8c\uc784\uc758 _forever_ \ud3f4\ub354\uc5d0\uc11c Screenshots \ud3f4\ub354\ub97c \uc5f4\uace0 Ctrl+A\ub85c \ubaa8\ub4e0 \uc0ac\uc9c4\uc744 \uc120\ud0dd\ud55c \ub4a4 \ud655\uc778\ud558\uc138\uc694. \uc774 \uc77c\uae30\uc5d0 \uc18d\ud55c \uc0ac\uc9c4\uc740 \ud398\uc774\uc9c0\uac00 \uace8\ub77c\ub0c5\ub2c8\ub2e4.",
+    picsAsk: "\uc544\ubb34\uac83\ub3c4 \uc774 \ucef4\ud4e8\ud130\ub97c \ub5a0\ub098\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4. \ud3f4\ub354 \uc804\uccb4\ub97c \uc120\ud0dd\ud558\uba74 \ucc3d\uc5d0 \ud3f4\ub354\ub9cc \ud45c\uc2dc\ub418\uace0, \ube0c\ub77c\uc6b0\uc800\uac00 \ud30c\uc77c\uc744 \uc5c5\ub85c\ub4dc\ud560\uc9c0 \ubb3c\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4.",
+    folder: "\ud3f4\ub354 \uc804\uccb4 \uc120\ud0dd",
+    single: "\uc0ac\uc9c4 \uc120\ud0dd",
+    fits: "\uc774 \uc77c\uae30\uc5d0 \uc18d\ud55c \uc0ac\uc9c4 {n}\uc7a5, \uadf8\uc911 \uc778\ud130\ud398\uc774\uc2a4 \uc5c6\ub294 \uc0ac\uc9c4 {c}\uc7a5.",
+    odd: "\uc120\ud0dd\ud55c \uc0ac\uc9c4 \uc911 {n}\uc7a5\uc740 \ub9de\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4. \ucc0d\uc740 \ub0a0\uc758 \uae30\ub85d\uc774 \uc77c\uae30\uc5d0 \uc5c6\uac70\ub098, \ud30c\uc77c \uc774\ub984\uc774 \uac8c\uc784\uc774 \ubd99\uc778 \uc774\ub984\uacfc \ub2e4\ub985\ub2c8\ub2e4.",
+    more: "\uc774 \uc77c\uae30\uc758 \ub0a0\uc9dc\uc5d0 \ucc0d\uc5c8\uc9c0\ub9cc \uc77c\uae30\uc5d0 \uae30\ub85d\ub418\uc9c0 \uc54a\uc740 \uc0ac\uc9c4\uc774 {n}\uc7a5 \ub354 \uc788\uc2b5\ub2c8\ub2e4.",
+    showMore: "\uc774 \uc0ac\uc9c4\ub4e4\ub3c4 \ubcf4\uae30",
+    loose: "\uc77c\uae30\uc5d0 \uae30\ub85d\ub418\uc9c0 \uc54a\uc74c",
+    tga: "\uc0ac\uc9c4 {n}\uc7a5\uc740 \ube0c\ub77c\uc6b0\uc800\uac00 \ud45c\uc2dc\ud560 \uc218 \uc5c6\ub294 TGA \ud30c\uc77c\uc785\ub2c8\ub2e4. \uac8c\uc784\uc5d0\uc11c /console screenshotFormat jpeg \ub97c \uc785\ub825\ud558\uba74 \uc0c8 \uc0ac\uc9c4\uc740 JPG\ub85c \uc800\uc7a5\ub429\ub2c8\ub2e4.",
+    ui: "\uc778\ud130\ud398\uc774\uc2a4\uac00 \ubcf4\uc784",
+    uiNote: "\uc778\ud130\ud398\uc774\uc2a4\uac00 \uc788\ub294 \uc0ac\uc9c4\uc5d0\ub294 \ub300\ud654\uc640 \ub2e4\ub978 \ud50c\ub808\uc774\uc5b4\uc758 \uc774\ub984\uc774 \ubcf4\uc77c \uc218 \uc788\uc2b5\ub2c8\ub2e4. \uc774\ub7f0 \uc0ac\uc9c4\uc740 \uc790\ub3d9\uc73c\ub85c \uc120\ud0dd\ub418\uc9c0 \uc54a\uc73c\uba70, \ub123\uae30 \uc804\uc5d0 \uc544\ubb34\ub3c4 \uc77d\uc9c0 \ub9d0\uc544\uc57c \ud560 \ubd80\ubd84\uc744 \uac00\ub9b4 \uc218 \uc788\uc2b5\ub2c8\ub2e4.",
+    take: "\uc0ac\uc9c4 {n}\uc7a5\uc744 \ucc45\uc5d0 \ub123\uae30",
+    takeNone: "\uc0ac\uc9c4 \uc5c6\uc774 \ucc45\uc73c\ub85c \ub3cc\uc544\uac00\uae30",
+    all: "\uc778\ud130\ud398\uc774\uc2a4 \uc5c6\ub294 \uc0ac\uc9c4 \ubaa8\ub450",
+    none: "\ubaa8\ub450 \ud574\uc81c",
+    cover: "\uc601\uc5ed \uac00\ub9ac\uae30",
+    coverHead: "\ub300\ud654\uc640 \uc774\ub984 \uac00\ub9ac\uae30",
+    coverHelp: "\uc544\ubb34\ub3c4 \uc77d\uc9c0 \ub9d0\uc544\uc57c \ud560 \uacf3 \uc704\ub85c \uc601\uc5ed\uc744 \uadf8\ub9ac\uc138\uc694. \uc601\uc5ed\uc744 \ud074\ub9ad\ud558\uba74 \uc9c0\uc6cc\uc9d1\ub2c8\ub2e4. \uc601\uc5ed\uc740 \uc0ac\uc9c4\uc758 \uc77c\ubd80\uac00 \ub418\uba70 \uadf8 \uc544\ub798\uc5d0\ub294 \uc544\ubb34\uac83\ub3c4 \ub0a8\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4.",
+    coverTake: "\uc774 \uc0ac\uc9c4 \ub123\uae30",
+    cancel: "\ucde8\uc18c",
+    working: "\uc0ac\uc9c4 \uc900\ube44 \uc911: {m}\uc7a5 \uc911 {n}\uc7a5",
+    broken: "\uc0ac\uc9c4 {n}\uc7a5\uc744 \uc77d\uc744 \uc218 \uc5c6\uc5b4 \ucc45\uc5d0\uc11c \ube60\uc84c\uc2b5\ub2c8\ub2e4." },
   zh: { add: "\u52a0\u5165\u53e6\u4e00\u500b\u89d2\u8272", sofar: "\u76ee\u524d\u66f8\u4e2d\uff1a",
     heading: "\u5c07\u65e5\u8a18\u505a\u6210\u66f8", intro: "\u5c07\u4f60\u7684\u65c5\u884c\u65e5\u8a18\u6392\u6210\u53ef\u5217\u5370\u7684\u66f8\uff0c\u542b\u5c01\u9762\u3001\u7ae0\u7bc0\u3001\u7d00\u5ff5\u54c1\u8207\u7248\u6b0a\u9801\u3002",
     step1: "\u5728\u904a\u6232\u4e2d\uff1a\u8a2d\u5b9a\u3001\u8cc7\u6599\u3001\u300c\u8907\u88fd\u4ee5\u5217\u5370\u6210\u66f8\u300d\uff0c\u7136\u5f8c\u6309 Ctrl+C\u3002", step2: "\u8cbc\u5230\u4e0b\u65b9\uff08Ctrl+V\uff09\u4e26\u6392\u7248\u3002",
@@ -264,7 +507,32 @@ const UI = {
     printHint: "\u5728\u5217\u5370\u8996\u7a97\u9078\u64c7 A5 \u7d19\u5f35\uff0c\u4e26\u70ba\u5c01\u9762\u958b\u555f\u80cc\u666f\u5716\u5f62\u3002",
     private: "\u6240\u6709\u5167\u5bb9\u90fd\u7559\u5728\u9019\u53f0\u96fb\u8166\uff1a\u672c\u9801\u4e0d\u8f09\u5165\u4e5f\u4e0d\u50b3\u9001\u4efb\u4f55\u6771\u897f\u3002",
     bad: "\u9019\u4e0d\u662f\u53ef\u6392\u7248\u7684\u65e5\u8a18\u3002\u8acb\u5728\u904a\u6232\u4e2d\u7528\u300c\u8907\u88fd\u4ee5\u5217\u5370\u6210\u66f8\u300d\u8907\u88fd\uff0c\u4e26\u5b8c\u6574\u8cbc\u4e0a\u3002",
-    empty: "\u8acb\u5148\u8cbc\u4e0a\u8907\u88fd\u7684\u65e5\u8a18\u3002" },
+    empty: "\u8acb\u5148\u8cbc\u4e0a\u8907\u88fd\u7684\u65e5\u8a18\u3002",
+    pics: "\u52a0\u5165\u6211\u7684\u5716\u7247",
+    picsHead: "\u653e\u9032\u66f8\u88e1\u7684\u5716\u7247",
+    picsIntro: "\u958b\u555f\u904a\u6232 _forever_ \u8cc7\u6599\u593e\u4e2d\u7684 Screenshots \u8cc7\u6599\u593e\uff0c\u7528 Ctrl+A \u9078\u53d6\u6240\u6709\u5716\u7247\u4e26\u78ba\u8a8d\u3002\u672c\u9801\u6703\u6311\u51fa\u5c6c\u65bc\u9019\u672c\u65e5\u8a18\u7684\u5716\u7247\u3002",
+    picsAsk: "\u6c92\u6709\u4efb\u4f55\u6771\u897f\u6703\u96e2\u958b\u9019\u53f0\u96fb\u8166\u3002\u82e5\u9078\u64c7\u6574\u500b\u8cc7\u6599\u593e\uff0c\u8996\u7a97\u53ea\u6703\u986f\u793a\u8cc7\u6599\u593e\uff0c\u700f\u89bd\u5668\u4e5f\u53ef\u80fd\u8a62\u554f\u662f\u5426\u4e0a\u50b3\u6a94\u6848\u3002",
+    folder: "\u9078\u64c7\u6574\u500b\u8cc7\u6599\u593e",
+    single: "\u9078\u64c7\u5716\u7247",
+    fits: "\u6709 {n} \u5f35\u5716\u7247\u5c6c\u65bc\u9019\u672c\u65e5\u8a18\uff0c\u5176\u4e2d {c} \u5f35\u6c92\u6709\u4ecb\u9762\u3002",
+    odd: "\u6240\u9078\u5716\u7247\u4e2d\u6709 {n} \u5f35\u4e0d\u5408\u9069\uff1a\u65e5\u8a18\u6c92\u6709\u62cd\u651d\u7576\u5929\u7684\u8a18\u9304\uff0c\u6216\u6a94\u540d\u5df2\u4e0d\u662f\u904a\u6232\u6240\u53d6\u7684\u540d\u7a31\u3002",
+    more: "\u53e6\u6709 {n} \u5f35\u62cd\u651d\u65bc\u9019\u672c\u65e5\u8a18\u7684\u65e5\u5b50\uff0c\u4f46\u65e5\u8a18\u4e2d\u6c92\u6709\u8a18\u9304\u3002",
+    showMore: "\u4e5f\u986f\u793a\u9019\u4e9b",
+    loose: "\u65e5\u8a18\u4e2d\u672a\u8a18\u9304",
+    tga: "\u6709 {n} \u5f35\u5716\u7247\u662f\u700f\u89bd\u5668\u7121\u6cd5\u986f\u793a\u7684 TGA \u6a94\u3002\u5728\u904a\u6232\u4e2d\u8f38\u5165 /console screenshotFormat jpeg\uff0c\u65b0\u5716\u7247\u5c31\u6703\u5b58\u6210 JPG\u3002",
+    ui: "\u986f\u793a\u4e86\u4ecb\u9762",
+    uiNote: "\u6709\u4ecb\u9762\u7684\u5716\u7247\u53ef\u80fd\u6703\u986f\u793a\u804a\u5929\u5167\u5bb9\u548c\u5176\u4ed6\u73a9\u5bb6\u7684\u540d\u5b57\u3002\u5b83\u5011\u4e0d\u6703\u81ea\u52d5\u88ab\u9078\u53d6\uff1b\u653e\u5165\u4e4b\u524d\uff0c\u4f60\u53ef\u4ee5\u906e\u4f4f\u4e0d\u8a72\u88ab\u770b\u5230\u7684\u90e8\u5206\u3002",
+    take: "\u5c07 {n} \u5f35\u5716\u7247\u653e\u9032\u66f8\u88e1",
+    takeNone: "\u4e0d\u653e\u5716\u7247\uff0c\u56de\u5230\u66f8",
+    all: "\u6240\u6709\u6c92\u6709\u4ecb\u9762\u7684",
+    none: "\u5168\u90e8\u4e0d\u9078",
+    cover: "\u906e\u84cb\u5340\u57df",
+    coverHead: "\u906e\u4f4f\u804a\u5929\u548c\u540d\u5b57",
+    coverHelp: "\u5728\u4e0d\u8a72\u88ab\u770b\u5230\u7684\u5730\u65b9\u62d6\u66f3\u51fa\u4e00\u500b\u5340\u57df\u3002\u9ede\u4e00\u4e0b\u5340\u57df\u5373\u53ef\u79fb\u9664\u3002\u5340\u57df\u6703\u6210\u70ba\u5716\u7247\u7684\u4e00\u90e8\u5206\uff0c\u5e95\u4e0b\u4e0d\u6703\u7559\u4e0b\u4efb\u4f55\u5167\u5bb9\u3002",
+    coverTake: "\u653e\u5165\u9019\u5f35\u5716\u7247",
+    cancel: "\u53d6\u6d88",
+    working: "\u6b63\u5728\u6e96\u5099\u5716\u7247\uff1a{n} / {m}",
+    broken: "\u6709 {n} \u5f35\u5716\u7247\u7121\u6cd5\u8b80\u53d6\uff0c\u672a\u653e\u9032\u66f8\u88e1\u3002" },
 };
 // the game's languages to the words of this page and the language of the text (for hyphenation)
 const LANG = { deDE: ["de", "de"], enUS: ["en", "en"], enGB: ["en", "en-GB"], esES: ["es", "es"], esMX: ["es", "es"],
@@ -276,6 +544,8 @@ function paintWords() {
   document.querySelectorAll("[data-t]").forEach(el => { el.textContent = words[el.dataset.t] || ""; });
 }
 paintWords();
+
+const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- small builders, text only
 function el(tag, cls, text) {
@@ -364,7 +634,10 @@ function setBooks() {
   countPages(book);
 
   document.getElementById("desk").hidden = true;
+  document.getElementById("picker").hidden = true;
   document.getElementById("bar").hidden = false;
+  // (a diary copied by an older version knows no dates)
+  document.getElementById("pics").hidden = !books.some(b => daysOf(b).some(dateOf));
   book.hidden = false;
   window.scrollTo(0, 0);
 }
@@ -455,6 +728,8 @@ function setPart(b, book, list, many) {
         own.appendChild(document.createTextNode(clean(d.own)));
         day.appendChild(own);
       }
+      const its = pictures.filter(p => p.day === d && p.on && p.url);
+      if (its.length) day.appendChild(plates(its));
       s.appendChild(day);
     });
     entry(list, s, ch.roman, ch.title, ch.sub);
@@ -515,6 +790,333 @@ function setPart(b, book, list, many) {
   for (let i = from; i < book.childNodes.length; i++) book.childNodes[i].lang = lang;
 }
 
+// ---------------------------------------------------------------- pictures of one's own
+// The diary knows when a picture was taken, the game names the file by that moment: so they find each other. A
+// picture with the interface can show the chat and the names of other people. It is never chosen by itself, and
+// before it is taken in, the reader is shown it large and can cover what nobody should read.
+let files = new Map();          // name of the file -> file
+let pictures = [];              // { file, day, shot, name, at, clean, on, areas, url, w, h }
+let asked = new Set();          // names of pictures chosen one by one: shown even if the diary has no note of them
+let showLoose = false;          // the same for all others of these days
+const FEW = 24;                 // so many files at once count as chosen one by one
+let lastAreas = [];             // where the last picture was covered: the next one begins with the same
+const SLACK = 3;                // seconds between the moment noted and the name of the file
+const A_DAY = 4;                // of the milestones, so many a day are chosen by themselves
+const NAME = /^WoWScrnShot_(\d\d)(\d\d)(\d\d)_(\d\d)(\d\d)(\d\d)\.(jpe?g|png|tga)$/i;
+
+const daysOf = b => (Array.isArray(b.chapters) ? b.chapters : []).flatMap(ch => Array.isArray(ch.days) ? ch.days : []);
+// the date of a day (copies made before 22.12.2026 had none: taken from the pictures noted on it)
+const dateOf = d => String(d.date || ((Array.isArray(d.shots) && d.shots[0]) || {}).from || "").slice(0, 8);
+const fill = (text, values) => text.replace(/\{(\w)\}/g, (_, k) => values[k]);
+// a moment of the clock on the wall as a number (both sides count the same way, so summer time changes nothing)
+function moment(s) {
+  const m = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(String(s || ""));
+  return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) / 1000 : NaN;
+}
+
+function matchFiles() {
+  const before = new Map(pictures.map(p => [p.name, p]));
+  const shots = [], dates = new Map();
+  books.forEach(b => daysOf(b).forEach(day => {
+    const date = dateOf(day);
+    if (date && !dates.has(date)) dates.set(date, day);
+    (Array.isArray(day.shots) ? day.shots : []).forEach(shot => {
+      const from = moment(shot.from);
+      if (from === from) shots.push({ day, shot, from, to: moment(shot.to) || from });
+    });
+  }));
+  let tga = 0;
+  pictures = [];
+  files.forEach((file, name) => {
+    const m = NAME.exec(name);
+    const at = moment("20" + m[3] + m[1] + m[2] + m[4] + m[5] + m[6]);
+    let best = null, away = SLACK + 1;
+    shots.forEach(s => {
+      const d = at < s.from ? s.from - at : at > s.to ? at - s.to : 0;
+      // (equally near: rather the one with the interface, which is looked at before it is taken in)
+      if (d < away || (d === away && best && best.shot.clean && !s.shot.clean)) { best = s; away = d; }
+    });
+    if (away > SLACK) {
+      // no note of it: it belongs to the day it was taken on, and nothing is known of what it shows
+      const day = dates.get("20" + m[3] + m[1] + m[2]);
+      if (!day) return;
+      best = { day, shot: { place: "", time: m[4] + ":" + m[5], loose: true } };
+    }
+    if (/tga$/i.test(m[7])) { tga++; return; }
+    const old = before.get(name);
+    const p = { file, name, at, day: best.day, shot: best.shot, clean: best.shot.clean === true && away <= 1, areas: null };
+    // (what was chosen stays chosen when another character comes into the volume)
+    if (old) { p.on = old.on && (p.clean || old.areas !== null); p.areas = old.areas; p.url = old.url; p.w = old.w; p.h = old.h; p.chosen = true; }
+    pictures.push(p);
+  });
+  pictures.sort((a, b) => a.at - b.at);
+  choose(p => !p.chosen);
+  return tga;
+}
+// the first choice: pictures without the interface; one's own all, of the milestones a few a day, not two in a minute
+function choose(which) {
+  const seen = new Map();
+  pictures.forEach(p => {
+    if (!which(p)) return;
+    p.on = false;
+    if (!p.clean) return;
+    if (!p.shot.moment) { p.on = true; return; }
+    const s = seen.get(p.day) || { n: 0, at: -Infinity };
+    if (s.n < A_DAY && p.at - s.at >= 60) { p.on = true; seen.set(p.day, { n: s.n + 1, at: p.at }); }
+  });
+}
+
+// the picture drawn anew at the size of the paper, the covered areas filled with their own middle colour: what was
+// beneath is gone, and so is everything else the file told
+async function draw(p, width, canvas) {
+  const bmp = await createImageBitmap(p.file);
+  const w = Math.min(width, bmp.width), h = Math.round(bmp.height * w / bmp.width);
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext("2d");
+  g.imageSmoothingQuality = "high";
+  g.drawImage(bmp, 0, 0, w, h);
+  bmp.close();
+  return canvas;
+}
+function coverAreas(canvas, areas) {
+  const g = canvas.getContext("2d");
+  (areas || []).forEach(a => {
+    const x = Math.floor(a.x * canvas.width), y = Math.floor(a.y * canvas.height);
+    const w = Math.ceil(a.w * canvas.width) + 1, h = Math.ceil(a.h * canvas.height) + 1;
+    const d = g.getImageData(x, y, w, h).data, sum = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += d[i + k];
+    g.fillStyle = "rgb(" + sum.map(v => Math.round(v * 4 / d.length)).join(",") + ")";
+    g.fillRect(x, y, w, h);
+  });
+  return canvas;
+}
+
+// one after the other: a folder can hold hundreds, each as large as the screen
+let queue = Promise.resolve();
+const inTurn = fn => (queue = queue.then(fn, fn));
+const watcher = "IntersectionObserver" in window ? new IntersectionObserver(list => list.forEach(e => {
+  if (e.isIntersecting) { watcher.unobserve(e.target); e.target.paint(); }
+}), { rootMargin: "400px" }) : null;
+
+function card(p) {
+  const box = el("div", "card"), label = el("label"), tick = el("input"), canvas = el("canvas");
+  tick.type = "checkbox";
+  canvas.paint = () => inTurn(async () => {
+    if (!canvas.isConnected) return;
+    try { coverAreas(await draw(p, 480, canvas), p.areas); } catch (e) { p.broken = true; p.on = false; p.show(); }
+  });
+  label.append(canvas, tick, document.createTextNode(clean(p.shot.place)), el("span", "at", p.shot.time || ""));
+  box.appendChild(label);
+  if (!p.clean) box.appendChild(el("span", "shows", p.shot.loose ? words.loose : words.ui));
+  const cover = el("button", null, words.cover);
+  cover.type = "button";
+  cover.addEventListener("click", () => openCover(p));
+  box.appendChild(cover);
+  p.show = () => {
+    tick.checked = !!p.on;
+    tick.disabled = !!p.broken;
+    box.classList.toggle("on", !!p.on);
+    cover.hidden = !!p.broken || (!p.on && !p.clean);
+  };
+  p.repaint = canvas.paint;
+  p.box = box;
+  tick.addEventListener("change", () => {
+    // (with the interface: looked at first, every time)
+    if (tick.checked && !p.clean) { tick.checked = false; openCover(p); return; }
+    p.on = tick.checked;
+    p.show();
+    countChosen();
+  });
+  p.show();
+  if (watcher) watcher.observe(canvas); else setTimeout(canvas.paint, 0);
+  return box;
+}
+
+function countChosen() {
+  const n = pictures.filter(p => p.on).length;
+  $("take").textContent = n ? fill(words.take, { n }) : words.takeNone;
+}
+
+function showPicker() {
+  const tga = matchFiles();
+  const shown = pictures.filter(p => !p.shot.loose || showLoose || p.on || asked.has(p.name));
+  const n = shown.length, c = shown.filter(p => p.clean).length, rest = pictures.length - n;
+  $("fits").textContent = n ? fill(words.fits, { n, c }) : "";
+  $("odd").hidden = true;
+  $("more").hidden = !rest;
+  $("more").firstElementChild.textContent = fill(words.more, { n: rest });
+  $("tga").hidden = !tga;
+  $("tga").textContent = fill(words.tga, { n: tga });
+  $("uiNote").hidden = n === c;
+  $("all").hidden = !c;
+  $("none").hidden = !n;
+  const cards = $("cards");
+  cards.replaceChildren();
+  let grid = null, day = null;
+  // (day by day, also when two characters were played on the same one)
+  const order = new Map();
+  shown.forEach(p => { if (!order.has(p.day)) order.set(p.day, order.size); });
+  shown.sort((a, b) => order.get(a.day) - order.get(b.day) || a.at - b.at).forEach(p => {
+    if (p.day !== day) {
+      day = p.day;
+      cards.appendChild(el("h3", "day-of", clean(day.head)));
+      grid = cards.appendChild(el("div", "cards"));
+    }
+    grid.appendChild(card(p));
+  });
+  countChosen();
+  $("book").hidden = true;
+  $("bar").hidden = true;
+  $("picker").hidden = false;
+}
+
+function takeFiles(list) {
+  const chosen = Array.from(list), few = chosen.length <= FEW;
+  if (!chosen.length) return;
+  chosen.forEach(f => {
+    if (!NAME.test(f.name)) return;
+    files.set(f.name, f);
+    if (few) asked.add(f.name);
+  });
+  showPicker();
+  // what became of them is always said, and the first of a few is brought into view; a single one is opened at once
+  const names = new Set(chosen.map(f => f.name)), mine = pictures.filter(p => names.has(p.name));
+  const odd = chosen.filter(f => !/\.tga$/i.test(f.name)).length - mine.length;
+  if (odd > 0 && (few || !mine.length)) {
+    $("odd").textContent = fill(words.odd, { n: odd });
+    $("odd").hidden = false;
+  }
+  if (!few || !mine.length) return;
+  mine[0].box.scrollIntoView({ block: "center" });
+  if (chosen.length > 1) return;
+  if (!mine[0].clean) openCover(mine[0]);
+  else { mine[0].on = true; mine[0].show(); countChosen(); }
+}
+$("showMore").addEventListener("click", () => { showLoose = true; showPicker(); });
+
+// ---- covering
+let covering = null;
+const at = v => Math.min(1, Math.max(0, v));
+async function openCover(p) {
+  const on = $("coverOn"), canvas = el("canvas");
+  try { await draw(p, 1800, canvas); } catch (e) { p.broken = true; p.on = false; p.show(); countChosen(); return; }
+  covering = { p, areas: (p.areas || (p.clean ? [] : lastAreas)).map(a => ({ ...a })) };
+  on.replaceChildren(canvas);
+  covering.areas.forEach(showArea);
+  $("coverer").showModal();
+  $("coverTake").focus();
+}
+function showArea(a) {
+  const e = el("div", "area");
+  e.area = a;
+  place(e);
+  $("coverOn").appendChild(e);
+  return e;
+}
+function place(e) {
+  const a = e.area;
+  e.style.cssText = "left:" + a.x * 100 + "%;top:" + a.y * 100 + "%;width:" + a.w * 100 + "%;height:" + a.h * 100 + "%";
+}
+$("coverOn").addEventListener("pointerdown", ev => {
+  if (ev.button || !covering) return;
+  ev.preventDefault();
+  const on = $("coverOn"), r = on.getBoundingClientRect(), hit = ev.target.area ? ev.target : null;
+  const x0 = at((ev.clientX - r.left) / r.width), y0 = at((ev.clientY - r.top) / r.height);
+  let drawn = null;
+  on.setPointerCapture(ev.pointerId);
+  const move = m => {
+    const x = at((m.clientX - r.left) / r.width), y = at((m.clientY - r.top) / r.height);
+    if (!drawn) {
+      if (Math.abs(x - x0) * r.width < 5 && Math.abs(y - y0) * r.height < 5) return;
+      drawn = showArea({ x: x0, y: y0, w: 0, h: 0 });
+    }
+    Object.assign(drawn.area, { x: Math.min(x, x0), y: Math.min(y, y0), w: Math.abs(x - x0), h: Math.abs(y - y0) });
+    place(drawn);
+  };
+  const end = done => {
+    on.removeEventListener("pointermove", move);
+    on.removeEventListener("pointerup", up);
+    on.removeEventListener("pointercancel", off);
+    if (drawn && done && covering) covering.areas.push(drawn.area);
+    else if (drawn) drawn.remove();
+    else if (hit && done && covering) { covering.areas = covering.areas.filter(a => a !== hit.area); hit.remove(); }
+  };
+  const up = () => end(true), off = () => end(false);
+  on.addEventListener("pointermove", move);
+  on.addEventListener("pointerup", up);
+  on.addEventListener("pointercancel", off);
+});
+$("coverTake").addEventListener("click", () => {
+  const { p, areas } = covering;
+  p.areas = areas;
+  p.on = true;
+  if (!p.clean) lastAreas = areas;
+  drop(p);
+  $("coverer").close();
+  p.show();
+  p.repaint();
+  countChosen();
+});
+$("coverNo").addEventListener("click", () => $("coverer").close());
+$("coverer").addEventListener("close", () => { covering = null; $("coverOn").replaceChildren(); });
+
+function drop(p) {
+  if (p.url) URL.revokeObjectURL(p.url);
+  p.url = null;
+}
+
+// ---- into the book: an odd one large, the others two in a row
+function plates(its) {
+  const box = el("div", "plates");
+  let i = 0;
+  while (i < its.length) {
+    const n = i === 0 && its.length % 2 ? 1 : 2;
+    const row = el("div", "row");
+    its.slice(i, i + n).forEach(p => {
+      const f = el("figure"), img = el("img"), cap = el("figcaption", null, clean(p.shot.place));
+      img.width = p.w;
+      img.height = p.h;
+      img.alt = clean(p.shot.place);
+      img.src = p.url;
+      cap.appendChild(el("span", "at", p.shot.time || ""));
+      f.append(img, cap);
+      row.appendChild(f);
+    });
+    box.appendChild(row);
+    i += n;
+  }
+  return box;
+}
+$("take").addEventListener("click", async () => {
+  const on = pictures.filter(p => p.on), buttons = $("picker").querySelectorAll("button, input");
+  let done = 0, broken = 0;
+  buttons.forEach(b => { b.disabled = true; });
+  for (const p of on) {
+    $("take").textContent = fill(words.working, { n: ++done, m: on.length });
+    if (p.url) continue;
+    try {
+      const canvas = coverAreas(await draw(p, 1400, document.createElement("canvas")), p.areas);
+      const blob = await new Promise(ok => canvas.toBlob(ok, "image/jpeg", .86));
+      p.url = URL.createObjectURL(blob);
+      p.w = canvas.width;
+      p.h = canvas.height;
+      canvas.width = canvas.height = 0;
+    } catch (e) { broken++; p.on = false; p.broken = true; }
+  }
+  buttons.forEach(b => { b.disabled = false; });
+  $("left").hidden = !broken;
+  $("left").textContent = fill(words.broken, { n: broken });
+  setBooks();
+  await Promise.all(Array.from($("book").querySelectorAll(".plates img"), i => i.decode().catch(() => {})));
+});
+$("pics").addEventListener("click", showPicker);
+$("folder").addEventListener("click", () => $("folderIn").click());
+$("single").addEventListener("click", () => $("singleIn").click());
+["folderIn", "singleIn"].forEach(id => $(id).addEventListener("change", e => { takeFiles(e.target.files); e.target.value = ""; }));
+$("all").addEventListener("click", () => { pictures.forEach(p => { if (p.clean && !p.broken) { p.on = true; p.show(); } }); countChosen(); });
+$("none").addEventListener("click", () => { pictures.forEach(p => { p.on = false; p.show(); }); countChosen(); });
+
 // the diaries in a pasted text: one, or several one after the other
 function read(text) {
   const out = [];
@@ -537,7 +1139,6 @@ function read(text) {
   return depth ? [] : out;
 }
 
-const $ = id => document.getElementById(id);
 const same = (a, b) => (a.hero || {}).name === (b.hero || {}).name && (a.hero || {}).realm === (b.hero || {}).realm;
 let adding = false;
 
@@ -555,6 +1156,10 @@ $("set").addEventListener("click", () => {
     if (i >= 0) books[i] = b; else books.push(b);
   });
   $("paste").value = "";
+  // (the pictures stay with the volume; another diary begins without any)
+  if (!adding) { pictures.forEach(drop); pictures = []; files = new Map(); asked = new Set(); showLoose = false; lastAreas = []; }
+  $("left").hidden = true;
+  if (files.size) matchFiles();
   setBooks();
 });
 $("print").addEventListener("click", () => window.print());

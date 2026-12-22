@@ -3420,6 +3420,24 @@ step("printed book", function()
     assert(s:find('"kind":"wfd-book"', 1, true) and s:find('"version":1', 1, true), "book: kind or version missing")
     assert(s:find('"chapters":[{', 1, true) and s:find('"story":"', 1, true), "book: no chapter with a told day")
     assert(s:find('"colophon":{', 1, true) and s:find('"labels":{', 1, true), "book: colophon or labels missing")
+    -- the pictures of a day: the clock of the computer as in the names of the files, the place, the milestones too
+    do
+        local C, idx = WFD.C, WFD:DayIndex()
+        local d, t = WFD:Day(), os.time({ year = 2026, month = 3, day = 4, hour = 5, min = 6, sec = 7 })
+        local keep, events = d.shots, C.events
+        d.shots = { { t = t, to = t + 9, n = 2, zone = "Westfall", sub = "Leuchtturm" }, { t = t + 500, zone = "Westfall", sub = "Westfall" }, { zone = "ohne Zeit" } }
+        C.events = { { t = t - 60, day = idx, k = "level", s = "Stufe 9", shot = "WoWScrnShot_030426_050507.jpg" }, { t = t, day = idx, k = "level", s = "Stufe 10" } }
+        local b = WFD:ExportBook()
+        C.events, d.shots = events, keep
+        assert(b:find('"date":"' .. os.date("%Y%m%d", WFD:DayTime(idx)) .. '"', 1, true), "book: a day without its date")
+        local list = b:match('"shots":(%b[])')
+        assert(list, "book: no pictures")
+        local _, n = list:gsub('"from"', "")
+        assert(n == 3, "book: pictures " .. n .. " " .. list)
+        assert(list:find('"20260304050507"', 1, true) < list:find('"20260304050607"', 1, true), "book: the pictures are not in order")
+        assert(list:find('"to":"20260304050616"', 1, true) and list:find('"place":"Leuchtturm, Westfall"', 1, true)
+            and list:find('"place":"Westfall"', 1, true) and list:find('"place":"Stufe 9"', 1, true), "book: " .. list)
+    end
     UI:ShowTranscript("book")
     assert(UI.transcript.text == s and not UI.transcript.format:IsShown(), "book: the window shows something else")
     UI.transcript:Hide()

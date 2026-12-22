@@ -15,8 +15,9 @@ Your diary does not have to stay in the game. **Settings, Data, "Copy for the pr
 - **keepsakes at the end:** heroic deeds, rare finds, honours, and for a hardcore character who fell, the obituary
 - **page numbers, also in the contents, and a colophon**, ready to print or to save as PDF
 - **several characters in one volume**, if you like, each with a title page of its own
+- **your own screenshots**, if you like: choose the folder, and the page finds the day each picture belongs to. Pictures with the interface are never chosen by themselves, and you can cover chat and names before one goes into the book
 
-Book.html loads nothing from the internet and sends nothing anywhere: it only sets the text you paste, with labels in the language of your diary.
+Book.html loads nothing from the internet and sends nothing anywhere: it only sets the text you paste and the pictures you choose, with labels in the language of your diary.
 
 ## A book that is yours
 
@@ -59,6 +60,7 @@ Four styles: leather and gold, parchment, modern and strong contrast. They chang
 
 - "/wfd bestiary", "/wfd honour", "/wfd ledger", "/wfd settings" and so on open that part, "/wfd 12" day 12
 - "/wfd note text" adds a line with the hour and the place to the notes of today
+- "/wfd photo" takes a picture of the world alone, without interface, chat and names (also as a key)
 - "/wfd demo" fills the book with sample data (in memory only) so you can look around first
 - "/wfd help" lists every command
 - Arrow keys turn the pages while the mouse is over the book, Ctrl + mouse wheel resizes everything
@@ -93,8 +95,9 @@ Dein Tagebuch muss nicht im Spiel bleiben. **Einstellungen, Daten, „Für das g
 - **Andenken am Ende:** Heldentaten, seltene Funde, Ehrungen und bei einem gefallenen Hardcore-Charakter der Nachruf
 - **Seitenzahlen, auch im Inhalt, und ein Kolophon**, fertig zum Drucken oder als PDF
 - **mehrere Charaktere in einem Band**, wenn du magst, jeder mit eigenem Titelblatt
+- **deine eigenen Screenshots**, wenn du magst: Du wählst den Ordner, die Seite findet zu jedem Bild den passenden Tag. Bilder mit Oberfläche sind nie von selbst ausgewählt, und Chat und Namen kannst du abdecken, bevor eines ins Buch kommt
 
-Book.html lädt nichts aus dem Internet und schickt nichts weg: Es setzt nur den Text, den du einfügst, mit Beschriftungen in der Sprache deines Tagebuchs.
+Book.html lädt nichts aus dem Internet und schickt nichts weg: Es setzt nur den Text, den du einfügst, und die Bilder, die du auswählst, mit Beschriftungen in der Sprache deines Tagebuchs.
 
 ## Ein Buch, das dir gehört
 
@@ -137,6 +140,7 @@ Vier Stile: Leder und Gold, Pergament, Modern und Starker Kontrast. Sie ändern 
 
 - „/wfd bestiarium“, „/wfd ehrenbuch“, „/wfd kassenbuch“, „/wfd einstellungen“ und so weiter öffnen gleich diesen Teil, „/wfd 12“ den Tag 12
 - „/wfd notiz Text“ schreibt eine Zeile mit Uhrzeit und Ort zur Notiz von heute
+- „/wfd foto“ macht ein Bild nur von der Welt, ohne Oberfläche, Chat und Namen (auch als Taste)
 - „/wfd demo“ füllt das Buch mit Beispieldaten (nur im Speicher), damit du dich vorher umsehen kannst
 - „/wfd help“ zeigt alle Befehle
 - Pfeiltasten blättern um, solange die Maus über dem Buch ist, Strg + Mausrad ändert die Größe von allem

@@ -2017,3 +2017,6 @@ L["The notes of today are full (%d letters). Not noted: %s"] = "Заметки �
 L["last on %s in %s"] = "последний раз %s, %s"
 L["last on %s"] = "последний раз %s"
 L["Show in a companion's tooltip when we last travelled, and my note"] = "Показывать в подсказке спутника, когда мы в последний раз путешествовали вместе, и мою заметку"
+L["take a picture without the interface and without names"] = "сделать снимок без интерфейса и без имен"
+L["The picture follows right after the fight."] = "Снимок будет сделан сразу после боя."
+L["Milestone screenshots without the interface and without names"] = "Снимки важных событий без интерфейса и без имен"

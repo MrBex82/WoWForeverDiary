@@ -2003,3 +2003,6 @@ L["The notes of today are full (%d letters). Not noted: %s"] = "오늘의 메모
 L["last on %s in %s"] = "마지막: %s, %s"
 L["last on %s"] = "마지막: %s"
 L["Show in a companion's tooltip when we last travelled, and my note"] = "동료의 툴팁에 마지막으로 함께한 때와 내 메모 표시"
+L["take a picture without the interface and without names"] = "인터페이스와 이름 없이 사진 찍기"
+L["The picture follows right after the fight."] = "전투가 끝난 직후에 사진을 찍습니다."
+L["Milestone screenshots without the interface and without names"] = "이정표 스크린샷을 인터페이스와 이름 없이 찍기"

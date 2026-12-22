@@ -569,6 +569,151 @@ do
     C.companions, env.UnitName, env.issecretvalue, env.GameTooltip = wasList, wasName, wasSecret, wasTip
 end
 
+-- 9. a picture of the world alone: interface and names away for a moment, and back whatever happens
+do
+    local C, S = WFD.C, WFD.S
+    local keep = { env.C_Timer.After, env.C_CVar, env.UIParent, env.Screenshot, env.InCombatLockdown, env.GetTime, env.print, WFD.ready, C.events }
+    local clock, timers, shots, said, fight, alpha = 5000, {}, {}, nil, false, 1
+    local vars = { UnitNameOwn = "0", UnitNameFriendlyPlayerName = "1", nameplateShowEnemies = "1", screenshotFormat = "jpeg" }
+    local refuse
+    env.C_Timer.After = function(s, fn) timers[#timers + 1] = { at = clock + s, fn = fn } end
+    env.C_CVar = { GetCVar = function(n) return vars[n] end, SetCVar = function(n, v) if not refuse then vars[n] = v end end }
+    env.UIParent = { GetAlpha = function() return alpha end, SetAlpha = function(_, a) alpha = a end }
+    -- frames that do not fade with the interface: one without a parent, one in the world, one told to stay, a forbidden one
+    local function frame(parent, stays, a)
+        local f = { a = a or 1 }
+        f.IsVisible = function() return true end
+        f.GetParent = function() return parent end
+        f.IsIgnoringParentAlpha = function() return stays end
+        f.GetAlpha = function() return f.a end
+        f.SetAlpha = function(_, x) f.a = x end
+        f.GetRegions = function() return f.region end
+        return f
+    end
+    env.WorldFrame = frame(nil)
+    local frames = { env.WorldFrame, frame(nil), frame(env.WorldFrame, false, 0.5), frame(env.UIParent, true), frame(env.UIParent, false), frame(nil) }
+    frames[5].region = frame(frames[5], true, 0.7)
+    frames[6].IsForbidden = function() return true end
+    env.EnumerateFrames = function(f)
+        if not f then return frames[1] end
+        for i, x in ipairs(frames) do if x == f then return frames[i + 1] end end
+    end
+    local map = true
+    env.Minimap = { IsShown = function() return map end, Hide = function() map = false end, Show = function() map = true end }
+    local function others()
+        local s = {}
+        for i, f in ipairs(frames) do s[i] = f.a end
+        return table.concat(s, " ") .. " " .. frames[5].region.a .. " " .. tostring(map)
+    end
+    local before = others()
+    env.InCombatLockdown = function() return fight end
+    env.GetTime = function() return clock end
+    env.print = function(s) said = s end
+    env.Screenshot = function() shots[#shots + 1] = { alpha = alpha, name = vars.UnitNameFriendlyPlayerName, plates = vars.nameplateShowEnemies, own = vars.UnitNameOwn } end
+    WFD.ready, S.screenshots, S.shotBlocked, S.cleanShots = true, true, nil, true
+    local function pass(s)          -- so many seconds go by
+        local till = clock + s
+        while true do
+            table.sort(timers, function(a, b) return a.at < b.at end)
+            if not timers[1] or timers[1].at > till then break end
+            local t = table.remove(timers, 1)
+            clock = t.at
+            t.fn()
+        end
+        clock = till
+    end
+    local function whole() return alpha .. vars.UnitNameFriendlyPlayerName .. vars.nameplateShowEnemies .. vars.UnitNameOwn .. tostring(S.namesWere) end
+    local cmd = env.SlashCmdList.WOWFOREVERDIARY
+    local d = WFD:Day()
+    d.shots = nil
+    -- the player's own
+    cmd("foto")
+    check("clean picture: not before the names are gone", #shots, 0)
+    pass(0.5)
+    check("clean picture: what does not fade by itself goes too", others(), "1 0 0 0 1 1 0 false")
+    check("clean picture: taken without interface and names", #shots == 1 and shots[1].alpha .. shots[1].name .. shots[1].plates .. shots[1].own, "0000")
+    fire("SCREENSHOT_SUCCEEDED")
+    check("clean picture: everything is back", whole(), "1110nil")
+    check("clean picture: the others are back", others(), before)
+    check("clean picture: noted as such", d.shots and #d.shots == 1 and d.shots[1].clean, true)
+    fire("SCREENSHOT_SUCCEEDED")
+    check("clean picture: one with the interface is another entry", #d.shots .. tostring(d.shots[2].clean), "2nil")
+    -- the game never answers
+    pass(5)
+    cmd("photo")
+    pass(0.5)
+    check("clean picture: still covered", alpha, 0)
+    pass(2)
+    check("clean picture: back without an answer", whole(), "1110nil")
+    -- a fight begins while the names go; the picture follows after it
+    cmd("photo")
+    fire("PLAYER_REGEN_DISABLED")
+    fight = true
+    check("clean picture: a fight brings all back", whole(), "1110nil")
+    pass(3)
+    check("clean picture: none in the fight", #shots, 2)
+    fight = false
+    fire("PLAYER_REGEN_ENABLED")
+    pass(1)
+    check("clean picture: after the fight", #shots, 3)
+    fire("SCREENSHOT_SUCCEEDED")
+    -- asked for in the fight
+    fight = true
+    cmd("photo")
+    check("clean picture: told in a fight", said and said:find("after the fight", 1, true) ~= nil, true)
+    pass(400)
+    fight = false
+    fire("PLAYER_REGEN_ENABLED")
+    pass(1)
+    check("clean picture: not minutes later", #shots, 3)
+    -- the game refuses to give the names back in time: kept in the saved file, back at the next chance
+    cmd("photo")
+    pass(0.5)
+    refuse = true
+    fire("SCREENSHOT_SUCCEEDED")
+    check("clean picture: refused names are remembered", S.namesWere and S.namesWere.UnitNameFriendlyPlayerName, "1")
+    refuse = nil
+    fire("PLAYER_REGEN_ENABLED")
+    check("clean picture: and come back later", whole(), "1110nil")
+    -- a picture that fails
+    local works = env.Screenshot
+    env.Screenshot = function() error("no") end
+    cmd("photo")
+    pass(0.5)
+    check("clean picture: an error brings all back", whole(), "1110nil")
+    check("clean picture: the error is noted", #errors > 0 and table.remove(errors):find("picture", 1, true) ~= nil, true)
+    env.Screenshot = works
+    -- milestones: clean, two in one moment share one picture, in a fight it waits
+    pass(60)
+    C.events = {}
+    local a = WFD:Milestone("level", "Stufe 9", true)
+    local b = WFD:Milestone("first", "Erste", true)
+    pass(1.5)
+    check("milestone picture: clean, one for both", #shots .. tostring(a.clean) .. tostring(a.shot ~= nil) .. tostring(b.shot), "5truetruenil")
+    fire("SCREENSHOT_SUCCEEDED")
+    pass(60)
+    fight = true
+    local boss = WFD:Milestone("boss", "Boss", true)
+    pass(20)
+    check("milestone picture: waits for the end of the fight", boss.shot, nil)
+    fight = false
+    fire("PLAYER_REGEN_ENABLED")
+    pass(1)
+    check("milestone picture: then it is taken", boss.shot ~= nil and boss.clean, true)
+    fire("SCREENSHOT_SUCCEEDED")
+    -- switched off: as before, with the interface
+    pass(60)
+    S.cleanShots = false
+    local plain = WFD:Milestone("level", "Stufe 10", true)
+    pass(1)
+    check("milestone picture: switched off", tostring(plain.clean) .. shots[#shots].alpha .. shots[#shots].name, "nil11")
+    fire("SCREENSHOT_SUCCEEDED")
+    check("clean picture: at the end all is whole", whole(), "1110nil")
+    S.cleanShots, S.screenshots, d.shots = true, false, nil
+    env.EnumerateFrames, env.Minimap, env.WorldFrame = nil, nil, nil
+    env.C_Timer.After, env.C_CVar, env.UIParent, env.Screenshot, env.InCombatLockdown, env.GetTime, env.print, WFD.ready, C.events = table.unpack(keep, 1, 9)
+end
+
 ------------------------------------------------------------------------ report
 for _, e in ipairs(loadErrors) do print("LOAD  " .. e) end
 for _, e in ipairs(errors) do failed[#failed + 1] = "handler error " .. e end

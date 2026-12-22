@@ -19,6 +19,7 @@ schon läuft).
 | `/wfd 12` | Das Buch am Tag 12 öffnen |
 | `/wfd note Text` (oder `/wfd notiz Text`) | Eine Zeile mit Uhrzeit und Ort zur Notiz von heute schreiben, ohne Text das Fenster dafür öffnen |
 | `/wfd demo` | Beispieldaten nur im Speicher, zum Anschauen der Oberfläche |
+| `/wfd photo` (oder `foto`, auch als Taste in der Tastaturbelegung) | Ein Bild nur von der Welt: ohne Oberfläche, Chat und Namen. Im Kampf kommt es direkt danach |
 | `/wfd shot` | Screenshots bei Meilensteinen an oder aus |
 | `/wfd minimap` | Minimap-Button ein- oder ausblenden |
 | `/wfd recap` | Wochenrückblick öffnen (die Kalenderwoche, mit Woche davor und danach) |

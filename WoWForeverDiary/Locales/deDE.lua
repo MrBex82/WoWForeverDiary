@@ -2096,3 +2096,6 @@ L["The notes of today are full (%d letters). Not noted: %s"] = "Die Notiz von he
 L["last on %s in %s"] = "zuletzt am %s in %s"
 L["last on %s"] = "zuletzt am %s"
 L["Show in a companion's tooltip when we last travelled, and my note"] = "Im Tooltip von Gefährten die letzte Reise und meine Notiz zeigen"
+L["take a picture without the interface and without names"] = "ein Bild ohne Oberfläche und ohne Namen aufnehmen"
+L["The picture follows right after the fight."] = "Das Bild folgt direkt nach dem Kampf."
+L["Milestone screenshots without the interface and without names"] = "Screenshots bei Meilensteinen ohne Oberfläche und Namen"

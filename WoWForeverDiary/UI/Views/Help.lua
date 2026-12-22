@@ -44,6 +44,7 @@ local function sections()
             { "/wfd recap", L["open the look back at the week"] },
             { "/wfd export", L["moving code of this character"] },
             { "/wfd import", L["read a moving code"] },
+            { "/wfd photo", L["take a picture without the interface and without names"] },
             { "/wfd shot", L["screenshots on or off"] },
             { "/wfd minimap", L["minimap button on or off"] },
             { "/wfd resettoast", L["put the notes back at the top of the screen"] },

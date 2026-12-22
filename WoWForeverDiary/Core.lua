@@ -337,6 +337,7 @@ local function refused(event, addon, fn)
     end
     if addon ~= ADDON then return end
     if fn:find("Screenshot") and WFD.S then
+        if WFD.LiftVeil then WFD.LiftVeil() end
         WFD.S.screenshots = false
         WFD.S.shotBlocked = true
         print("|cffffd100WoW Forever Diary:|r " .. L["This game client does not allow addons to take screenshots. Screenshots at milestones are now switched off."])
@@ -463,6 +464,7 @@ WFD:On("ADDON_LOADED", function(_, name)
         S.shotsOffByDefault = true
     end
     if S.screenshots == nil then S.screenshots = false end
+    if S.cleanShots == nil then S.cleanShots = true end
     S.chat = nil            -- the old switch for milestones in the chat is gone: the diary no longer writes there
     if S.minimap == nil then S.minimap = true end
     if S.toasts == nil then S.toasts = true end
@@ -496,6 +498,7 @@ WFD:On("ADDON_LOADED", function(_, name)
     -- the key binding (Bindings.xml) as the game's key binding list shows it
     _G.BINDING_HEADER_WOWFOREVERDIARY = "WoW Forever Diary"
     _G.BINDING_NAME_WOWFOREVERDIARY_TOGGLE = (L["open or close the diary"]:gsub("^%l", string.upper))
+    _G.BINDING_NAME_WOWFOREVERDIARY_PHOTO = (L["take a picture without the interface and without names"]:gsub("^%l", string.upper))
     WFDiaryChar = checkSaved(WFDiaryChar or {}, "diary")
 end)
 
@@ -810,14 +813,7 @@ function WFD:Milestone(kind, text, shot, extra)
     self:Touch()          -- (before those who listen look at the diary)
     self:Signal("milestone", ev)
     if shot and self.S and self.S.screenshots and not self.S.shotBlocked then
-        C_Timer.After(0.8, function()
-            -- the game names the file by the moment and the format chosen in its settings
-            local fmt = C_CVar and C_CVar.GetCVar and C_CVar.GetCVar("screenshotFormat") or (GetCVar and GetCVar("screenshotFormat"))
-            local ext = ({ jpeg = "jpg", jpg = "jpg", png = "png", tga = "tga" })[strlower(tostring(fmt or ""))] or "jpg"
-            ev.shot = "WoWScrnShot_" .. date("%m%d%y_%H%M%S") .. "." .. ext
-            self.ownShot = GetTime()          -- (noted with its moment already, not once more as a picture)
-            Screenshot()
-        end)
+        C_Timer.After(0.8, function() self:MomentShot(ev) end)          -- (Modules/Pictures.lua)
     end
     self:Touch()
     return ev
@@ -1245,6 +1241,8 @@ SlashCmdList["WOWFOREVERDIARY"] = function(msg)
     elseif msg == "shot" then
         WFD.S.screenshots = not WFD.S.screenshots
         print("|cffffd100WoW Forever Diary:|r " .. (WFD.S.screenshots and L["Screenshots at milestones: on"] or L["Screenshots at milestones: off"]))
+    elseif msg == "photo" or msg == "foto" then
+        WFD:Photo()
     elseif msg == "minimap" then
         WFD.S.minimap = not WFD.S.minimap
         WFD.UI:UpdateMinimapButton()
@@ -1326,6 +1324,7 @@ SlashCmdList["WOWFOREVERDIARY"] = function(msg)
         -- L["list what the game blocked"] L["list the commands in the chat"])
         for _, h in ipairs({ { "/wfd", "open or close the diary" }, { "/wfd demo", "explore with invented data" },
             { "/wfd note", "add a line to the notes of today, without text open them" },
+            { "/wfd photo", "take a picture without the interface and without names" },
             { "/wfd shot", "screenshots on or off" }, { "/wfd minimap", "minimap button on or off" },
             { "/wfd export", "moving code of this character" }, { "/wfd import", "read a moving code" },
             { "/wfd companion", "show or hide the companion" },

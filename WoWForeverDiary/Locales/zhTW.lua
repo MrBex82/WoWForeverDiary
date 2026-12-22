@@ -2006,3 +2006,6 @@ L["The notes of today are full (%d letters). Not noted: %s"] = "今天的筆記�
 L["last on %s in %s"] = "上次是 %s，在%s"
 L["last on %s"] = "上次是 %s"
 L["Show in a companion's tooltip when we last travelled, and my note"] = "在夥伴的提示中顯示上次同行的時間與我的筆記"
+L["take a picture without the interface and without names"] = "拍一張沒有介面和名字的照片"
+L["The picture follows right after the fight."] = "戰鬥結束後會立刻拍照。"
+L["Milestone screenshots without the interface and without names"] = "里程碑截圖不含介面和名字"
