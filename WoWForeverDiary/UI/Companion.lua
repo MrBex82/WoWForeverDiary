@@ -303,10 +303,10 @@ function UI:ShowCompanion(show)
         honourAt = 0
         self:UpdateCompanion(true)
         if not ticker and C_Timer and C_Timer.NewTicker then
-            ticker = C_Timer.NewTicker(2, function()
+            ticker = C_Timer.NewTicker(2, WFD.Prof("companion", function()
                 local ok, err = pcall(UI.UpdateCompanion, UI)
                 if not ok then WFD:Error("companion", err) end
-            end)
+            end))
         end
     elseif comp then
         comp:Hide()

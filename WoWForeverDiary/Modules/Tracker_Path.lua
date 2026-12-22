@@ -114,6 +114,8 @@ local function Tick(el)
     end
 end
 
+local timedTick = WFD.Prof("path", Tick)
+
 WFD:OnInit(function()
     local ok, err = pcall(WFD.PackOldDays, WFD)
     if not ok then WFD:Error("pack", err) end
@@ -124,7 +126,8 @@ WFD:OnInit(function()
         local el = acc
         acc = 0
         if el > 10 then el = 10 end
-        local ok, err = pcall(Tick, el)
+        WFD:PerfPlace(el)
+        local ok, err = pcall(timedTick, el)
         if not ok then WFD:Error("path", err) end
     end)
 end)

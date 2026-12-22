@@ -69,7 +69,11 @@ function WFD:GetGameLanguage() return self.gameLocale end
 -- Event bus
 ------------------------------------------------------------------------
 -- /wfd perf: time and calls per event, signal and ticker. Off by default: the hot paths pay one "if".
-local perf
+-- Kept apart: the time spent in town, in the field and in instances, and every single call that took long enough
+-- to be felt (PERF_SLOW). "part" is a piece of a measured call, "signal" runs inside one: neither counts twice there.
+local PERF_SLOW = 8         -- ms; a frame at 60 frames a second lasts 16
+local perf, perfPlaces, perfSlow
+local perfPlace = "field"
 local profNow = debugprofilestop
 local function profNote(kind, name, t0)
     local key = kind .. " " .. name
@@ -79,21 +83,38 @@ local function profNote(kind, name, t0)
     e.n = e.n + 1
     e.ms = e.ms + dt
     if dt > e.max then e.max = dt end
+    if kind == "event" or kind == "ticker" then
+        local p = perfPlaces[perfPlace]
+        if p then p.ms = p.ms + dt end
+    end
+    if dt >= PERF_SLOW then
+        perfSlow[#perfSlow + 1] = { key = key, ms = dt, t = time(), place = perfPlace }
+        if #perfSlow > 20 then table.remove(perfSlow, 1) end
+    end
 end
 
--- wraps a ticker or timer function so that /wfd perf can time it
-function WFD.Prof(name, fn)
+-- wraps a ticker or timer function so that /wfd perf can time it (kind "part": a piece of something measured already)
+function WFD.Prof(name, fn, kind)
     return function(...)
         if not perf then return fn(...) end
         local t0 = profNow()
         local a, b = fn(...)
-        profNote("ticker", name, t0)
+        if perf then profNote(kind or "ticker", name, t0) end
         return a, b
     end
 end
 
+-- where the character is while measuring, and for how long (told every two seconds by the footsteps)
+function WFD:PerfPlace(secs)
+    if not perf then return end
+    perfPlace = (IsInInstance and IsInInstance() and "instance") or (IsResting and IsResting() and "town") or "field"
+    local p = perfPlaces[perfPlace]
+    if not p then p = { secs = 0, ms = 0 }; perfPlaces[perfPlace] = p end
+    p.secs = p.secs + secs
+end
+
 function WFD:PerfStart()
-    perf = {}
+    perf, perfPlaces, perfSlow = {}, {}, {}
     self.perfSince = GetTime()
     if self.S then self.S.perf = { on = true } end
 end
@@ -103,12 +124,18 @@ function WFD:PerfStop()
 end
 -- (a measuring survives /reload and logging in again: it was lost after ten minutes of play, 9.12.)
 function WFD:PerfKeep()
-    if perf and self.S then self.S.perf = { on = true, data = perf, secs = GetTime() - (self.perfSince or GetTime()) } end
+    if perf and self.S then 
+        self.S.perf = { on = true, data = perf, places = perfPlaces, slow = perfSlow, secs = GetTime() - (self.perfSince or GetTime()) }
+    end
 end
 function WFD:PerfResume()
     local k = self.S and self.S.perf
     if not (k and k.on) then return end
+    -- (a measuring begun before the places were kept apart starts anew)
+    if type(k.places) ~= "table" then return self:PerfStart() end
     perf = type(k.data) == "table" and k.data or {}
+    perfPlaces = k.places
+    perfSlow = type(k.slow) == "table" and k.slow or {}
     self.perfSince = GetTime() - (tonumber(k.secs) or 0)
 end
 function WFD:PerfReport()
@@ -124,6 +151,20 @@ function WFD:PerfReport()
     for i = 1, math.min(#rows, 12) do
         local e = rows[i].e
         local line = format("  %-34s %6d x  %8.2f ms  max %6.2f", rows[i].k, e.n, e.ms, e.max)
+        print(line)
+        lines[#lines + 1] = line
+    end
+    for _, name in ipairs({ "town", "field", "instance" }) do
+        local e = perfPlaces[name]
+        if e and e.secs > 0 then
+            local line = format("  %-9s %6.0f s  %8.2f ms  %.3f ms/s", name, e.secs, e.ms, e.ms / e.secs)
+            print(line)
+            lines[#lines + 1] = line
+        end
+    end
+    for i = math.max(1, #perfSlow - 4), #perfSlow do
+        local e = perfSlow[i]
+        local line = format("  slow: %s  %s  %.1f ms  %s", date("%d.%m. %H:%M:%S", e.t), e.key, e.ms, e.place)
         print(line)
         lines[#lines + 1] = line
     end
@@ -483,11 +524,34 @@ local function noon(t)
     return time({ year = d.year, month = d.month, day = d.day, hour = 12, min = 0, sec = 0 })
 end
 
+-- The moment day idx begins (midnight), kept once it was worked out: asking the calendar takes three calls, and the
+-- honours, the tasks and the registers ask for the day of every person and place on record.
+local midnights, midnightsBorn = {}, nil
+local function midnight(born, idx)
+    if midnightsBorn ~= born then midnights, midnightsBorn = {}, born end
+    local m = midnights[idx]
+    if not m then
+        local d = date("*t", noon(born) + (idx - 1) * 86400)
+        m = time({ year = d.year, month = d.month, day = d.day, hour = 0, min = 0, sec = 0 })
+        -- (where the clocks change at midnight the hour may not exist: the day begins after it)
+        if date("*t", m).day ~= d.day then m = m + 3600 end
+        midnights[idx] = m
+    end
+    return m
+end
+
 -- Day 1 is the calendar day the character was born.
 function WFD:DayIndex(t)
     local C = self.C
     if not C then return 1 end
-    return floor((noon(t or time()) - noon(C.born)) / 86400 + 0.5) + 1
+    t = t or time()
+    local born = C.born
+    if not born then return 1 end
+    -- a guess of whole days, at most one off (the clocks change twice a year)
+    local idx = floor((t - midnight(born, 1)) / 86400) + 1
+    if t < midnight(born, idx) then return idx - 1 end
+    if t >= midnight(born, idx + 1) then return idx + 1 end
+    return idx
 end
 
 function WFD:DayTime(idx) return noon(self.C.born) + (idx - 1) * 86400 end

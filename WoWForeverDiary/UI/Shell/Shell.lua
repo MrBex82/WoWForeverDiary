@@ -1732,16 +1732,19 @@ function UI:BuildShell()
 
     -- keep the book up to date while playing: when the diary changed and the mouse is not on it
     local acc = 0
+    local redraw = WFD.Prof("open page redrawn", function()
+        if UI.storyCache then UI.storyCache[WFD:NumDays()] = nil end
+        local v = R.cur and views[R.cur.view]
+        if v and v.Refresh and not v.still then v:Refresh(true) end      -- true: keep the place the reader scrolled to
+        UI:RefreshTabs()
+    end)
     f:SetScript("OnUpdate", function(_, dt)
         acc = acc + dt
         if acc < 10 then return end
         acc = 0
         if not WFD.dirty or h:IsMouseOver() then return end
         WFD.dirty = false
-        if UI.storyCache then UI.storyCache[WFD:NumDays()] = nil end
-        local v = R.cur and views[R.cur.view]
-        if v and v.Refresh and not v.still then v:Refresh(true) end      -- true: keep the place the reader scrolled to
-        UI:RefreshTabs()
+        redraw()
     end)
 
     f:Hide()

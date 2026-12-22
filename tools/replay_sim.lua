@@ -23,7 +23,7 @@ setmetatable(env, { __index = function(_, k)
     if type(k) == "string" and k:find("^[A-Z][A-Za-z]+$") and not k:find("^[A-Z_]+$") then return anyFn end
 end })
 env._G = env
-env.time = function() return now end
+env.time = function(t) return t and os.time(t) or now end
 env.date, env.difftime = os.date, os.difftime
 env.bit = { band = function(a, b) return a & b end, bor = function(a, b) return a | b end,
     bxor = function(a, b) return a ~ b end, lshift = function(a, b) return a << b end, rshift = function(a, b) return a >> b end }
@@ -78,6 +78,9 @@ env.GetTitleText = function() return env.__title end
 env.GetRewardText = function() return "Well done. You have saved us." end
 env.GetQuestText = function() return "Please bring me ten wolf pelts. The village needs them." end
 env.GetZoneText, env.GetRealZoneText = function() return "Elwynn Forest" end, function() return "Elwynn Forest" end
+__clock = 0          -- the clock of /wfd perf, moved by hand
+env.debugprofilestop = function() return __clock end
+env.GetAddOnMemoryUsage = function() return 1000 end
 env.TooltipDataProcessor = { AddTooltipPostCall = function() end }
 
 ------------------------------------------------------------------------ load the addon (without the UI)
@@ -162,6 +165,60 @@ do
     check("error report: has the error", report:find("signal kill: boom", 1, true) ~= nil, true)
     check("error report: no character name", report:find("Tester", 1, true), nil)
     env.WFDiaryDB.errors = nil
+end
+
+-- the day of a moment: the quick way (midnights kept) says the same as the calendar, on every day of two years,
+-- a second before and after midnight, at noon, and when the clocks change; also after a change of the diary
+do
+    local realBorn = WFD.C.born
+    local function noon(t)
+        local d = os.date("*t", t)
+        return os.time({ year = d.year, month = d.month, day = d.day, hour = 12 })
+    end
+    local wrong, tried = 0, 0
+    for _, born in ipairs({ os.time({ year = 2026, month = 10, day = 24, hour = 23, min = 59 }), os.time({ year = 2026, month = 3, day = 1, hour = 0 }) }) do
+        WFD.C.born = born
+        for i = -3, 730 do
+            local mid = os.time({ year = 2026, month = 10, day = 24 + i, hour = 0 })
+            for _, off in ipairs({ -1, 0, 1, 3600, 7200, 10800, 43200, 82800 }) do
+                local t = mid + off
+                tried = tried + 1
+                if WFD:DayIndex(t) ~= math.floor((noon(t) - noon(born)) / 86400 + 0.5) + 1 then wrong = wrong + 1 end
+            end
+        end
+    end
+    check("the day of a moment: wrong of " .. tried, wrong, 0)
+    WFD.C.born = realBorn
+end
+
+-- /wfd perf: counts an event, keeps the places apart, keeps a slow call, and survives a reload
+do
+    local inside = false
+    local realInst = env.IsInInstance
+    env.IsInInstance, env.IsResting = function() return inside, "party" end, function() return false end
+    WFD:PerfStart()
+    WFD:PerfPlace(2)
+    WFD.Prof("quick", function() __clock = __clock + 1 end)()
+    inside = true
+    WFD:PerfPlace(4)
+    WFD.Prof("slow", function() __clock = __clock + 20 end)()
+    WFD.Prof("piece", function() __clock = __clock + 3 end, "part")()
+    WFD:PerfKeep()
+    WFD:PerfResume()
+    WFD:PerfKeep()
+    local k = WFD.S.perf
+    check("perf: field", k.places.field and k.places.field.ms, 1)
+    check("perf: instance, a piece does not count twice", k.places.instance and k.places.instance.ms, 20)
+    check("perf: time in the instance", k.places.instance.secs, 4)
+    check("perf: one slow call", #k.slow, 1)
+    check("perf: slow call named", k.slow[1].key, "ticker slow")
+    WFD:PerfReport()
+    WFD.S.perf = { on = true, data = {}, secs = 99 }      -- from before the places were kept
+    WFD:PerfResume()
+    WFD:PerfKeep()
+    check("perf: an old measuring starts anew", WFD.S.perf.secs < 90, true)
+    WFD:PerfStop()
+    env.IsInInstance = realInst
 end
 
 -- 2. no function of the addon is defined twice (a module copied into a second file does exactly that)

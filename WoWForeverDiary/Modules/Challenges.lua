@@ -86,6 +86,7 @@ local function generate(day)
     end
     return { list = list, done = {} }
 end
+generate = WFD.Prof("new tasks of the day", generate, "part")
 
 -- the text of a task, in the current language
 function WFD:ChallengeText(t)
