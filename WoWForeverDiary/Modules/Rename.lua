@@ -208,6 +208,7 @@ local function applyAll(C)
         rekey(d.zones, sum)
         rekey(d.instances)
         for i, by in ipairs(d.deathBy or {}) do d.deathBy[i] = rn(by) end
+        for _, s in ipairs(d.shots or {}) do s.zone = rn(s.zone) end
         for _, pos in ipairs(d.dpos or {}) do pos[4] = rn(pos[4]) end
         for _, e in pairs(d.loot or {}) do
             e.src = rn(e.src)

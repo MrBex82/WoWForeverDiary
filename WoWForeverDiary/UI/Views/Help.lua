@@ -64,6 +64,7 @@ UI.ReportView({
         WFD.S.helpSeen = true
         rp:Title(L["How to use this book"], "display")
         rp:Text(L["Help"], "soft", "small", 12)
+        rp:Link(L["New in this edition"], nil, function() UI.Router.Go({ view = "news" }) end, L["Click to open."])
         rp:Paragraph(L["This book is your diary. It writes itself while you play: every day, every place, every foe."], "ink", true)
         rp:Paragraph(L["Turn the leaves with the dog's ears at the lower corners or the arrow keys. The tabs at the right edge open the seven books; under the mouse they show their names."], "ink")
         rp:Paragraph(L["Links are written in gold and underlined; a line that leads somewhere turns gold under the mouse. Choices stand side by side, the chosen one underlined, or one below the other with a dot before the chosen one. A circle with a tick switches something on or off; a diamond marks a task still open."], "ink")

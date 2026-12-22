@@ -714,10 +714,61 @@ local function filled(bits)
     return out
 end
 
+-- One character of the family: a living one in figures, with the way to say that it is gone; one that is gone (or fell
+-- in hardcore) in memoriam, told from its entry and the lists of the account (the game loads nobody else's diary).
+local function kinPage(rp, v, key, e)
+    local function set(gone)
+        WFD:SetGone(key, gone)
+        v:Refresh()
+    end
+    local name = e.name or "?"
+    local over = e.gone or e.dead
+    rp:Gap(10)
+    rp:Kicker(over and L["In memoriam"] or L["Family book"], over and "muted" or nil)
+    rp:Title(name, "display")
+    rp:Text(UI.Upper(table.concat(filled({ e.race, e.class, format(L["Level %d"], e.level or 0) }), "  -  ")), "soft", "small", 4)
+    local last = e.fell and e.fell.t or e.last
+    if e.born and last then rp:Text(date(WFD.loc.date, e.born) .. "  -  " .. date(WFD.loc.date, last), "ink", "body", 12) end
+    rp:Text(WFD:Count("%d days of life, %d creatures slain, %d quests completed", e.days or 0, e.kills or 0, e.quests or 0)
+        .. "\n" .. format(L["%s in the diary"], WFD:DurationText(e.online or 0)), "soft", "body", 14)
+    if e.gone then
+        rp:Kicker(L["Inscription, in my own words"], "muted")
+        rp:Inscription(e.epitaph or "", function(text) WFD:SetFamilyEpitaph(key, text) end, L["A line for the stone ..."], WFD.MAX_EPITAPH)
+    elseif e.dead and e.epitaph then
+        rp:Paragraph(e.epitaph, "muted")
+    elseif not over then
+        if e.ask then rp:Text(L["Another character bears this name now."] .. " " .. format(L["Is %s gone?"], name), "ink", "body", 6) end
+        rp:Button(L["This character is gone"], function()
+            UI:Confirm({ title = format(L["Is %s gone?"], name), ok = L["Write the page"],
+                text = L["The character gets a page in memoriam in the family book. Nothing is deleted, and it can be taken back at any time. If the character is played again, the page goes by itself."],
+                onOk = function() set(true) end })
+        end, "ghost")
+        if e.ask then rp:Button(L["Still there"], function() set(false) end, "ghost") end
+    end
+    rp:Turn()
+    rp:Head(L["A life"])
+    for _, para in ipairs(WFD:FamilyEulogy(e)) do rp:Paragraph(para) end
+    local pages = 0
+    for _, p in ipairs(not WFD.demo and UI.Notebook and UI.Notebook().pages or {}) do if p.byKey == key then pages = pages + 1 end end
+    if pages > 0 then
+        rp:Link(L["Notebook"], nil, function() R.Go({ view = "notebook" }) end, L["Click to open."], UI.Icon("quill"))
+    end
+    if over then
+        rp:Paragraph(L["\"Here the journey ends, but not the story.\""], "muted")
+        rp:Flourish()
+    end
+    if e.gone then rp:Button(L["Back among the living"], function() set(false) end, "ghost") end
+    rp:Button(format(L["Back to %s"], UI.PartLabel("family")), function() R.Go({ view = "family" }) end, "ghost")
+end
+
 UI.ReportView({
     key = "family", label = "Family book", group = "keep", spread = true,
-    fill = function(rp)
+    fill = function(rp, v)
         if WFD.UpdateFamily then WFD.UpdateFamily() end
+        local open = v.route and v.route.key
+        local kin, mine
+        if open then kin, mine = WFD:FamilyEntry(open) end
+        if kin and not mine then return kinPage(rp, v, open, kin) end
         local fam = WFD:Family()
         rp:Title(L["Family book"], "display")
         rp:Text(WFD:Count("%d characters on this account", #fam), "soft", "small", 12)
@@ -728,21 +779,24 @@ UI.ReportView({
             -- under the name only the character (race and class, and the cross of the fallen); the title and the day
             -- last seen in the tooltip (8.12.)
             local bits = { (((e.race or "") .. " " .. (e.class or "")):gsub("^%s+", "")) }
-            if e.dead then bits[#bits + 1] = L["In memoriam"] end
+            local over = e.dead or e.gone
+            if over then bits[#bits + 1] = L["In memoriam"] end
+            if e.ask then bits[#bits + 1] = format(L["Is %s gone?"], e.name or "?") end
             local more = {}
             local title = e.titleKey and WFD:HonourDef(e.titleKey)
             if title then more[#more + 1] = L[title.name] end
-            if not f.me and not e.dead and e.last then more[#more + 1] = format(L["Last seen %s"], date(WFD.loc.date, e.last)) end
+            if not f.me and not over and e.last then more[#more + 1] = format(L["Last seen %s"], date(WFD.loc.date, e.last)) end
             local tip = { e.name or "?" }
             if #more > 0 then tip[#tip + 1] = table.concat(more, ", ") end
             tip[#tip + 1] = WFD:Count("%d days of life, %d creatures slain, %d quests completed", e.days or 0, e.kills or 0, e.quests or 0)
             tip[#tip + 1] = L["Deaths"] .. ": " .. (e.deaths or 0) .. "   " .. L["On foot"] .. ": " .. WFD:Dec(e.km or 0) .. " km"
             tip[#tip + 1] = L["Time online"] .. ": " .. WFD:DurationText(e.online or 0)
             tip[#tip + 1] = format(L["%d honour points"], e.points or 0)
-            rp:Line({ name = (e.name or "?") .. (f.me and (" (" .. L["me"] .. ")") or ""), nameKey = e.dead and "muted" or "ink",
-                icon = path, coords = coords, col = e.dead and { 0.46, 0.39, 0.30 } or { col[1], col[2], col[3] },
+            if not f.me then tip[#tip + 1] = { L["Click for the page of this character."], 0.5, 0.8, 1 } end
+            rp:Line({ name = (e.name or "?") .. (f.me and (" (" .. L["me"] .. ")") or ""), nameKey = over and "muted" or "ink",
+                icon = path, coords = coords, col = over and { 0.46, 0.39, 0.30 } or { col[1], col[2], col[3] },
                 sub = table.concat(filled(bits), ", "), right = format(L["Level %d"], e.level or 0),
-                tip = tip })
+                go = not f.me and function() R.Go({ view = "family", key = f.key }) end or nil, tip = tip })
         end
         -- the races between them on the right page
         rp:Turn()

@@ -293,6 +293,95 @@ do
     check("guard: diary: dropped after 30 days", again.damaged, nil)
 end
 
+-- 4. the family book: a new character with the name of a deleted one does not write over its entry
+do
+    local function login(db, char, guid, class)
+        env.WFDiaryDB, env.WFDiaryChar = db, char
+        env.UnitGUID = function(u) if u == "player" then return guid end end
+        env.UnitClass = function() return class, class:upper(), 1 end
+        fire("ADDON_LOADED", "WoWForeverDiary")
+        fire("PLAYER_LOGIN")
+        WFD.UpdateFamily()
+        return env.WFDiaryDB, env.WFDiaryChar
+    end
+    local function entries(S) local n = 0 for _ in pairs(S.family) do n = n + 1 end return n end
+    local KEY = "Realm-Tester"
+    local S, C = login({}, {}, "Player-1-A", "Mage")
+    check("family: the entry knows its GUID", S.family[KEY] and S.family[KEY].guid, "Player-1-A")
+    C.companions = { x = { name = "Mira", groups = 4 } }
+    C.nemesis = { Hogger = { n = 3 } }
+    WFD:Day().zones = { ["Elwynn Forest"] = 500, Westfall = 20 }
+    WFD.UpdateFamily()
+    S.notebook = { pages = { { id = 1, title = "a", text = "a", t = now, made = now, byKey = KEY } }, next = 2 }
+    now = now + 86400
+    S, C = login(S, C, "Player-1-A", "Mage")
+    check("family: the same character stays one entry", entries(S), 1)
+
+    now = now + 86400
+    S, C = login(S, C, "Player-1-B", "Mage")          -- same name, same class, another character
+    local old = S.family[KEY .. "#Player-1-A"]
+    check("family: the earlier one is kept apart", old and old.guid, "Player-1-A")
+    check("family: two entries", entries(S), 2)
+    check("family: asked about", old and old.ask, true)
+    check("family: the new one has its own", S.family[KEY].guid, "Player-1-B")
+    check("family: what the page tells", old and old.zone .. old.friend .. old.friendN .. old.foe .. old.foeN, "Elwynn ForestMira4Hogger3")
+    check("family: its notebook page goes along", S.notebook.pages[1].byKey, KEY .. "#Player-1-A")
+    S, C = login(S, C, "Player-1-B", "Mage")
+    check("family: still two at the next login", entries(S), 2)
+
+    WFD:SetGone(KEY .. "#Player-1-A", true)
+    check("family: gone, no longer asked", old.gone ~= nil and old.ask == nil, true)
+    WFD:SetFamilyEpitaph(KEY .. "#Player-1-A", "Rest\nwell")
+    check("family: the inscription", old.epitaph, "Rest well")
+    check("family: the life is told", #WFD:FamilyEulogy(old), 3)
+    WFD:SetGone(KEY .. "#Player-1-A", false)
+    check("family: taken back", old.gone, nil)
+    WFD:SetGone(KEY, true)
+    check("family: one's own character is not gone", S.family[KEY].gone, nil)
+    S.family[KEY].gone = now
+    WFD.UpdateFamily()
+    check("family: played again, back again", S.family[KEY].gone, nil)
+
+    -- from before the entries had a GUID: written over long ago, but the diary put aside still tells
+    local prev = { born = now - 50 * 86400, name = "Tester", realm = "Realm", classFile = "ROGUE", class = "Rogue", guid = "Player-1-C",
+        startLevel = 1, levelTimes = { [7] = now }, days = { [3] = { killTotal = 9, steps = 10, zones = {} } } }
+    S = login({ family = { [KEY] = { name = "Tester", realm = "Realm", classFile = "MAGE", born = 5 } } },
+        { born = now - 86400, name = "Tester", realm = "Realm", classFile = "MAGE", guid = "Player-1-D", previous = prev }, "Player-1-D", "Mage")
+    local back = S.family[KEY .. "#Player-1-C"]
+    check("family: the one written over comes back", back and back.level .. "/" .. back.kills .. "/" .. back.days, "7/9/3")
+    check("family: and only that one", entries(S), 2)
+    -- a diary replaced by a moving code is the same character
+    prev.guid = "Player-1-D"
+    S = login({}, { born = now - 86400, name = "Tester", realm = "Realm", classFile = "MAGE", guid = "Player-1-D", previous = prev }, "Player-1-D", "Mage")
+    check("family: a replaced diary is nobody else", entries(S), 1)
+end
+
+-- 5. pictures: a screenshot leaves place and hour in the day; several in a row are one entry; not the diary's own
+do
+    local clock = 1000
+    env.GetTime = function() return clock end
+    local d = WFD:Day()
+    WFD.zoneName = "Westfall"
+    env.GetSubZoneText = function() return "" end
+    fire("SCREENSHOT_SUCCEEDED")
+    now = now + 30
+    fire("SCREENSHOT_SUCCEEDED")
+    check("pictures: two in a row, one entry", d.shots and #d.shots .. "/" .. d.shots[1].n .. "/" .. d.shots[1].zone, "1/2/Westfall")
+    now = now + 600
+    fire("SCREENSHOT_SUCCEEDED")
+    check("pictures: later on another entry", #d.shots, 2)
+    now = now + 600
+    WFD.ownShot = clock
+    fire("SCREENSHOT_SUCCEEDED")
+    check("pictures: not the diary's own", #d.shots, 2)
+    env.WFDiaryDB, env.WFDiaryChar = {}, {}
+    fire("ADDON_LOADED", "WoWForeverDiary")
+    check("news: a new reader has seen them", env.WFDiaryDB.newsSeen, "all")
+    env.WFDiaryDB = { scale = 1 }
+    fire("ADDON_LOADED", "WoWForeverDiary")
+    check("news: after an update they are due", env.WFDiaryDB.newsSeen, "")
+end
+
 ------------------------------------------------------------------------ report
 for _, e in ipairs(loadErrors) do print("LOAD  " .. e) end
 for _, e in ipairs(errors) do failed[#failed + 1] = "handler error " .. e end

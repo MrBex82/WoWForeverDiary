@@ -2013,7 +2013,13 @@ function UI:OpenShell(route)
         R.Reset()
         R.cur = nil
         layout()
+        local asked = route
         route = resumePlace(self, route)
+        -- the first time after an update: what is new; Back leads to where the window would have opened
+        if UI.NewsDue and UI.NewsDue(asked) then
+            R.back[#R.back + 1] = route
+            route = { view = "news" }
+        end
         swingCover()
     end
     R.Go(route or { view = "start" })

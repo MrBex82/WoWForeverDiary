@@ -49,8 +49,20 @@ local function milestoneData(state)
     return out
 end
 
--- a moment is known by its time and kind
-local function momentKey(ev) return tostring(ev.t) .. ":" .. tostring(ev.k) end
+-- a moment is known by its time and kind; a second one of the kind in the same second (two honours at once) gets a
+-- number, or it opened the first one and turning on from there closed the entry (22.12.)
+local momentKeys = setmetatable({}, { __mode = "k" })
+local function momentKey(ev)
+    if not momentKeys[ev] then
+        local seen = {}
+        for _, e in ipairs(WFD.C.events or {}) do
+            local key = tostring(e.t) .. ":" .. tostring(e.k)
+            seen[key] = (seen[key] or 0) + 1
+            momentKeys[e] = seen[key] > 1 and (key .. ":" .. seen[key]) or key
+        end
+    end
+    return momentKeys[ev] or (tostring(ev.t) .. ":" .. tostring(ev.k))
+end
 local function momentBy(key)
     for _, ev in ipairs(WFD.C.events or {}) do if momentKey(ev) == key then return ev end end
 end

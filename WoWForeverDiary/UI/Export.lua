@@ -174,7 +174,7 @@ function WFD:ExportBook()
             deeds = L["Heroic deeds"], found = L["Found"], honours = L["Honours"], memoriam = L["In memoriam"],
             colophon = L["COLOPHON"],
         },
-        hero = { name = name, race = C.race, class = C.class, level = self:LevelAt(time()),
+        hero = { name = name, realm = C.realm, race = C.race, class = C.class, level = self:LevelAt(time()),
             faction = UnitFactionGroup and UnitFactionGroup("player") or nil,
             begun = C.born and format(L["Begun on %s"], day(C.born)) or nil },
         prologue = (C.prologue or "") ~= "" and C.prologue or nil,

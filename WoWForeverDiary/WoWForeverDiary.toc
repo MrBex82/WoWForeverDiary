@@ -60,6 +60,7 @@ Modules\Firsts.lua
 Modules\Stable.lua
 Modules\Reputation.lua
 Modules\Family.lua
+Modules\Pictures.lua
 Modules\Capsules.lua
 Modules\Gathering.lua
 Modules\Library.lua
@@ -92,6 +93,7 @@ UI\Views\Start.lua
 UI\Views\Diary.lua
 UI\Views\Settings.lua
 UI\Views\Help.lua
+UI\Views\News.lua
 UI\Views\Kolophon.lua
 UI\Views\Albums.lua
 UI\Views\Registers.lua

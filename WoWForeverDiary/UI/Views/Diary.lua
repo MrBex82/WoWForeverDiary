@@ -578,6 +578,19 @@ UI:RegisterView({
                 rp:Gap(6)
             end
 
+            -- where a screenshot was taken (Modules/Pictures.lua): the place, the hour, the way to the map
+            local shots = f.d.shots
+            if shots and #shots > 0 then
+                rp:Head(L["Pictures taken"], tostring(#shots))
+                for _, s in ipairs(shots) do
+                    local place = (s.sub and s.sub ~= s.zone and (s.sub .. ", ") or "") .. (s.zone or "?")
+                    rp:Line({ name = place, wrap = true, icon = UI.Icon("gallery"), sub = WFD:Count("%d {picture|pictures} taken here", s.n or 1),
+                        right = date("%H:%M", s.t), go = s.map and function() R.Go({ view = "world", map = s.map }) end or nil,
+                        tip = s.map and { place, { L["Show on the world map"], 0.5, 0.8, 1 } } or nil })
+                end
+                rp:Gap(6)
+            end
+
             -- the tasks of that day, ticked off
             local tasks = WFD.C.challenges and WFD.C.challenges[day]
             if tasks and #tasks.list > 0 then

@@ -360,7 +360,7 @@ local KINDS = {
         table = { "blocked", "catches", "charNames", "compPos", "creatures", "errors", "family", "floatPos", "hints",
             "layoutCheck", "library", "notebook", "notebookFrom", "perf", "places", "pos", "scope", "styleBack", "toastPos", "tour", "worldLayers" },
         number = { "angle", "compScale", "fontScale", "scale", "toastSize" },
-        string = { "binding", "coverMode", "language", "notify", "openAt", "theme" },
+        string = { "binding", "coverMode", "language", "newsSeen", "notify", "openAt", "theme" },
         -- lists that hold nothing but tables
         entries = { "blocked", "catches", "creatures", "errors", "family", "library", "places" },
     },
@@ -455,6 +455,8 @@ WFD:On("ADDON_LOADED", function(_, name)
     if name ~= ADDON then return end
     WFDiaryDB = checkSaved(WFDiaryDB or {}, "account")
     local S = WFDiaryDB
+    -- (what is new is shown to those who had an earlier version, not to a new reader: UI/Views/News.lua)
+    if S.newsSeen == nil then S.newsSeen = next(S) and "" or "all" end
     -- screenshots at milestones are off unless switched on; the old default (on) is turned off once
     if not S.shotsOffByDefault then
         S.screenshots = false
@@ -803,6 +805,7 @@ function WFD:Milestone(kind, text, shot, extra)
             local fmt = C_CVar and C_CVar.GetCVar and C_CVar.GetCVar("screenshotFormat") or (GetCVar and GetCVar("screenshotFormat"))
             local ext = ({ jpeg = "jpg", jpg = "jpg", png = "png", tga = "tga" })[strlower(tostring(fmt or ""))] or "jpg"
             ev.shot = "WoWScrnShot_" .. date("%m%d%y_%H%M%S") .. "." .. ext
+            self.ownShot = GetTime()          -- (noted with its moment already, not once more as a picture)
             Screenshot()
         end)
     end

@@ -76,7 +76,7 @@ GROUP_EXTRA = {
         if not WFD.Family then return false end
         local list = {}
         for _, f in ipairs(WFD:Family()) do
-            if not f.me and f.e.last then list[#list + 1] = f end
+            if not f.me and not f.e.gone and f.e.last then list[#list + 1] = f end
         end
         if #list == 0 then return false end
         table.sort(list, function(a, b) return a.e.last > b.e.last end)

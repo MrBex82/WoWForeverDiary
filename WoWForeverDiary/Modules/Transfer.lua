@@ -240,7 +240,7 @@ local function looksLikeDiary(C)
     for idx, d in pairs(C.days or {}) do
         if type(idx) ~= "number" or type(d) ~= "table" then return false end
         for _, k in ipairs({ "kills", "qa", "qd", "npcs", "income", "spend", "loot", "zones", "path", "kcells",
-            "dpos", "levels", "deathBy", "hours" }) do
+            "dpos", "levels", "deathBy", "hours", "shots" }) do
             if not isT(d[k]) then return false end
         end
         for _, k in ipairs({ "killTotal", "deaths", "xp", "online", "steps", "jumps", "flights" }) do

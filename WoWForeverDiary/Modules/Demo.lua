@@ -501,6 +501,12 @@ local function build()
     }
     C.demoFamily["Mirelle"].honours = { naturalist = 3, wanderer = 3, angler = 2 }
     C.demoFamily["Tobin"].honours = { sociable = 2, thrifty = 1 }
+    -- one whose character was deleted: its page in memoriam (Family.lua)
+    local old = sibling("Ansgar", "Human", "Paladin", "PALADIN", 17, 12, 655, 37)
+    old.born, old.last, old.gone, old.guid = now - 86400 * 120, now - 86400 * 96, now - 86400 * 9, "demo-Ansgar"
+    old.startLevel, old.startZone, old.zone = 1, elwynn, westfall
+    old.friend, old.friendN, old.foe, old.foeN = "Mirelle", 6, "Defias Bandit", 3
+    C.demoFamily["Ansgar"] = old
     local function skill(id, en) return WFD:SpellName(id) or en end
     C.skills[skill(7620, "Fishing")], C.skills[skill(3273, "First Aid")], C.skills[skill(2550, "Cooking")] = 82, 40, 115
     WFD.C = real
