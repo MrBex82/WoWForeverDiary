@@ -776,7 +776,7 @@ WFD:OnInit(function()
     -- right-click: a small menu of the ways in that are used most
     local function menu(self)
         local items = {
-            { "start", L["Start"] },
+            { "start", L["Today"] },
             { "note", L["A note for today"] },
             { "search", L["Search the diary"] },
             { "settings", L["Settings"] },

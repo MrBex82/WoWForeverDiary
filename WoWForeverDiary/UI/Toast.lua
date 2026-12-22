@@ -433,7 +433,7 @@ function UI.DescribeMoment(ev)
         d.icon, d.col = UI.Icon("journal"), c.gold
         d.kicker = L["Diary"]
         d.name = format(L["%d new moments"], ev.n or 0)
-        d.hint = L["Click to see them all on Start."]
+        d.hint = L["Click to see them all."]
     elseif ev.k == "memory" then
         d.icon, d.col = UI.Icon(ev.jubilee and "honour" or "time"), c.gold
         d.kicker = ev.when or L["A memory"]

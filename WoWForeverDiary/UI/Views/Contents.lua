@@ -36,8 +36,10 @@ UI.ReportView({
         local M = margin()
         -- (large writing: the lines closer together, so that the contents stay on one spread at 120 %)
         local snug = (UI.FONT_SCALE or 1) > 1.05
-        local function part(name, key, route)
+        local function part(name, key, route, fam)
             local n = (key and counts[key]) or 0
+            -- (a family is one line: the news of all its parts)
+            if fam then n = 0 for _, k in ipairs(fam.parts) do n = n + (counts[k] or 0) end end
             -- how much a part holds, at the right, without dots (they looked broken, play test 11.12.) (Bedienung-Plan U3.6: the
             -- number of leaves would need every part laid out; only plain counts, the coins of the ledger stay off)
             local stat = key and UI.PartStat and UI.PartStat(key)
@@ -45,12 +47,12 @@ UI.ReportView({
             local empty = key and UI.EmptyHint(key) or nil
             rp:Line({ name = name, new = n > 0, tip = n > 0 and { name, format(L["%d new"], n) } or empty and { name, empty } or nil,
                 right = right, dots = false, nameKey = empty and "muted" or nil,
-                bare = true, tight = true, snug = snug, indent = M, go = route and function() UI.Router.Go(route) end or nil })
+                bare = true, tight = true, snug = snug, indent = M, go = route and function() UI.Router.Go(route, { nav = true }) end or nil })
         end
-        -- the rubric of a book: its numeral in the margin, its name in capitals; itself the way to its overview
+        -- the rubric of a book: its numeral in the margin, its name in capitals; itself the way to its first part
         local function rubric(roman, name, route)
             rp:Line({ name = UI.Upper(name, 6), lead = roman, bare = true, tight = true, snug = snug, indent = M, heads = true,
-                nameKey = "rubric", go = route and function() UI.Router.Go(route) end or nil })
+                nameKey = "rubric", go = route and function() UI.Router.Go(route, { nav = true }) end or nil })
         end
         -- (without the gilt headpiece: with it Liber IV no longer fitted on the left page, play test 10.12.)
         rp:Title(L["Contents"], "display", nil, true)
@@ -72,7 +74,11 @@ UI.ReportView({
                 if g and (g.route or #parts == 0) then
                     part(L[g.label], g.route and g.route.view or gk, UI.GroupRoute(g))
                 elseif g then
-                    for _, key in ipairs(parts) do part(UI.PartLabel(key), key, UI.PartRoute(key)) end
+                    for _, key in ipairs(parts) do
+                        local fam = UI.FAMILY_OF[key]
+                        if not fam then part(UI.PartLabel(key), key, UI.PartRoute(key))
+                        elseif fam.parts[1] == key then part(L[fam.label], key, UI.PartRoute(key), fam) end
+                    end
                 end
             end
         end
@@ -85,7 +91,7 @@ UI.ReportView({
         -- (side by side: with a line of its own for each the settings and the help went to a second spread at 120 %)
         local function entry(name, view)
             return { name = name, bare = true, tight = true, snug = snug, indent = M,
-                go = function() UI.Router.Go({ view = view }) end }
+                go = function() UI.Router.Go({ view = view }, { nav = true }) end }
         end
         local last = { entry(L["Settings"], "settings"), entry(L["Help"], "help"), entry(L["Colophon"], "kolophon") }
         if not inBooks.notebook then table.insert(last, 1, entry(L["Notebook"], "notebook")) end

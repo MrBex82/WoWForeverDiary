@@ -153,7 +153,6 @@ end
 local function stops()
     local list = { { "start", function() UI:OpenStart() end } }
     for _, g in ipairs(UI.NAV or {}) do
-        list[#list + 1] = { "group " .. g.key, function() UI.Router.Go(UI.GroupRoute(g)) end }
         for _, key in ipairs(UI.PartsOf(g)) do
             -- (a part kept for the whole account too: this character's side, then the one of all characters)
             local sides = UI.COLLECTION[key] and UI.COLLECTION[key].scope and UI.PartRoute(key).view

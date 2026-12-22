@@ -206,7 +206,7 @@ UI:RegisterView({
         -- the day: read in full on Start; here only how far it is and the runs of days
         local day = card(area, L["Tasks of the day"])
         day.tally = tally(day)
-        day.start = K.Button(day, L["The tasks of the day on Start"], "ghost", function() R.Go({ view = "start" }) end)
+        day.start = K.Button(day, L["To the page of today"], "ghost", function() R.Go({ view = "start" }) end)
         function day:Fill()
             local tasks = WFD.TodayChallenges and WFD:TodayChallenges()
             local list = tasks and tasks.list or {}

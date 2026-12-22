@@ -681,7 +681,7 @@ function WFD:Narrate(idx)
     local fine = {}
     for _, e in ipairs(self:WornOnDay(idx)) do
         if #fine < 3 and (self:ItemQuality(e.link, e.id) or 1) >= 2 then
-            fine[#fine + 1] = (e.link and e.link:match("%[(.-)%]")) or self:ItemInfo(e.id) or "?"
+            fine[#fine + 1] = (e.link and e.link:match("%[(.+)%]")) or self:ItemInfo(e.id) or "?"
         end
     end
     if #fine > 0 then

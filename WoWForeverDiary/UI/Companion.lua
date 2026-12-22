@@ -102,7 +102,7 @@ local function build()
         WFD.S.compScale = floor((scale() + (delta > 0 and 0.05 or -0.05)) * 100 + 0.5) / 100
         f:SetScale(scale())
     end)
-    K.Tip(head, L["Today"], { L["Click for Start."], L["Drag to move."], L["Mouse wheel changes the size."] }, "ANCHOR_TOP")
+    K.Tip(head, L["Today"], { L["Click for the page of today."], L["Drag to move."], L["Mouse wheel changes the size."] }, "ANCHOR_TOP")
     local icon = head:CreateTexture(nil, "ARTWORK")
     icon:SetTexture(UI.Icon("journal"))
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)

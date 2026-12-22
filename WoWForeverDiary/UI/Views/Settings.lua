@@ -112,7 +112,7 @@ function UI.SettingsSchema()
         -- the window; Einheit-Plan step 5, 9.12.)
         key = "general", label = L["General"], sub = L["Minimap, tooltips, notes"],
         items = {
-            { type = "toggle", label = L["A memory on Start"], flag = "memoryPage" },
+            { type = "toggle", label = L["A memory on the page of today"], flag = "memoryPage" },
             { type = "toggle", label = L["Show when an item was first found in its tooltip"], flag = "itemTip" },
             { type = "toggle", label = L["Show in a creature's tooltip how often it fell"], flag = "unitTip" },
             { type = "toggle", label = L["Take a screenshot at milestones"], flag = "screenshots" },
@@ -213,7 +213,7 @@ function UI.SettingsSchema()
                 { L["Reset the position and size"], resetWindow },
             } },
             { type = "choice", label = L["When the window opens"],
-                options = { { "auto", L["Start after logging in"] }, { "start", L["Start"] }, { "last", L["Where I left it"] } },
+                options = { { "auto", L["Today after logging in"] }, { "start", L["Today"] }, { "last", L["Where I left it"] } },
                 get = function() return S().openAt or "auto" end, set = function(v) S().openAt = (v ~= "auto") and v or nil end,
                 hint = L["Back always leads to where the window was left, also after /reload."] },
             { type = "choice", label = L["The cover"],

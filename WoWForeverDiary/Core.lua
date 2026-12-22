@@ -1095,7 +1095,7 @@ function WFD:CutText(text, n)
 end
 
 function WFD:ItemName(link)
-    return link and link:match("%[(.-)%]") or "?"
+    return link and link:match("%[(.+)%]") or "?"
 end
 
 function WFD:DurationText(sec)

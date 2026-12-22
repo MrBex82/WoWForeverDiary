@@ -311,25 +311,39 @@ local EVENT_PART = {
     honour = "honour", first = "firsts", landmark = "landmarks", level = "levels", dungeon = "runs",
     weekly = "tasks", challenge = "tasks", capsule = "capsule",
 }
-local function newCounts(C)
+-- the words of a moment without what it is ("Honour earned: Well rested (Silver)": "Well rested (Silver)")
+local function said(e)
+    local s = e.s
+    return s and (s:match("^.-:%s*(.+)$") or s) or nil
+end
+-- found: also what the new things are, by part { { t, name, key }, ... } (Start names the newest and opens it)
+local function newCounts(C, found)
     local base = C.seenAt or 0
     local seen = C.partSeen or {}
     local n = {}
-    local function add(k, t)
-        if (t or 0) > max(base, seen[k] or 0) then n[k] = (n[k] or 0) + 1 end
+    local function add(k, t, name, key)
+        if (t or 0) > max(base, seen[k] or 0) then
+            n[k] = (n[k] or 0) + 1
+            if found then
+                found[k] = found[k] or {}
+                table.insert(found[k], { t = t, name = name, key = key })
+            end
+        end
     end
-    for _, m in pairs(C.mobs or {}) do add("bestiary", m.first) end
-    for _, p in pairs(C.npcs or {}) do if not p.obj then add("people", p.first) end end
-    for _, q in pairs(C.quests or {}) do add("quests", q.done) end
-    for _, t in pairs(C.rares or {}) do if type(t) == "number" then add("treasures", t) end end
-    for _, e in pairs(C.catch or {}) do add("fishbook", e.first) end
-    for _, z in pairs(C.zones or {}) do add("atlas", z.first) end
-    for _, e in ipairs(C.deeds or {}) do if WFD:IsDeed(e) then add("deeds", e.t) end end
-    for _, s in ipairs(WFD:QuestStories(C)) do if s.done then add("stories", s.t1) end end
+    for id, m in pairs(C.mobs or {}) do add("bestiary", m.first, m.name, id) end
+    for key, p in pairs(C.npcs or {}) do if not p.obj then add("people", p.first, p.name, key) end end
+    for id, q in pairs(C.quests or {}) do add("quests", q.done, q.title, id) end
+    for id, t in pairs(C.rares or {}) do if type(t) == "number" then add("treasures", t, nil, id) end end
+    for id, e in pairs(C.catch or {}) do add("fishbook", e.first, e.name, id) end
+    for name, z in pairs(C.zones or {}) do add("atlas", z.first, name) end
+    for _, e in ipairs(C.deeds or {}) do
+        if WFD:IsDeed(e) then add("deeds", e.t, e.foe or e.item, found and UI.DeedKey(e)) end
+    end
+    for _, s in ipairs(WFD:QuestStories(C)) do if s.done then add("stories", s.t1, s.title, s.key) end end
     -- the milestones in the parts where they are read (the same moments the note "many at once" bundles)
     for _, e in ipairs(C.events or {}) do
         local part = EVENT_PART[e.k]
-        if part then add(part, e.t) end
+        if part then add(part, e.t, said(e), e.k == "honour" and e.honour or e.k == "first" and e.first or e.k == "landmark" and e.landmark or nil) end
     end
     return n
 end
@@ -339,6 +353,31 @@ function UI.NewCounts()
     local C = WFD.C
     if not C or not C.seenAt or WFD.demo then return {} end
     return newCounts(C)
+end
+
+-- the same, and what it is: by part { n, key = of the newest entry, names = the newest two, in words }
+function UI.NewThings()
+    local C = WFD.C
+    if not C or not C.seenAt or WFD.demo then return {} end
+    local found, out = {}, {}
+    for part, n in pairs(newCounts(C, found)) do
+        local list = found[part]
+        table.sort(list, function(a, b)
+            if a.t ~= b.t then return a.t > b.t end
+            return tostring(a.name) < tostring(b.name)
+        end)
+        local names, had = {}, {}
+        for _, x in ipairs(list) do
+            local name = x.name
+            if part == "treasures" and name == nil and WFD.C.rares and GetItemInfo then name = (GetItemInfo(x.key)) end
+            if name and name ~= "" and not had[name] and #names < 2 then
+                had[name] = true
+                names[#names + 1] = name
+            end
+        end
+        out[part] = { n = n, key = list[1].key, names = table.concat(names, ", ") }
+    end
+    return out
 end
 
 -- What is new in a part is marked while you look at it the first time: when the part opens, the moment it was last

@@ -1998,25 +1998,23 @@ function K.Spread(parent)
     b.fold = CreateFrame("Frame", nil, b)
     b.fold.Place = function() end
     b.fold:Hide()
-    -- the running heads at the top of the pages (the group on the left, the part on the right; one page: both)
+    -- the running heads at the top of the pages (left: the parts of the open book, see b:SetNav, or the name of a place
+    -- outside the seven books; right: the book, or what is open)
     b.heads = {}
     for i = 1, 2 do
         local t = K.Text(b, "section", "rubric", "CENTER")
         t:SetWordWrap(false)
         b.heads[i] = t
     end
-    -- the running head of the group leads to its overview (b.headRoute, set by the shell)
+    -- one sheet: over an open entry the head is the way back to the list
     b.headBtn = CreateFrame("Button", nil, b)
     b.headBtn:SetFrameLevel(b:GetFrameLevel() + 32)
-    -- (b.headMenu: a book without an overview, Liber I, shows the menu of its parts instead)
-    b.headBtn:SetScript("OnClick", function(self)
+    b.headBtn:SetScript("OnClick", function()
         local go = not b.split and b.sheetBack and b.headList and b.headList()
-        if go then GameTooltip:Hide() go() elseif b.headMenu then b.headMenu(self) elseif b.headRoute then UI.Router.Go(b.headRoute) end
+        if go then GameTooltip:Hide() go() end
     end)
-    b.headBtn:SetScript("OnEnter", function(self)
-        local back = not b.split and b.sheetBack
-        if back or b.headRoute or b.headMenu then K.Recolor(b.heads[1], "title") end
-        if b.headMenu and not back then K.ShowTip(self, b.headL or "", { { L["Click: its parts."], 0.5, 0.8, 1 } }, "ANCHOR_BOTTOM") end
+    b.headBtn:SetScript("OnEnter", function()
+        if not b.split and b.sheetBack then K.Recolor(b.heads[1], "title") end
     end)
     b.headBtn:SetScript("OnLeave", function() K.Recolor(b.heads[1], "rubric") GameTooltip:Hide() end)
     -- the running head of the part leads back to its list (b.headList: a function that gives the way there, or
@@ -2037,12 +2035,147 @@ function K.Spread(parent)
     end)
     b.headBtn2:SetScript("OnLeave", function() K.Recolor(b.heads[2], "rubric") GameTooltip:Hide() end)
     -- shorts: shorter forms of the right head, tried in turn where the whole one does not fit
-    function b:SetHeads(l, r, route, list, shorts, menu)
-        self.headL, self.headR, self.headRoute, self.headList, self.headShorts = l, r, route, list, shorts
-        self.headMenu = menu
+    function b:SetHeads(l, r, list, shorts)
+        self.headL, self.headR, self.headList, self.headShorts = l, r, list, shorts
         self:PlaceHeads()
         if self.PaintWear then self:PaintWear() end
     end
+    -- The line of neighbours (0.5.3): the parts of the open book as words over the left page, the open one underlined;
+    -- below them the filters of a family of parts (UI.NavRows). Where a line is full the words go on in the next one,
+    -- and the page below begins that much lower (b:Room).
+    b.nav, b.navWords = nil, {}
+    b.navRule = K.Fill(b, "line", "ARTWORK", 0)
+    b.navRule:SetHeight(1)
+    b.navRule:Hide()
+    local function navWord(i)
+        local w = b.navWords[i]
+        if w then return w end
+        w = CreateFrame("Button", nil, b)
+        w:SetFrameLevel(b:GetFrameLevel() + 32)
+        w.fs = K.Text(w, "small", "soft")
+        w.fs:SetPoint("LEFT", 0, 0)
+        w.fs:SetWordWrap(false)
+        w.line = w:CreateTexture(nil, "ARTWORK")
+        w.line:SetTexture(UI.WHITE)
+        w.line:SetPoint("TOPLEFT", w.fs, "BOTTOMLEFT", 0, -1)
+        w.line:SetPoint("TOPRIGHT", w.fs, "BOTTOMRIGHT", 0, -1)
+        w.line:SetHeight(1)
+        function w:Paint(hover)
+            local on = self.item and self.item.on
+            K.Recolor(self.fs, (on or hover) and "title" or self.filter and "gold" or "soft")
+            self.line:SetShown(on and true or false)
+            local r, g, bl = UI.Tok("gold")
+            self.line:SetVertexColor(r, g, bl, 1)
+        end
+        w:SetScript("OnEnter", function(self) self:Paint(true) end)
+        w:SetScript("OnLeave", function(self) self:Paint(false) end)
+        w:SetScript("OnClick", function(self)
+            if self.item then UI.Router.Go(self.item.route, { nav = true }) end
+        end)
+        UI.Skin.Add(w, function() w:Paint(false) end)
+        b.navWords[i] = w
+        return w
+    end
+    function b:SetNav(rows)
+        self.nav = rows
+        self:PlaceNav()
+    end
+    -- lays the words out and tells how much room they take at the head of the page
+    function b:PlaceNav()
+        local n, base = 0, K.HeadRoom()
+        local room = base
+        if self.nav then
+            local k = UI.FK()
+            local _, size = UI.TypeFont("small")
+            local rowH = floor(size + 7.5)
+            local W = self:GetWidth() or 0
+            if W < 60 and self.navW then W = self.navW end
+            self.navW = W
+            -- (one sheet: clear of "Leaf 1 of 3" at the right)
+            local right = K.TwoPages() and K.Fold(W) - 20 or W - K.HeadClear()
+            local gap, y = floor(13 * k + 0.5), 7
+            for ri, row in ipairs(self.nav) do
+                local x = 20
+                for _, item in ipairs(row) do
+                    n = n + 1
+                    local w = navWord(n)
+                    w.item, w.filter = item, ri > 1
+                    w.fs:SetText(item.label)
+                    local tw = math.ceil(w.fs:GetStringWidth() or 0)
+                    if x > 20 and x + tw > right then x, y = 20, y + rowH end
+                    w:SetSize(max(1, tw), rowH)
+                    w:ClearAllPoints()
+                    w:SetPoint("TOPLEFT", self, "TOPLEFT", x, -y)
+                    w:Paint(false)
+                    x = x + tw + gap
+                end
+                y = y + rowH
+            end
+            room = max(base, y + 5)
+            self.navRule:ClearAllPoints()
+            self.navRule:SetPoint("TOPLEFT", self, "TOPLEFT", 20, -(room - 3))
+            self.navRule:SetWidth(max(1, right - 20))
+        end
+        self.navN, self.navRoom = n, room
+        self:ShowNav()
+        return room
+    end
+    -- (one sheet: an open entry has the way back to its list in the place of the words)
+    function b:ShowNav()
+        local on = self.nav ~= nil and not (not self.split and self.sheetBack)
+        for i, w in ipairs(self.navWords) do w:SetShown(on and i <= (self.navN or 0)) end
+        self.navRule:SetShown(on)
+    end
+    -- the room of the running heads on this book
+    function b:Room() return self:PlaceNav() end
+
+    -- The way back after a link, at the foot of the left page: "Back: Today" (go, name; nil: none)
+    b.back = CreateFrame("Button", nil, b)
+    b.back:SetFrameLevel(b:GetFrameLevel() + 34)
+    b.back.fs = K.Text(b.back, "small", "gold")
+    b.back.fs:SetPoint("LEFT", 0, 0)
+    b.back.fs:SetWordWrap(false)
+    b.back.line = b.back:CreateTexture(nil, "ARTWORK")
+    b.back.line:SetTexture(UI.WHITE)
+    b.back.line:SetHeight(1)
+    b.back.line:SetPoint("TOPLEFT", b.back.fs, "BOTTOMLEFT", 0, -1)
+    b.back.line:SetPoint("TOPRIGHT", b.back.fs, "BOTTOMRIGHT", 0, -1)
+    function b.back:Paint(hover)
+        K.Recolor(self.fs, hover and "title" or "gold")
+        local r, g, bl = UI.Tok("gold")
+        self.line:SetVertexColor(r, g, bl, hover and 0.9 or 0.45)
+    end
+    b.back:SetScript("OnEnter", function(self) self:Paint(true) end)
+    b.back:SetScript("OnLeave", function(self) self:Paint(false) end)
+    b.back:SetScript("OnClick", function(self) if self.go then self.go() end end)
+    b.back:Hide()
+    UI.Skin.Add(b.back, function() b.back:Paint(false) end)
+    function b:SetBack(go, name)
+        self.back.go, self.back.name = go, name
+        self:PlaceBack()
+    end
+    function b:PlaceBack()
+        local o = self.back
+        -- (one sheet: over an open entry stand the arrows to the entries beside it, and its head leads back)
+        local on = o.go ~= nil and not (not self.split and self.sheetBack)
+        o:SetShown(on)
+        if on then
+            -- (in the middle of the left page, between the dog's ear, an arrow in the corner and the fold; on one sheet
+            -- between the corner and the number of the leaf in the middle)
+            local W = self.split or self:GetWidth() or 400
+            local room = max(60, self.split and W - 200 or W / 2 - 140)
+            o:ClearAllPoints()
+            o:SetPoint("BOTTOM", self, "BOTTOMLEFT", self.split and W / 2 or W / 4 + 10, 4)
+            o.fs:SetWidth(0)
+            o.fs:SetText(string.format(L["Back: %s"], o.name or ""))
+            local w = math.ceil(o.fs:GetStringWidth() or 0)
+            if w > room then w = floor(room) o.fs:SetWidth(w) end
+            o:SetSize(max(1, w), max(16, math.ceil(o.fs:GetStringHeight() or 0) + 4))
+            o:Paint(false)
+        end
+        if self.PaintOrn then self:PaintOrn() end
+    end
+
     -- a head that still does not fit is set a little smaller (down to four fifths), before it would be cut
     local function fitHead(h, w, plain)
         local shrink = function(fs, font, size, flags, lo, tw)
@@ -2102,6 +2235,8 @@ function K.Spread(parent)
                 hw = wide
             end
             fitHead(h1, max(40, self.split - 40), plain1)
+            h1:SetShown(self.nav == nil)
+            self.sheetBack = false
             fitHead(h2, hw, plain2)
             h2:Show()
         else
@@ -2127,12 +2262,15 @@ function K.Spread(parent)
             end
             h1:SetWidth(hw)
             fitHead(h1, hw, both)
+            h1:SetShown(self.nav == nil or self.sheetBack)
             h2:Hide()
         end
         self.headBtn:ClearAllPoints()
         self.headBtn:SetPoint("CENTER", h1, "CENTER")
         self.headBtn:SetSize(max(1, h1:GetStringWidth() + 8), max(1, h1:GetStringHeight() + 8))
-        self.headBtn:SetShown(self.headRoute ~= nil or self.headMenu ~= nil or (not self.split and self.sheetBack) or false)
+        self.headBtn:SetShown(not self.split and self.sheetBack or false)
+        self:ShowNav()
+        self:PlaceBack()
         self.headBtn2:ClearAllPoints()
         self.headBtn2:SetPoint("CENTER", h2, "CENTER")
         self.headBtn2:SetSize(max(1, h2:GetStringWidth() + 8), max(1, h2:GetStringHeight() + 8))
@@ -2240,7 +2378,7 @@ function K.Spread(parent)
     -- the flourish only in the styles of the book; the folio (a place in the part) in every style, in the styles of
     -- the book between tildes as the numbers of the old book ("~ 12 of 46 ~"), without the flourish
     function b:PaintOrn()
-        for _, o in ipairs(self.orn) do
+        for i, o in ipairs(self.orn) do
             local has = o.raw ~= nil and o.raw ~= ""
             K.Recolor(o.text, nil, o.classic and "folio" or "small")
             o.text:SetText(has and (o.classic and ("~ " .. o.raw .. " ~") or o.raw) or "")
@@ -2249,6 +2387,8 @@ function K.Spread(parent)
             o.l:SetShown(o.classic and not has or false)
             o.r:SetShown(o.classic and not has or false)
             o.dia:SetShown(o.classic and not has or false)
+            -- (the way back after a link takes the foot of the left page)
+            if i == 1 and self.back and self.back:IsShown() and self.split then o:Hide() end
         end
     end
     function b:SetFolio(l, r)
@@ -2340,7 +2480,7 @@ function K.BookHost(outer)
     local host = CreateFrame("Frame", nil, book)
     host:SetPoint("BOTTOMRIGHT", book, "BOTTOMRIGHT", -K.BOOK_W, K.PAGE_FOOT)
     function book:PlaceHost()
-        local room = K.HeadRoom()
+        local room = self:Room()
         if self.headRoom == room then return end
         self.headRoom = room
         host:SetPoint("TOPLEFT", book, "TOPLEFT", 0, -room)

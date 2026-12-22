@@ -231,7 +231,10 @@ end
 function UI.LiberName(lb) return "Liber " .. lb.roman end
 function UI.LiberLabel(lb)
     local names = {}
-    for _, g in ipairs(lb.groups) do names[#names + 1] = L[UI.NAV_GROUP[g].label] end
+    -- (Liber I holds today and the diary: it is named by the diary)
+    for _, g in ipairs(lb.groups) do
+        if #lb.groups == 1 or not UI.NAV_GROUP[g].route then names[#names + 1] = L[UI.NAV_GROUP[g].label] end
+    end
     return table.concat(names, ", ")
 end
 
@@ -240,7 +243,6 @@ local function openPlace()
     local cur = R.cur
     if not cur then return "start" end
     if cur.view == "start" then return "start" end
-    if cur.view == "group" then return cur.group end
     local place = UI.VIEW_PLACE and UI.VIEW_PLACE[cur.view]
     if place then return place[1], place[2] end
     return nil
@@ -273,7 +275,7 @@ setLeaves = function()
     end
 end
 
--- where a Liber opens: Start for the first, the overview of its group for the others
+-- where a Liber opens the first time: Start for the first, the first part of its group for the others
 local function liberRoute(lb)
     local g = UI.NAV_GROUP[lb.groups[1]]
     return UI.GroupRoute(g)
@@ -290,12 +292,10 @@ local function liberItems(lb)
     for _, gk in ipairs(lb.groups) do
         local g = UI.NAV_GROUP[gk]
         local parts = UI.PartsOf(g)
-        -- a group of its own view (Start, the notebook) is one line; a group of parts has its overview first (the
-        -- diary has none: its first part, the days, is where it opens)
+        -- a group of its own view (Start, the notebook) is one line
         if g.route or #parts == 0 then
             add("@" .. gk, L[g.label], UI.GroupRoute(g))
         else
-            if gk ~= "diary" then add("@" .. gk, L[g.label], UI.GroupRoute(g)) end
             for _, key in ipairs(parts) do add(key, UI.PartLabel(key), UI.PartRoute(key), counts[key]) end
         end
     end
@@ -308,7 +308,7 @@ local function openMenu(owner, items, go, cur)
     GameTooltip:Hide()
     K.Menu(owner, items, cur, function(key)
         local to = go[key]
-        if type(to) == "function" then to() elseif to then R.Go(to) end
+        if type(to) == "function" then to() elseif to then R.Go(to, { nav = true }) end
     end, "right")
 end
 
@@ -443,17 +443,23 @@ local function buildTabs()
             return lines
         end
         b:SetScript("OnClick", function(self, button)
-            -- the book that lies open: its parts to choose from
-            if button == "RightButton" or self.active then
+            -- the right button: its parts to choose from
+            if button == "RightButton" then
                 local _, part = openPlace()
                 local items, go = liberItems(lb)
                 openMenu(self, items, go, part or ("@" .. (openPlace() or "")))
                 return
             end
+            -- (the book that lies open: the open part at its beginning, without the entry or the filter)
+            if self.active then
+                local group, part = openPlace()
+                R.Go(part and UI.PartRoute(part) or UI.GroupRoute(UI.NAV_GROUP[group]), { nav = true })
+                return
+            end
             -- (each book opens where it was left: the part and the leaf, see UI.liberPlace)
             local kept = UI.liberPlace[i]
             if kept then
-                R.Go(kept.route)
+                R.Go(kept.route, { nav = true })
                 local v = R.cur and views[R.cur.view]
                 if v and v.ShowSpread and kept.spread and kept.spread > 1 then
                     v:ShowSpread(math.min(kept.spread, v.NumSpreads and v:NumSpreads() or kept.spread))
@@ -463,7 +469,7 @@ local function buildTabs()
                 end
                 UI:RefreshFolio()
             else
-                R.Go(liberRoute(lb))
+                R.Go(liberRoute(lb), { nav = true })
             end
         end)
     end
@@ -507,7 +513,7 @@ local function buildTabs()
                 { settings = { view = "settings" }, help = { view = "help" } }, cur)
             return
         end
-        R.Go({ view = "settings" })
+        R.Go({ view = "settings" }, { nav = true })
     end)
     S.gear = gear
     -- the notebook of the whole account, with the quill (play test 6.12.: hidden in Liber I it was hard to find)
@@ -522,7 +528,7 @@ local function buildTabs()
     placeTab(quill, y)
     quill.tip = function() return L["Notebook"] end
     quill.tipLines = function() return { L["Pages of my own, for all my characters"] } end
-    quill:SetScript("OnClick", function() R.Go({ view = "notebook" }) end)
+    quill:SetScript("OnClick", function() R.Go({ view = "notebook" }, { nav = true }) end)
     S.quill = quill
     -- the contents, with a book, at the top (wish of the player, 6.12.: the spread behind the title page was only
     -- reached by leafing or the reading ribbon)
@@ -536,7 +542,7 @@ local function buildTabs()
     placeTab(toc, BRD + 30)
     toc.tip = function() return L["Contents"] end
     toc.tipLines = function() return { L["The seven books and their parts, with their leaves"] } end
-    toc:SetScript("OnClick", function() R.Go({ view = "contents" }) end)
+    toc:SetScript("OnClick", function() R.Go({ view = "contents" }, { nav = true }) end)
     S.contentsTab = toc
 end
 
@@ -637,7 +643,7 @@ local function buildRibbons()
     -- the gold one: today
     S.today = newRibbon(BRD + PW + 40, 46, { 0.80, 0.60, 0.20 })
     S.today.tip = function() return L["Today"] end
-    S.today:SetScript("OnClick", function() R.Go({ view = "diary", day = WFD:NumDays() }) end)
+    S.today:SetScript("OnClick", function() R.Go({ view = "diary", day = WFD:NumDays() }, { nav = true }) end)
     -- the reading ribbon at the head of the book: back to the list of the part, else to the place before
     -- (longer and wider than the others, with a larger place to click: a stub of it was hard to hit, play test 6.12.)
     S.reading = newRibbon(BRD + PW - 28, 56, { 0.20, 0.34, 0.52 })
@@ -721,15 +727,11 @@ local function swingCover()
     f:Show()
 end
 
--- the name of a place to go back to: the part, the group, the day of the diary
+-- the name of a place to go back to: the part, the day of the diary
 local function placeName(route)
     if not route then return nil end
     if route.view == "diary" and route.day then return L["Diary"] .. ", " .. format(L["Day %d"], route.day) end
-    if route.view == "start" then return L["Start"] end
-    if route.view == "group" then
-        local g = UI.NAV_GROUP[route.group]
-        return g and L[g.label] or nil
-    end
+    if route.view == "start" then return L["Today"] end
     local v = views[route.view]
     if v and v.Head then
         local title = v:Head(route)
@@ -745,10 +747,17 @@ function UI.PaintBack()
     if S and S.reading then S.reading:SetAlpha(UI.BackTarget() and 1 or 0.45) end
 end
 
--- where the reading ribbon leads, one step up in the book: the list of the part while an entry is open in it (the
--- view knows), else the overview of the book of a part, from an overview (and from Liber I, which has none) the
--- contents; elsewhere the place before. Gives the way, its name and whether it is the list (play test 6.12.: in the
--- list of a part it did nothing)
+-- the place a link led here from: the way back and its name, nil after a tab, a neighbour or a leaf turned
+function UI.LinkedFrom()
+    local cur = R.cur
+    if not (cur and cur.linked and R.CanBack()) then return nil end
+    local name = placeName(R.back[#R.back])
+    if name then return R.Back, name end
+end
+
+-- where the reading ribbon leads: the list of the part while an entry is open in it (the view knows), else the place a
+-- link led here from, else the contents; elsewhere the place before. Gives the way, its name and whether it is the list
+-- (play test 6.12.: in the list of a part it did nothing)
 function UI.BackTarget()
     local cur = R.cur
     local v = cur and views[cur.view]
@@ -756,13 +765,10 @@ function UI.BackTarget()
         local go, name = v:BackTarget()
         if go then return go, name, true end
     end
-    local group = cur and openPlace()
-    local g = group and UI.NAV_GROUP[group]
-    if g and cur.view ~= "group" and g.old then
-        return function() R.Go({ view = "group", group = group }) end, L[g.label], false
-    end
-    if g and views.contents and cur.view ~= "contents" then
-        return function() R.Go({ view = "contents" }) end, L["Contents"], false
+    local go, name = UI.LinkedFrom()
+    if go then return go, name, false end
+    if cur and openPlace() and views.contents and cur.view ~= "contents" then
+        return function() R.Go({ view = "contents" }, { nav = true }) end, L["Contents"], false
     end
     if R.CanBack() then
         return R.Back, placeName(R.back[#R.back]) or L["Back"], false
@@ -782,8 +788,8 @@ end
 -- a leaf of the open view: the next day of the diary, the next entry beside a list, else what is in sight scrolls on
 -- turning a leaf: a view that leafs itself (the days of the diary, both pages of a report), else the leafed area
 -- of most pages in it (the list of a part), else the next card beside the list
--- The order of the whole book, as it is read: Liber I to VII, in each the groups, in each the overview (where there is
--- one) and then the parts (Start > Days > Quest book > Notebook > Liber II ...). At the end of a part the dog's ear
+-- The order of the whole book, as it is read: Liber I to VII, in each the groups, in each the parts (Start > Days >
+-- Quest book > ... > Liber II). At the end of a part the dog's ear
 -- turns on into the next place; turning back at the beginning of a part leads to the last leaf of the place before.
 local function readingOrder()
     local out = {}
@@ -794,7 +800,6 @@ local function readingOrder()
                 if g.route then
                     out[#out + 1] = { route = g.route, group = gk }
                 else
-                    if g.old then out[#out + 1] = { route = { view = "group", group = gk }, group = gk } end
                     for _, p in ipairs(UI.PartsOf(g)) do
                         out[#out + 1] = { route = UI.PartRoute(p), group = gk, part = p }
                     end
@@ -813,7 +818,7 @@ local function neighbourPlace(dir)
     local at
     for i, pl in ipairs(order) do
         local r = pl.route
-        if r.view == cur.view and (cur.view ~= "group" or r.group == cur.group) then at = i break end
+        if r.view == cur.view then at = i break end
     end
     return at and order[at + dir] or nil
 end
@@ -851,11 +856,11 @@ local function enterPlace(pl, dir)
         local days = dv and dv.Days and dv:Days() or nil
         route.day = dir > 0 and ((days and days[1]) or 1) or ((days and days[#days]) or WFD:NumDays())
         if dv then dv.fromBehind = dir < 0 end
-        R.Go(route, { dir = dir })
+        R.Go(route, { dir = dir, nav = true })
         if dv then dv.fromBehind = nil end
         return
     end
-    R.Go(route, { dir = dir })
+    R.Go(route, { dir = dir, nav = true })
     if dir > 0 then return end
     local v = views[route.view]
     if not (v and v.host and v.host:IsShown()) then return end
@@ -895,10 +900,10 @@ local function turnPage(dir)
         end
     end
     if R.cur.view ~= view or sightOf(v) ~= before then return end
-    if dir > 0 and UI.AtBookEnd and UI.AtBookEnd(view) then R.Go({ view = "kolophon" }) return end
+    if dir > 0 and UI.AtBookEnd and UI.AtBookEnd(view) then R.Go({ view = "kolophon" }, { nav = true }) return end
     -- (the contents lie between the title page and Start)
-    if dir < 0 and view == "start" then R.Go({ view = "contents" }) return end
-    if view == "contents" then R.Go({ view = dir > 0 and "start" or "vorsatz" }) return end
+    if dir < 0 and view == "start" then R.Go({ view = "contents" }, { nav = true }) return end
+    if view == "contents" then R.Go({ view = dir > 0 and "start" or "vorsatz" }, { nav = true }) return end
     -- before the endpaper lies the cover: turning back from it closes the book to its binding (8.12.: the cover was
     -- only seen after a login)
     if dir < 0 and view == "vorsatz" then GameTooltip:Hide() K.CloseMenu() UI:Show() return end
@@ -969,11 +974,15 @@ local function keepLiberPlace()
     local li = g and LIBER_OF[g]
     if not li then return end
     local route = {}
-    for k, val in pairs(cur) do if type(val) ~= "table" and type(val) ~= "function" then route[k] = val end end
+    -- (a filter is for the moment: left with one, a part comes back with everything in it, 0.5.3)
+    local filtered = cur.chip ~= nil or cur.q ~= nil
+    for k, val in pairs(cur) do
+        if type(val) ~= "table" and type(val) ~= "function" and k ~= "chip" and k ~= "q" and k ~= "linked" then route[k] = val end
+    end
     local v = views[cur.view]
     local sf = v and v.host and v.host:IsShown() and K.MainScroll(v.host, false)
-    UI.liberPlace[li] = { route = route, part = part, page = sf and sf.page or 1,
-        spread = v and v.ShowSpread and v.spread or nil }
+    UI.liberPlace[li] = { route = route, part = part, page = not filtered and sf and sf.page or 1,
+        spread = not filtered and v and v.ShowSpread and v.spread or nil }
 end
 
 function UI:RefreshFolio()
@@ -1034,7 +1043,7 @@ UI.TurnTarget = function(dir)
     local view = R.cur and R.cur.view
     if dir > 0 and UI.AtBookEnd and UI.AtBookEnd(view) then return nil end
     if dir < 0 and view == "start" then return L["Contents"] end
-    if view == "contents" then return dir > 0 and L["Start"] or nil end
+    if view == "contents" then return dir > 0 and L["Today"] or nil end
     local pl = neighbourPlace(dir)
     return pl and neighbourName(pl, dir) or nil
 end
@@ -1081,31 +1090,29 @@ function UI:RefreshHead()
     if not S then return end
     local cur = R.cur
     local v = cur and views[cur.view]
-    local title, path, pathRoute
-    local shorts
-    if v and v.Head then title, path, pathRoute, shorts = v:Head(cur) end
-    -- the running heads of the open book: the book and its group on the left page, the part on the right
+    local title, path, shorts, _
+    if v and v.Head then title, path, _, shorts = v:Head(cur) end
+    -- the running heads of the open book: over the left page the parts of the book (UI.NavRows, laid out in ShowRoute),
+    -- over the right one the name of the book, or what is open where that says more (a day, a map)
     local book = v and v.host and v.host.book
     if book and book.SetHeads then
         local clean = function(t) return t and (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) or nil end
-        local group = openPlace()
+        local group, part = openPlace()
         local lb = group and LIBER_OF[group] and LIBRI[LIBER_OF[group]]
-        local left = clean(path)
-        if lb then left = UI.LiberName(lb) .. "  -  " .. (left or UI.LiberLabel(lb)) end
+        local left, right = clean(path), clean(title)
+        if lb then
+            left = UI.LiberName(lb) .. "  -  " .. UI.LiberLabel(lb)
+            if part and right == UI.PartLabel(part) then right = left end
+        end
         local list = v.BackTarget and function()
             local go, name = v:BackTarget()
             return go, name
         end or nil
         local short = {}
         for i, t in ipairs(shorts or {}) do short[i] = clean(t) end
-        -- (a book of several groups has no overview, Liber I: its running head shows the menu of its parts, so the
-        -- notebook and the quest book are reached as the parts of the other books are by their overview)
-        local menu = lb and #lb.groups > 1 and function(owner)
-            local _, part = openPlace()
-            local items, go = liberItems(lb)
-            openMenu(owner, items, go, part or ("@" .. (openPlace() or "")))
-        end or nil
-        book:SetHeads(left, clean(title), pathRoute, list, short, menu)
+        book:SetHeads(left, right, list, short)
+        -- (the way back after a link, at the foot of the page)
+        book:SetBack(UI.LinkedFrom())
         -- while the line of the search lies at the head of the right page, its running head gives way
         if book.heads and book.heads[2] then book.heads[2]:SetAlpha(S.search:IsShown() and 0 or 1) end
     end
@@ -1841,7 +1848,7 @@ function UI:ShowRoute(route)
     -- a leaf turns over when another page of the book opens (not when the same one is laid out anew)
     local before = self.shownRoute
     self.shownRoute = route
-    local turn = before and before ~= route and (before.view ~= route.view or before.day ~= route.day or before.group ~= route.group
+    local turn = before and before ~= route and (before.view ~= route.view or before.day ~= route.day
         or before.section ~= route.section)
     local v = viewFor(route.view)
     if not v then return end
@@ -1856,6 +1863,12 @@ function UI:ShowRoute(route)
     if S.search:IsShown() and not S.search:HasFocus() then UI:CloseSearch() end
     GameTooltip:Hide()
     v.host:Show()
+    -- the parts of the open book over its left page (before the size: their lines take room from the page)
+    if v.host.book and v.host.book.SetNav then
+        local group, part = openPlace()
+        local li = group and LIBER_OF[group]
+        v.host.book:SetNav(li and UI.NavRows(LIBRI[li].groups, group, part) or nil)
+    end
     -- the size first, the arranging once: every view arranges itself when it is shown (Show -> Refresh -> Arrange),
     -- so the Arrange inside Layout is left out here
     if v.Layout then
@@ -1953,6 +1966,7 @@ end
 -- (WFD.C.lastPlace; not in the demo). Only plain values are kept, and only routes to views that exist.
 ------------------------------------------------------------------------
 local function plainRoute(r)
+    r = type(r) == "table" and UI.LiveRoute(r) or r
     if type(r) ~= "table" or not (r.view and UI.Views[r.view]) then return nil end
     local out = {}
     for k, v in pairs(r) do

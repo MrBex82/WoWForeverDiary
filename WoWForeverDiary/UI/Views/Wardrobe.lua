@@ -32,7 +32,8 @@ local function quality(e) return e and WFD:ItemQuality(e.link, e.id) or 1 end
 local waiting = false
 local function inked(e)
     -- (the link has the whole name, "of the Eagle" too; the game's item data only the base name)
-    local name = e.link and e.link:match("%[(.-)%]") or WFD:ItemInfo(e.id)
+    -- (noted before the game had loaded the piece, the link has an empty name, seen in play 22.12.)
+    local name = e.link and e.link:match("%[(.+)%]") or WFD:ItemInfo(e.id)
     if not name then waiting = true end
     local ink = UI.TreasureInk(min(5, quality(e))) or { 1, 1, 1 }
     return "|cff" .. UI.Hex(ink) .. (name or "...") .. "|r"
@@ -118,6 +119,7 @@ UI:RegisterView({
         for _, list in ipairs({ LEFT, RIGHT, BOTTOM }) do
             for _, slot in ipairs(list) do slots[slot] = makeSlot(area, v, slot) end
         end
+        v.slots, v.scroll = slots, scroll
         local when = K.Text(area, "small", "muted", "CENTER")
         local prev = K.Button(area, L["‹ earlier"], "ghost", function() v.step = max(1, (v.step or 1) - 1) v:Refresh() end)
         local nxt = K.Button(area, L["later ›"], "ghost", function() v.step = min(#v.steps, (v.step or 1) + 1) v:Refresh() end)
@@ -131,6 +133,7 @@ UI:RegisterView({
         story:SetJustifyH("LEFT")
         local beforeHead = K.SectionHead(area, L["Before this"])
         local rows = {}
+        v.older = rows
         local none = K.Text(area, "body", "soft")
         none:SetJustifyH("LEFT")
 
@@ -166,7 +169,14 @@ UI:RegisterView({
                     doll:SetUnit("player")
                     if not st.now then
                         doll:Undress()
-                        for _, e in pairs(worn) do doll:TryOn(e.link) end
+                        -- (the weapons last and each into its hand; the ranged one only where the hands are empty: it
+                        -- took the place of the weapon worn, 0.5.3)
+                        for slot, e in pairs(worn) do if slot < 16 or slot > 18 then doll:TryOn(e.link) end end
+                        for _, slot in ipairs({ 16, 17 }) do
+                            local e = worn[slot]
+                            if e and not pcall(doll.TryOn, doll, e.link, SLOT_NAME[slot]) then doll:TryOn(e.link) end
+                        end
+                        if worn[18] and not worn[16] and not worn[17] then doll:TryOn(worn[18].link) end
                     end
                     doll:SetRotation(doll.rot)
                     if doll.SetPortraitZoom then doll:SetPortraitZoom(0) end
@@ -214,10 +224,16 @@ UI:RegisterView({
             -- left page: the steps, the doll between the two columns of slots, the weapons below
             local S = floor(34 * min(1.5, max(1, UI.FONT_SCALE or 1)) + 0.5)          -- (larger the doll would not fit its page)
             local G = 6
+            when:SetWidth(cw)
             stepText:SetWidth(cw)
             stepText:ClearAllPoints()
             stepText:SetPoint("TOP", area, "TOPLEFT", 20 + cw / 2, -y)
             y = y + max(stepText:GetStringHeight(), 18) + 12
+            -- (the slots as large as the leaf holds them: in a small book the weapons began a second leaf, 0.5.3)
+            local steps = prev:IsShown() or nxt:IsShown()
+            local H = scroll:GetHeight() or 0
+            local below = 10 + (steps and prev:GetHeight() + 6 or 0) + when:GetStringHeight() + 8
+            if H > 100 then S = max(22, min(S, floor((H - y - below + G) / #LEFT - G))) end
             local colH = #LEFT * (S + G) - G
             for i, slot in ipairs(LEFT) do
                 local b = slots[slot]
@@ -233,25 +249,26 @@ UI:RegisterView({
             end
             doll:ClearAllPoints()
             doll:SetPoint("TOPLEFT", area, "TOPLEFT", 20 + S + 14, -y)
-            doll:SetSize(max(60, cw - 2 * S - 28), colH)
-            y = y + colH + 10
+            doll:SetSize(max(60, cw - 2 * S - 28), colH - S - G)
+            -- the weapons between the feet of the two columns, as in the character window
+            local wy = y + colH - S
             local bw = #BOTTOM * (S + G) - G
             for i, slot in ipairs(BOTTOM) do
                 local b = slots[slot]
                 b:SetSize(S, S)
                 b:ClearAllPoints()
-                b:SetPoint("TOPLEFT", area, "TOPLEFT", 20 + (cw - bw) / 2 + (i - 1) * (S + G), -y)
+                b:SetPoint("TOPLEFT", area, "TOPLEFT", 20 + (cw - bw) / 2 + (i - 1) * (S + G), -wy)
             end
-            -- earlier and later beside the weapons, under the two columns (play test 9.12.: arrows alone were too small)
+            y = y + colH + 10
+            -- earlier and later under the two columns (play test 9.12.: arrows alone were too small)
             prev:ClearAllPoints()
-            prev:SetPoint("LEFT", area, "TOPLEFT", 14, -(y + S / 2))
+            prev:SetPoint("TOPLEFT", area, "TOPLEFT", 14, -y)
             nxt:ClearAllPoints()
-            nxt:SetPoint("RIGHT", area, "TOPLEFT", 26 + cw, -(y + S / 2))
-            y = y + S + 12
-            when:SetWidth(cw)
+            nxt:SetPoint("TOPRIGHT", area, "TOPLEFT", 26 + cw, -y)
+            if steps then y = y + prev:GetHeight() + 6 end
             when:ClearAllPoints()
             when:SetPoint("TOP", area, "TOPLEFT", 20 + cw / 2, -y)
-            local yl = y + when:GetStringHeight() + 10
+            local yl = y + when:GetStringHeight()
             -- right page
             local x = half + 20
             local yr = 20

@@ -725,7 +725,7 @@ UI:RegisterView({
         -- the layout
         ------------------------------------------------------------------------
         function v:Arrange()
-            local W, H = self.w or host:GetWidth() or 0, self.fullH and self.fullH - K.BookH() or host:GetHeight() or 0
+            local W, H = self.w or host:GetWidth() or 0, self.fullH and self.fullH - book:Room() - K.PAGE_FOOT or host:GetHeight() or 0
             if W <= 0 or H <= 0 then return end
             local fold, two = K.Fold(W), K.TwoPages()
             book:Lay(two and fold or nil)

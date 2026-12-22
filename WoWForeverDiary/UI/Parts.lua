@@ -53,7 +53,12 @@ end
 local STAT = {
     tasks = function() local _, n = WFD:ChallengeStats() return n end,
     honour = function() local _, sum = WFD:HonourState() return sum.tiers .. "/" .. sum.totalTiers end,
-    milestones = function(C) return #(C.events or {}) end,
+    -- (the moments the part really shows: the contents said 84, the page 74)
+    milestones = function(C)
+        local n = 0
+        for _, ev in ipairs(C.events or {}) do if UI.SEAL[ev.k] and (ev.k ~= "challenge" or ev.all) then n = n + 1 end end
+        return n
+    end,
     firsts = function(C) return countOf(C.firsts) .. "/" .. #(WFD.FIRSTS or {}) end,
     deeds = function(C) local n = 0 for _, e in ipairs(C.deeds or {}) do if WFD:IsDeed(e) then n = n + 1 end end return n end,
     stories = function(C) return #WFD:QuestStories(C) end,

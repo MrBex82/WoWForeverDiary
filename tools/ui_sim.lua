@@ -518,9 +518,6 @@ local function everywhere(label)
     for _, g in ipairs(UI.NAV) do
         step(label .. " group " .. g.key, function()
             Rt.Go(UI.GroupRoute(g))
-            -- the right page of the overview (the window here is too narrow to show it by itself)
-            local v = UI.ViewInstance("group")
-            if v and v.FillSide then v:FillSide() glancesWritten = glancesWritten + 1 end
         end)
         for _, key in ipairs(UI.PartsOf(g)) do
             step(label .. " part " .. key, function() Rt.Go(UI.PartRoute(key)) audit(label .. " " .. key) end)
@@ -703,7 +700,7 @@ step("cover and endpaper", function()
     UI:OpenShell({ view = "vorsatz" })
     UI.TurnPage(1)
     if Rt.cur.view ~= "contents" then error("turning on from the endpaper did not lead to the contents: " .. tostring(Rt.cur.view)) end
-    if UI.TurnTarget(1) ~= WFD.L["Start"] then error("the ear of the contents names " .. tostring(UI.TurnTarget(1))) end
+    if UI.TurnTarget(1) ~= WFD.L["Today"] then error("the ear of the contents names " .. tostring(UI.TurnTarget(1))) end
     UI.TurnPage(1)
     if Rt.cur.view ~= "start" then error("turning on from the contents did not lead to Start") end
     if UI.TurnTarget(-1) ~= WFD.L["Contents"] then error("the ear before Start names " .. tostring(UI.TurnTarget(-1))) end
@@ -1010,12 +1007,25 @@ step("news per part", function()
     local C = WFD.C
     C.seenAt, C.partSeen = os.time() - 100, nil
     C.mobs = C.mobs or {}
-    C.mobs[999001] = { name = "Neuer Wolf", first = os.time() }
+    C.mobs[999001] = { name = "Neuer Wolf", first = os.time(), last = os.time(), kills = 1, min = 5, max = 5, zone = "Westfall" }
     C.quests = C.quests or {}
     C.quests[999002] = { title = "Neue Quest", done = os.time() }
     UI:OpenShell({ view = "start" })
     local n = UI.NewCounts()
     if (n.bestiary or 0) < 1 or (n.quests or 0) < 1 then error("the news were not counted") end
+    -- (0.5.3: today names the newest of them, and its line opens that very entry)
+    do
+        local card = UI.ViewInstance("start").cards.new
+        local row
+        for i = 1, card.count do if card.rows[i].text:GetText() == UI.PartLabel("bestiary") then row = card.rows[i] end end
+        if not row or not (row.sub:GetText() or ""):find("Neuer Wolf", 1, true) then error("today does not name the new creature") end
+        local seen = C.partSeen
+        C.partSeen = nil
+        row:Click()
+        if UI.Router.cur.view ~= "bestiary" or UI.Router.cur.key ~= 999001 then error("the line of the news did not open the new creature") end
+        C.partSeen = seen
+        UI.Router.Go({ view = "start" })
+    end
     UI:Hide()
     UI:OpenShell({ view = "start" })
     if (UI.NewCounts().bestiary or 0) < 1 then error("closing the window read the news") end
@@ -1087,14 +1097,16 @@ step("all characters", function()
     if not ff or ff.e.n ~= 4 then error("account angler's log: the catch of another character is missing") end
     UI.ViewInstance("fishbook"):Select(999201)
     UI.ViewInstance("fishbook"):Select(999202)
-    -- the switch under the title: kept, with the filters, the telling and the right page of all characters
+    -- the word among the tools that tells whose it is: kept, with the filters, the telling and the right page of all characters
     UI:OpenShell({ view = "bestiary", scope = "own" })
     local bv = UI.ViewInstance("bestiary")
-    if not bv.whose:IsShown() or bv.whose:GetParent() ~= bv.top then error("scope: the switch does not stand under the title") end
+    if not bv.bk.whose:IsShown() or bv.bk.whose.fs:GetText() ~= WFD.L["This character"] then error("scope: the tools do not say whose it is") end
     if find("bestiary", 999102) then error("scope: this character shows the kinds of another") end
-    bv.whose.buttons[2]:Click()
+    bv.SetScope("account")
+    if bv.bk.whose.fs:GetText() ~= WFD.L["All characters"] then error("scope: the word does not follow the choice") end
     if not find("bestiary", 999102) then error("scope: the switch does not lead to all characters") end
-    if not (bv.lead:GetText() or ""):find("^Zusammen") and not (bv.lead:GetText() or ""):find("^Together") then error("scope: the telling is still this character's: " .. tostring(bv.lead:GetText())) end
+    local told = bv.def.lead(bv.state) or ""
+    if not told:find("^Zusammen") and not told:find("^Together") then error("scope: the telling is still this character's: " .. told) end
     if UI.Router.cur.scope ~= "account" then error("scope: the history does not know the choice") end
     UI:OpenStart()
     UI.Router.Go(UI.PartRoute("bestiary"))
@@ -1114,7 +1126,7 @@ step("all characters", function()
     local keep, keepC = S.creatures, S.charNames
     S.creatures = { [999101] = { n = "Kontowolf", by = { [me] = 1 } } }
     UI.Router.Go(UI.PartRoute("bestiary"))
-    if bv.whose:IsShown() then error("scope: a switch with only one character") end
+    if bv.bk.whose:IsShown() then error("scope: a switch with only one character") end
     S.creatures, S.charNames = keep, keepC
     -- the demo shows only its own diary
     WFD:ToggleDemo()
@@ -1409,8 +1421,8 @@ step("controls: dog's ears", function()
     if not (v.NumSpreads and v:NumSpreads() > 1) then error("the bestiary has one spread only: the target is not checked") end
     v:ShowSpread(1)
     if UI.TurnTarget(1) ~= WFD.L["Next"] then error("the right ear does not lead to fol. 2: " .. tostring(UI.TurnTarget(1))) end
-    -- (before fol. 1 of a part lies the place before it in the book: here the overview of Hunt and loot)
-    local hunt = WFD.L[UI.NAV_GROUP.hunt.label]
+    -- (before fol. 1 of a part lies the place before it in the book: here the last part of Liber IV, no overview, 0.5.3)
+    local hunt = UI.PartLabel("runs")
     if UI.TurnTarget(-1) ~= hunt then error("the left ear of fol. 1 does not name the place before: " .. tostring(UI.TurnTarget(-1))) end
     -- play test 6.12.: one line, the guillemet on the side it turns to ("fol. 2 >", "< Hunt and loot"), no right-click
     if UI.DogearTip(1) ~= WFD.L["Next"] .. " \194\187" then error("the right ear says " .. tostring(UI.DogearTip(1))) end
@@ -1479,8 +1491,8 @@ step("turning across the parts", function()
         UI.TurnPage(1)
     end
     local first2 = UI.LIBRI[2].groups[1]
-    if not (Rt.cur.view == "group" and Rt.cur.group == first2) then
-        error("the end of Liber I does not turn on into Liber II: " .. tostring(Rt.cur.view) .. " " .. tostring(Rt.cur.group))
+    if Rt.cur.view ~= UI.GroupRoute(UI.NAV_GROUP[first2]).view then
+        error("the end of Liber I does not turn on into Liber II: " .. tostring(Rt.cur.view))
     end
 end)
 -- F6 Start und Tagebuch: the arrows at the foot of the days go as far as turning goes, the spreads of a long day
@@ -1715,12 +1727,12 @@ step("tapes, notebook, reading ribbon", function()
         nb:FillPage()
     end
     if nb.del:GetParent() ~= nb.left then error("the notebook still has the cross at the head of its page") end
-    -- the reading ribbon: in the list of a part to the overview of its book, larger to hit
-    Rt.Go(UI.PartRoute("milestones"))
+    -- the reading ribbon: in the list of a part to the contents (no overviews any more, 0.5.3), larger to hit
+    Rt.Go(UI.PartRoute("milestones"), { nav = true })
     local go, name, list = UI.BackTarget()
-    if not go or list or name ~= WFD.L[UI.NAV_GROUP.chronicle.label] then error("the reading ribbon in a list does not lead to the overview of its book: " .. tostring(name)) end
+    if not go or list or name ~= WFD.L["Contents"] then error("the reading ribbon in a list does not lead to the contents: " .. tostring(name)) end
     go()
-    if not (Rt.cur.view == "group" and Rt.cur.group == "chronicle") then error("the reading ribbon did not open the overview") end
+    if Rt.cur.view ~= "contents" then error("the reading ribbon did not open the contents") end
     if UI.shell.reading:GetWidth() < 20 or UI.shell.reading.len < 50 then error("the reading ribbon is still a small stub") end
 end)
 -- play test 6.12.: the contents behind the title page: every book and part a way there, on one spread at 100 %;
@@ -1754,7 +1766,9 @@ step("contents", function()
     for _, lb in ipairs(UI.LIBRI) do
         for _, gk in ipairs(lb.groups) do
             for _, key in ipairs(UI.PartsOf(UI.NAV_GROUP[gk])) do
-                if not lineOf(UI.PartLabel(key)) then error("the contents have no line for " .. key) end
+                -- (a family of parts is one line, 0.5.3)
+                local fam = UI.FAMILY_OF[key]
+                if not lineOf(fam and WFD.L[fam.label] or UI.PartLabel(key)) then error("the contents have no line for " .. key) end
             end
         end
         local rub = lineOf(UI.Upper(UI.LiberLabel(lb), 6))
@@ -1766,12 +1780,9 @@ step("contents", function()
     local q = lineOf(UI.PartLabel("quests"))
     q:Click()
     if Rt.cur.view ~= "quests" then error("a line of the contents does not open its part: " .. tostring(Rt.cur.view)) end
-    -- the reading ribbon on the overview of a book: the contents
+    -- (the route of an overview, as old bookmarks and the place kept have it, opens the first part of the book)
     Rt.Go({ view = "group", group = "chronicle" })
-    local go, name = UI.BackTarget()
-    if name ~= WFD.L["Contents"] then error("the reading ribbon on an overview leads to " .. tostring(name)) end
-    go()
-    if Rt.cur.view ~= "contents" then error("the reading ribbon did not open the contents") end
+    if Rt.cur.view ~= "milestones" then error("an old bookmark of an overview leads to " .. tostring(Rt.cur.view)) end
     -- at 120 % still one spread, and the name of a book never alone at the foot of a page (the lines as tall as in
     -- the game, 1.15 of the size: measured on a picture of the contents, 22.12.2026)
     local flat = FS.GetStringHeight
@@ -1867,7 +1878,7 @@ step("running head clear of the leaf number", function()
     local book = UI.ViewInstance("diary").book
     if not book.split then error("the diary lies not open on two pages: the head is not checked") end
     local long = "Tag 10  -  IV. " .. string.rep("Unter dem Himmel ", 6)
-    book:SetHeads("Liber I", long, nil, nil, { "IV. " .. string.rep("Unter dem Himmel ", 6), "Tag 10  -  IV." })
+    book:SetHeads("Liber I", long, nil, { "IV. " .. string.rep("Unter dem Himmel ", 6), "Tag 10  -  IV." })
     local h2 = book.heads[2]
     local pw = (book:GetWidth() or 0) - book.split
     if h2:GetWidth() > pw - 2 * K.HeadClear() + 0.5 then error("the right running head reaches to the leaf number: " .. h2:GetWidth() .. " of " .. pw) end
@@ -1875,7 +1886,7 @@ step("running head clear of the leaf number", function()
     if tw > h2:GetWidth() then error("the right running head is cut though a shorter form was there: " .. tostring(h2:GetText())) end
     if h2:GetText() ~= UI.Upper("Tag 10  -  IV.") then error("the shortest form that fits was not taken: " .. tostring(h2:GetText())) end
     -- a head that fits stays whole
-    book:SetHeads("Liber I", "Tag 3", nil, nil, { "x" })
+    book:SetHeads("Liber I", "Tag 3", nil, { "x" })
     if h2:GetText() ~= UI.Upper("Tag 3") then error("a head that fits was shortened: " .. tostring(h2:GetText())) end
 end)
 -- Book controls S3: back to the list or the place before by the reading ribbon at the head of the book (its tip
@@ -1908,7 +1919,8 @@ step("controls: reading ribbon and running head", function()
     if not (hb and hb:IsShown()) then error("the running head of the part cannot be clicked") end
     hb:GetScript("OnClick")(hb)
     if v.detail:IsShown() then error("the running head did not lead to the list") end
-    -- at the list itself the ribbon goes up: Liber I has no overview, so to the contents (play test 6.12.)
+    -- at the list itself the ribbon goes up, to the contents (play test 6.12.)
+    Rt.cur.linked = nil
     go, name, list = UI.BackTarget()
     if not go or list then error("at the list the ribbon does not lead up") end
     if name ~= WFD.L["Contents"] then error("the ribbon names a wrong place above: " .. tostring(name)) end
@@ -1967,29 +1979,60 @@ step("controls: nothing left standing", function()
     if stray:IsShown() then error("the shell does not take the controls of the place before away") end
     K.CONTROLS[stray] = nil
 end)
--- F6: the overview of every book fits one leaf (Chronicle has seven parts), at 100 and 150 %
-step("book overviews on one leaf", function()
+-- 0.5.3: the line of neighbours over the left page: every part of the open book is one click away, the open one is
+-- marked, a family of parts has its filters below; a link offers the way back at the foot, a tab does not; a filter is
+-- gone when the book was left
+step("line of neighbours, way back", function()
     local Rt = UI.Router
     UI:OpenShell({ view = "start" })
-    for _, scale in ipairs({ 1, 1.5 }) do
+    for _, scale in ipairs({ 1, 1.5, 2 }) do
         UI.SetFontScale(scale)
-        for _, g in ipairs(UI.NAV) do
-            if g.parts and g.old then          -- (the diary has no overview: Liber I opens with Start)
-                Rt.Go({ view = "group", group = g.key })
-                local v = UI.ViewInstance("group")
-                local sf = v.scroll
-                -- (the fake game has no geometry: the leaf is as tall as measured in the game, /wfd pages)
-                if sf and sf.slot then sf.slot:SetHeight(588) end
-                sf.pageList = nil
-                v:Arrange()
-                local H = sf and sf.slot and sf.slot:GetHeight() or 0
-                if H < 100 then error("the overview of " .. g.key .. " has no leaf to measure") end
-                local found = UI.Kit.PageAudit(sf)
-                if #found > 0 then error(g.key .. " at " .. scale .. ": " .. found[1]) end
+        for _, lb in ipairs(UI.LIBRI) do
+            for _, gk in ipairs(lb.groups) do
+                for _, key in ipairs(UI.PartsOf(UI.NAV_GROUP[gk])) do
+                    Rt.Go(UI.PartRoute(key), { nav = true })
+                    local v = UI.ViewInstance(Rt.cur.view)
+                    local book = v.host.book
+                    if not (book and book.nav) then error("no line of neighbours over " .. key) end
+                    local on, low = 0, 0
+                    for i = 1, book.navN do
+                        local w = book.navWords[i]
+                        if not w:IsShown() then error("a neighbour of " .. key .. " is hidden") end
+                        if w.item.on then on = on + 1 end
+                        local _, _, _, x, y = w:GetPoint(1)
+                        low = math.max(low, -y + w:GetHeight())
+                        local right = book.split or book:GetWidth()
+                        if x + w:GetWidth() > right + 0.5 then error(w.item.label .. " runs over the page at " .. scale) end
+                    end
+                    local fam = UI.FAMILY_OF[key]
+                    if on ~= (fam and #fam.parts > 1 and 2 or 1) then error(on .. " words are marked open over " .. key) end
+                    if low > book:Room() or (book.headRoom and book.headRoom ~= book:Room()) then error("the line of neighbours runs into the page of " .. key .. " at " .. scale) end
+                    if book.back:IsShown() then error("a way back though no link led to " .. key) end
+                end
             end
         end
     end
     UI.SetFontScale(1)
+    -- a word leads to its part
+    Rt.Go(UI.PartRoute("bestiary"), { nav = true })
+    local book = UI.ViewInstance("bestiary").host.book
+    book.navWords[2]:Click()
+    if Rt.cur.view == "bestiary" or UI.VIEW_PLACE[Rt.cur.view][1] ~= "hunt" then error("a neighbour did not open: " .. Rt.cur.view) end
+    -- a link: the way back at the foot, and it leads there
+    Rt.Go({ view = "start" }, { nav = true })
+    Rt.Go(UI.PartRoute("bestiary"))
+    if not book.back:IsShown() or book.back.name ~= WFD.L["Today"] then error("no way back after a link: " .. tostring(book.back.name)) end
+    book.back:Click()
+    if Rt.cur.view ~= "start" then error("the way back led to " .. Rt.cur.view) end
+    -- a filter is gone after another book was open, but Back brings it again
+    Rt.Go({ view = "milestones", chip = "level" }, { nav = true })
+    UI.shell.tabs[5]:Click("LeftButton")
+    Rt.Back()
+    if Rt.cur.chip ~= "level" then error("the way back lost the filter") end
+    UI.shell.tabs[5]:Click("LeftButton")
+    UI.shell.tabs[3]:Click("LeftButton")
+    if Rt.cur.view ~= "milestones" or Rt.cur.chip then error("the tab brought the filter back: " .. tostring(Rt.cur.chip)) end
+    Rt.Go({ view = "start" }, { nav = true })
 end)
 -- F6: behind the last leaf of Liber VII lies the colophon; at the highest level or after a hardcore death it ends
 step("colophon", function()
@@ -2035,14 +2078,11 @@ step("thumb tabs", function()
     local before = UI.Router.cur
     UI.shell.dogR:Click("RightButton")
     if UI.Router.cur ~= before then error("the right button on a dog's ear turns the leaf") end
-    -- Liber I has no overview: its running head shows the menu of its parts (the notebook no longer among them)
+    -- the right button on the tab of Liber I: the menu of its parts (the notebook no longer among them)
     UI:OpenShell({ view = "diary" })
-    local dbook = UI.ViewInstance("diary").book
-    if not (dbook.headMenu and dbook.headBtn:IsShown()) then error("the running head of Liber I shows no menu") end
-    dbook.headBtn:Click()
+    UI.shell.tabs[1]:Click("RightButton")
     local hasNotebook = false
     for _, it in ipairs(menu.items or {}) do if it[1] == "@notebook" then hasNotebook = true end end
-    if not menu:IsShown() then error("the running head of Liber I opened no menu") end
     if hasNotebook then error("the menu of Liber I still holds the notebook, which has a tab of its own") end
     -- play test 6.12.: the notebook has a tab of its own, with the quill, below the settings
     local q = UI.shell.quill
@@ -2076,7 +2116,6 @@ step("thumb tabs", function()
     if UI.Router.cur.view ~= "contents" or not toc.active then error("the tab of the contents does not open them, lit") end
     if toc.tip() ~= WFD.L["Contents"] then error("the tab of the contents is not called Contents") end
     UI.SetFontScale(1)
-    if UI.ViewInstance("tasks").book and UI.ViewInstance("tasks").book.headMenu then error("a book with an overview shows a menu in its running head") end
     -- the words of /wfd: the notebook, and the settings no longer under "notes"
     for _, w in ipairs({ "notizbuch", "notes", "notebook" }) do
         UI:OpenPart(w)
@@ -2088,9 +2127,14 @@ step("thumb tabs", function()
     UI.Kit.CloseMenu()
     UI:OpenStart()
     hunt:Click("LeftButton")
+    -- (a tab opens a part at once, 0.5.3; clicked again it stays there and opens no menu)
+    local at = UI.Router.cur.view
+    if UI.VIEW_PLACE[at][1] ~= "hunt" then error("the tab of Liber V did not open one of its parts: " .. tostring(at)) end
     hunt:Click("LeftButton")
+    if UI.Router.cur.view ~= at or menu:IsShown() then error("a second click on the open tab left its part or opened a menu") end
+    hunt:Click("RightButton")
     menu.rows[2]:Click()
-    if UI.Router.cur.view == "group" then error("a part picked in the menu did not open") end
+    if UI.Router.cur.view ~= UI.PartRoute(UI.PartsOf(UI.NAV_GROUP.hunt)[2]).view then error("a part picked in the menu did not open") end
     UI.shell.search:ClearFocus()
     UI:CloseSearch()
     UI.shell.register:Click()
@@ -2431,13 +2475,6 @@ step("page flow", function()
     for _, y in ipairs(rp.scroll.breaks) do
         if y > top + 1 then error("a short section may part at " .. y .. " (it begins at " .. top .. ")") end
     end
-    -- the overview of a Liber: its parts are compact (in the book lines of a table of contents), six fit one page beside the head
-    Rt.Go(UI.GroupRoute(UI.NAV_GROUP.hunt))
-    local gv = UI.ViewInstance("group")
-    for i = 1, gv.n or 0 do
-        local h = gv.list[i]:Measure(400)
-        if h > 70 then error("the entry of a part is " .. h .. " high") end
-    end
 end)
 -- every place can be bookmarked from the red ribbon, with what was chosen in it; undo takes it away again
 -- fol. 1 of Start is never empty: a full left page beside a long right one still ends the first leaf below its cards
@@ -2761,6 +2798,35 @@ step("wardrobe", function()
     assert(WFD:WornAt()[5].id == 9002, "wardrobe: not worn now")
     assert(WFD:Narrate(WFD:DayIndex()):find("Simgewand", 1, true), "wardrobe: not in the story")
     UI.Router.Go(UI.PartRoute("wardrobe"))
+    -- a piece noted before the game had loaded it has an empty name in its link: the game is asked by its number
+    do
+        local e = list[#list - 1]
+        local link, t = e.link, e.t
+        e.t = t - 10
+        e.link = "|cffffffff|Hitem:" .. e.id .. "|h[]|h|r"
+        local v = UI.ViewInstance("wardrobe")
+        v.slot = 5
+        v:Refresh()
+        if not v.older[1] or v.older[1].name:GetText():find("|cff%x%x%x%x%x%x|r") then error("wardrobe: an earlier piece stands without a name") end
+        e.link, e.t = link, t
+    end
+    -- the places of the weapons stand on the first leaf, in a small book too (0.5.3)
+    local v = UI.ViewInstance("wardrobe")
+    local real = v.scroll.GetHeight
+    for _, k in ipairs({ 1, 1.2, 1.5, 2 }) do
+        UI.SetFontScale(k)
+        for _, h in ipairs({ real(v.scroll), 480 }) do
+            v.scroll.GetHeight = function() return h end
+            v:Arrange()
+            for slot = 16, 18 do
+                local b = v.slots[slot]
+                local _, _, _, _, y = b:GetPoint(1)
+                if -y + b:GetHeight() > h then error("wardrobe: the weapons do not stand on the first leaf at " .. k .. ", height " .. h) end
+            end
+            v.scroll.GetHeight = nil
+        end
+    end
+    UI.SetFontScale(1)
     if wasDemo then WFD:ToggleDemo() end
 end)
 step("spells and talents", function()

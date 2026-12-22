@@ -389,21 +389,17 @@ function UI.CollectionView(def)
             V.lead:SetJustifyH("LEFT")
             V.lead:SetSpacing(2)
 
-            -- (def.scope: a part that is also kept for the whole account. Two words under the title choose whose it is,
-            -- this character's or everybody's; the choice is kept, WFD.S.scope. def.scope() tells whether there is
+            -- (def.scope: a part that is also kept for the whole account. A word among the tools chooses whose it is,
+            -- this character's or everybody's (V.bk.whose); the choice is kept, WFD.S.scope. def.scope() tells whether there is
             -- anybody else to show: with one character only the words stay away)
-            if def.scope then
-                V.whose = K.Segmented(V.top, { { "own", L["This character"] }, { "account", L["All characters"] } },
-                    function() return V.state.scope or "own" end,
-                    function(key)
-                        V.state.scope = key == "account" and key or nil
-                        WFD.S.scope = WFD.S.scope or {}
-                        WFD.S.scope[def.key] = V.state.scope
-                        note("scope", key)
-                        -- (an open entry may not stand on the other side)
-                        if V.detail:IsShown() then V:CloseDetail() end
-                        V:Refresh()
-                    end)
+            function V.SetScope(key)
+                V.state.scope = key == "account" and key or nil
+                WFD.S.scope = WFD.S.scope or {}
+                WFD.S.scope[def.key] = V.state.scope
+                note("scope", key)
+                -- (an open entry may not stand on the other side)
+                if V.detail:IsShown() then V:CloseDetail() end
+                V:Refresh()
             end
 
             -- the filter bar
@@ -480,6 +476,10 @@ function UI.CollectionView(def)
                 K.Menu(self, items, V.state.chip, function(key)
                     for _, b in ipairs(V.chips) do if b.key == key then b:Click() end end
                 end)
+            end)
+            -- (an album of cards kept for the whole account: whose it is, as a word that opens its menu)
+            V.bk.whose = inkWord(V.top, function(self)
+                K.Menu(self, { { "own", L["This character"] }, { "account", L["All characters"] } }, V.state.scope or "own", V.SetScope)
             end)
             V.bk.clear = inkWord(V.top, function() V:ClearFilter() end, "rubric")
             V.bk.filterPre = K.Text(V.top, "small", "muted")
@@ -618,6 +618,11 @@ function UI.CollectionView(def)
                 -- telling and the list stay on the left page, so the list never changes sides, Einheit-Plan step 3)
                 rp:Title(L["At a glance"], "display")
                 self.glanceShown = {}
+                -- (the telling of an album of cards: its own page keeps the room for the cards)
+                if def.cell and def.lead then
+                    local ok, text = pcall(def.lead, self.state)
+                    if ok and text then rp:Text(text, "ink", "body") end
+                end
                 local tiles = def.summary and def.summary(self.state) or {}
                 if #tiles > 0 then rp:Tiles(tiles, tiles.say) end
                 -- the cross reference of the part (beside the chips while a report stands here): below the sentence it
@@ -797,14 +802,14 @@ function UI.CollectionView(def)
             function V:PlaceTop(w)
                 local y = -12
                 -- the gilt headpiece over the title (10.12.)
-                -- (on one sheet of big writing the choice whose it is takes its room: else the first row of cards of the
-                -- angler's log went over to the next leaf, layoutcheck 22.12.)
-                local piece = not (self.scoped and not K.TwoPages())
-                self.porn:SetShown(piece)
-                self.pdiv:SetShown(piece)
+                -- (an album of cards has a flat head: no ornament, its telling on the right page, whose it is as a word
+                -- among the tools, so two rows of cards stand on the first leaf too, 0.5.3)
+                local flat = def.cell ~= nil
+                self.porn:SetShown(not flat)
+                self.pdiv:SetShown(not flat)
                 self.porn:ClearAllPoints()
                 self.porn:SetPoint("TOP", self.top, "TOPLEFT", w / 2, y)
-                if piece then y = y - K.HEADPIECE_H end
+                if not flat then y = y - K.HEADPIECE_H end
                 K.Recolor(self.ptitle, K.PageTitleKey(), "display")
                 self.ptitle:SetWidth(max(60, w - 2 * PAD))
                 self.ptitle:SetText(L[def.label])
@@ -814,21 +819,11 @@ function UI.CollectionView(def)
                 self.pdiv:SetWidth(min(240, w - 2 * PAD))
                 self.pdiv:ClearAllPoints()
                 self.pdiv:SetPoint("TOP", self.top, "TOPLEFT", w / 2, y)
-                -- (12 less where the choice stands in the place of the line: it is set 12 higher below)
-                y = y - (piece and 9 + 14 or 12)
-                -- whose it is, in the middle under the title
-                if self.whose then
-                    self.whose:SetShown(self.scoped and true or false)
-                    if self.scoped then
-                        self.whose:Measure(w - 2 * PAD)
-                        self.whose:ClearAllPoints()
-                        self.whose:SetPoint("TOP", self.top, "TOPLEFT", w / 2, y + 12)
-                        y = y + 12 - self.whose:GetHeight() - 1
-                    end
-                end
+                y = y - (flat and 2 or 9 + 14)
                 -- first the telling, then the counting
                 local ok, text = pcall(function() return def.lead and def.lead(self.state) end)
                 text = ok and text or nil
+                if flat and self.glance and not self.waiting then text = nil end
                 self.lead:SetShown(text ~= nil)
                 if text then
                     self.lead:SetWidth(max(60, w - 2 * PAD))
@@ -899,6 +894,20 @@ function UI.CollectionView(def)
                     x = x + bk.filter:GetWidth()
                     rowH = max(rowH, bk.filter:GetHeight() + 4)
                 end
+                local mine = self.scoped and true or false
+                bk.whose:SetShown(mine)
+                if mine then
+                    bk.whose:SetLabel(self.state.scope and L["All characters"] or L["This character"])
+                    if x > PAD then x = x + 14 end
+                    if x > PAD and x + bk.whose:GetWidth() > w - PAD then
+                        y = y - rowH - 4
+                        x, rowH = PAD, 0
+                    end
+                    bk.whose:ClearAllPoints()
+                    bk.whose:SetPoint("TOPLEFT", self.top, "TOPLEFT", x, y - 4)
+                    x = x + bk.whose:GetWidth()
+                    rowH = max(rowH, bk.whose:GetHeight() + 4)
+                end
                 -- the cross reference: on the right of the chips where there is room, else on a line of its own
                 local sw = 0
                 -- (measured anew: a word keeps the width of the writing it was labelled in, and at another size it ran
@@ -938,6 +947,8 @@ function UI.CollectionView(def)
                 else
                     x = x + 16
                     h2 = rowH
+                    -- (on one line with the words before them: these stand 4 lower than a line of their own)
+                    if fold or mine then y, h2 = y - 4, h2 - 4 end
                 end
                 bk.sortPre:SetShown(sorted)
                 bk.sort:SetShown(sorted)
@@ -1018,7 +1029,7 @@ function UI.CollectionView(def)
             -- the groups and their entries, laid out for the width of the list
             function V:Arrange()
                 local W = self.w or host:GetWidth() or 0
-                local H = self.fullH and self.fullH - K.BookH() or host:GetHeight() or 0
+                local H = self.fullH and self.fullH - self.book:Room() - K.PAGE_FOOT or host:GetHeight() or 0
                 if W <= 0 then return end
                 local dw = 0
                 -- nothing chosen and room for two pages: the part at a glance on the right page

@@ -334,7 +334,7 @@ UI:RegisterView({
         v.sayHead:SetPoint("TOP", 0, -14)
         v.saying = K.Text(v.band, "body", "ink", "CENTER")
         v.saying:SetPoint("TOP", v.sayHead, "BOTTOM", 0, -6)
-        v.toc = K.CornerArrow(right, 1, L["To the contents"], function() R.Go({ view = "contents" }) end)
+        v.toc = K.CornerArrow(right, 1, L["To the contents"], function() R.Go({ view = "contents" }, { nav = true }) end)
 
         -- (more: room shared out over the gaps, so the page is filled evenly)
         local function stack(list, y, more)

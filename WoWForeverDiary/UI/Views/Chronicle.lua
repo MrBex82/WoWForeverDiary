@@ -63,6 +63,7 @@ local function momentKey(ev)
     end
     return momentKeys[ev] or (tostring(ev.t) .. ":" .. tostring(ev.k))
 end
+UI.MomentKey = momentKey
 local function momentBy(key)
     for _, ev in ipairs(WFD.C.events or {}) do if momentKey(ev) == key then return ev end end
 end
@@ -113,7 +114,7 @@ end
 
 UI.CollectionView({
     key = "milestones", label = "Milestones", group = "chronicle",
-    glance = { { sort = "old", one = "My first milestone" } },
+    glance = { { sort = "old" } },
     chips = { { "all", "All" }, { "level", "Levels" }, { "fight", "Bosses and rares" }, { "find", "Finds" },
         { "honour", "Honours" }, { "place", "Places" } },
     sorts = { { "new", "Newest first" }, { "old", "Oldest first" } },
@@ -268,6 +269,7 @@ local function deedIcon(e) return UI.Icon(e.k == "escape" and "escape" or "deed"
 local function deedName(e) return e.foe or (e.k == "escape" and e.item) or L["Cause unknown"] end
 -- a key that stays when the oldest deeds leave the list (an index would shift)
 local function deedKey(e) return tostring(e.t or 0) .. ":" .. tostring(e.k) end
+UI.DeedKey = deedKey
 local function deedOf(key)
     for _, e in ipairs(WFD:Deeds()) do if type(e) == "table" and deedKey(e) == key then return e end end
 end

@@ -170,7 +170,7 @@ UI:RegisterView({
         -- back: to the leaf one came from; nothing lies behind the rear endpaper
         function v:Turn(dir)
             if dir and dir < 0 then
-                if R.CanBack() then R.Back() else R.Go({ view = "group", group = "keep" }) end
+                if R.CanBack() then R.Back() else R.Go(UI.GroupRoute(UI.NAV_GROUP.keep)) end
             end
         end
         function v:Folio() return nil end

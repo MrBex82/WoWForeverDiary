@@ -322,7 +322,7 @@ local ST_COL = {
 
 UI.CollectionView({
     key = "standing", part = "standing", label = "Reputation", group = "people",
-    glance = { { sort = "new", one = "Most recent" } },
+    glance = { { sort = "new" } },
     sorts = { { "st", "Highest standing" }, { "name", "A to Z" }, { "new", "Newest first" } },
     lead = function()
         local n = #WFD:Factions()

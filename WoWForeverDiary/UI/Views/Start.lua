@@ -1,6 +1,6 @@
--- Start: what you want to know when you open the diary. Today in figures and a few lines, the tasks, what is new
--- since you last read, a memory, the destination of the day, the honour closest to its next tier, and how far
--- every collection has come. Every card leads on with one click.
+-- Today (the view "start"): what you want to know when you open the diary. Left today in figures and a few lines and what
+-- is new since you last read, by name; right what comes next: the tasks, what is almost done, the quest story that goes
+-- on, the destination of the day, a memory. Every line leads straight to what it names.
 local ADDON, WFD = ...
 local UI = WFD.UI
 local L = WFD.L
@@ -13,36 +13,40 @@ local PAD, GAP = 16, 14
 ------------------------------------------------------------------------
 -- Small parts of the cards
 ------------------------------------------------------------------------
--- a line that leads somewhere: a mark, the text, a figure
-local function leadRow(parent)
-    local r = K.Box(parent, nil, nil, "Button")
-    r.dot = r:CreateTexture(nil, "ARTWORK")
-    r.dot:SetTexture(UI.WHITE)
-    r.dot:SetSize(8, 8)
-    r.dot:SetPoint("LEFT", 6, 0)
-    r.count = K.Text(r, "strong", "gold", "RIGHT")
-    r.count:SetPoint("RIGHT", r, "RIGHT", -6, 0)
-    r.text = K.Text(r, "body", "ink")
-    r.text:SetPoint("LEFT", r.dot, "RIGHT", 10, 0)
-    r.text:SetPoint("RIGHT", r.count, "LEFT", -8, 0)
+-- a line of what is new: how many in red ink, the part as a link in gold, below it the newest of them by name
+local function newsRow(parent)
+    local r = CreateFrame("Button", nil, parent)
+    r.count = K.Text(r, "strong", "rubric")
+    r.count:SetPoint("TOPLEFT", 6, 0)
+    r.text = K.Text(r, "body", "gold")
     r.text:SetWordWrap(false)
-    r:SetHeight(30)
-    -- in the book a line of the contents: a small diamond in red ink, the part as a link in gold, the figure softly
-    -- at the right, no square of colour and no arrow (A4, rest seen 9.12.)
-    r.dot:SetAlpha(0)
-    r.dia = UI.Diamond(r, 6, { 1, 1, 1, 1 }, "ARTWORK", 1)
-    r.dia:SetPoint("CENTER", r.dot, "CENTER")
+    r.sub = K.Text(r, "small", "soft")
+    r.sub:SetWordWrap(false)
+    r.sub.mayCut = true          -- (two names are an example: a long one may end in "...")
     r.under = r:CreateTexture(nil, "ARTWORK")
     r.under:SetTexture(UI.WHITE)
     K.Thin(r.under)
     r.under:SetPoint("TOPLEFT", r.text, "BOTTOMLEFT", 0, -1)
     function r:Paint(hover)
-        self.dia:SetVertexColor(UI.Tok("rubric"))
         K.Recolor(self.text, hover and "title" or "gold")
-        K.Recolor(self.count, "soft")
         local r1, g1, b1 = UI.Tok("gold")
         self.under:SetVertexColor(r1, g1, b1, hover and 0.9 or 0.45)
         self.under:SetWidth(math.max(1, math.min(self.text:GetStringWidth() or 0, self.text:GetWidth() or 0)))
+    end
+    function r:Measure(w)
+        local x = floor(30 * UI.FK() + 0.5)
+        self.text:ClearAllPoints()
+        self.text:SetPoint("TOPLEFT", self, "TOPLEFT", x, 0)
+        self.text:SetWidth(max(40, w - x))
+        self.sub:ClearAllPoints()
+        self.sub:SetPoint("TOPLEFT", self.text, "BOTTOMLEFT", 0, -3)
+        self.sub:SetWidth(max(40, w - x))
+        local has = (self.sub:GetText() or "") ~= ""
+        self.sub:SetShown(has)
+        self:Paint(false)
+        local h = self.text:GetStringHeight() + (has and 3 + self.sub:GetStringHeight() or 0) + 9
+        self:SetSize(w, h)
+        return h
     end
     r:SetScript("OnEnter", function(self) self:Paint(true) end)
     r:SetScript("OnLeave", function(self) self:Paint(false) end)
@@ -266,52 +270,64 @@ function cards.new(parent)
     local c = CreateFrame("Frame", nil, parent)
     head(c, L["New since I last read"])
     c.rows = {}
-    c.none = K.Text(c, "body", "soft")
-    c.none:SetText(L["Nothing new since I last read."])
+    -- (what the page has no room for: the contents mark every part with something new)
+    c.more = K.Button(c, "", "ghost", function() R.Go({ view = "contents" }, { nav = true }) end)
 
     function c:Fill()
-        local counts = UI.NewCounts and UI.NewCounts() or {}
+        local things = UI.NewThings and UI.NewThings() or {}
         local list, total = {}, 0
         for _, g in ipairs(UI.NAV) do
-            for _, key in ipairs(g.parts or {}) do
-                local n = counts[key]
-                if n and n > 0 and UI.PART_VIEW and UI.PART_VIEW[key] then
-                    list[#list + 1] = { key = key, n = n, col = UI.GROUP_COLOURS[g.key] }
-                    total = total + n
+            for _, key in ipairs(UI.PartsOf(g)) do
+                local x = things[key]
+                if x and x.n > 0 then
+                    list[#list + 1] = { key = key, x = x }
+                    total = total + x.n
                 end
             end
         end
         self.head:Set(L["New since I last read"], total > 0 and tostring(total) or nil)
         for i, e in ipairs(list) do
-            local r = self.rows[i] or leadRow(self)
+            local r = self.rows[i] or newsRow(self)
             self.rows[i] = r
+            r.n = e.x.n
             r.text:SetText(UI.PartLabel(e.key))
-            r.count:SetText("+" .. e.n)
-            r.go = function() R.Go(UI.PartRoute(e.key)) end
-            r:Paint(false)
+            r.count:SetText(tostring(e.x.n))
+            r.sub:SetText(e.x.names or "")
+            -- (straight to the newest of them, where the part opens its entries one by one)
+            r.go = function()
+                local route = UI.PartRoute(e.key)
+                local def = UI.COLLECTION and UI.COLLECTION[e.key]
+                if def and def.keyOf then route.key = e.x.key end
+                R.Go(route)
+            end
         end
-        self.count = min(#list, 7)
-        for i, r in ipairs(self.rows) do r:SetShown(i <= self.count) end
-        self.none:SetShown(#list == 0)
+        self.count = #list
     end
 
+    -- (limit: no more lines than the page has room for; the contents tell the rest)
     function c:Measure(w)
         self:SetWidth(w)
-        local y = PAD + 18 + 8
-        for i = 1, self.count or 0 do
-            local r = self.rows[i]
-            r:ClearAllPoints()
-            r:SetPoint("TOPLEFT", self, "TOPLEFT", PAD - 6, -y)
-            r:SetPoint("RIGHT", self, "RIGHT", -PAD + 6, 0)
-            y = y + 30
+        local y = PAD + 18 + 10
+        local n, rest = min(self.count or 0, self.limit or 6), 0
+        for i, r in ipairs(self.rows) do
+            r:SetShown(i <= n)
+            if i <= n then
+                local h = r:Measure(w - 2 * PAD)
+                r:ClearAllPoints()
+                r:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
+                y = y + h
+            elseif i <= (self.count or 0) then
+                rest = rest + (r.n or 0)
+            end
         end
-        if (self.count or 0) == 0 then
-            self.none:SetWidth(w - 2 * PAD)
-            self.none:ClearAllPoints()
-            self.none:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y - 2)
-            y = y + self.none:GetStringHeight() + 6
+        self.more:SetShown(rest > 0)
+        if rest > 0 then
+            self.more:SetLabel(format(L["%d more in the contents"], rest))
+            self.more:ClearAllPoints()
+            self.more:SetPoint("TOPLEFT", self, "TOPLEFT", PAD - 10, -y)
+            y = y + self.more:GetHeight()
         end
-        return y + PAD
+        return y + PAD - 8
     end
     return c
 end
@@ -424,12 +440,12 @@ function cards.destination(parent)
     return c
 end
 
--- the honours closest to their next tier
+-- the honours closest to their next tier, and the album of sights that lacks the least
 function cards.almost(parent)
     local c = CreateFrame("Frame", nil, parent)
     head(c, L["Almost there"])
     c.rows = {}
-    for i = 1, 2 do
+    for i = 1, 3 do
         local r = CreateFrame("Button", nil, c)
         r.name = K.Text(r, "strong", "ink")
         r.name:SetPoint("TOPLEFT", 0, 0)
@@ -442,10 +458,12 @@ function cards.almost(parent)
         r:SetHeight(30)
         -- (a click opens the book of honour at this honour)
         r:SetScript("OnClick", function(self)
-            local route = UI.PartRoute("honour")
+            local route = UI.PartRoute(self.part or "honour")
             route.key = self.key
             R.Go(route)
         end)
+        r:SetScript("OnEnter", function(self) K.HoverGold(self.name, true) end)
+        r:SetScript("OnLeave", function(self) K.HoverGold(self.name, false) end)
         c.rows[i] = r
     end
     c.none = K.Text(c, "body", "soft")
@@ -472,8 +490,25 @@ function cards.almost(parent)
                 r.value:SetText(UI.HonourProgressText(n.e))          -- (kilometres rounded, as in the book of honour)
                 r.bar:SetValue(n.f)
                 r.bar:SetFill(nil, metal.col)
-                r.key = n.e.def.key
+                r.key, r.part = n.e.def.key, "honour"
             end
+        end
+        -- the sights of one kind of which only a few are missing (two of three seen, or more)
+        local best
+        for _, grp in ipairs(g and g.groups or {}) do
+            local f = (grp.total or 0) >= 3 and grp.found / grp.total or 0
+            if f >= 0.66 and f < 1 and (not best or f > best.f) then best = { grp = grp, f = f } end
+        end
+        if best then
+            self.count = self.count + 1
+            local r = self.rows[self.count]
+            r.full, r.plain = L[best.grp.def.label], nil
+            r.name:SetText(r.full)
+            r.value:SetText(best.grp.found .. " / " .. best.grp.total)
+            r.bar:SetValue(best.f)
+            r.bar:SetFill("gold")
+            r.key, r.part = nil, "landmarks"
+            r:Show()
         end
         self.none:SetShown(self.count == 0)
     end
@@ -506,6 +541,38 @@ function cards.almost(parent)
             y = y + self.none:GetStringHeight() + 6
         end
         return y + PAD - 6
+    end
+    return c
+end
+
+-- the quest story that goes on: the one last taken up
+function cards.story(parent)
+    local c = CreateFrame("Frame", nil, parent)
+    head(c, UI.PartLabel("stories"))
+    c.row = newsRow(c)
+    c.row.count:Hide()
+    function c:Fill()
+        local best
+        for _, s in ipairs(WFD:QuestStories()) do
+            if not s.done and s.key ~= nil and (not best or (s.t0 or 0) > (best.t0 or 0)) then best = s end
+        end
+        self.off = best == nil
+        if not best then return end
+        self.row.text:SetText(best.title or "?")
+        self.row.sub:SetText(L["Not finished yet"] .. (best.zones[1] and (", " .. best.zones[1]) or ""))
+        self.row.go = function()
+            local route = UI.PartRoute("stories")
+            route.key = best.key
+            R.Go(route)
+        end
+    end
+    function c:Measure(w)
+        self:SetWidth(w)
+        local y = PAD + 18 + 10
+        -- (no number before it: the line begins at the margin)
+        self.row:ClearAllPoints()
+        self.row:SetPoint("TOPLEFT", self, "TOPLEFT", PAD - floor(30 * UI.FK() + 0.5), -y)
+        return y + self.row:Measure(w - 2 * PAD + floor(30 * UI.FK() + 0.5)) + PAD - 8
     end
     return c
 end
@@ -597,7 +664,7 @@ UI:RegisterView({
         scroll:SetPoint("BOTTOMRIGHT", 0, 0)
         local area = scroll.content
         local C = {}
-        for _, key in ipairs({ "first", "today", "tasks", "new", "memory", "destination", "almost" }) do
+        for _, key in ipairs({ "first", "today", "tasks", "new", "story", "memory", "destination", "almost" }) do
             C[key] = cards[key](area)
         end
         v.cards = C
@@ -613,30 +680,21 @@ UI:RegisterView({
             C.memory.off = WFD.S.memoryPage == false
             C.memory:SetShown(not C.memory.off)
             C.first:SetShown(not C.first.off)
+            C.story:SetShown(not C.story.off)
             self:Arrange()
         end
 
-        -- the open book, wide enough: today on the left page (the first steps, today, the tasks, the memory),
-        -- what comes next on the right page (new, where to go, almost done)
+        -- the open book: on the left page today and what is new since I last read, on the right one what comes next: the
+        -- tasks, what is almost done, the story that goes on, where to go, a memory (0.5.3)
         function v:ArrangeSpread(BW)
             local half = K.Fold(BW)
             book:Lay(half)
-            local mem = (not C.memory.off) and C.memory or nil
-            -- nothing new: the right page begins with where to go (no line that only says there is nothing)
-            local new = (C.new.count or 0) > 0 and C.new or nil
-            if not new then C.new:Hide() end
-            local pages = {
-                { x = 20, list = { (not C.first.off) and C.first or nil, C.today, C.tasks, mem } },
-                { x = half + 20, list = { new, C.destination, C.almost } },
-            }
             local cw = min(half, BW - half) - 40
-            local bottom = 0
-            pages[2].y = self.rhead:Place(half + 20, 20, cw, L["The road ahead"])
-            self.rhead:SetShown(true)
-            -- (a card that no longer fits the left page goes to the right one first, but only while it fits there
-            -- whole; otherwise it stays on the left and waits for the next leaf. A right column taller than the page
-            -- beside a full left one would leave no place to end the first leaf, and fol. 1 would stay empty.)
+            local xL, xR = 20, half + 20
             local H = scroll:GetHeight() or 0
+            local yL, yR = 20, self.rhead:Place(xR, 20, cw, L["The road ahead"])
+            self.rhead:SetShown(true)
+            local function fits(y, h) return H <= 100 or y + h <= H - 4 end
             local function place(card, x, y, h)
                 card:ClearAllPoints()
                 card:SetPoint("TOPLEFT", area, "TOPLEFT", x, -y)
@@ -645,76 +703,54 @@ UI:RegisterView({
                 card:Show()
                 return y + h + GAP
             end
-            -- (the memory and the honour almost reached are quiet extras: where they fit on neither page of fol. 1
-            -- they stay away, rather than begin a second leaf with nothing else on it; play test 5.12.)
-            local extra = { [C.memory] = true, [C.almost] = true }
-            -- (where to go and the honour almost reached give way on the right page to a card of today that fits
-            -- nowhere else, as the tasks of the day at 150 %: play test 5.12.)
-            local yields = { [C.almost] = true, [C.destination] = true }
-            local onRight = {}
-            local yR = pages[2].y or 20
-            for i = 1, 3 do
-                local card = pages[2].list[i]
-                if card then
-                    local h = card:Measure(cw)
-                    if extra[card] and H > 100 and yR > 20 and yR + h > H - 4 then
-                        card:Hide()
-                    else
-                        yR = place(card, pages[2].x, yR, h)
-                        onRight[#onRight + 1] = { card, h }
-                    end
+            -- today, below the first steps while they are there
+            if not C.first.off then yL = place(C.first, xL, yL, C.first:Measure(cw)) end
+            yL = place(C.today, xL, yL, C.today:Measure(cw))
+            -- the tasks at the head of the right page: closer together, then without their link, where the leaf is short
+            local h = C.tasks:Measure(cw)
+            for _, how in ipairs({ "tight", "short" }) do
+                if fits(yR, h) then break end
+                C.tasks.tight, C.tasks.short = nil, nil
+                C.tasks[how] = true
+                h = C.tasks:Measure(cw)
+            end
+            yR = place(C.tasks, xR, yR, h)
+            -- what is new: as many lines as the left page still holds (two at least), else on the right page
+            local function putNew(x, y, least)
+                for n = min(C.new.count, 6), min(C.new.count, least), -1 do
+                    C.new.limit = n
+                    local nh = C.new:Measure(cw)
+                    if fits(y, nh) then return place(C.new, x, y, nh) end
                 end
             end
-            local yL = pages[1].y or 20
-            C.tasks.short, C.tasks.tight = nil, nil
-            for i = 1, 4 do
-                local card = pages[1].list[i]
-                if card then
-                    local h = card:Measure(cw)
-                    local full = H > 100 and yL > 20 and yL + h > H - 4
-                    -- (the tasks without their link, where only so they fit the foot of the left page)
-                    -- (closer together first, with the link; without it only where even so there is no room)
-                    if full and card == C.tasks then
-                        for _, how in ipairs({ "tight", "short" }) do
-                            card[how] = true
-                            local hs = card:Measure(cw)
-                            if yL + hs <= H - 4 then h, full = hs, false break end
-                            card[how] = nil
-                        end
-                        if full then h = card:Measure(cw) end
-                    end
-                    if full and not extra[card] and yR + h > H - 4 then
-                        -- (take away from the foot of the right page what may give way, until the card fits there)
-                        local y, n = yR, #onRight
-                        while n > 0 and yields[onRight[n][1]] and y + h > H - 4 do
-                            y = y - onRight[n][2] - GAP
-                            n = n - 1
-                        end
-                        if y + h <= H - 4 then
-                            for k = #onRight, n + 1, -1 do onRight[k][1]:Hide() onRight[k] = nil end
-                            yR = y
-                        end
-                    end
-                    if full and yR + h <= H - 4 then
-                        yR = place(card, pages[2].x, yR, h)
-                    elseif full and extra[card] then
-                        card:Hide()
-                    else
-                        yL = place(card, pages[1].x, yL, h)
-                    end
+            C.new:Hide()
+            if (C.new.count or 0) > 0 then
+                local y = putNew(xL, yL, 2)
+                if y then yL = y
+                else
+                    y = putNew(xR, yR, 1)
+                    if y then yR = y end
+                end
+            end
+            -- the rest is there while it fits: none of it begins a second leaf (play test 5.12.); where the right page is
+            -- full, a card may stand at the foot of the left one
+            for _, card in ipairs({ C.almost, C.story, C.destination, C.memory }) do
+                card:Hide()
+                if not card.off then
+                    local ch = card:Measure(cw)
+                    if fits(yR, ch) then yR = place(card, xR, yR, ch)
+                    elseif fits(yL, ch) then yL = place(card, xL, yL, ch) end
                 end
             end
             -- (the gap after the last card is no content: counted, it made an empty fol. 2 where the cards end just
-            -- above the foot of fol. 1, play test 5.12.)
-            bottom = max(yL, yR) - GAP
-            -- (the margin below the last card may not begin a leaf either: cards ending at the very foot of fol. 1
-            -- sent their links alone to fol. 2, 22.12.)
+            -- above the foot of fol. 1, play test 5.12.; nor may the margin below it begin a leaf, 22.12.)
+            local bottom = max(yL, yR) - GAP
             scroll:SetContentHeight((H > 100 and bottom <= H) and min(bottom + 6, H) or bottom + 6)
         end
 
         function v:Arrange()
             local BW = self.w or scroll:GetWidth() or 0
-            C.tasks.short, C.tasks.tight = nil, nil
+            C.tasks.short, C.tasks.tight, C.new.limit = nil, nil, nil
             -- (a stack of cards on one sheet may end anywhere on its last leaf)
             scroll.noShortTail = K.TwoPages() or nil
             if K.TwoPages() then return self:ArrangeSpread(BW) end
@@ -725,7 +761,7 @@ UI:RegisterView({
             -- (one sheet of big writing: the cards below each other, over its whole width)
             C.new:Hide()
             local y = 20
-            for _, card in ipairs({ C.first, C.today, C.tasks, C.new, C.destination, C.almost, C.memory }) do
+            for _, card in ipairs({ C.first, C.today, C.new, C.tasks, C.almost, C.story, C.destination, C.memory }) do
                 if not card.off and not (card == C.new and (C.new.count or 0) == 0) then
                     local h = card:Measure(W)
                     card:ClearAllPoints()
@@ -746,7 +782,7 @@ UI:RegisterView({
         function v:Show() self:Refresh() end
 
         function v:Head()
-            return L["Start"] .. "  -  " .. format(L["Day %d"], WFD:NumDays())
+            return L["Today"] .. "  -  " .. format(L["Day %d"], WFD:NumDays())
         end
         return v
     end,
