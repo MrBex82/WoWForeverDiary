@@ -1691,6 +1691,17 @@ step("tapes, notebook, reading ribbon", function()
         if nb.sf.contentH < high then error("a long note cannot be scrolled: the sheet is " .. tostring(nb.sf.contentH) .. " high") end
         if not (nb.rules[1] and nb.rules[1]:IsShown()) then error("the sheet of the notebook is not ruled") end
     end
+    -- (the running head of the right page follows the title while it is typed, 22.12.)
+    do
+        if not nb:Page() then nb.add:Click() end
+        local page, old = nb:Page(), nb:Page().title
+        nb.title:SetText("A new name")
+        nb.title:GetScript("OnTextChanged")(nb.title, true)
+        if nb.host.book.headR ~= "A new name" then error("the running head keeps the old title: " .. tostring(nb.host.book.headR)) end
+        page.title = old
+        nb:FillList()
+        nb:FillPage()
+    end
     if nb.del:GetParent() ~= nb.left then error("the notebook still has the cross at the head of its page") end
     -- the reading ribbon: in the list of a part to the overview of its book, larger to hit
     Rt.Go(UI.PartRoute("milestones"))

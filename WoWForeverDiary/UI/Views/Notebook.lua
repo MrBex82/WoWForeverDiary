@@ -226,6 +226,7 @@ UI:RegisterView({
             p.title = e:GetText() or ""
             p.t = time()
             v:FillList()
+            UI:RefreshHead()          -- (the running head of the right page names the page)
         end)
         -- (removing a page: a link beside "New page"; the cross at the head of the page looked like the old way
         -- to close, play test 6.12.)
