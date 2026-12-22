@@ -380,6 +380,38 @@ do
     env.GetBuildInfo = function() return "1.15.8", "1", "Jan 1 2026", 11508 end
     check("surname: elsewhere the second value is a realm", select(3, WFD:PlayerNames("party1")), "Mira")
     env.GetBuildInfo, env.UnitName = build, unit
+
+    -- removed for good: the entry, its counts, the pages only on request; nobody else's
+    local M, H = KEY .. " Marakon", KEY .. " Steinhammer"
+    S.creatures = { [1] = { n = "Wolf", who = "Tester", by = { ["Player-1-S"] = 3, ["Player-1-M"] = 2 } }, [2] = { n = "Bear", by = { ["Player-1-S"] = 1 } } }
+    S.catches = { [5] = { n = "Fish", by = { ["Player-1-S"] = 4 } } }
+    S.notebook.pages[2] = { id = 2, title = "b", text = "b", t = now, made = now, byKey = H }
+    check("remove: a living one stays", WFD:RemoveFamily(H), false)
+    check("remove: never oneself", WFD:RemoveFamily(M), false)
+    WFD:SetGone(H, true)
+    check("remove: its pages are counted", WFD:FamilyPages(H), 1)
+    check("remove: done", WFD:RemoveFamily(H, false), true)
+    check("remove: the entry is gone, mine is there", (S.family[H] == nil) and (S.family[M] ~= nil), true)
+    check("remove: its counts are gone, mine stay", tostring(S.creatures[1].by["Player-1-S"]) .. "/" .. S.creatures[1].by["Player-1-M"], "nil/2")
+    check("remove: a kind only it knew goes", S.creatures[2] == nil and S.catches[5] == nil, true)
+    check("remove: the pages stay unless asked", #S.notebook.pages, 2)
+    -- an entry without a GUID: told by the name, and not at all when two may be meant
+    S.family.old = { name = "Vraccas", gone = now, born = 5 }
+    S.family.twin = { name = "Vraccas", born = 6 }
+    S.charNames["G1"], S.charNames["G2"] = "Vraccas", "Vraccas"
+    S.creatures[3] = { n = "Boar", by = { G1 = 7, G2 = 8 } }
+    check("remove: two of one name are not told apart", tostring(WFD:FamilyUnsure("old")) .. tostring(WFD:RemoveFamily("old")), "truefalse")
+    S.family.twin.guid, S.charNames["G2"] = "G2", "Vraccas Steinhammer"
+    S.notebook.pages[3] = { id = 3, title = "c", text = "c", t = now, made = now, byKey = "old" }
+    check("remove: once the twin is known it goes", WFD:RemoveFamily("old", true), true)
+    check("remove: only its counts and pages", tostring(S.creatures[3].by.G1) .. "/" .. S.creatures[3].by.G2 .. "/" .. #S.notebook.pages, "nil/8/2")
+    -- it does not come back out of a diary put aside, and that diary can be deleted
+    C.previous = { born = 5, name = "Vraccas", realm = "Realm", classFile = "PALADIN", guid = "G1", days = {} }
+    local n = entries(S)
+    S, C = login(S, C, "Player-1-M", "Mage")
+    check("remove: it stays removed", entries(S), n)
+    WFD:DropPrevious()
+    check("put aside: deleted", C.previous, nil)
 end
 
 -- 5. pictures: a screenshot leaves place and hour in the day; several in a row are one entry; not the diary's own

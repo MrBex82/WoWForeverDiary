@@ -357,7 +357,7 @@ local BACKUP_DAYS = 30
 
 local KINDS = {
     account = {
-        table = { "blocked", "catches", "charNames", "compPos", "creatures", "errors", "family", "floatPos", "hints",
+        table = { "blocked", "catches", "charNames", "compPos", "creatures", "errors", "family", "familyOut", "floatPos", "hints",
             "layoutCheck", "library", "notebook", "notebookFrom", "perf", "places", "pos", "scope", "styleBack", "toastPos", "tour", "worldLayers" },
         number = { "angle", "compScale", "fontScale", "scale", "toastSize" },
         string = { "binding", "coverMode", "language", "newsSeen", "notify", "openAt", "theme" },
@@ -1113,6 +1113,12 @@ function WFD:Pattern(gs)
     p = p:gsub("%%s", "(.-)")
     p = p:gsub("%%d", "(%%d+)")
     return "^" .. p .. "$"
+end
+
+-- Deletes the diary put aside for good (asked first, Settings)
+function WFD:DropPrevious()
+    if self.demo or not WFDiaryChar then return end
+    WFDiaryChar.previous = nil
 end
 
 -- Swaps the diary with the one put aside (an earlier character of the same name, or the diary

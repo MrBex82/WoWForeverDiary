@@ -3145,6 +3145,25 @@ step("family pages and news", function()
     WFD:SetGone("Mirelle", true)
     assert(fam.Mirelle.gone and #WFD:FamilyEulogy(fam.Mirelle) >= 2, "family: Mirelle is not gone")
     UI.Router.Go({ view = "family", key = "Mirelle" })
+    -- removed for good: asked first, with a line to tick, and the book opens without it
+    local asked, confirm, pagesOf = nil, UI.Confirm, WFD.FamilyPages
+    WFD.FamilyPages = function() return 3 end
+    UI.Confirm = function(self, opt) if opt.danger then asked = opt end return confirm(self, opt) end
+    UI.Router.Go({ view = "family", key = "Ansgar" })
+    local function press(f)
+        for _, c in ipairs({ f:GetChildren() }) do
+            if c.label and c.label.GetText and c.label:GetText() == WFD.L["Remove for good"] and c.onClick and c:IsShown() then c.onClick(c) return true end
+            if press(c) then return true end
+        end
+    end
+    for _, p in ipairs(UI.ViewInstance("family").pages) do if press(p) then break end end
+    UI.Confirm, WFD.FamilyPages = confirm, pagesOf
+    assert(asked and asked.check, "family: removing for good is not asked")
+    local ansgar = fam.Ansgar
+    asked.onOk(nil, true)
+    assert(not fam.Ansgar and UI.Router.cur.view == "family" and not UI.Router.cur.key, "family: Ansgar is still there")
+    fam.Ansgar = ansgar
+    UI.Kit.CloseDialog()
     WFD:SetGone("Mirelle", false)
     assert(not fam.Mirelle.gone, "family: Mirelle is not back")
     UI.Router.Go({ view = "family" })

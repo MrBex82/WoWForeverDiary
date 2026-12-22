@@ -55,6 +55,21 @@ local function restorePrevious()
         text = L["The diary written now is put aside in its place. The interface is reloaded."],
         onOk = function() WFD:RestorePrevious() end })
 end
+local function dropPrevious()
+    local old = WFDiaryChar and WFDiaryChar.previous
+    if WFD.demo then UI:Notice(L["Leave demo mode first."]) return end
+    if type(old) ~= "table" or not old.born then UI:Notice(L["No diary has been put aside."]) return end
+    local days = 0
+    for d in pairs(type(old.days) == "table" and old.days or {}) do if type(d) == "number" then days = days + 1 end end
+    UI:Confirm({ title = L["Delete the diary put aside"], ok = L["Remove for good"], danger = true,
+        text = format(L["The diary of %s put aside here (days: %d) is deleted. This cannot be taken back. The diary written now stays as it is."], WFD:FullName(old) or "?", days),
+        onOk = function()
+            WFD:DropPrevious()
+            UI:Notice(L["The diary put aside is deleted."])
+            local v = UI.ViewInstance and UI.ViewInstance("settings")
+            if v then v:Arrange() end          -- (the two buttons for it go)
+        end })
+end
 local function restoreBackup()
     local b = WFDiaryChar and WFDiaryChar.backup
     if WFD.demo then UI:Notice(L["Leave demo mode first."]) return end
@@ -239,6 +254,9 @@ function UI.SettingsSchema()
             { type = "buttons", label = L["Backups and tidying up"], buttons = {
                 -- (the two ways back are offered only while there is something to bring back)
                 { L["Bring back the diary put aside"], restorePrevious, function()
+                    local old = WFDiaryChar and WFDiaryChar.previous
+                    return type(old) == "table" and old.born ~= nil end },
+                { L["Delete the diary put aside"], dropPrevious, function()
                     local old = WFDiaryChar and WFDiaryChar.previous
                     return type(old) == "table" and old.born ~= nil end },
                 { L["Bring back the copy from before the update"], restoreBackup, function()

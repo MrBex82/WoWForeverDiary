@@ -1191,6 +1191,7 @@ function K.Report(parent)
     -- a button in the flow of the report
     function rp:Button(label, onClick, style)
         local b = st[style == "primary" and "bprimary" or "bghost"]:Take(area)
+        b.style = (style == "primary" or style == "danger") and style or "ghost"          -- (used again: set each time)
         b:SetLabel(label)
         b.onClick = function() onClick() end
         b:ClearAllPoints()

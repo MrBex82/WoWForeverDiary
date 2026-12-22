@@ -110,6 +110,9 @@ WFD:OnInit(function()
         for _, x in pairs(S.family) do
             if x.name == prev.name and x.realm == prev.realm and (x.born == prev.born or (x.guid and x.guid == prev.guid)) then known = true end
         end
+        -- (one removed from the book for good does not come back out of its old diary)
+        local out = type(S.familyOut) == "table" and S.familyOut or {}
+        if (prev.guid and out[prev.guid]) or out[prev.born] then known = true end
         if not known then setApart(S, key, fromPrevious(prev), prev.guid, C.born) end
     end
 end)
@@ -213,6 +216,79 @@ function WFD:SetFamilyEpitaph(key, text)
     if not e or me then return end
     text = self:CutText(((text or ""):gsub("[\r\n]", " ")), self.MAX_EPITAPH)
     e.epitaph = text ~= "" and text or nil
+end
+
+-- Under which key the lists of the account count the kills and catches of an entry: its GUID. Entries from before
+-- 0.5.1 have none, there the name tells, unless several characters bear it (second value true: not to be told)
+local function countsKey(key, e)
+    if e.guid then return e.guid end
+    local A = WFD:AccountData()
+    local taken, found = { [WFD:AccountKey()] = true }, nil
+    for k, f in pairs(WFD.demo and WFD.C.demoFamily or WFD.S.family or {}) do if k ~= key and f.guid then taken[f.guid] = true end end
+    for guid, name in pairs(A.charNames or {}) do
+        if not taken[guid] and (name == e.name or name == WFD:FullName(e)) then
+            if found then return nil, true end
+            found = guid
+        end
+    end
+    -- (another entry of that name without a GUID may be the owner)
+    if found then
+        for k, f in pairs(WFD.demo and WFD.C.demoFamily or WFD.S.family or {}) do
+            if k ~= key and not f.guid and f.name == e.name then return nil, true end
+        end
+    end
+    return found
+end
+function WFD:FamilyUnsure(key)
+    local e = self:FamilyEntry(key)
+    return e and select(2, countsKey(key, e)) or false
+end
+
+-- the notebook pages a character wrote
+function WFD:FamilyPages(key)
+    local nb, n = not self.demo and self.S and self.S.notebook, 0
+    for _, p in pairs(type(nb) == "table" and type(nb.pages) == "table" and nb.pages or {}) do if p.byKey == key then n = n + 1 end end
+    return n
+end
+
+-- Removes a character that is gone or fell from the account for good: its entry, its counts, on request its notebook
+-- pages. Its own diary lies in a file the game does not load for anybody else.
+function WFD:RemoveFamily(key, pages)
+    local e, me = self:FamilyEntry(key)
+    if not e or me or not (e.gone or e.dead) then return false end
+    local id, unsure = countsKey(key, e)
+    if unsure then return false end
+    local A = self:AccountData()
+    if id then
+        for _, field in ipairs({ "creatures", "catches" }) do
+            local list = A[field] or {}
+            local drop = {}
+            for k, x in pairs(list) do
+                if type(x) == "table" and type(x.by) == "table" and x.by[id] then
+                    x.by[id] = nil
+                    local other = next(x.by)
+                    -- (known to nobody else: the card goes; else it is known to one who is left)
+                    if other == nil then drop[#drop + 1] = k
+                    elseif x.who == e.name then x.who = A.charNames and A.charNames[other] or nil end
+                end
+            end
+            for _, k in ipairs(drop) do list[k] = nil end
+        end
+        if A.charNames then A.charNames[id] = nil end
+    end
+    if self.demo then
+        self.C.demoFamily[key] = nil
+        return true
+    end
+    local S = self.S
+    S.family[key] = nil
+    S.familyOut = S.familyOut or {}
+    if id then S.familyOut[id] = true end
+    if e.born then S.familyOut[e.born] = true end
+    local list = pages and type(S.notebook) == "table" and S.notebook.pages
+    for i = type(list) == "table" and #list or 0, 1, -1 do if list[i].byKey == key then table.remove(list, i) end end
+    self:Touch()
+    return true
 end
 
 -- the kind the character has the highest count of in a list of the account ("creatures", "catches"): name, count

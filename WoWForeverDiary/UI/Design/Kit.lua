@@ -1445,7 +1445,8 @@ WFD:On("PLAYER_REGEN_DISABLED", function()
     if dlg and dlg.reloadBtn then dlg.reloadBtn:Hide() end
 end)
 
--- opt = { title, text, ok, danger, onOk, input = { value, numeric, max, lines }, cancel, reload }
+-- (check: a line to tick; onOk gets as its second value whether it is ticked)
+-- opt = { title, text, ok, danger, onOk, check, input = { value, numeric, max, lines }, cancel, reload }
 -- (input.lines: a text of several lines, that many lines high)
 -- reload = true: OK reloads the interface (after onOk)
 local function openDialog(opt)
@@ -1465,7 +1466,7 @@ local function openDialog(opt)
     d.ok.onClick = function()
         local v = opt.input and (multi and d.multi or d.input):GetText()
         d:Hide()
-        if opt.onOk then opt.onOk(v) end
+        if opt.onOk then opt.onOk(v, opt.check ~= nil and d.check.box.done or false) end
     end
     local bw = multi and 460 or 380
     d.title:SetWidth(bw - 36)
@@ -1500,6 +1501,27 @@ local function openDialog(opt)
         y = y + 30 + 14
     else
         d.input:Hide()
+    end
+    if opt.check and not d.check then
+        local c = CreateFrame("Button", nil, d.box)
+        c.box = K.CheckBox(c)
+        c.box:SetPoint("TOPLEFT", 0, 0)
+        c.label = K.Text(c, "body", "ink")
+        c.label:SetPoint("TOPLEFT", 26, -1)
+        c:SetScript("OnClick", function(self) self.box:SetDone(not self.box.done) end)
+        d.check = c
+    end
+    if d.check then d.check:SetShown(opt.check ~= nil) end
+    if opt.check then
+        local c = d.check
+        c.box:Fit(18)
+        c.box:SetDone(false)
+        c.label:SetWidth(bw - 36 - 26)
+        c.label:SetText(opt.check)
+        c:ClearAllPoints()
+        c:SetPoint("TOPLEFT", d.box, "TOPLEFT", 18, -y)
+        c:SetSize(bw - 36, max(20, c.label:GetStringHeight() + 2))
+        y = y + c:GetHeight() + 14
     end
     d.ok:ClearAllPoints()
     d.ok:SetPoint("TOPRIGHT", d.box, "TOPRIGHT", -18, -y)

@@ -11,6 +11,7 @@
 **New in the diary**
 - The bestiary and the angler's log have a switch under the title: this character, or all characters together, with the count of each one. Your other characters add a few details the next time you log in with them.
 - Family book: a click on another character opens a page of its own. If the character no longer exists, you can say so there, and it gets a page in memoriam with an inscription of yours. Nothing is deleted, and you can take it back at any time.
+- If you want such a character gone altogether, "Remove for good" on its page deletes its entry and its counts, and its notebook pages if you tick them. The saved file itself can only be deleted by you, and the diary says where it lies. A diary put aside for an earlier character of the same name can be deleted under Settings, Data.
 - Surnames: cover, title page, family book, companions and dungeon reports show the whole name in WoW Forever. Two characters of yours with the same first name are two people now; before, one could replace the other in the family book.
 - Pictures: when you take a screenshot, the day notes the place and the hour. The picture itself stays in the game's folder; an addon cannot show it.
 - New in this edition: a page that opens once after an update and tells what is new. Later you find it in the help.
@@ -50,6 +51,7 @@
 **Neu im Tagebuch**
 - Bestiarium und Anglerbuch haben unter dem Titel einen Umschalter: dieser Charakter oder alle zusammen, mit der Anzahl für jeden einzelnen. Deine anderen Charaktere ergänzen ein paar Angaben, wenn du dich das nächste Mal mit ihnen einloggst.
 - Familienbuch: Ein Klick auf einen anderen Charakter öffnet seine eigene Seite. Gibt es ihn nicht mehr, kannst du das dort sagen, und er bekommt ein Gedenkblatt mit einer Inschrift von dir. Gelöscht wird nichts, und du kannst es jederzeit zurücknehmen.
+- Soll so ein Charakter ganz verschwinden, löscht „Endgültig entfernen“ auf seiner Seite seinen Eintrag und seine Zahlen, auf Wunsch auch seine Notizbuchseiten. Die gespeicherte Datei selbst kannst nur du löschen, das Tagebuch sagt dir, wo sie liegt. Ein beiseitegelegtes Tagebuch eines früheren Charakters mit gleichem Namen löschst du unter Einstellungen, Daten.
 - Nachnamen: Einband, Titelblatt, Familienbuch, Begleiter und Dungeonberichte zeigen in WoW Forever den ganzen Namen. Zwei deiner Charaktere mit gleichem Vornamen sind jetzt zwei Personen, vorher konnte einer den anderen im Familienbuch ersetzen.
 - Bilder: Machst du einen Screenshot, merkt sich der Tag Ort und Uhrzeit. Das Bild selbst bleibt im Ordner des Spiels, ein Addon kann es nicht zeigen.
 - Neu in dieser Ausgabe: eine Seite, die sich nach einem Update einmal öffnet und zeigt, was neu ist. Später findest du sie in der Hilfe.

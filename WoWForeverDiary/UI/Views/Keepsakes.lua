@@ -758,6 +758,26 @@ local function kinPage(rp, v, key, e)
         rp:Flourish()
     end
     if e.gone then rp:Button(L["Back among the living"], function() set(false) end, "ghost") end
+    if over then
+        rp:Button(L["Remove for good"], function()
+            if WFD:FamilyUnsure(key) then
+                UI:Notice(L["Several characters bear this name. Log in once with each one you still play, then it is clear whose kills and catches these are."])
+                return
+            end
+            -- the folder of the character: first name and surname in WoW Forever, the first name elsewhere
+            local folder = (e.name or "?") .. (e.surname and ("-" .. e.surname) or WFD.HasSurnames() and "-?" or "")
+            local n = WFD:FamilyPages(key)
+            UI:Confirm({ title = format(L["Remove %s for good?"], name), ok = L["Remove for good"], danger = true,
+                text = L["The page in memoriam goes, and with it this character's kills and catches in the lists of all characters. This cannot be taken back."]
+                    .. "\n\n" .. format(L["The saved diary itself lies in the game's folder, where no addon can delete it: WTF, Account, your account, the realm, %s. You can delete that folder while the game is closed. It also holds this character's settings of other addons."], folder),
+                check = n > 0 and format(L["Delete the notebook pages of this character too (%d)"], n) or nil,
+                onOk = function(_, pagesToo)
+                    if not WFD:RemoveFamily(key, pagesToo) then return end
+                    R.Go({ view = "family" })
+                    UI:Notice(format(L["%s is no longer in the family book."], name))
+                end })
+        end, "danger")
+    end
     rp:Button(format(L["Back to %s"], UI.PartLabel("family")), function() R.Go({ view = "family" }) end, "ghost")
 end
 
