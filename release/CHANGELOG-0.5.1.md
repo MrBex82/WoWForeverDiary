@@ -1,5 +1,8 @@
 # 0.5.1
 
+**Happy Holidays!**
+Merry Christmas, a merry Feast of Winter Veil in Azeroth, and a happy New Year. Thank you for reading, reporting and writing along. May your diary have many good pages in the new year!
+
 **Easier to read, easier to search, and nobody is forgotten.** The writing can now be twice as large, the bestiary and the angler's log can count all your characters together, the search takes several words, and a character you deleted can get a page in memoriam in the family book. The printed book has page numbers in its contents and holds several characters in one volume. Everything you have written is kept, as always. This is what changed since 0.5.0, in short.
 
 ## English
@@ -41,6 +44,9 @@
 - I went over the translations again. Several sentences spoke of a man even when you play a woman (Spanish, Portuguese, French, Russian). Native speakers, please tell me where something still sounds odd.
 
 ## Deutsch
+
+**Frohe Feiertage!**
+Frohe Weihnachten, ein schönes Winterhauchfest in Azeroth und einen guten Rutsch ins neue Jahr. Danke fürs Lesen, Melden und Mitschreiben. Auf viele gute Seiten im neuen Jahr!
 
 **Leichter zu lesen, leichter zu durchsuchen, und niemand wird vergessen.** Die Schrift kann jetzt doppelt so groß werden, Bestiarium und Anglerbuch zählen auf Wunsch alle deine Charaktere zusammen, die Suche nimmt mehrere Wörter, und ein gelöschter Charakter kann im Familienbuch ein Gedenkblatt bekommen. Das gedruckte Buch hat Seitenzahlen im Inhalt und fasst mehrere Charaktere in einem Band. Alles, was du geschrieben hast, bleibt wie immer erhalten. Das hat sich seit 0.5.0 geändert, kurz gefasst.
 
