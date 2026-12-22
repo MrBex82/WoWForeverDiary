@@ -28,7 +28,7 @@ schon läuft).
 | `/wfd export`, `/wfd import` | Umzugs-Code für einen anderen Rechner erstellen oder einlesen |
 | `/wfd restore` | Ein beiseitegelegtes Tagebuch zurückholen |
 | `/wfd backup` | Die Kopie von vor dem letzten Update zurückholen (wird beim ersten Start nach einer neuen Version angelegt und nach 30 Tagen verworfen) |
-| `/wfd cleanup` | Zeigt, welche Gefährten aus Schlachtfeldern oder Einmal-Gruppen entfernt würden. Mit `/wfd cleanup yes` werden sie entfernt |
+| `/wfd cleanup` | Zeigt, welche Gefährten aus Schlachtfeldern oder Einmal-Gruppen entfernt würden. Mit `/wfd cleanup yes` werden sie entfernt. Wer eine Notiz hat, bleibt |
 
 Das Tagebuch öffnet sich als aufgeschlagenes Buch, dessen Größe du an der Ecke unten rechts ziehen kannst (Strg + Mausrad ändert die Größe von allem). Oben auf dem Einband stehen Zurück und Vor, die Suche, das „?“ mit allen Tasten und Befehlen und das Zahnrad für die Einstellungen. Links auf dem Leder steht das Register mit den Gruppen; ein Klick öffnet den zuletzt gelesenen Teil, seine Nachbarn stehen oben auf der linken Seite, Neues hat eine kleine Zahl und steht beim Öffnen oben in der Liste noch einmal. Darunter stehen deine Lesezeichen. Ist das Fenster schmal, zeigt das Register nur die Symbole. Jede Seite trägt ihren Titel in der Mitte und unten ihre Zahl; in Leder und Pergament blättern die Pfeile in den Ecken zum Eintrag oder Tag davor und danach.
 
@@ -38,7 +38,7 @@ Das Tagebuch öffnet sich als aufgeschlagenes Buch, dessen Größe du an der Eck
 - **Ziele & Ruhm:** Aufgaben (Tag, Woche, Monat, eigene Ziele zum Abhaken), Sammlung, Ehrenbuch (Titel und Vitrine über eigene Knöpfe)
 - **Die Welt:** eine Weltkarte für die ganze Reise: Kontinent und Gebiet, mit Ebenen zum Zuschalten (Route, Kampfplätze, Personen, Gräber, Rastplätze, Fundorte, Kreaturen), dem Zeitraffer und daneben der Gebietschronik; Sehenswürdigkeiten; Dungeon-Berichte als Liste mit dem ganzen Bericht daneben (die ganze Gruppe, jeder Boss, jede Beute)
 - **Jagd & Beute:** Bestiarium und Anglerbuch als Sammelkarten-Alben (nach Gebiet, Art oder Menge, mit Filtern wie Selten, Kenner oder Noch zu finden; der Steckbrief liegt rechts daneben), Gewässer und Angelzeug, Schätze (nach Platz, Qualität, Bestes je Platz, gerade getragen), Schicksal (jeder Tod nach Zeit, Gebiet, Gegner oder Stufe, die Erzfeinde mit Rache-Stand)
-- **Leute & Geld:** Personen (nach A bis Z, Gebiet oder Gesprächen, Filter nach Rolle; die Visitenkarte liegt rechts daneben), Gefährten und Handelspartner, Reittiere (erster Ritt, Anzahl der Ritte), Ruf (wann welche Stufe erreicht wurde), Kassenbuch als Übersicht (Einnahmen, Ausgaben, Sparziel, Herkunft und Verbleib des Geldes, Geldbeutel über die Tage, jeder Tag)
+- **Leute & Geld:** Personen (nach A bis Z, Gebiet oder Gesprächen, Filter nach Rolle; die Visitenkarte liegt rechts daneben), Gefährten (mit eigener Notiz; ihr Tooltip im Spiel zeigt, wann ihr zuletzt zusammen unterwegs wart, abschaltbar) und Handelspartner, Reittiere (erster Ritt, Anzahl der Ritte), Ruf (wann welche Stufe erreicht wurde), Kassenbuch als Übersicht (Einnahmen, Ausgaben, Sparziel, Herkunft und Verbleib des Geldes, Geldbeutel über die Tage, jeder Tag)
 - **Andenken:** Bibliothek (Bücher, Notizen, Tafeln; der Text öffnet sich rechts daneben), Familienbuch, Zeitkapsel (Brief schreiben, versiegeln, später öffnen)
 - **Einstellungen** (Zahnrad): Allgemein, Aussehen, Bedienung, Daten. Stil und Schriftgröße wechseln sofort; das Fenster lässt sich sperren.
 

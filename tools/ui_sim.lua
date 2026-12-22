@@ -2829,6 +2829,47 @@ step("wardrobe", function()
     UI.SetFontScale(1)
     if wasDemo then WFD:ToggleDemo() end
 end)
+step("note about a companion", function()
+    -- the page of a companion takes a note; the list and the search find it; the longest one fits at every size
+    local C, ask, opt = WFD.C, UI.Ask, nil
+    local keep = C.companions
+    C.companions = { ["Simfreund-Stein"] = { name = "Simfreund", surname = "Stein", groups = 2, kills = 5, days = { true }, first = os.time(), last = os.time(), zone = "Westfall" } }
+    UI.Ask = function(_, o) opt = o end
+    UI.ClearCaches()
+    UI.Router.Go({ view = "companions", key = "Simfreund-Stein" })
+    local function seen(f, text)
+        for _, r in ipairs({ f:GetRegions() }) do
+            if r.GetText and r:IsShown() and (r:GetText() or ""):find(text, 1, true) then return f end
+        end
+        for _, c in ipairs({ f:GetChildren() }) do
+            local hit = c:IsShown() and seen(c, text)
+            if hit then return hit end
+        end
+    end
+    local host = UI.ViewInstance("companions").host
+    local b = seen(host, WFD.L["+ note"])
+    if not b then error("no button for a note", 0) end
+    b:Click()
+    if not opt or opt.input.value ~= "" then error("the button does not ask for the note", 0) end
+    opt.onOk("Zwergenkoch")
+    if not seen(host, "Zwergenkoch") or not seen(host, WFD.L["edit note"]) then error("the note is not on the page", 0) end
+    UI.Search.Forget()
+    local hit
+    for _, h in ipairs((UI.Search.Find("zwergenkoch", "person"))) do if h.e.kind == "companion" then hit = h.e end end
+    if not hit then error("the search does not find the note", 0) end
+    hit.go()
+    if UI.Router.cur.view ~= "companions" or UI.Router.cur.key ~= "Simfreund-Stein" then error("the hit leads elsewhere", 0) end
+    WFD:SetCompanionNote("Simfreund-Stein", ("Langes Wort "):rep(20))
+    for _, k in ipairs({ 1, 1.5, 2 }) do
+        UI.SetFontScale(k)
+        UI.SelectIn("companions", "Simfreund-Stein")
+        if not seen(host, "Langes Wort") then error("the long note is not on the page at " .. k, 0) end
+    end
+    UI.SetFontScale(1)
+    UI.Ask, C.companions = ask, keep
+    UI.ClearCaches()
+    UI.Search.Forget()
+end)
 step("quick note beside the open window", function()
     -- a note from the chat while the window of the same day is open: saving the window keeps it
     local wasDemo = WFD.demo

@@ -81,7 +81,44 @@ local function pvpPlaces()
     return set
 end
 
--- "/wfd cleanup": first only counts, "/wfd cleanup yes" removes. Friends met often elsewhere stay.
+-- What I wrote about a companion myself: one line, kept with the companion (e.note)
+WFD.MAX_COMPANION_NOTE = 200
+function WFD:CompanionNote(key)
+    local e = self.C and self.C.companions and self.C.companions[key]
+    local note = type(e) == "table" and e.note
+    return type(note) == "string" and note:find("%S") and note or nil
+end
+function WFD:SetCompanionNote(key, text)
+    local e = self.C and self.C.companions and self.C.companions[key]
+    if type(e) ~= "table" then return end
+    text = self:CutText(self:PlainLine(text), self.MAX_COMPANION_NOTE)
+    e.note = text ~= "" and text or nil
+    self:Touch()
+end
+
+-- the companion a unit is, found the way the group is noted: key and entry, or nothing (also while the name is secret)
+function WFD:CompanionOf(unit)
+    local list = self.C and self.C.companions
+    if not list then return end
+    local name, second = UnitName(unit)
+    if issecretvalue and (issecretvalue(name) or issecretvalue(second)) then return end
+    if not name or name == "" then return end
+    local key = (second and second ~= "") and (name .. "-" .. second) or name
+    local e = list[key]
+    if type(e) == "table" then return key, e end
+end
+
+-- one line about a companion: how often we grouped, when and where last (not while we walk together right now)
+function WFD:CompanionLine(key)
+    local e = self.C.companions[key]
+    local text = self:Count("%d times grouped", e.groups or 0)
+    if current[key] or not e.last then return text end
+    local day = date(self.loc.date, e.last)
+    return text .. ", " .. (e.zone and format(L["last on %s in %s"], day, e.zone) or format(L["last on %s"], day))
+end
+
+-- "/wfd cleanup": first only counts, "/wfd cleanup yes" removes. Friends met often elsewhere stay, and everyone I
+-- wrote a note about.
 function WFD:CleanCompanions(doIt)
     local C = self.C
     if not C or not C.companions then return 0 end
@@ -92,7 +129,8 @@ function WFD:CleanCompanions(doIt)
         local groups = e.groups or 0
         -- met in a battleground, or a stranger of a single group who never stood beside you for one kill
         -- (the place is that of the last meeting, which may be the city after the battleground)
-        if (places[e.zone or ""] and groups <= 2) or ((e.kills or 0) == 0 and groups <= 1 and days <= 1) then
+        if not self:CompanionNote(key)
+            and ((places[e.zone or ""] and groups <= 2) or ((e.kills or 0) == 0 and groups <= 1 and days <= 1)) then
             drop[#drop + 1] = key
         end
     end

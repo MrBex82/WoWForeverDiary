@@ -115,6 +115,7 @@ function UI.SettingsSchema()
             { type = "toggle", label = L["A memory on the page of today"], flag = "memoryPage" },
             { type = "toggle", label = L["Show when an item was first found in its tooltip"], flag = "itemTip" },
             { type = "toggle", label = L["Show in a creature's tooltip how often it fell"], flag = "unitTip" },
+            { type = "toggle", label = L["Show in a companion's tooltip when we last travelled, and my note"], flag = "companionTip" },
             { type = "toggle", label = L["Take a screenshot at milestones"], flag = "screenshots" },
             { type = "toggle", label = L["Show minimap button"], flag = "minimap", after = function() UI:UpdateMinimapButton() end },
             { type = "toggle", label = L["Lock the minimap button"], flag = "minimapLocked" },

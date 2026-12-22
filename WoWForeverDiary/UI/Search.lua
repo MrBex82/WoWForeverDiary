@@ -35,7 +35,7 @@ local function buildIndex()
         out[#out + 1] = { kind = kind, text = text, icon = icon, go = go, hay = lower(hay or text), rank = rank or 5 }
     end
     -- the card beside its album or register on the travel desk
-    local VIEW_OF = { creature = "bestiary", catch = "fishbook", person = "people" }
+    local VIEW_OF = { creature = "bestiary", catch = "fishbook", person = "people", companion = "companions" }
     local function toCard(kind, key)
         return function() UI:OpenShell({ view = VIEW_OF[kind], key = key }) end
     end
@@ -69,6 +69,11 @@ local function buildIndex()
     end
     for key, n in pairs(C.npcs or {}) do
         if n.name then add("person", n.name, UI.Icon("people"), toCard("person", key), nil, 2) end
+    end
+    -- (a companion is found by the note about them too)
+    for key, e in pairs(C.companions or {}) do
+        local name = WFD:FullName(e) or key
+        add("companion", name, UI.Icon("party"), toCard("companion", key), name .. " " .. (WFD:CompanionNote(key) or ""), 2)
     end
     for id, m in pairs(C.mobs or {}) do
         if m.name then add("creature", m.name, UI.Icon("bestiary"), toCard("creature", id), nil, 3) end
@@ -227,7 +232,8 @@ local function find(q, kind)
     local words = wordsOf(q)
     local today = WFD:NumDays()
     for _, e in ipairs(index) do
-        if not kind or e.kind == kind then
+        -- (the companions belong to the people)
+        if not kind or e.kind == kind or (kind == "person" and e.kind == "companion") then
             local ok, pos, typed = true, 1, true
             if filters then
                 if filters.zone and not (e.zoneLow or ""):find(filters.zone, 1, true) then ok = false end
@@ -257,7 +263,7 @@ end
 -- What the results are called
 ------------------------------------------------------------------------
 local KIND_LABEL = {
-    part = "Parts", person = "Acquaintance", creature = "Bestiary", quest = "Quest", place = "Maps",
+    part = "Parts", person = "Acquaintance", companion = "Companions", creature = "Bestiary", quest = "Quest", place = "Maps",
     honour = "Honour", day = "Diary", treasure = "Treasures", catch = "Angler's log",
 }
 

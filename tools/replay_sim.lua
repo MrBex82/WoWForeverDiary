@@ -27,7 +27,7 @@ env.time = function(t) return t and os.time(t) or now end
 env.date, env.difftime = os.date, os.difftime
 env.bit = { band = function(a, b) return a & b end, bor = function(a, b) return a | b end,
     bxor = function(a, b) return a ~ b end, lshift = function(a, b) return a << b end, rshift = function(a, b) return a >> b end }
-env.Enum = { TooltipDataType = { Item = 0 } }
+env.Enum = { TooltipDataType = { Item = 0, Unit = 2 } }
 env.WFDiaryDB, env.WFDiaryChar = {}, {}
 env.issecretvalue = function() return false end
 env.GetBuildInfo = function() return "1.15.8", "1", "Jan 1 2026", 11508 end
@@ -63,6 +63,7 @@ env.SlashCmdList = {}
 env.strlower = env.strlower or string.lower
 env.strtrim = env.strtrim or function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 env.IsInInstance = function() return false, "none" end
+env.GetNumBattlegroundTypes = function() return 0 end
 env.GetNumGroupMembers = function() return 0 end
 env.IsInRaid = function() return false end
 env.UnitExists = function() return false end
@@ -83,7 +84,8 @@ env.GetZoneText, env.GetRealZoneText = function() return "Elwynn Forest" end, fu
 __clock = 0          -- the clock of /wfd perf, moved by hand
 env.debugprofilestop = function() return __clock end
 env.GetAddOnMemoryUsage = function() return 1000 end
-env.TooltipDataProcessor = { AddTooltipPostCall = function() end }
+__tips = {}        -- what the diary hangs on the tooltips of the game: kind -> function
+env.TooltipDataProcessor = { AddTooltipPostCall = function(kind, fn) __tips[kind] = __tips[kind] or fn end }
 
 ------------------------------------------------------------------------ load the addon (without the UI)
 local WFD = {}
@@ -501,6 +503,70 @@ do
         WFD[state] = was
     end
     env.print, env.C_Timer.After, WFD.UI, WFD.zoneName, WFD.ready = wasPrint, wasAfter, wasUI, wasZone, wasReady
+end
+
+-- 8. companions: a note of one's own, and the lines in the tooltip of a player
+do
+    local C, S = WFD.C, WFD.S
+    local wasList, wasName, wasSecret, wasTip = C.companions, env.UnitName, env.issecretvalue, env.GameTooltip
+    local who, unit, lines = {}, "mouseover", nil
+    env.UnitName = function() return who[1], who[2] end
+    local tip = { GetUnit = function() return who[1], unit end, Show = function() end,
+        AddLine = function(_, text) lines[#lines + 1] = text end }
+    env.GameTooltip = tip
+    local function over(name, second, guid)
+        who, lines = { name, second }, {}
+        __tips[2](tip, { guid = guid or "Player-1-A" })
+        return table.concat(lines, " / ")
+    end
+    local t = os.time({ year = 2026, month = 12, day = 3, hour = 12 })
+    C.companions = {
+        ["Boris-Fordering"] = { name = "Boris", surname = "Fordering", groups = 2, kills = 0, days = { true }, last = t, zone = "Westfall" },
+        ["Boris-Stein"] = { name = "Boris", surname = "Stein", groups = 1, kills = 0, days = { true }, last = t },
+        ["Alt"] = { name = "Alt", groups = 1, kills = 0, days = {} },
+    }
+    local day = os.date(WFD.loc.date, t)
+    check("tooltip: a companion", over("Boris", "Fordering"), "Diary: 2 times grouped, last on " .. day .. " in Westfall")
+    check("tooltip: the same first name is another", over("Boris", "Stein"), "Diary: " .. WFD:Count("%d times grouped", 1) .. ", last on " .. day)
+    check("tooltip: the first name alone is nobody", over("Boris"), "")
+    check("tooltip: a stranger", over("Mira", "Stein"), "")
+    check("tooltip: an entry without a day", over("Alt"), "Diary: " .. WFD:Count("%d times grouped", 1))
+    check("tooltip: a creature of that name", over("Boris", "Fordering", "Creature-0-1-1-1-99-1"), "")
+    -- the note: one line, by letters, without codes; an empty one is gone
+    WFD:SetCompanionNote("Boris-Fordering", " Guter |cffff0000Heiler|r\nund Freund ")
+    check("companion note: one plain line", WFD:CompanionNote("Boris-Fordering"), "Guter Heiler und Freund")
+    check("tooltip: with the note", over("Boris", "Fordering"):match(" / (.*)$"), "Guter Heiler und Freund")
+    WFD:SetCompanionNote("Boris-Stein", ("Ж"):rep(300))
+    check("companion note: cut by letters", WFD:CompanionNote("Boris-Stein"), ("Ж"):rep(200))
+    WFD:SetCompanionNote("Boris-Stein", "  ")
+    check("companion note: emptied", C.companions["Boris-Stein"].note, nil)
+    WFD:SetCompanionNote("Niemand", "x")
+    check("companion note: nobody is made up", C.companions["Niemand"], nil)
+    -- switched off, in the demo, put aside: no line
+    S.companionTip = false
+    check("tooltip: switched off", over("Boris", "Fordering"), "")
+    S.companionTip = true
+    for _, state in ipairs({ "demo", "paused" }) do
+        local was = WFD[state]
+        WFD[state] = true
+        check("tooltip: none in " .. state, over("Boris", "Fordering"), "")
+        WFD[state] = was
+    end
+    -- a secret name, unit or player
+    local hidden
+    env.issecretvalue = function(v) return v ~= nil and v == hidden end
+    for _, h in ipairs({ "Boris", "Fordering", "mouseover", "Player-1-A" }) do
+        hidden = h
+        check("tooltip: secret " .. h, over("Boris", "Fordering"), "")
+    end
+    env.issecretvalue = wasSecret
+    -- cleaning up: strangers go, whoever has a note stays
+    local n, list = WFD:CleanCompanions(true)
+    check("cleanup: with a note they stay", C.companions["Boris-Fordering"] ~= nil and C.companions["Boris-Stein"] == nil, true)
+    C.companions = { A = { name = "A", groups = 1, kills = 0, days = { true }, note = "Freund" }, B = { name = "B", groups = 1, kills = 0, days = { true } } }
+    n, list = WFD:CleanCompanions(false)
+    check("cleanup: only the stranger", n .. " " .. table.concat(list, ","), "1 B")
+    C.companions, env.UnitName, env.issecretvalue, env.GameTooltip = wasList, wasName, wasSecret, wasTip
 end
 
 ------------------------------------------------------------------------ report

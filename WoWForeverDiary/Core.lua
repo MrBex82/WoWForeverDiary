@@ -478,6 +478,7 @@ WFD:On("ADDON_LOADED", function(_, name)
     if S.memoryToast == nil then S.memoryToast = true end
     if S.itemTip == nil then S.itemTip = true end
     if S.unitTip == nil then S.unitTip = true end
+    if S.companionTip == nil then S.companionTip = true end
     S.angle = S.angle or 215
     S.scale = S.scale or 1          -- (new books open at full size; 90 % looked small on 1920x1080, 11.12.)
     WFD.S = S
@@ -1094,15 +1095,19 @@ function WFD:CutText(text, n)
     return text
 end
 
+-- a line typed by the player without display codes; a thing linked into it is written by its name
+function WFD:PlainLine(text)
+    text = (text or ""):gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|H.-|h(.-)|h", "%1"):gsub("|c%x%x%x%x%x%x%x%x", "")
+        :gsub("|cn.-:", ""):gsub("|r", ""):gsub("[\r\n]+", " ")
+    return strtrim(text)
+end
+
 -- A quick note for today ("/wfd note text"): one line with the hour and the place below what is written there already.
 -- true, or false where the page of the day has no room for it: then nothing is written, and nothing is cut off.
 WFD.MAX_DAY_NOTE = 2000          -- letters, as many as the window of the note takes
 function WFD:Letters(s) return (select(2, s:gsub("[^\128-\191]", ""))) end
 function WFD:AddDayNote(text)
-    -- (a thing linked into the line is written by its name)
-    text = text:gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|H.-|h(.-)|h", "%1"):gsub("|c%x%x%x%x%x%x%x%x", "")
-        :gsub("|cn.-:", ""):gsub("|r", ""):gsub("[\r\n]+", " ")
-    text = strtrim(text)
+    text = self:PlainLine(text)
     if text == "" then return false end
     local C, idx = self.C, self:DayIndex()
     local zone = self.zoneName

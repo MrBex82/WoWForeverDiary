@@ -75,18 +75,41 @@ local function addUnitLine(tip, guid)
     tip:Show()
 end
 
+------------------------------------------------------------------------
+-- Lines in the tooltip of a player I travelled with: how often, when and where last, and my note.
+-- (While the game keeps the player or the name a secret there is no line.)
+------------------------------------------------------------------------
+local function addCompanionLine(tip, guid)
+    local C, S = WFD.C, WFD.S
+    if not (C and S) or WFD.paused or WFD.demo or S.companionTip == false then return end
+    if type(guid) ~= "string" or (issecretvalue and issecretvalue(guid)) or guid:sub(1, 7) ~= "Player-" then return end
+    local _, unit = tip:GetUnit()
+    if (issecretvalue and issecretvalue(unit)) or type(unit) ~= "string" then return end
+    local key = WFD:CompanionOf(unit)
+    if not key then return end
+    tip:AddLine(L["Diary"] .. ": " .. WFD:CompanionLine(key), 0.78, 0.66, 0.36, true)
+    local note = WFD:CompanionNote(key)
+    if note then tip:AddLine(note, 0.90, 0.84, 0.70, true) end
+    tip:Show()
+end
+
 WFD:OnInit(function()
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType
         and Enum.TooltipDataType.Unit then
         TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tip, data)
             if tip ~= GameTooltip then return end
             pcall(addUnitLine, tip, data and data.guid)
+            pcall(addCompanionLine, tip, data and data.guid)
         end)
     elseif type(GameTooltip) == "table" and GameTooltip.HookScript then
         GameTooltip:HookScript("OnTooltipSetUnit", function(self)
             pcall(function()
                 local _, unit = self:GetUnit()
                 if unit then addUnitLine(self, UnitGUID(unit)) end
+            end)
+            pcall(function()
+                local _, unit = self:GetUnit()
+                if unit then addCompanionLine(self, UnitGUID(unit)) end
             end)
         end)
     end

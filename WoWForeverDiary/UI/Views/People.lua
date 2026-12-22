@@ -39,7 +39,7 @@ local function companionData(state)
         return { { items = list } }
     end
     for key, e in pairs(C.companions or {}) do
-        if UI.ListMatches(state.q, WFD:FullName(e) or key, e.class, e.zone) then list[#list + 1] = { key = key, e = e } end
+        if UI.ListMatches(state.q, WFD:FullName(e) or key, e.class, e.zone, WFD:CompanionNote(key)) then list[#list + 1] = { key = key, e = e } end
     end
     if state.sort == "name" then
         table.sort(list, function(a, b) return (WFD:FullName(a.e) or a.key) < (WFD:FullName(b.e) or b.key) end)
@@ -96,6 +96,20 @@ local function companionReport(rp, key)
         L["In a group {1} {1:time|times}, {2} {2:kill|kills} on {3} {3:day|days} together."])
     if e.level then rp:Text(format(L["Level %d"], e.level), "soft", "body") end
     if e.zone then rp:Text(e.zone, "soft", "body") end
+    local note = WFD:CompanionNote(key)
+    if note then
+        rp:Kicker(L["My own thoughts:"])
+        rp:Paragraph(note, "soft", false, true)
+    end
+    rp:Button(note and L["edit note"] or L["+ note"], function()
+        UI:Ask({ title = WFD:FullName(e) or key, text = L["My own thoughts:"], ok = L["Save"],
+            input = { value = note or "", lines = 3, max = WFD.MAX_COMPANION_NOTE },
+            onOk = function(text)
+                WFD:SetCompanionNote(key, text)
+                if UI.Search then UI.Search.Forget() end
+                UI.SelectIn("companions", key)          -- (the open page is written anew)
+            end })
+    end, "ghost")
     rp:Head(L["Days together"], tostring(#days))
     for i = #days, max(1, #days - 11), -1 do rp:DayLink(days[i]) end
     if #days > 12 then rp:Text(format(L["%d more"], #days - 12), "muted", "small") end
@@ -172,8 +186,12 @@ UI.CollectionView({
                     UI.SelectIn("companions", x.key)
                 end,
                 tip = function(r)
-                    K.ShowTip(r, WFD:FullName(e) or x.key, { table.concat(bits, ", "), WFD:Count("%d times grouped", e.groups or 0),
-                        WFD:Count("%d kills together", e.kills or 0), { L["Click: the report. Right-click: the day."], 0.5, 0.8, 1 } }, "ANCHOR_RIGHT")
+                    local lines = { table.concat(bits, ", "), WFD:Count("%d times grouped", e.groups or 0),
+                        WFD:Count("%d kills together", e.kills or 0) }
+                    local note = WFD:CompanionNote(x.key)
+                    if note then lines[#lines + 1] = { note, 0.90, 0.84, 0.70 } end
+                    lines[#lines + 1] = { L["Click: the report. Right-click: the day."], 0.5, 0.8, 1 }
+                    K.ShowTip(r, WFD:FullName(e) or x.key, lines, "ANCHOR_RIGHT")
                 end })
             if coords then row.icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4]) end
             row.coords = coords ~= nil
