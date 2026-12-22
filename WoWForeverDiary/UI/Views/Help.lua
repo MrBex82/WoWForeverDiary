@@ -37,6 +37,7 @@ local function sections()
         { L["Commands"], {
             { "/wfd", L["open or close the diary"] },
             { "/wfd bestiary", L["open a part: today, bestiary, honour, ledger, atlas, settings ... or a day number"] },
+            { "/wfd note", L["add a line to the notes of today, without text open them"] },
             { "/wfd demo", L["explore with invented data"] },
             { "/wfd companion", L["show or hide the companion"] },
             { "/wfd memory", L["show today's memory again"] },

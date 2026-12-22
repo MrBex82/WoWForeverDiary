@@ -60,6 +60,8 @@ end
 env.C_Timer = { After = function() end, NewTicker = function() return stubObject() end }
 env.hooksecurefunc = function() end
 env.SlashCmdList = {}
+env.strlower = env.strlower or string.lower
+env.strtrim = env.strtrim or function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 env.IsInInstance = function() return false, "none" end
 env.GetNumGroupMembers = function() return 0 end
 env.IsInRaid = function() return false end
@@ -455,6 +457,50 @@ do
     check("cut: plain letters", WFD:CutText("abcdef", 3), "abc")
     WFD:SetPrologue(("\208\150"):rep(5000))
     check("cut: a long prologue is kept", #WFD:Prologue(), 10000)
+end
+
+-- 7. a quick note from the chat: capitals and letters stay, a line for each, nothing is cut off silently
+do
+    local C, idx = WFD.C, WFD:DayIndex()
+    local cmd, said, opened = env.SlashCmdList.WOWFOREVERDIARY, nil, nil
+    local wasPrint, wasAfter, wasUI, wasZone, wasReady = env.print, env.C_Timer.After, WFD.UI, WFD.zoneName, WFD.ready
+    env.print = function(s) said = s end
+    env.C_Timer.After = function(_, fn) fn() end
+    WFD.UI = { EditDayNote = function(_, day) opened = day end }
+    WFD.ready, WFD.zoneName = true, "Westfall"
+    C.dayNotes = nil
+    local function notes() return C.dayNotes and C.dayNotes[idx] end
+    cmd("  Note  Übung mit HOGGER, 100% Spaß ")
+    check("note: hour, place and the text as typed", notes() and notes():gsub("^%d%d:%d%d", "HH:MM"), "HH:MM, Westfall: Übung mit HOGGER, 100% Spaß")
+    check("note: it is confirmed", said and said:find("Übung mit HOGGER, 100% Spaß", 1, true) ~= nil, true)
+    WFD.zoneName = nil
+    cmd("notiz |cff0070dd|Hitem:1|h[Klinge]|h|r gefunden")
+    check("note: a second line, a link by its name", notes():gsub("%d%d:%d%d", "HH:MM"), "HH:MM, Westfall: Übung mit HOGGER, 100% Spaß\nHH:MM: [Klinge] gefunden")
+    -- the window, only for the word alone; other words that begin alike are parts of the book
+    check("note: no window yet", opened, nil)
+    cmd("note")
+    check("note: without text the window of today", opened, idx)
+    opened = nil
+    -- a full page: two bytes for a letter count once, what does not fit is told and nothing changes
+    C.dayNotes[idx] = ("Ж"):rep(1985)
+    cmd("note Abc")
+    check("note: fits by letters", WFD:Letters(notes()), 1985 + 1 + #"HH:MM: Abc")
+    local full = notes()
+    cmd("note Zu viel")
+    check("note: a full page stays as it is", notes(), full)
+    check("note: what was not written is told", said:find("Zu viel", 1, true) ~= nil and said:find("2000", 1, true) ~= nil, true)
+    -- not into the diary of the demo, nor into one that is put aside
+    for _, state in ipairs({ "demo", "paused" }) do
+        local was = WFD[state]
+        C.dayNotes, opened = nil, nil
+        WFD[state] = true
+        cmd("note nicht hier")
+        cmd("note")
+        check("note: nothing in " .. state, notes(), nil)
+        check("note: no window in " .. state, opened, nil)
+        WFD[state] = was
+    end
+    env.print, env.C_Timer.After, WFD.UI, WFD.zoneName, WFD.ready = wasPrint, wasAfter, wasUI, wasZone, wasReady
 end
 
 ------------------------------------------------------------------------ report

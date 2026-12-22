@@ -157,10 +157,16 @@ end
 ------------------------------------------------------------------------
 function UI:EditDayNote(day)
     local C = WFD.C
+    local was = C.dayNotes and C.dayNotes[day] or ""
     UI:Ask({
         title = WFD:LongDate(day), text = L["My own thoughts:"], ok = L["Save"],
-        input = { value = C.dayNotes and C.dayNotes[day] or "", lines = 8, max = 2000 },
+        input = { value = was, lines = 8, max = math.max(WFD.MAX_DAY_NOTE, WFD:Letters(was)) },
         onOk = function(text)
+            -- (a quick note written while the window was open is kept: it stands below)
+            local now = C.dayNotes and C.dayNotes[day] or ""
+            if #now > #was and now:sub(1, #was) == was then
+                text = ((text or "") .. "\n" .. now:sub(#was + 1):gsub("^\n", "")):gsub("^%s+", "")
+            end
             C.dayNotes = C.dayNotes or {}
             C.dayNotes[day] = (text and text:find("%S")) and text or nil
             UI:Reflow()

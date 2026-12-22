@@ -17,6 +17,7 @@ schon läuft).
 | `/wfd` (oder `/diary`, `/tagebuch`) | Tagebuch öffnen oder schließen, auch über den Minimap-Button |
 | `/wfd bestiarium`, `/wfd ehrenbuch`, `/wfd kassenbuch`, `/wfd einstellungen` ... | Das Buch gleich an diesem Teil öffnen (englisch geht auch: `bestiary`, `honour`, `ledger`, `settings`; `/wfd schicksal` oder `fate` für die Tode) |
 | `/wfd 12` | Das Buch am Tag 12 öffnen |
+| `/wfd note Text` (oder `/wfd notiz Text`) | Eine Zeile mit Uhrzeit und Ort zur Notiz von heute schreiben, ohne Text das Fenster dafür öffnen |
 | `/wfd demo` | Beispieldaten nur im Speicher, zum Anschauen der Oberfläche |
 | `/wfd shot` | Screenshots bei Meilensteinen an oder aus |
 | `/wfd minimap` | Minimap-Button ein- oder ausblenden |

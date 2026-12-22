@@ -58,6 +58,7 @@ Four styles: leather and gold, parchment, modern and strong contrast. They chang
 "/wfd" (or "/diary", or the minimap button) opens and closes the book. A key can be set under key bindings.
 
 - "/wfd bestiary", "/wfd honour", "/wfd ledger", "/wfd settings" and so on open that part, "/wfd 12" day 12
+- "/wfd note text" adds a line with the hour and the place to the notes of today
 - "/wfd demo" fills the book with sample data (in memory only) so you can look around first
 - "/wfd help" lists every command
 - Arrow keys turn the pages while the mouse is over the book, Ctrl + mouse wheel resizes everything
@@ -135,6 +136,7 @@ Vier Stile: Leder und Gold, Pergament, Modern und Starker Kontrast. Sie ändern 
 „/wfd“ (oder „/tagebuch“, „/diary“ oder der Minimap-Button) öffnet und schließt das Buch. Eine Taste dafür kannst du in der Tastaturbelegung festlegen.
 
 - „/wfd bestiarium“, „/wfd ehrenbuch“, „/wfd kassenbuch“, „/wfd einstellungen“ und so weiter öffnen gleich diesen Teil, „/wfd 12“ den Tag 12
+- „/wfd notiz Text“ schreibt eine Zeile mit Uhrzeit und Ort zur Notiz von heute
 - „/wfd demo“ füllt das Buch mit Beispieldaten (nur im Speicher), damit du dich vorher umsehen kannst
 - „/wfd help“ zeigt alle Befehle
 - Pfeiltasten blättern um, solange die Maus über dem Buch ist, Strg + Mausrad ändert die Größe von allem

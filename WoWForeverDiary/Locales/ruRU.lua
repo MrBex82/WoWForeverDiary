@@ -2011,3 +2011,6 @@ L["Click for the page of today."] = "Нажмите, чтобы открыть �
 L["To the page of today"] = "К странице «Сегодня»"
 L["%d more in the contents"] = "Ещё %d в содержании"
 L["%s defeated"] = "Победа: %s"
+L["add a line to the notes of today, without text open them"] = "добавить строку к заметкам за сегодня; без текста - открыть их"
+L["Noted: %s"] = "Записано: %s"
+L["The notes of today are full (%d letters). Not noted: %s"] = "Заметки за сегодня заполнены (букв: %d). Не записано: %s"

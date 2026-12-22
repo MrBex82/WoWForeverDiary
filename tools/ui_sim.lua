@@ -2829,6 +2829,25 @@ step("wardrobe", function()
     UI.SetFontScale(1)
     if wasDemo then WFD:ToggleDemo() end
 end)
+step("quick note beside the open window", function()
+    -- a note from the chat while the window of the same day is open: saving the window keeps it
+    local wasDemo = WFD.demo
+    if wasDemo then WFD:ToggleDemo() end
+    local C, idx = WFD.C, WFD:DayIndex()
+    local keep, ask, opt = C.dayNotes, UI.Ask, nil
+    UI.Ask = function(_, o) opt = o end
+    C.dayNotes = { [idx] = "Morgens" }
+    UI:EditDayNote(idx)
+    WFD:AddDayNote("Mittags")
+    opt.onOk("Morgens, geändert")
+    local is = C.dayNotes[idx]
+    if not is:find("^Morgens, geändert\n%d%d:%d%d.*Mittags$") then error("the quick note was lost: " .. tostring(is)) end
+    UI:EditDayNote(idx)
+    opt.onOk("")
+    if C.dayNotes[idx] then error("an emptied note stays: " .. tostring(C.dayNotes[idx])) end
+    UI.Ask, C.dayNotes = ask, keep
+    if wasDemo then WFD:ToggleDemo() end
+end)
 step("day lines", function()
     -- one line for each day in the list of days: the place, what set the day apart, else its quests or kills
     local keep = WFD.C

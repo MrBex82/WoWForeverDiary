@@ -1094,6 +1094,48 @@ function WFD:CutText(text, n)
     return text
 end
 
+-- A quick note for today ("/wfd note text"): one line with the hour and the place below what is written there already.
+-- true, or false where the page of the day has no room for it: then nothing is written, and nothing is cut off.
+WFD.MAX_DAY_NOTE = 2000          -- letters, as many as the window of the note takes
+function WFD:Letters(s) return (select(2, s:gsub("[^\128-\191]", ""))) end
+function WFD:AddDayNote(text)
+    -- (a thing linked into the line is written by its name)
+    text = text:gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|H.-|h(.-)|h", "%1"):gsub("|c%x%x%x%x%x%x%x%x", "")
+        :gsub("|cn.-:", ""):gsub("|r", ""):gsub("[\r\n]+", " ")
+    text = strtrim(text)
+    if text == "" then return false end
+    local C, idx = self.C, self:DayIndex()
+    local zone = self.zoneName
+    local line = date("%H:%M") .. (zone and zone ~= "" and (", " .. zone) or "") .. ": " .. text
+    local was = C.dayNotes and C.dayNotes[idx] or ""
+    local all = was:find("%S") and (was:gsub("%s+$", "") .. "\n" .. line) or line
+    if self:Letters(all) > self.MAX_DAY_NOTE then return false, line end
+    self:Day()          -- (the note needs its page)
+    C.dayNotes = C.dayNotes or {}
+    C.dayNotes[idx] = all
+    self:Touch()
+    return true, line
+end
+
+-- "/wfd note": with text a quick note, without it the window with the notes of today
+function WFD:NoteCommand(text)
+    local p = "|cffffd100WoW Forever Diary:|r "
+    if self.demo then print(p .. L["Leave demo mode first."]) return end
+    if self.paused or not self.C then print(p .. L["Type /reload to finish."]) return end
+    if not text:find("%S") then
+        -- (a moment later: the Enter that sent the command does not belong into the window)
+        C_Timer.After(0, function() self.UI:EditDayNote(self:DayIndex()) end)
+        return
+    end
+    local ok, line = self:AddDayNote(text)
+    if ok then
+        print(p .. format(L["Noted: %s"], line))
+        if self.UI.inShell and self.UI.holder and self.UI.holder:IsShown() then self.UI:Reflow() end
+    elseif line then
+        print(p .. format(L["The notes of today are full (%d letters). Not noted: %s"], self.MAX_DAY_NOTE, line))
+    end
+end
+
 function WFD:ItemName(link)
     return link and link:match("%[(.+)%]") or "?"
 end
@@ -1184,8 +1226,13 @@ SLASH_WOWFOREVERDIARY1 = "/wfd"
 SLASH_WOWFOREVERDIARY2 = "/tagebuch"
 SLASH_WOWFOREVERDIARY3 = "/diary"
 SlashCmdList["WOWFOREVERDIARY"] = function(msg)
-    msg = strlower(strtrim(msg or ""))
+    msg = strtrim(msg or "")
     if not WFD.ready then return end
+    -- a note keeps its capitals: it is taken before the command is made small
+    local word, rest = msg:match("^(%S+)%s*(.*)$")
+    word = word and strlower(word)
+    if word == "note" or word == "notiz" then return WFD:NoteCommand(rest) end
+    msg = strlower(msg)
     if msg == "" or msg == "show" then
         WFD.UI:Toggle()
     elseif msg == "demo" then
@@ -1273,6 +1320,7 @@ SlashCmdList["WOWFOREVERDIARY"] = function(msg)
         -- (L["open the look back at the week"] L["find strangers from battlegrounds among the companions"]
         -- L["list what the game blocked"] L["list the commands in the chat"])
         for _, h in ipairs({ { "/wfd", "open or close the diary" }, { "/wfd demo", "explore with invented data" },
+            { "/wfd note", "add a line to the notes of today, without text open them" },
             { "/wfd shot", "screenshots on or off" }, { "/wfd minimap", "minimap button on or off" },
             { "/wfd export", "moving code of this character" }, { "/wfd import", "read a moving code" },
             { "/wfd companion", "show or hide the companion" },
