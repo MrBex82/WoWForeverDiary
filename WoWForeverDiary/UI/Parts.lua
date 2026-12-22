@@ -367,7 +367,7 @@ local function newCard(parent)
     f.name:SetJustifyV("MIDDLE")
     if f.name.SetMaxLines then f.name:SetMaxLines(2) end
     -- how many were slain: a small badge inside the lower corner of the picture (across its edge it would
-    -- cover the name plate and the word of a connoisseur's card)
+    -- cover the name plate)
     f.badge = UI.CountBadge(f, 20)
     f.badge:SetPoint("BOTTOMRIGHT", f.window, "BOTTOMRIGHT", -3, 3)
     f.badge:SetFrameLevel(f:GetFrameLevel() + 4)
@@ -385,14 +385,15 @@ local function newCard(parent)
     f.over = CreateFrame("Frame", nil, f.window)
     f.over:SetAllPoints()
     f.over:SetFrameLevel(f.model:GetFrameLevel() + 3)
-    -- a connoisseur's card: gold rim and a word on the picture
+    -- a connoisseur's card: gold rim and a seal of gold wax on the picture
     f.rim = UI.Frame(f.over)
     f.rim:SetPoint("TOPLEFT", -2, 2)
     f.rim:SetPoint("BOTTOMRIGHT", 2, -2)
     UI.Backdrop(f.rim, "tooltip", 8, 2, { 0, 0, 0, 0 }, { 1, 0.82, 0.30, 1 })
-    f.master = UI.Text(f.over, 8, { 1, 0.86, 0.36, 1 }, "LEFT", UI.HEAD, true)
-    -- (in the lower left corner: at the top it lay over the face; the count badge has the lower right one)
-    f.master:SetPoint("BOTTOMLEFT", 4, 4)
+    -- (in the lower left corner, the count badge has the lower right one. A word stood here before: it ran under the
+    -- badge, in some languages at every size. What the seal means is said in the tooltip)
+    f.master = UI.WaxSeal(f.over, 20, { 0.80, 0.58, 0.16 }, { 1, 0.95, 0.72, 0.95 })
+    f.master:SetPoint("BOTTOMLEFT", 3, 3)
     -- this one has killed you
     f.skull = f.over:CreateTexture(nil, "OVERLAY")
     f.skull:SetTexture(SKULL)
@@ -529,7 +530,7 @@ local function newCard(parent)
         if self.fontK ~= UI.FONT_SCALE then
             self.fontK = UI.FONT_SCALE
             for _, t in ipairs({ { self.num, 10 }, { self.lvl, 10 }, { self.silNote, 9 }, { self.badge.text, 11 },
-                { self.new, 10, UI.HEAD }, { self.master, 8, UI.HEAD }, { self.sil, 34, UI.HEAD }, { self.q, 40, UI.HEAD },
+                { self.new, 10, UI.HEAD }, { self.sil, 34, UI.HEAD }, { self.q, 40, UI.HEAD },
                 { self.qsub, 10 } }) do
                 t[1]:SetFont(t[3] or UI.FONT, UI.FS(t[2]), "")
             end
@@ -537,6 +538,7 @@ local function newCard(parent)
         if self.k == k then return end
         self.k = k
         self:SetSize(CARD_W * k, CARD_H * k)
+        self.master:SetScale(k)
         self.window:SetSize((CARD_W - 16) * k, 78 * k)
         self.window:ClearAllPoints()
         self.window:SetPoint("TOP", 0, -18 * k)
@@ -619,7 +621,7 @@ local function newCard(parent)
         local stage = WFD:MobStage(m)
         self.shiny:SetShiny(rk == "rare" or rk == "boss", r.border)
         self.rim:SetShown(stage == 3)
-        self.master:SetText(stage == 3 and L["CONNOISSEUR"] or "")
+        self.master:SetShown(stage == 3)
         local nem = WFD.C.nemesis[m.name or ""]
         self.skull:SetShown(nem ~= nil and (nem.n or 0) > 0)
         self.num:SetText(format("#%03d", e.num))
@@ -648,13 +650,6 @@ local function newCard(parent)
         end
         fitName(self.name, m.name or "?", self.k)
         self.badge:SetCount(UI.ShortCount(m.kills), UI.BADGE_COLOURS[rarityOf(m)] or UI.BADGE_COLOURS.normal)
-        -- (the word of a connoisseur ends before the count: at 150 % it ran into one of three figures)
-        local size, room = UI.FS(8), self.window:GetWidth() - self.badge:GetWidth() - 12
-        self.master:SetFont(UI.HEAD, size, "")
-        while size > 9 and room > 20 and self.master:GetStringWidth() > room do
-            size = size - 1
-            self.master:SetFont(UI.HEAD, size, "")
-        end
         -- new since the bestiary was last looked at (shown once: the next look counts it as read)
         local isNew = UI.IsNew and UI.IsNew("bestiary", m.first)
         self.new:SetText(isNew and L["NEW"] or "")

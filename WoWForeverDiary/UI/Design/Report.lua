@@ -26,11 +26,13 @@ end
 -- the red wax of the seal of an explored land, and the compass rose pressed into it (0.4.7, the user's choice 17.12.)
 UI.WAX_RED = { 0.55, 0.13, 0.09 }
 UI.ROSE = "Interface\\AddOns\\" .. ADDON .. "\\Media\\foliant\\rose"
--- a wax seal of the size s: a darker rim, the wax, the rose (pressed in a little lighter), a shadow on the paper
-function UI.WaxSeal(parent, s)
+-- a wax seal of the size s: a darker rim, the wax, the rose (pressed in a little lighter), a shadow on the paper;
+-- red unless another colour of the wax and of the rose is given
+function UI.WaxSeal(parent, s, wax, press)
     local f = CreateFrame("Frame", nil, parent)
     f:SetSize(s, s)
-    local w = UI.WAX_RED
+    local w = wax or UI.WAX_RED
+    press = press or { 1, 0.78, 0.66, 0.85 }
     f.shadow = UI.Circle(f, s, { 0, 0, 0, 0.45 }, "BORDER", 0)
     f.shadow:SetPoint("CENTER", 2, -2)
     f.rim = UI.Circle(f, s, { w[1] * 0.6, w[2] * 0.6, w[3] * 0.6, 1 }, "ARTWORK", 0)
@@ -42,7 +44,7 @@ function UI.WaxSeal(parent, s)
     f.rose:SetSize(floor(s * 1.5), floor(s * 1.5))
     f.rose:SetPoint("CENTER")
     f.rose:SetDesaturated(true)
-    f.rose:SetVertexColor(1, 0.78, 0.66, 0.85)
+    f.rose:SetVertexColor(press[1], press[2], press[3], press[4] or 1)
     return f
 end
 

@@ -51,7 +51,7 @@ Beside them: a **search** (Ctrl + F) through everything, also the creatures and 
 
 ## Styles and size
 
-Four styles: leather and gold, parchment, modern and strong contrast. They change paper, ink and writing, never how the book works. Text goes up to 150 percent, and the book can be dragged to any size. Everything switches at once, without reloading.
+Four styles: leather and gold, parchment, modern and strong contrast. They change paper, ink and writing, never how the book works. Text goes up to 200 percent, and the book can be dragged to any size. Everything switches at once, without reloading.
 
 ## Usage
 
@@ -128,7 +128,7 @@ Daneben: eine **Suche** (Strg + F) durch alles, auch durch Kreaturen und Fänge 
 
 ## Stile und Größe
 
-Vier Stile: Leder und Gold, Pergament, Modern und Starker Kontrast. Sie ändern Papier, Tinte und Schrift, nie die Bedienung. Schrift bis 150 Prozent, und das Buch lässt sich beliebig groß ziehen. Alles wechselt sofort, ohne Neuladen.
+Vier Stile: Leder und Gold, Pergament, Modern und Starker Kontrast. Sie ändern Papier, Tinte und Schrift, nie die Bedienung. Schrift bis 200 Prozent, und das Buch lässt sich beliebig groß ziehen. Alles wechselt sofort, ohne Neuladen.
 
 ## Bedienung
 
