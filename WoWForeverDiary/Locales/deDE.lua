@@ -2079,3 +2079,6 @@ L["Ctrl+C copies. Paste it into a comment on the addon's page."] = "Mit Strg+C k
 L["Bold writing"] = "Kräftige Schrift"
 L["Thicker letters in every size. No line breaks elsewhere."] = "Dickere Buchstaben in jeder Größe. Keine Zeile bricht dadurch anders um."
 L["From 175% on the book opens as one broad sheet instead of two pages."] = "Ab 175% liegt das Buch als ein breites Blatt offen statt mit zwei Seiten."
+L["This character"] = "Dieser Charakter"
+L["Together my characters have slain %d {creature|creatures} of %d {kind|kinds}."] = "Zusammen haben meine Charaktere %d {Kreatur|Kreaturen} in %d {Art|Arten} erlegt."
+L["Together my characters have landed %d {fish|fish} of %d {kind|kinds}."] = "Zusammen haben meine Charaktere %d {Fisch|Fische} in %d {Art|Arten} geangelt."

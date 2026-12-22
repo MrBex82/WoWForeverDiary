@@ -23,6 +23,23 @@ function WFD:AccountKey()
     return g or self:FamilyKey()
 end
 
+-- the lists of the whole account (creatures, catches, charNames); the demo has invented brothers and sisters of its own
+function WFD:AccountData()
+    if self.demo then return self.C and self.C.demoAccount or {} end
+    return self.S or {}
+end
+
+-- true when another character than this one has counts to show in the list ("creatures" or "catches")
+function WFD:AccountHasOthers(list)
+    local me, mine = self:AccountKey(), self:FamilyKey()
+    for _, e in pairs(self:AccountData()[list] or {}) do
+        if type(e) == "table" then
+            for k in pairs(type(e.by) == "table" and e.by or {}) do if k ~= me and k ~= mine then return true end end
+        end
+    end
+    return false
+end
+
 -- called by the kill tracker for every kill
 function WFD:NoteCreature(id, m)
     if self.paused or self.demo or type(id) ~= "number" then return end
@@ -34,6 +51,8 @@ function WFD:NoteCreature(id, m)
     e.cls = m.cls or e.cls
     e.boss = m.boss or e.boss
     e.rare = m.rare or e.rare
+    e.ct = m.ctype or e.ct
+    e.last = m.last or e.last
     if m.map and not e.m then e.m, e.x, e.y = m.map, m.x, m.y end
     e.who = e.who or (self.C and self.C.name)
     -- how often each character slew it (the bestiary of the whole account adds them up)
@@ -73,6 +92,9 @@ WFD:OnInit(function()
             local e = entryFor(id)
             if e then
                 e.n = e.n or m.name
+                -- (for the orders "By kind" and "Last slain" of all characters)
+                e.ct = e.ct or m.ctype
+                if m.last and m.last > (e.last or 0) then e.last = m.last end
                 e.by = e.by or {}
                 e.by[key] = m.kills
             end

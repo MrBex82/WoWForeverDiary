@@ -705,6 +705,11 @@ function K.Report(parent)
         local hd = st.head:Take(area)
         hd:Set(text, right)
         hd:SetWidth(self.w)
+        -- (big writing: where the capitals would run into the figure, the words stand in small letters; "Von meinen
+        -- Charakteren gefangen" beside its number at 150 %, layoutcheck 22.12.)
+        if (right or "") ~= "" and 12 + hd.text:GetStringWidth() + 8 + hd.right:GetStringWidth() > self.w then
+            hd.text:SetText(text or "")
+        end
         place(hd, 28)
     end
 

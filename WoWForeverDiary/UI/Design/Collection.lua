@@ -287,9 +287,9 @@ end
 
 -- true when one of the part's lists at a glance names anything: a glance of only its title leaves the right page
 -- blank (the gallery with no boss beside its second picture, which stood unseen on the next leaf, play test 10.12.)
-function UI.GlanceHasLines(def)
+function UI.GlanceHasLines(def, scope)
     for _, g in ipairs(def.glance or {}) do
-        local head, list = UI.GlanceList(def, g, 1)
+        local head, list = UI.GlanceList(def, g, 1, nil, scope)
         if head and list and #list > 0 then return true end
     end
     return false
@@ -297,11 +297,11 @@ end
 
 -- the heading and the first n entries ({ e, key, o = what its line says }) of the list in the order or choice g
 -- (skip: keys already shown above, left out so that two lists do not name the same entries)
-function UI.GlanceList(def, g, n, skip)
+function UI.GlanceList(def, g, n, skip, scope)
     local head = glanceLabel(def, g)
     if not head then return end
     local CHIP0, SORT0 = def.chips and def.chips[1][1], def.sorts and def.sorts[1][1]
-    local secs = def.data({ chip = g.chip or CHIP0, sort = g.sort or SORT0, q = "" }) or {}
+    local secs = def.data({ chip = g.chip or CHIP0, sort = g.sort or SORT0, q = "", scope = scope }) or {}
     local list, seen = {}, {}
     for _, sec in ipairs(secs) do
         for _, e in ipairs(sec.items or {}) do
@@ -389,6 +389,23 @@ function UI.CollectionView(def)
             V.figline:SetSpacing(2)
             V.lead:SetJustifyH("LEFT")
             V.lead:SetSpacing(2)
+
+            -- (def.scope: a part that is also kept for the whole account. Two words under the title choose whose it is,
+            -- this character's or everybody's; the choice is kept, WFD.S.scope. def.scope() tells whether there is
+            -- anybody else to show: with one character only the words stay away)
+            if def.scope then
+                V.whose = K.Segmented(V.top, { { "own", L["This character"] }, { "account", L["All characters"] } },
+                    function() return V.state.scope or "own" end,
+                    function(key)
+                        V.state.scope = key == "account" and key or nil
+                        WFD.S.scope = WFD.S.scope or {}
+                        WFD.S.scope[def.key] = V.state.scope
+                        note("scope", key)
+                        -- (an open entry may not stand on the other side)
+                        if V.detail:IsShown() then V:CloseDetail() end
+                        V:Refresh()
+                    end)
+            end
 
             -- the filter bar
             V.chips = {}
@@ -662,13 +679,18 @@ function UI.CollectionView(def)
                     rp:Link(L["See also:"] .. " " .. L[x[1]], nil, function() x[2]() end)
                 end
                 self.glanceShown = {}
-                local tiles = def.summary and def.summary() or {}
+                local tiles = def.summary and def.summary(self.state) or {}
                 if #tiles > 0 then rp:Tiles(tiles, 2, tiles.say) end
+                -- (all characters: who of them has how many stands first)
+                if def.overview and self.state.scope then
+                    local ok, err = pcall(def.overview, rp, self)
+                    if not ok then WFD:Error("view " .. def.key, err) end
+                end
                 for _, g in ipairs(def.glance or {}) do
                     local ok, err = pcall(self.GlanceAt, self, rp, g)
                     if not ok then WFD:Error("view " .. def.key, err) end
                 end
-                if def.overview then
+                if def.overview and not self.state.scope then
                     local ok, err = pcall(def.overview, rp, self)
                     if not ok then WFD:Error("view " .. def.key, err) end
                 end
@@ -679,7 +701,7 @@ function UI.CollectionView(def)
             function V:GlanceAt(rp, g)
                 -- an entry named in a list above is not named again (a short history: the second list stays away)
                 local shown = self.glanceShown or {}
-                local head, list = UI.GlanceList(def, g, nil, shown)
+                local head, list = UI.GlanceList(def, g, nil, shown, self.state.scope)
                 if not head then return end
                 if #list == 0 then return end
                 for _, x in ipairs(list) do shown[x.key] = true end
@@ -839,12 +861,15 @@ function UI.CollectionView(def)
                 local x, y, rowH = PAD, -12, 0
                 local bare = false          -- (the title and the telling head the list, beside the glance as well)
                 self.ptitle:SetShown(not bare)
-                self.pdiv:SetShown(not bare)
                 -- the gilt headpiece over the title (10.12.)
-                self.porn:SetShown(not bare)
+                -- (on one sheet of big writing the choice whose it is takes its room: else the first row of cards of the
+                -- angler's log went over to the next leaf, layoutcheck 22.12.)
+                local piece = not bare and not (self.scoped and not K.TwoPages())
+                self.porn:SetShown(piece)
+                self.pdiv:SetShown(piece)
                 self.porn:ClearAllPoints()
                 self.porn:SetPoint("TOP", self.top, "TOPLEFT", w / 2, y)
-                if not bare then y = y - K.HEADPIECE_H end
+                if piece then y = y - K.HEADPIECE_H end
                 K.Recolor(self.ptitle, K.PageTitleKey(), "display")
                 self.ptitle:SetWidth(max(60, w - 2 * PAD))
                 self.ptitle:SetText(L[def.label])
@@ -855,10 +880,21 @@ function UI.CollectionView(def)
                     self.pdiv:SetWidth(min(240, w - 2 * PAD))
                     self.pdiv:ClearAllPoints()
                     self.pdiv:SetPoint("TOP", self.top, "TOPLEFT", w / 2, y)
-                    y = y - 9 - 14
+                    -- (12 less where the choice stands in the place of the line: it is set 12 higher below)
+                    y = y - (piece and 9 + 14 or 12)
+                end
+                -- whose it is, in the middle under the title
+                if self.whose then
+                    self.whose:SetShown(self.scoped and true or false)
+                    if self.scoped then
+                        self.whose:Measure(w - 2 * PAD)
+                        self.whose:ClearAllPoints()
+                        self.whose:SetPoint("TOP", self.top, "TOPLEFT", w / 2, y + 12)
+                        y = y + 12 - self.whose:GetHeight() - 1
+                    end
                 end
                 -- first the telling, then the counting
-                local ok, text = pcall(function() return def.lead and def.lead() end)
+                local ok, text = pcall(function() return def.lead and def.lead(self.state) end)
                 text = ok and not bare and text or nil
                 self.lead:SetShown(text ~= nil)
                 if text then
@@ -868,7 +904,7 @@ function UI.CollectionView(def)
                     self.lead:SetPoint("TOPLEFT", self.top, "TOPLEFT", PAD, y - 2)
                     y = y - 2 - self.lead:GetStringHeight() - 10
                 end
-                local tiles = def.summary and def.summary() or {}
+                local tiles = def.summary and def.summary(self.state) or {}
                 -- (at a glance the figures stand on the right page)
                 -- (and a part with nothing in it has no figures worth a line yet)
                 if self.glance or self.anyEntries == false then tiles = {} end
@@ -1187,7 +1223,7 @@ function UI.CollectionView(def)
                 -- the part's waiting page, what will stand here and how it comes
                 self.waiting = def.waiting ~= nil and not items and (self.state.q or "") == ""
                 self.glance = (not self.detail:IsShown()) and K.TwoPages() and (self.waiting
-                    or any and (def.page ~= nil or def.overview ~= nil or UI.GlanceHasLines(def) or (def.summary ~= nil and #def.summary() > 0)))
+                    or any and (def.page ~= nil or def.overview ~= nil or UI.GlanceHasLines(def, self.state.scope) or (def.summary ~= nil and #def.summary(self.state) > 0)))
                     or false
                 self.side:SetShown(self.glance)
                 -- the list on the left page; on the right one the entry, or the part at a glance while none is chosen
@@ -1336,7 +1372,7 @@ function UI.CollectionView(def)
                 if not ok then WFD:Error("view " .. def.key, sections) sections = {} end
                 -- what came in since the part was last read stands once more at the top (not while a filter
                 -- or the search chooses: then the list shows only what was asked for)
-                if def.newAt and not self:Filtered() then
+                if def.newAt and not self:Filtered() and not self.state.scope then
                     local news, seen = {}, {}
                     for _, sec in ipairs(sections) do
                         for _, e in ipairs(sec.items or {}) do
@@ -1368,6 +1404,16 @@ function UI.CollectionView(def)
                 self.state.chip = route.chip or CHIP0
                 self.state.sort = route.sort or SORT0
                 self.state.q = route.q or ""
+                if def.scope then
+                    -- (the choice "All characters" of the days before 0.5.1 was one of the chips: old bookmarks)
+                    local want = route.scope
+                    if route.chip == "account" then want, self.state.chip = "account", CHIP0 end
+                    local others = def.scope()
+                    -- (a card asked for by its name alone is this character's own)
+                    if not want and route.key == nil and others then want = WFD.S.scope and WFD.S.scope[def.key] end
+                    self.state.scope = want == "account" and want or nil
+                    self.scoped = others or self.state.scope ~= nil
+                end
                 if self.search and (self.search:GetText() or "") ~= self.state.q then
                     self.search:SetText(self.state.q)
                     self.search.hint:SetShown(self.state.q == "" and not self.search:HasFocus())
@@ -1380,6 +1426,7 @@ function UI.CollectionView(def)
                     if def.detail then self:Select(route.key) elseif def.keyOf then self:Spotlight(route.key) end
                 end
                 self.restoring = nil
+                if self.state.scope then note("scope", self.state.scope) end
             end
 
             -- a list without a card: the entry is scrolled into view and lights up for a moment

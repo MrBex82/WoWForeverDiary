@@ -1045,6 +1045,35 @@ step("all characters", function()
     if not ff or ff.e.n ~= 4 then error("account angler's log: the catch of another character is missing") end
     UI.ViewInstance("fishbook"):Select(999201)
     UI.ViewInstance("fishbook"):Select(999202)
+    -- the switch under the title: kept, with the filters, the telling and the right page of all characters
+    UI:OpenShell({ view = "bestiary", scope = "own" })
+    local bv = UI.ViewInstance("bestiary")
+    if not bv.whose:IsShown() or bv.whose:GetParent() ~= bv.top then error("scope: the switch does not stand under the title") end
+    if find("bestiary", 999102) then error("scope: this character shows the kinds of another") end
+    bv.whose.buttons[2]:Click()
+    if not find("bestiary", 999102) then error("scope: the switch does not lead to all characters") end
+    if not (bv.lead:GetText() or ""):find("^Zusammen") and not (bv.lead:GetText() or ""):find("^Together") then error("scope: the telling is still this character's: " .. tostring(bv.lead:GetText())) end
+    if UI.Router.cur.scope ~= "account" then error("scope: the history does not know the choice") end
+    UI:OpenStart()
+    UI.Router.Go(UI.PartRoute("bestiary"))
+    if bv.state.scope ~= "account" then error("scope: the choice is not kept") end
+    UI.Router.Go({ view = "bestiary", key = 999101 })
+    if bv.state.scope then error("scope: a card asked for by name is not this character's own") end
+    for _, chip in ipairs({ "rare", "master", "nemesis", "find" }) do
+        for _, sort in ipairs({ "zone", "kind", "kills", "next", "last" }) do UI.Router.Go({ view = "bestiary", scope = "account", chip = chip, sort = sort }) end
+    end
+    for _, chip in ipairs({ "fish", "treasure", "junk", "other", "find" }) do
+        for _, sort in ipairs({ "zone", "kind", "most", "new" }) do UI.Router.Go({ view = "fishbook", scope = "account", chip = chip, sort = sort }) end
+    end
+    UI.Router.Go({ view = "bestiary", scope = "account", chip = "find" })
+    if not find("bestiary", 999103) or find("bestiary", 999102) then error("scope: still to find of all characters is wrong") end
+    WFD.S.scope = nil
+    -- nobody else: no switch
+    local keep, keepC = S.creatures, S.charNames
+    S.creatures = { [999101] = { n = "Kontowolf", by = { [me] = 1 } } }
+    UI.Router.Go(UI.PartRoute("bestiary"))
+    if bv.whose:IsShown() then error("scope: a switch with only one character") end
+    S.creatures, S.charNames = keep, keepC
     -- the demo shows only its own diary
     WFD:ToggleDemo()
     UI:OpenShell({ view = "bestiary", chip = "account" })
@@ -2569,7 +2598,7 @@ step("collection at a glance", function()
 end)
 step("search across characters", function()
     -- a creature only another character slew: found with the name of who it was, and it opens in all characters
-    local S = WFD.S
+    local S = WFD:AccountData()          -- (in the demo its invented characters, never the real ones)
     S.creatures, S.charNames = S.creatures or {}, S.charNames or {}
     S.creatures[987654] = { n = "Simbiest", z = "Simland", by = { ["Sim-Other"] = 3 } }
     S.charNames["Sim-Other"] = "Andersim"
@@ -2578,7 +2607,7 @@ step("search across characters", function()
     local hit = hits[1] and (hits[1].e or hits[1])
     assert(hit and hit.text:find("Andersim"), "search across characters: no hit")
     hit.go()
-    assert(UI.Router.cur and UI.Router.cur.view == "bestiary" and UI.Router.cur.chip == "account", "search across characters: wrong place")
+    assert(UI.Router.cur and UI.Router.cur.view == "bestiary" and UI.Router.cur.scope == "account", "search across characters: wrong place")
     S.creatures[987654], S.charNames["Sim-Other"] = nil, nil
     UI.Search.Forget()
 end)

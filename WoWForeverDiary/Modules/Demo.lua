@@ -478,6 +478,27 @@ local function build()
         ["Tobin"] = sibling("Tobin", "Dwarf", "Priest", "PRIEST", 11, 6, 233, 15),
     }
     C.demoFamily[(C.realm or "?") .. "-" .. (C.name or "?")].honours = { slayer = 2, bookworm = 2, scholar = 2 }
+    -- and what they slew and caught, for the bestiary and the angler's log of all characters
+    local westfall = WFD:MapName(MAPS[2])
+    local function kin(n, ct, lv, z, by, cls) return { n = n, ct = ct, lv = lv, z = z, cls = cls or "normal", by = by, last = at(4, 12) } end
+    C.demoAccount = {
+        charNames = { ["demo-Mirelle"] = "Mirelle", ["demo-Tobin"] = "Tobin" },
+        creatures = {
+            [299] = kin("Young Wolf", "Beast", 2, elwynn, { ["demo-Mirelle"] = 41, ["demo-Tobin"] = 26 }),
+            [6] = kin("Kobold Vermin", "Humanoid", 1, elwynn, { ["demo-Mirelle"] = 33 }),
+            [94] = kin("Defias Bandit", "Humanoid", 9, elwynn, { ["demo-Tobin"] = 58 }),
+            [30] = kin("Forest Spider", "Beast", 5, elwynn, { ["demo-Mirelle"] = 22 }),
+            [157] = kin("Goretusk", "Beast", 14, westfall, { ["demo-Mirelle"] = 64, ["demo-Tobin"] = 12 }),
+            [154] = kin("Greater Fleshripper", "Beast", 17, westfall, { ["demo-Mirelle"] = 37 }),
+            [36] = kin("Harvest Golem", "Mechanical", 12, westfall, { ["demo-Tobin"] = 19 }),
+        },
+        catches = {
+            [6291] = { n = "Raw Brilliant Smallfish", z = elwynn, kind = "fish", q = 1, first = at(1, 12), by = { ["demo-Mirelle"] = 38 } },
+            [6289] = { n = "Raw Longjaw Mud Snapper", z = elwynn, kind = "fish", q = 1, first = at(1, 13), by = { ["demo-Tobin"] = 17 } },
+            [6303] = { n = "Raw Slitherskin Mackerel", z = westfall, kind = "fish", q = 1, first = at(3, 15), by = { ["demo-Mirelle"] = 24, ["demo-Tobin"] = 6 } },
+            [6358] = { n = "Oily Blackmouth", z = westfall, kind = "other", q = 1, first = at(5, 15), by = { ["demo-Mirelle"] = 9 } },
+        },
+    }
     C.demoFamily["Mirelle"].honours = { naturalist = 3, wanderer = 3, angler = 2 }
     C.demoFamily["Tobin"].honours = { sociable = 2, thrifty = 1 }
     local function skill(id, en) return WFD:SpellName(id) or en end

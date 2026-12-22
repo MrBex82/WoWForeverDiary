@@ -78,7 +78,7 @@ local function buildIndex()
     end
     -- what my other characters slew or caught and this one never did: found too, with who it was, and opened in
     -- the album of all characters
-    local S = WFD.S or {}
+    local S = WFD:AccountData()
     local function whoOf(by)
         local names = {}
         for key in pairs(type(by) == "table" and by or {}) do
@@ -94,7 +94,7 @@ local function buildIndex()
                 local who = whoOf(e.by)
                 if #who > 0 then
                     add(kind, e.n .. "  (" .. table.concat(who, ", ") .. ")", UI.Icon(kind == "catch" and "fish" or "bestiary"),
-                        function() UI:OpenShell({ view = view, chip = "account", key = id }) end, e.n, 4)
+                        function() UI:OpenShell({ view = view, scope = "account", key = id }) end, e.n, 4)
                 end
             end
         end

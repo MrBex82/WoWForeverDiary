@@ -1989,3 +1989,6 @@ L["Ctrl+C copies. Paste it into a comment on the addon's page."] = "按 Ctrl+C �
 L["Bold writing"] = "粗體字"
 L["Thicker letters in every size. No line breaks elsewhere."] = "任何大小的字都更粗。換行位置不變。"
 L["From 175% on the book opens as one broad sheet instead of two pages."] = "從175%起，書以一張寬頁展開，而不是兩頁。"
+L["This character"] = "這個角色"
+L["Together my characters have slain %d {creature|creatures} of %d {kind|kinds}."] = "我的角色們一共擊殺了 %d 隻生物，共 %d 種。"
+L["Together my characters have landed %d {fish|fish} of %d {kind|kinds}."] = "我的角色們一共釣起了 %d 條魚，共 %d 種。"

@@ -155,7 +155,12 @@ local function stops()
     for _, g in ipairs(UI.NAV or {}) do
         list[#list + 1] = { "group " .. g.key, function() UI.Router.Go(UI.GroupRoute(g)) end }
         for _, key in ipairs(UI.PartsOf(g)) do
-            list[#list + 1] = { "part " .. key, function() UI.Router.Go(UI.PartRoute(key)) end }
+            -- (a part kept for the whole account too: this character's side, then the one of all characters)
+            local sides = UI.COLLECTION[key] and UI.COLLECTION[key].scope and UI.PartRoute(key).view
+            if sides then
+                list[#list + 1] = { "all of " .. key, function() UI.Router.Go({ view = sides, scope = "account" }) end }
+            end
+            list[#list + 1] = { "part " .. key, function() UI.Router.Go(sides and { view = sides, scope = "own" } or UI.PartRoute(key)) end }
             -- a list also with its first entry open on the right page (the report of the entry)
             local view = UI.PART_VIEW and UI.PART_VIEW[key]
             if type(view) == "string" and UI.COLLECTION and UI.COLLECTION[key] and UI.COLLECTION[key].detail then

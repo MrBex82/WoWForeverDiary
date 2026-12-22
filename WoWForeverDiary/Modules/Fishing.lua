@@ -194,6 +194,7 @@ local function landed(id, link, quality, count)
             S.catches[id] = a
         end
         a.n = e.name or a.n
+        a.first = a.first or e.first
         -- how often each character caught it (the angler's log of the whole account adds them up)
         a.by = a.by or {}
         a.by[WFD:AccountKey()] = e.n
@@ -297,6 +298,7 @@ WFD:OnInit(function()
             S.catches[id] = a
         end
         a.n = a.n or e.name
+        if e.first and e.first < (a.first or math.huge) then a.first = e.first end
         a.by = a.by or {}
         a.by[key] = e.n
     end

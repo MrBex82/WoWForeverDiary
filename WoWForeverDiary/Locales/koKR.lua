@@ -1986,3 +1986,6 @@ L["Ctrl+C copies. Paste it into a comment on the addon's page."] = "Ctrl+C로 �
 L["Bold writing"] = "굵은 글씨"
 L["Thicker letters in every size. No line breaks elsewhere."] = "모든 크기에서 글자가 더 굵어집니다. 줄바꿈은 달라지지 않습니다."
 L["From 175% on the book opens as one broad sheet instead of two pages."] = "175%부터는 책이 두 쪽 대신 넓은 한 장으로 펼쳐집니다."
+L["This character"] = "이 캐릭터"
+L["Together my characters have slain %d {creature|creatures} of %d {kind|kinds}."] = "내 캐릭터들이 함께 생물 %d마리, %d종을 처치했다."
+L["Together my characters have landed %d {fish|fish} of %d {kind|kinds}."] = "내 캐릭터들이 함께 물고기 %d마리, %d종을 낚았다."

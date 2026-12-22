@@ -10,7 +10,7 @@ local format = string.format
 -- (the labels of chips, orders and buttons are keys, translated when the view is built:
 -- L["Rare and bosses"] L["Connoisseurs"] L["Nemeses"] L["Still to find"] L["By area"] L["By kind"]
 -- L["Most slain"] L["Closest to the next card"] L["Last slain"] L["Hunting grounds"] L["Fish"] L["Treasure"] L["Junk"]
--- L["Odds and ends"] L["By water"] L["Most caught"] L["Newest first"] L["Waters and tackle"] L["All"] L["All characters"])
+-- L["Odds and ends"] L["By water"] L["Most caught"] L["Newest first"] L["Waters and tackle"] L["All"])
 
 local matches = UI.Matches
 
@@ -38,18 +38,19 @@ local function hereFirst(out)
 end
 
 ------------------------------------------------------------------------
--- The whole account: under the tab "All characters" both albums show every kind any of my characters knows, with
--- the kills or catches of all of them added up (WFDiaryDB.creatures / .catches, field by = { [character] = count };
--- each character writes its own counts at login, see Modules/Creatures.lua and Modules/Fishing.lua)
+-- The whole account: with "All characters" chosen under the title both albums show every kind any of my characters
+-- knows, with the kills or catches of all of them added up (WFDiaryDB.creatures / .catches, field by = { [character]
+-- = count }; each character writes its own counts at login, see Modules/Creatures.lua and Modules/Fishing.lua)
 ------------------------------------------------------------------------
 local function accountMode(view)
     local v = UI.ViewInstance and UI.ViewInstance(view)
-    return v and v.state and v.state.chip == "account" or false
+    return v and v.state and v.state.scope == "account" or false
 end
 
 -- the name of a character from its key: the name kept for it (its GUID as key), else the end of "Realm-Name"
 local function nameOfKey(key)
-    local names = WFD.S and WFD.S.charNames
+    if key == WFD:AccountKey() then return WFD.C.name or UnitName("player") end
+    local names = WFD:AccountData().charNames
     if names and names[key] then return names[key] end
     return key and key:match("([^%-]+)$") or key or "?"
 end
@@ -66,6 +67,35 @@ local function countsOf(shared, ownCount)
     for k, n in pairs(shared and shared.by or {}) do by[k] = n end
     if ownCount then by[WFD:AccountKey()] = ownCount end
     return by
+end
+
+-- the counts of a whole list per character: the shared ones, with this character's own as they are now
+local function totalsOf(list, own, field)
+    local by, kinds, total = {}, 0, 0
+    local function put(shared, mine)
+        local any = false
+        for k, n in pairs(countsOf(shared, mine)) do
+            n = tonumber(n) or 0
+            by[k] = (by[k] or 0) + n
+            total, any = total + n, true
+        end
+        if any then kinds = kinds + 1 end
+    end
+    for id, e in pairs(list or {}) do
+        if type(id) == "number" and type(e) == "table" then put(e, own[id] and own[id][field]) end
+    end
+    for id, m in pairs(own) do if not (list and list[id]) then put(nil, m[field]) end end
+    return by, kinds, total
+end
+
+-- from this character's card to the one of all characters, where another one knows the kind too
+local function othersLink(rp, view, id, shared, ownCount)
+    local by = countsOf(shared, ownCount)
+    local n = 0
+    for _ in pairs(by) do n = n + 1 end
+    if n < 2 then return end
+    rp:Gap(6)
+    rp:Link(L["All characters"] .. ": " .. WFD:Int(addUp(by)), nil, function() R.Go({ view = view, scope = "account", key = id }) end)
 end
 
 -- one line per character, the most first, this character in the colour of headings
@@ -92,59 +122,46 @@ local function nemesisOf(m)
     return n and (n.n or 0) > 0
 end
 
-local function accountCreatures(state)
-    local C, S = WFD.C, WFD.S
-    local list, seen = {}, {}
-    local function add(id, own, e)
-        local by = countsOf(e, own and own.kills)
-        -- a kind no character has counted yet (they last logged in before this version): a covered card with
-        -- the hint who knows it, not a sketch that says "slain 0 times"
-        if not own and next(by) == nil then
-            seen[id] = true
-            local zone = e.z or (e.m and WFD:MapName(e.m)) or "?"
-            if matches(state.q, e.n, zone) then list[#list + 1] = { id = id, hint = true, h = e, zone = zone } end
-            return
-        end
-        local m = {
-            name = (own and own.name) or (e and e.n), level = (own and own.level) or (e and e.lv),
-            cls = (own and own.cls) or (e and e.cls), boss = (own and own.boss) or (e and e.boss),
-            rare = (own and own.rare) or (e and e.rare), ctype = own and own.ctype,
-            zone = (own and own.zone) or (e and e.z), first = own and own.first, last = own and own.last,
-            kills = addUp(by),
-        }
-        seen[id] = true
-        if matches(state.q, m.name, m.zone, m.ctype) then
-            list[#list + 1] = { id = id, m = m, account = true, zone = m.zone or "?" }
-        end
+-- every kind the account knows, with the kills of all characters; and the covered cards by area: a kind no character
+-- has counted yet (they last logged in before the counts), and those I saw but none of us slew
+local function accountCreatures()
+    local C, shared = WFD.C, WFD:AccountData().creatures or {}
+    local list, hints, seen = {}, {}, {}
+    local function cover(h)
+        hints[h.zone] = hints[h.zone] or {}
+        table.insert(hints[h.zone], h)
     end
-    if not WFD.demo then
-        for id, e in pairs(S and S.creatures or {}) do
-            if type(id) == "number" then add(id, C.mobs[id], e) end
+    local function add(id, own, e)
+        seen[id] = true
+        local by = countsOf(e, own and own.kills)
+        if next(by) == nil then
+            return cover({ id = id, hint = true, h = e, zone = e.z or (e.m and WFD:MapName(e.m)) or "?" })
         end
+        own, e = own or {}, e or {}
+        local last = math.max(own.last or 0, e.last or 0)
+        list[#list + 1] = { id = id, account = true, m = {
+            name = own.name or e.n, level = own.level or e.lv, cls = own.cls or e.cls, boss = own.boss or e.boss,
+            rare = own.rare or e.rare, ctype = own.ctype or e.ct, zone = own.zone or e.z, first = own.first,
+            last = last > 0 and last or nil, kills = addUp(by) } }
+    end
+    for id, e in pairs(shared) do
+        if type(id) == "number" and type(e) == "table" then add(id, C.mobs[id], e) end
     end
     for id, own in pairs(C.mobs or {}) do
         if not seen[id] then add(id, own, nil) end
     end
-    -- (covered cards have no name to sort by and come after the others of their area)
-    local function nameOf(a) return a.m and a.m.name or "" end
-    table.sort(list, function(a, b)
-        if (a.hint and 1 or 0) ~= (b.hint and 1 or 0) then return not a.hint end
-        return nameOf(a) < nameOf(b)
-    end)
-    for i, e in ipairs(list) do e.num = i end
-    if state.sort == "kills" then
-        return sortedSection(nil, list, function(a, b) return (a.m and a.m.kills or -1) > (b.m and b.m.kills or -1) end)
+    for _, zone in pairs(WFD:CreatureHints()) do
+        for _, h in ipairs(zone) do if h.sighted and not seen[h.id] then cover(h) end end
     end
-    local out = groupBy(list, function(e) return e.zone end)
-    table.sort(out, function(a, b) return a.title < b.title end)
-    for _, g in ipairs(out) do g.right = UI.KindsText(#g.items) end
-    return hereFirst(out)
+    table.sort(list, function(a, b) return (a.m.name or "") < (b.m.name or "") end)
+    for i, e in ipairs(list) do e.num = i end
+    return list, hints
 end
 
 -- the card of a kind for the whole account: who of my characters slew it how often
 local function creatureAccountReport(rp, id)
-    local S, C = WFD.S, WFD.C
-    local e = not WFD.demo and S and S.creatures and S.creatures[id] or nil
+    local C = WFD.C
+    local e = (WFD:AccountData().creatures or {})[id]
     local own = C.mobs[id]
     if not e and not own then return end
     local name = (own and own.name) or (e and e.n) or "?"
@@ -157,14 +174,18 @@ local function creatureAccountReport(rp, id)
     countLines(rp, L["Slain by my characters"], countsOf(e, own and own.kills))
     if own then
         rp:Gap(6)
-        rp:Link(L["My own card"], nil, function() R.Go({ view = "bestiary", key = id }) end)
+        rp:Link(L["My own card"], nil, function() R.Go({ view = "bestiary", scope = "own", key = id }) end)
     end
 end
 
 local function bestiaryData(state)
-    if state.chip == "account" then return accountCreatures(state) end
-    local arr = UI.BestiaryCollection()
-    local hintsByZone = WFD.CreatureHints and WFD:CreatureHints() or {}
+    local account = state.scope == "account"
+    local arr, hintsByZone
+    if account then
+        arr, hintsByZone = accountCreatures()
+    else
+        arr, hintsByZone = UI.BestiaryCollection(), WFD.CreatureHints and WFD:CreatureHints() or {}
+    end
     local chip, q = state.chip, state.q
     local own = {}
     if chip ~= "find" then
@@ -185,7 +206,7 @@ local function bestiaryData(state)
         hiddenIn[z] = #list
         if chip == "all" or chip == "find" then
             for _, h in ipairs(list) do
-                if (chip == "find" or h.sighted) and matches(q, h.sighted and h.h.n, z) then hints[#hints + 1] = h end
+                if (chip == "find" or h.sighted or account) and matches(q, (h.sighted or account) and h.h.n, z) then hints[#hints + 1] = h end
             end
         end
     end
@@ -196,7 +217,9 @@ local function bestiaryData(state)
 
     local sort = state.sort
     if sort == "kills" then
-        return sortedSection(nil, own, function(a, b) return (a.m.kills or 0) > (b.m.kills or 0) end)
+        local out = sortedSection(nil, own, function(a, b) return (a.m.kills or 0) > (b.m.kills or 0) end)
+        if account and #hints > 0 then out[2] = { title = L["Not yet discovered"], items = hints } end
+        return out
     elseif sort == "last" then
         return sortedSection(nil, own, function(a, b) return (a.m.last or 0) > (b.m.last or 0) end)
     elseif sort == "next" then
@@ -218,6 +241,7 @@ local function bestiaryData(state)
     for _, e in ipairs(own) do all[#all + 1] = e end
     for _, h in ipairs(hints) do all[#all + 1] = h end
     local out = groupBy(all, function(e) return e.zone end)
+    if account then table.sort(out, function(a, b) return a.title < b.title end) end
     for _, g in ipairs(out) do
         local mine = 0
         for _, e in ipairs(g.items) do if not e.hint then mine = mine + 1 end end
@@ -230,16 +254,21 @@ end
 
 UI.CollectionView({
     key = "bestiary", label = "Bestiary", group = "hunt",
+    scope = function() return WFD:AccountHasOthers("creatures") end,
     glance = { { sort = "kills" }, { sort = "last" } },
     glanceLine = function(e)
         local m = e.m or {}
         return { name = m.name or "?", sub = m.zone, right = WFD:Count("%d kills", m.kills or 0) }
     end,
     chips = { { "all", "All" }, { "rare", "Rare and bosses" }, { "master", "Connoisseurs" },
-{ "nemesis", "Nemeses" }, { "find", "Still to find" }, { "account", "All characters" } },
+{ "nemesis", "Nemeses" }, { "find", "Still to find" } },
     sorts = { { "zone", "By area" }, { "kind", "By kind" }, { "kills", "Most slain" },
         { "next", "Closest to the next card" }, { "last", "Last slain" } },
-    lead = function()
+    lead = function(state)
+        if state and state.scope then
+            local _, kinds, kills = totalsOf(WFD:AccountData().creatures, WFD.C.mobs or {}, "kills")
+            return kinds > 0 and WFD:Count("Together my characters have slain %d {creature|creatures} of %d {kind|kinds}.", kills, kinds) or nil
+        end
         local kinds, kills, best = 0, 0, nil
         for _, m in pairs(WFD.C.mobs or {}) do
             kinds = kinds + 1
@@ -250,7 +279,12 @@ UI.CollectionView({
         -- (the one met most often stands first on the right page, "most slain": not twice; D2/D5, 11.12.)
         return WFD:Count("So far I have slain %d {creature|creatures} of %d {kind|kinds}.", kills, kinds)
     end,
-    summary = function()
+    -- (all characters: who of them slew how many, on the right page)
+    overview = function(rp, v)
+        if v.state.scope then countLines(rp, L["Slain by my characters"], (totalsOf(WFD:AccountData().creatures, WFD.C.mobs or {}, "kills"))) end
+    end,
+    summary = function(state)
+        if state and state.scope then return {} end
         local C = WFD.C
         local kinds, kills, masters, rare = 0, 0, 0, 0
         for _, m in pairs(C.mobs) do
@@ -282,7 +316,10 @@ UI.CollectionView({
         end,
     },
     detail = function(rp, id)
-        if accountMode("bestiary") then creatureAccountReport(rp, id) else UI.CreatureReport(rp, id) end   -- (Parts.lua, Cards)
+        if accountMode("bestiary") then return creatureAccountReport(rp, id) end
+        UI.CreatureReport(rp, id)          -- (Parts.lua, Cards)
+        local m = WFD.C.mobs and WFD.C.mobs[id]
+        if m then othersLink(rp, "bestiary", id, (WFD:AccountData().creatures or {})[id], m.kills) end
     end,
     keyOf = function(e) if not e.hint then return e.id end end,
     newAt = function(e) return e.m and e.m.first end,
@@ -298,60 +335,45 @@ UI.CollectionView({
 ------------------------------------------------------------------------
 UI.PART_VIEW.fishbook = "fishbook"
 
-local function accountCatches(state)
-    local C, S = WFD.C, WFD.S
-    local list, seen = {}, {}
+local function accountCatches()
+    local C, shared = WFD.C, WFD:AccountData().catches or {}
+    local list, hints, seen = {}, {}, {}
     local function add(id, own, a)
+        seen[id] = true
         local by = countsOf(a, own and own.n)
         -- a catch no character has counted yet: a covered card with the hint who knows it (see above)
-        if not own and next(by) == nil then
-            seen[id] = true
-            if matches(state.q, a.n, a.z) then list[#list + 1] = { id = id, hint = true, h = a, zone = a.z or "?" } end
+        if next(by) == nil then
+            local z = a.z or "?"
+            hints[z] = hints[z] or {}
+            table.insert(hints[z], { id = id, hint = true, h = a, zone = z })
             return
         end
-        local e = {
-            name = (own and own.name) or (a and a.n), q = (own and own.q) or (a and a.q) or 1,
-            kind = (own and own.kind) or (a and a.kind), icon = own and own.icon, link = own and own.link,
-            first = own and own.first, n = addUp(by),
-        }
         local zone = a and a.z
         if not zone and own then
             local best, bn = nil, -1
             for map, n in pairs(own.zones or {}) do if n > bn then best, bn = map, n end end
             zone = best and WFD:MapName(best) or nil
         end
-        seen[id] = true
-        if matches(state.q, e.name, zone) then
-            list[#list + 1] = { id = id, e = e, account = true, zone = zone or "?" }
-        end
+        own, a = own or {}, a or {}
+        list[#list + 1] = { id = id, account = true, zone = zone or "?", e = {
+            name = own.name or a.n, q = own.q or a.q or 1, kind = own.kind or a.kind, icon = own.icon, link = own.link,
+            first = a.first or own.first, n = addUp(by) } }
     end
-    if not WFD.demo then
-        for id, a in pairs(S and S.catches or {}) do
-            if type(id) == "number" and id > 0 then add(id, C.catch and C.catch[id], a) end
-        end
+    for id, a in pairs(shared) do
+        if type(id) == "number" and id > 0 and type(a) == "table" then add(id, C.catch and C.catch[id], a) end
     end
     for id, own in pairs(C.catch or {}) do
         if not seen[id] then add(id, own, nil) end
     end
-    local function nameOf(a) return a.e and a.e.name or "" end
-    table.sort(list, function(a, b)
-        if (a.hint and 1 or 0) ~= (b.hint and 1 or 0) then return not a.hint end
-        return nameOf(a) < nameOf(b)
-    end)
+    table.sort(list, function(a, b) return (a.e.name or "") < (b.e.name or "") end)
     for i, a in ipairs(list) do a.num = i end
-    if state.sort == "most" then
-        return sortedSection(nil, list, function(a, b) return (a.e and a.e.n or -1) > (b.e and b.e.n or -1) end)
-    end
-    local out = groupBy(list, function(a) return a.zone end)
-    table.sort(out, function(a, b) return a.title < b.title end)
-    for _, g in ipairs(out) do g.right = UI.KindsText(#g.items) end
-    return hereFirst(out)
+    return list, hints
 end
 
 -- the card of a catch for the whole account: who of my characters caught it how often
 local function catchAccountReport(rp, id)
-    local S, C = WFD.S, WFD.C
-    local a = not WFD.demo and S and S.catches and S.catches[id] or nil
+    local C = WFD.C
+    local a = (WFD:AccountData().catches or {})[id]
     local own = C.catch and C.catch[id]
     if not a and not own then return end
     local e = { name = (own and own.name) or (a and a.n), q = (own and own.q) or (a and a.q) or 1,
@@ -365,14 +387,18 @@ local function catchAccountReport(rp, id)
     countLines(rp, L["Caught by my characters"], countsOf(a, own and own.n))
     if own then
         rp:Gap(6)
-        rp:Link(L["My own card"], nil, function() R.Go({ view = "fishbook", key = id }) end)
+        rp:Link(L["My own card"], nil, function() R.Go({ view = "fishbook", scope = "own", key = id }) end)
     end
 end
 
 local function fishData(state)
-    if state.chip == "account" then return accountCatches(state) end
-    local arr = UI.CatchCollection()
-    local hintsByZone = WFD.CatchHints and WFD:CatchHints() or {}
+    local account = state.scope == "account"
+    local arr, hintsByZone
+    if account then
+        arr, hintsByZone = accountCatches()
+    else
+        arr, hintsByZone = UI.CatchCollection(), WFD.CatchHints and WFD:CatchHints() or {}
+    end
     local chip, q = state.chip, state.q
     local own = {}
     if chip ~= "find" then
@@ -384,15 +410,17 @@ local function fishData(state)
     local hints, hiddenIn = {}, {}
     for z, list in pairs(hintsByZone) do
         hiddenIn[z] = #list
-        if chip == "find" then
+        if chip == "find" or (account and chip == "all") then
             for _, h in ipairs(list) do
-                if matches(q, z) then hints[#hints + 1] = h end
+                if matches(q, account and h.h.n, z) then hints[#hints + 1] = h end
             end
         end
     end
     local sort = state.sort
     if sort == "most" then
-        return sortedSection(nil, own, function(a, b) return (a.e.n or 0) > (b.e.n or 0) end)
+        local out = sortedSection(nil, own, function(a, b) return (a.e.n or 0) > (b.e.n or 0) end)
+        if account and #hints > 0 then out[2] = { title = L["Not yet discovered"], items = hints } end
+        return out
     elseif sort == "new" then
         return sortedSection(nil, own, function(a, b) return (a.e.first or 0) > (b.e.first or 0) end)
     elseif sort == "kind" then
@@ -404,6 +432,7 @@ local function fishData(state)
     for _, a in ipairs(own) do all[#all + 1] = a end
     for _, h in ipairs(hints) do all[#all + 1] = h end
     local out = groupBy(all, function(a) return a.zone end)
+    if account then table.sort(out, function(a, b) return a.title < b.title end) end
     for _, g in ipairs(out) do
         local mine = 0
         for _, a in ipairs(g.items) do if not a.hint then mine = mine + 1 end end
@@ -416,20 +445,29 @@ end
 
 UI.CollectionView({
     key = "fishbook", label = "Angler's log", group = "hunt",
+    scope = function() return WFD:AccountHasOthers("catches") end,
     glance = { { sort = "most" }, { sort = "new" } },
     glanceLine = function(a)
         local e = a.e or {}
         return { name = e.name or "?", right = UI.ShortCount(e.n or 0) }
     end,
     chips = { { "all", "All" }, { "fish", "Fish" }, { "treasure", "Treasure" }, { "junk", "Junk" },
-        { "other", "Odds and ends" }, { "find", "Still to find" }, { "account", "All characters" } },
+        { "other", "Odds and ends" }, { "find", "Still to find" } },
     sorts = { { "zone", "By water" }, { "kind", "By kind" }, { "most", "Most caught" }, { "new", "Newest first" } },
-    lead = function()
+    lead = function(state)
+        if state and state.scope then
+            local _, kinds, n = totalsOf(WFD:AccountData().catches, WFD.C.catch or {}, "n")
+            return kinds > 0 and WFD:Count("Together my characters have landed %d {fish|fish} of %d {kind|kinds}.", n, kinds) or nil
+        end
         local s = WFD:CatchSummary()
         if (s.total or 0) == 0 then return nil end
         return WFD:Count("%d {fish|fish} of %d {kind|kinds} have gone onto my hook so far.", s.total, s.species)
     end,
-    summary = function()
+    overview = function(rp, v)
+        if v.state.scope then countLines(rp, L["Caught by my characters"], (totalsOf(WFD:AccountData().catches, WFD.C.catch or {}, "n"))) end
+    end,
+    summary = function(state)
+        if state and state.scope then return {} end
         local s = WFD:CatchSummary()
         local _, hidden = WFD:CatchHints()
         local out = { { s.species, L["Kinds"] }, { WFD:Int(s.total), L["Caught"], n = s.total }, { WFD:Int(s.casts), L["Casts"], n = s.casts },
@@ -452,7 +490,10 @@ UI.CollectionView({
         end,
     },
     detail = function(rp, id)
-        if accountMode("fishbook") then catchAccountReport(rp, id) else UI.CatchReport(rp, id) end   -- (Parts.lua, Cards)
+        if accountMode("fishbook") then return catchAccountReport(rp, id) end
+        UI.CatchReport(rp, id)          -- (Parts.lua, Cards)
+        local e = WFD.C.catch and WFD.C.catch[id]
+        if e then othersLink(rp, "fishbook", id, (WFD:AccountData().catches or {})[id], e.n) end
     end,
     keyOf = function(a) if not a.hint then return a.id end end,
     newAt = function(a) return a.e and a.e.first end,

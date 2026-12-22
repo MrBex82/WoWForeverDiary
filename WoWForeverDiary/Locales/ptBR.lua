@@ -1992,3 +1992,6 @@ L["Ctrl+C copies. Paste it into a comment on the addon's page."] = "Ctrl+C copia
 L["Bold writing"] = "Letra grossa"
 L["Thicker letters in every size. No line breaks elsewhere."] = "Letras mais grossas em todos os tamanhos. Nenhuma linha quebra de outro modo."
 L["From 175% on the book opens as one broad sheet instead of two pages."] = "A partir de 175%, o livro abre como uma única folha larga em vez de duas páginas."
+L["This character"] = "Este personagem"
+L["Together my characters have slain %d {creature|creatures} of %d {kind|kinds}."] = "Juntos, meus personagens abateram %d {criatura|criaturas} de %d {espécie|espécies}."
+L["Together my characters have landed %d {fish|fish} of %d {kind|kinds}."] = "Juntos, meus personagens pescaram %d {peixe|peixes} de %d {espécie|espécies}."
