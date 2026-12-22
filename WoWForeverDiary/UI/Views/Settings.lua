@@ -147,9 +147,19 @@ function UI.SettingsSchema()
                     UI.SetReading("binding", v and "faction" or nil)
                     if UI.RefreshCover then UI:RefreshCover() end
                 end },
-            { type = "choice", label = L["Size of the writing"],
-                options = { { 1, "100%" }, { 1.1, "110%" }, { 1.2, "120%" }, { 1.3, "130%" }, { 1.4, "140%" }, { 1.5, "150%" } },
+            -- (a list to open: eight sizes side by side ran over the page and stood as a long column)
+            { type = "dropdown", label = L["Size of the writing"],
+                options = function()
+                    local list = {}
+                    for i, k in ipairs({ 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 2 }) do list[i] = { k, floor(k * 100 + 0.5) .. "%" } end
+                    return list
+                end,
+                hint = L["From 175% on the book opens as one broad sheet instead of two pages."],
                 get = function() return S().fontScale or 1 end, set = function(v) UI.SetFontScale(v) end },
+            { type = "toggle", label = L["Bold writing"],
+                get = function() return S().boldText and true or false end,
+                set = function(v) UI.SetReading("boldText", v and true or nil) UI.RefreshBold() end,
+                hint = L["Thicker letters in every size. No line breaks elsewhere."] },
             { type = "choice", label = L["Space between the lines"],
                 options = { { "tight", L["Tight"] }, { "normal", L["Normal"] }, { "wide", L["Wide"] } },
                 get = function() return S().lineGap or "normal" end,
@@ -647,9 +657,9 @@ UI:RegisterView({
         -- the tabs grow with the writing: wider, and each as tall as its two lines need
         function v:PlaceTabs()
             -- (the sections on the left page of the folio, the chosen one on the right page)
-            local tw = K.Fold(self.w or 2 * UI.FOLIO.pw)
+            -- (on one sheet they stay beside each other, the sections narrower)
+            local tw = K.Sides(book, self.w or 2 * UI.FOLIO.pw)
             tabs:SetWidth(tw)
-            book:Lay(tw)
             local y = 16
             for _, b in ipairs(self.tabs) do
                 b.sub:SetWidth(tw - 40)

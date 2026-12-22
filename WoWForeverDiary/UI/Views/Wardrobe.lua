@@ -207,14 +207,12 @@ UI:RegisterView({
         function v:Arrange()
             local W = self.w or scroll:GetWidth() or 0
             if W <= 0 then return end
-            local hw = host:GetWidth() or 0
-            local half = K.Fold(hw > 0 and hw or W)
-            book:Lay(half)
+            local half = K.Sides(book, W, 0.45)
             local cw = min(half, W - half) - 40
             self.head = self.head or K.PageHead(area)
             local y = self.head:Place(20, 20, cw, UI.PartLabel("wardrobe"))
             -- left page: the steps, the doll between the two columns of slots, the weapons below
-            local S = floor(34 * max(1, UI.FONT_SCALE or 1) + 0.5)
+            local S = floor(34 * min(1.5, max(1, UI.FONT_SCALE or 1)) + 0.5)          -- (larger the doll would not fit its page)
             local G = 6
             stepText:SetWidth(cw)
             stepText:ClearAllPoints()
@@ -257,6 +255,7 @@ UI:RegisterView({
             -- right page
             local x = half + 20
             local yr = 20
+            if not K.TwoPages() then cw = W - half - 40 end
             head:ClearAllPoints()
             head:SetPoint("TOPLEFT", area, "TOPLEFT", x, -yr)
             head:SetWidth(cw)

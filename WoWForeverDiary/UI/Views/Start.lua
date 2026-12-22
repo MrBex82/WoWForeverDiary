@@ -853,77 +853,35 @@ UI:RegisterView({
             -- (the gap after the last card is no content: counted, it made an empty fol. 2 where the cards end just
             -- above the foot of fol. 1, play test 5.12.)
             bottom = max(yL, yR) - GAP
-            scroll:SetContentHeight(bottom + 6)
+            -- (the margin below the last card may not begin a leaf either: cards ending at the very foot of fol. 1
+            -- sent their links alone to fol. 2, 22.12.)
+            scroll:SetContentHeight((H > 100 and bottom <= H) and min(bottom + 6, H) or bottom + 6)
         end
 
-        -- rows of cards: { card, span } or a stack of cards in one column
         function v:Arrange()
             local BW = self.w or scroll:GetWidth() or 0
             C.tasks.short, C.tasks.tight = nil, nil
+            -- (a stack of cards on one sheet may end anywhere on its last leaf)
+            scroll.noShortTail = K.TwoPages() or nil
             if K.TwoPages() then return self:ArrangeSpread(BW) end
             book:Lay(nil)
             self.rhead:SetShown(false)
             local W = BW - 2 * 20
             if W <= 0 then return end
-            local cols = (W >= 840 * UI.FK()) and 3 or 2
-            local cw = (W - (cols - 1) * GAP) / cols
-            local rows
-            local mem = (not C.memory.off) and C.memory or nil
-            if cols == 3 then
-                rows = {
-                    C.first.off and {} or { { C.first, 3 } },
-                    { { C.today, 2 }, { C.tasks, 1 } },
-                    { { C.new, 1 }, { mem or C.destination, 1 }, { mem and { C.destination, C.almost } or C.almost, 1 } },
-                    { { C.progress, 3 } },
-                }
-            else
-                rows = {
-                    C.first.off and {} or { { C.first, 2 } },
-                    { { C.today, 2 } },
-                    { { C.tasks, 1 }, { C.new, 1 } },
-                    { { mem or C.destination, 1 }, { mem and { C.destination, C.almost } or C.almost, 1 } },
-                    { { C.progress, 2 } },
-                }
-            end
+            -- (one sheet of big writing: the cards below each other, over its whole width)
+            C.progress:Hide()
+            C.new:Hide()
             local y = 20
-            for _, row in ipairs(rows) do
-                local x, rowH = 20, 0
-                local placed = {}
-                for _, cell in ipairs(row) do
-                    local w = cw * cell[2] + GAP * (cell[2] - 1)
-                    local item = cell[1]
-                    if item.Measure then
-                        local h = item:Measure(w)
-                        placed[#placed + 1] = { item, x, h }
-                        rowH = max(rowH, h)
-                    else
-                        -- a stack: the cards one below the other in one column
-                        local h1 = item[1]:Measure(w)
-                        local h2 = item[2]:Measure(w)
-                        placed[#placed + 1] = { item, x, h1, h2 }
-                        rowH = max(rowH, h1 + GAP + h2)
-                    end
-                    x = x + w + GAP
+            for _, card in ipairs({ C.first, C.today, C.tasks, C.new, C.destination, C.almost, C.memory }) do
+                if not card.off and not (card == C.new and (C.new.count or 0) == 0) then
+                    local h = card:Measure(W)
+                    card:ClearAllPoints()
+                    card:SetPoint("TOPLEFT", area, "TOPLEFT", 20, -y)
+                    card:SetWidth(W)
+                    card:SetHeight(h)
+                    card:Show()
+                    y = y + h + GAP
                 end
-                for _, p in ipairs(placed) do
-                    local item, px = p[1], p[2]
-                    if item.Measure then
-                        item:ClearAllPoints()
-                        item:SetPoint("TOPLEFT", area, "TOPLEFT", px, -y)
-                        item:SetHeight(rowH)
-                        item:Show()
-                    else
-                        item[1]:ClearAllPoints()
-                        item[1]:SetPoint("TOPLEFT", area, "TOPLEFT", px, -y)
-                        item[1]:SetHeight(p[3])
-                        item[2]:ClearAllPoints()
-                        item[2]:SetPoint("TOPLEFT", area, "TOPLEFT", px, -(y + p[3] + GAP))
-                        item[2]:SetHeight(rowH - p[3] - GAP)
-                        item[1]:Show()
-                        item[2]:Show()
-                    end
-                end
-                if #row > 0 then y = y + rowH + GAP end
             end
             scroll:SetContentHeight(max(20, y - GAP) + 6)
         end

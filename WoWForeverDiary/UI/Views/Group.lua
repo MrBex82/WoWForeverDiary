@@ -376,7 +376,9 @@ UI:RegisterView({
             self.ring:SetPoint("CENTER", self.rim, "CENTER")
             self.icon:ClearAllPoints()
             self.icon:SetPoint("CENTER", self.rim, "CENTER")
-            y = y + (self.rim:GetHeight() or 52) + 6
+            -- (one sheet of big writing: without the crest, so the parts fit the leaf)
+            for _, t in ipairs({ self.rim, self.ring, self.icon }) do t:SetShown(spread) end
+            if spread then y = y + (self.rim:GetHeight() or 52) + 6 end
             K.Recolor(self.title, K.PageTitleKey(), "display")
             self.title:SetJustifyH("CENTER")
             self.title:SetWidth(W)
@@ -421,6 +423,7 @@ UI:RegisterView({
                 if H < 100 or used <= H then break end
             end
             scroll:SetContentHeight(used)
+            scroll.onePage = spread or nil          -- (one sheet of big writing may run on)
             self:PlaceSide()
         end
         -- the group at a glance stands beside the first page; a second page of parts (big writing) stands alone

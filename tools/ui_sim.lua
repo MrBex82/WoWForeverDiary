@@ -708,6 +708,86 @@ for _, theme in ipairs({ "parchment", "modern", "contrast", "codex" }) do
     step("theme " .. theme .. " start", function() UI:OpenStart() end)
 end
 for _, k in ipairs({ 1.1, 1.2, 1.3, 1.4, 1.5, 1 }) do step("font " .. k, function() UI.SetFontScale(k) end) end
+step("a card used again", function()
+    local card = UI.NewCreatureCard(UI.holder)
+    local was = UI.FONT_SCALE
+    local sizes = {}
+    for _, k in ipairs({ 1, 2, 1 }) do
+        UI.FONT_SCALE = k
+        card:Fit(k)
+        local _, a = card.num:GetFont()
+        local _, b = card.badge.text:GetFont()
+        sizes[#sizes + 1] = a + b
+    end
+    UI.FONT_SCALE = was
+    if sizes[2] <= sizes[1] or sizes[3] ~= sizes[1] then error("the writing of a card keeps its old size: " .. table.concat(sizes, " ")) end
+end)
+step("a line used again", function()
+    local host = UI.Frame(UI.holder, 400, 400)
+    local r = UI.ListRow(host)
+    r:SetSize(300, 44)
+    r:Set({ name = "Tales of the Mine", right = "To read later" })
+    local want = r.name:GetWidth()
+    UI.Kit.Recolor(r.right, "soft", "small")
+    r:Set({ name = "Tales of the Mine", right = "To read later" })
+    if r.name:GetWidth() ~= want then error("measured in the writing of the line before: " .. r.name:GetWidth() .. " for " .. want) end
+end)
+-- one broad sheet (large writing): every part opens, every entry covers its list and leads back to it, no leaf of the
+-- diary or the world gets lost; bold writing on and off
+for _, k in ipairs({ 1.75, 2 }) do
+    local tag = "sheet " .. k
+    step(tag, function() UI.SetFontScale(k) UI.SetReading("boldText", k == 2 or nil) UI.RefreshBold() end)
+    step(tag .. " start", function() UI:OpenStart() audit(tag .. " start") if not UI.shell.sheet then error("the fold is still there") end end)
+    for _, g in ipairs(UI.NAV) do step(tag .. " group " .. g.key, function() UI.Router.Go(UI.GroupRoute(g)) audit(tag .. " group " .. g.key) end) end
+    for part in pairs(UI.PART_VIEW or {}) do
+        step(tag .. " " .. part, function()
+            UI.Router.Go(UI.PartRoute(part))
+            audit(tag .. " " .. part)
+            local v = UI.ViewInstance(UI.PartRoute(part).view)
+            if v.book and v.book.split then error("still laid out on two pages") end
+            if v.Select and v.CloseDetail and v.order and v.order[1] ~= nil and v.report then
+                v:Select(v.order[1])
+                if v.list.sf:IsShown() then error("the list shows through the open entry") end
+                UI.TurnPage(1)
+                if not (v.book.headBtn:IsShown() and v.book.sheetBack) then error("no way back to the list in the head") end
+                v.book.headBtn:Click()
+                if v.detail:IsShown() or not v.list.sf:IsShown() then error("the head did not lead back to the list") end
+            end
+        end)
+    end
+    step(tag .. " diary", function()
+        UI.Router.Go({ view = "diary" })
+        local v = UI.ViewInstance("diary")
+        if v:NumSpreads() ~= v.read.scroll:NumPages() then error("leaves of the day are left out") end
+        v.indexBtn:Click()
+        if not v.index:IsShown() then error("the chapters do not open") end
+        v.indexBtn:Click()
+        if v.index:IsShown() then error("the chapters do not close") end
+    end)
+    step(tag .. " world", function()
+        UI.Router.Go({ view = "world", cont = 1415 })
+        local v = UI.ViewInstance("world")
+        if v:NumSpreads() ~= 1 + v.report.scroll:NumPages() then error("leaves of the report are left out") end
+        UI.TurnPage(1)
+        if v.sideL:IsShown() or not v.side:IsShown() then error("the report is not on the sheet") end
+        UI.TurnPage(-1)
+    end)
+    step(tag .. " cover", function()
+        UI:RefreshCover()
+        local _, size = UI.cover.name:GetFont()
+        if size > 36 then error("the name on the cover grew over its plate: " .. size) end
+        if UI.FONT_SCALE ~= k then error("the size of the writing was not set back") end
+    end)
+    for i = 1, #UI.SettingsSchema() do step(tag .. " settings " .. i, function() UI.Router.Go({ view = "settings", section = i }) end) end
+    step(tag .. " help", function() UI.Router.Go({ view = "help" }) audit(tag .. " help") end)
+end
+step("two pages again", function()
+    UI.SetFontScale(1)
+    UI.SetReading("boldText", nil)
+    UI.RefreshBold()
+    UI.Router.Go(UI.PartRoute("bestiary"))
+    if UI.shell.sheet or not UI.ViewInstance(UI.PartRoute("bestiary").view).book.split then error("the fold did not come back") end
+end)
 if SAVED then          -- (the checks below expect the demo's data: with saved data the test ends here)
     if #errors == 0 then print("OK: saved data of " .. tostring(arg[2]) .. " loaded, every view opened without an error") os.exit(0) end
     print(#errors .. " error(s) with saved data:")

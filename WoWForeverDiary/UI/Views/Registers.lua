@@ -66,6 +66,8 @@ local function makeRow(parent)
         if o.mark then self.mark:SetShape(o.mark) self.mark:SetColorKey(o.markKey or "pos") end
         local col = o.ring or { 0.4, 0.3, 0.2 }
         self.ring:SetVertexColor(col[1], col[2], col[3], o.icon and 1 or 0.35)
+        -- (a line used again may still have the small writing of a long name: measured in it, the figure lay on the name)
+        K.Recolor(self.right, "soft", "strong")
         self.right:SetText(o.right or "")
         self.right2:SetText(o.right2 or "")
         local room = self:GetWidth() - 56 - max(self.right:GetStringWidth(), self.right2:GetStringWidth()) - 20

@@ -12,7 +12,11 @@ UI.VIEW_PLACE.prologue = { "diary", "prologue" }
 UI.PART_LABEL.prologue = "Before the diary"
 
 local SHOW_QUESTS = 16     -- (24 pushed the last line onto a second leaf, play test 9.12.)
-local LINE = 22         -- the ruled lines of the prologue
+-- the ruled lines of the prologue, further apart where the writing is taller than they are
+local function ruleH()
+    local _, size = UI.TypeFont("body")
+    return max(22, size + 2)
+end
 
 -- hours with one decimal ("43,7 Std.")
 local function hrs(sec) return sec and format(L["%s hrs"], WFD:Dec(sec / 3600)) or "?" end
@@ -56,8 +60,9 @@ UI:RegisterView({
         UI.Skin.Add(eb, function(e)
             local font, size = UI.TypeFont("body")
             e:SetFont(font, size + 1, "")
-            e:SetSpacing(LINE - (size + 1))
+            e:SetSpacing(ruleH() - (size + 1))
             e:SetTextColor(UI.Tok("ink"))
+            UI.EditBold(e)
         end)
         eb.hint = K.Text(area, "body", "muted")
         eb.hint:SetPoint("TOPLEFT", eb, "TOPLEFT", 0, 0)
@@ -92,10 +97,7 @@ UI:RegisterView({
             local W = self.w or scroll:GetWidth() or 0
             if W <= 0 or not self.unseen then return end
             local C = WFD.C
-            local hw = host:GetWidth() or 0
-            local half = K.Fold(hw > 0 and hw or W)
-            book:Lay(half)
-            local cw = min(half, W - half) - 40
+            local cw, x2, sheet = K.Columns(book, W)
             self.head = self.head or K.PageHead(area)
             local y = self.head:Place(20, 20, cw, titleOf())
             local zone = C.startZone and WFD:Place(C.startZone, "in")
@@ -219,7 +221,7 @@ UI:RegisterView({
             local yl = y + 34
 
             -- right page
-            local xr, yr = half + 20, 20
+            local xr, yr = x2, sheet and yl + 20 or 20
             proHead:ClearAllPoints()
             proHead:SetPoint("TOPLEFT", area, "TOPLEFT", xr, -yr)
             proHead:SetWidth(cw)
@@ -231,6 +233,7 @@ UI:RegisterView({
             yr = yr + proHint:GetStringHeight() + 14
             eb.hint:SetText(L["Write here ..."])
             local hostH = host:GetHeight() or 500
+            local LINE = ruleH()
             local nLines = max(10, floor((max(hostH, yl) - yr - 50) / LINE))
             eb:ClearAllPoints()
             eb:SetPoint("TOPLEFT", area, "TOPLEFT", xr, -yr)

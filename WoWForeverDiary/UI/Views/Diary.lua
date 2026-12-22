@@ -315,11 +315,13 @@ UI:RegisterView({
         v.where = K.Text(v.foot, "small", "muted", "CENTER")
         v.where:SetWordWrap(false)
         -- in a narrow window the index folds away: these two open it and ask for a day
-        v.indexBtn = K.IconButton(v.foot, "menu", { L["Chapters"] }, function()
+        v.indexBtn = K.Button(v.foot, L["Chapters"], "ghost", function()
             v.indexOpen = not v.indexOpen
+            -- (the chapters open over the first leaf of the day)
+            if v.indexOpen and (v.spread or 1) > 1 then v:ShowSpread(1) end
             v:Arrange()
         end)
-        v.jumpBtn = K.IconButton(v.foot, "text:#", { L["Go to day"] }, function() v.jump:Click() end)
+        v.jumpBtn = K.Button(v.foot, L["Go to day"], "ghost", function() v.jump:Click() end)
         -- in the styles of the book the day before and after are the arrows in the outer corners of the open book,
         -- as in the old book; Modern and Strong contrast keep the two buttons in the foot
         v.cprev = K.CornerArrow(v.book, -1, L["Day before"], function() v:Turn(-1, true) end)
@@ -333,12 +335,20 @@ UI:RegisterView({
         -- the next page of the day, else one day on, or back (back to the last page of the day before)
         function v:NumSpreads()
             local n = self.read.scroll:NumPages()
+            if not K.TwoPages() then return max(1, n) end          -- (one sheet: a leaf at a time)
             return 1 + math.ceil((n - 1) / 2)
         end
         function v:ShowSpread(k)
             k = max(1, min(self:NumSpreads(), k or 1))
             self.spread = k
             local first = k == 1
+            if not K.TwoPages() then
+                self.pageL:Hide()
+                self.index:SetShown(first and self.indexOpen or false)
+                self.indexCard:SetShown(first and self.indexOpen or false)
+                self.read.scroll:PageTo(k)
+                return
+            end
             self.index:SetShown(first)
             self.pageL:SetShown(not first)
             if first then
@@ -417,14 +427,24 @@ UI:RegisterView({
             self.where:SetText(self.day and format(L["Day %d of %d"], self.day, days[#days] or self.day) or "")
             -- the place in the diary stands at the foot of the page, as the number of a printed page
             self.book:SetFolio(nil, self.where:GetText())
+            -- (big writing and a high day: only the two numbers, or the line ran into "Day after")
+            local t, pw = self.book.orn[2].text, self.book.right:GetWidth() or 0
+            local tw = t.GetUnboundedStringWidth and t:GetUnboundedStringWidth() or t:GetStringWidth() or 0
+            if pw > 100 and tw / 2 + 10 > pw / 2 - K.CORNER_IN - self.cnext:GetWidth() then
+                self.book:SetFolio(nil, self.day .. " / " .. (days[#days] or self.day))
+            end
             self.where:SetText("")
             -- shown only where it fits whole between the buttons (larger writing, a narrow window)
             local room = (self.foot:GetWidth() or 0) - self.prev:GetWidth() - self.nextB:GetWidth() - self.mark:GetWidth() - 36 - (self.narrow and 70 or 0)
             self.where:SetShown(self.where:GetStringWidth() <= room)
             -- very narrow (big writing, a small window): the bookmark stays in the head bar, its button here goes
             local fw = self.foot:GetWidth() or 0
-            self.mark:SetShown(fw <= 0 or self.prev:GetWidth() + self.nextB:GetWidth() + self.mark:GetWidth() + 24
-                + (self.narrow and 70 or 0) <= fw)
+            if self.narrow then
+                -- (one sheet: the bookmark in the middle between "Chapters" and "Go to day")
+                self.mark:SetShown(fw <= 0 or 2 * max(self.indexBtn:GetWidth(), self.jumpBtn:GetWidth()) + self.mark:GetWidth() + 16 <= fw)
+            else
+                self.mark:SetShown(fw <= 0 or self.prev:GetWidth() + self.nextB:GetWidth() + self.mark:GetWidth() + 24 <= fw)
+            end
         end
 
         ------------------------------------------------------------------------
@@ -626,7 +646,6 @@ UI:RegisterView({
             self.index:SetShown((not narrow or self.indexOpen) and (self.spread or 1) == 1)
             self.indexBtn:SetShown(narrow)
             self.jumpBtn:SetShown(narrow)
-            self.indexBtn:SetActive(narrow and self.indexOpen)
             -- the book covers the two pages of the folio
             local book = self.book
             book:ClearAllPoints()
@@ -646,21 +665,22 @@ UI:RegisterView({
                 self.indexCard:SetFrameLevel(host:GetFrameLevel() + 29)
             else
                 self.index:SetParent(book.left)
-                self.index:SetPoint("TOPLEFT", book.left, "TOPLEFT", 20, -K.PAGE_HEAD)
+                self.index:SetPoint("TOPLEFT", book.left, "TOPLEFT", 20, -K.HeadRoom())
                 self.index:SetPoint("BOTTOMRIGHT", book.left, "BOTTOMRIGHT", -24, K.PAGE_FOOT)
             end
             self.index:SetFrameLevel((narrow and host:GetFrameLevel() + 30) or (book:GetFrameLevel() + 2))
             -- the right page: the day in a column of a good length to read, the foot at the bottom of the page
-            local footH = 44
+            -- (big writing: the links stand clear above the arrows in the corners)
+            local footH = narrow and floor(30 * k) or 44
             local rw = BW - (split or 0)
             local pw = min(rw - 28, floor(PAGE_W * k))
             self.page:ClearAllPoints()
-            self.page:SetPoint("TOPLEFT", book.right, "TOPLEFT", floor((rw - pw) / 2), -K.PAGE_HEAD)
-            self.page:SetSize(pw, max(100, BH - K.PAGE_HEAD - K.PAGE_FOOT - footH))
+            self.page:SetPoint("TOPLEFT", book.right, "TOPLEFT", floor((rw - pw) / 2), -K.HeadRoom())
+            self.page:SetSize(pw, max(100, BH - K.HeadRoom() - K.PAGE_FOOT - footH))
             -- (the day going on on the left page: the same column, so its pages break alike)
             self.pageL:ClearAllPoints()
-            self.pageL:SetPoint("TOPLEFT", book.left, "TOPLEFT", floor(((split or rw) - pw) / 2), -K.PAGE_HEAD)
-            self.pageL:SetSize(pw, max(100, BH - K.PAGE_HEAD - K.PAGE_FOOT - footH))
+            self.pageL:SetPoint("TOPLEFT", book.left, "TOPLEFT", floor(((split or rw) - pw) / 2), -K.HeadRoom())
+            self.pageL:SetSize(pw, max(100, BH - K.HeadRoom() - K.PAGE_FOOT - footH))
             self.foot:ClearAllPoints()
             self.foot:SetPoint("TOPLEFT", self.page, "BOTTOMLEFT", 0, -2)
             self.foot:SetSize(pw, footH - 8)
@@ -683,9 +703,9 @@ UI:RegisterView({
             self.indexBtn:ClearAllPoints()
             if inBook then self.indexBtn:SetPoint("LEFT", self.foot, "LEFT", 0, 0) else self.indexBtn:SetPoint("LEFT", self.prev, "RIGHT", 6, 0) end
             self.jumpBtn:ClearAllPoints()
-            self.jumpBtn:SetPoint("LEFT", self.indexBtn, "RIGHT", 4, 0)
+            self.jumpBtn:SetPoint("RIGHT", self.foot, "RIGHT", 0, 0)
             self.where:ClearAllPoints()
-            self.where:SetPoint("LEFT", narrow and self.jumpBtn or self.prev, "RIGHT", 8, 0)
+            self.where:SetPoint("LEFT", narrow and self.indexBtn or self.prev, "RIGHT", 8, 0)
             self.where:SetPoint("RIGHT", self.mark, "LEFT", -8, 0)
             self:PaintFoot()
         end

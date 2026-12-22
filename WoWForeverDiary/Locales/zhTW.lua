@@ -1986,3 +1986,6 @@ L["For this character. Every day of the diary is told anew in it."] = "僅用於
 L["Copy a report of errors"] = "複製錯誤報告"
 L["Report of errors"] = "錯誤報告"
 L["Ctrl+C copies. Paste it into a comment on the addon's page."] = "按 Ctrl+C 複製，然後貼到插件頁面的留言中。"
+L["Bold writing"] = "粗體字"
+L["Thicker letters in every size. No line breaks elsewhere."] = "任何大小的字都更粗。換行位置不變。"
+L["From 175% on the book opens as one broad sheet instead of two pages."] = "從175%起，書以一張寬頁展開，而不是兩頁。"

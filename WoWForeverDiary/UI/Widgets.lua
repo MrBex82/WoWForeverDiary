@@ -294,6 +294,43 @@ end
 ------------------------------------------------------------------------
 -- Text
 ------------------------------------------------------------------------
+-- Bold writing (Settings > Appearance): the fonts of the game have no bold cut. The letters are printed a second time
+-- in their own colour, a hair to the right: thicker strokes, but no line gets wider or breaks elsewhere.
+function UI.IsBold() return WFD.S and WFD.S.boldText and true or false end
+function UI.Embolden(fs)
+    local r, g, b, a = fs:GetTextColor()
+    local _, size = fs:GetFont()
+    fs:SetShadowColor(r or 1, g or 1, b or 1, a or 1)
+    fs:SetShadowOffset(math.max(0.6, (size or 13) * 0.04), 0)
+end
+-- the same for a field to write in
+function UI.EditBold(e)
+    if UI.IsBold() then UI.Embolden(e) else e:SetShadowOffset(0, 0) end
+end
+-- a text given another colour later keeps its second print in that colour
+function UI.FollowBold(fs)
+    local set = fs.SetTextColor
+    fs.SetTextColor = function(self, ...)
+        set(self, ...)
+        if UI.IsBold() then UI.Embolden(self) end
+    end
+end
+-- the texts that are not painted by the skin: set again when the switch is turned
+local plainTexts = setmetatable({}, { __mode = "k" })
+local function plainShadow(fs, shadow)
+    if UI.IsBold() then
+        UI.Embolden(fs)
+    elseif shadow then
+        fs:SetShadowColor(0, 0, 0, 0.85)
+        fs:SetShadowOffset(1, -1)
+    else
+        fs:SetShadowOffset(0, 0)
+    end
+end
+function UI.RefreshBold()
+    for fs, shadow in pairs(plainTexts) do plainShadow(fs, shadow) end
+end
+
 function UI.Text(parent, size, color, justify, font, shadow)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     size = UI.FS and UI.FS(size or 12) or (size or 12)
@@ -302,14 +339,11 @@ function UI.Text(parent, size, color, justify, font, shadow)
     if fs:SetFont(font or UI.FONT, size, "") == false then
         fs:SetFont(UI.FONT, size, "")
     end
+    UI.FollowBold(fs)
     fs:SetTextColor(col4(color or c.ink))
     fs:SetJustifyH(justify or "LEFT")
-    if shadow then
-        fs:SetShadowColor(0, 0, 0, 0.85)
-        fs:SetShadowOffset(1, -1)
-    else
-        fs:SetShadowOffset(0, 0)
-    end
+    plainTexts[fs] = shadow and true or false
+    plainShadow(fs, shadow)
     return fs
 end
 

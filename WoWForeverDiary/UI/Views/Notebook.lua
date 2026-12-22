@@ -279,6 +279,7 @@ UI:RegisterView({
             local font, size = UI.TypeFont("body")
             e:SetFont(font, size, "")
             e:SetTextColor(UI.Tok("ink"))
+            UI.EditBold(e)
             measure:SetFont(font, size, "")
             for _, n in ipairs(v.nums) do n:SetFont(font, max(9, size - 1), "") end
         end)
@@ -429,10 +430,9 @@ UI:RegisterView({
             -- (in the book "New page" is a link in ink, as "Remove this page" beside it, 8.12.)
             local as = K.IsBook() and "ghost" or "secondary"
             if self.add.style ~= as then self.add.style = as K.Repaint(self.add) end
-            local W, H = self.w or host:GetWidth() or 0, self.h or host:GetHeight() or 0
+            local W, H = self.w or host:GetWidth() or 0, self.fullH and self.fullH - K.BookH() or host:GetHeight() or 0
             if W <= 0 or H <= 0 then return end
-            local lw = K.Fold(W)          -- the pages on the left page of the folio, the open page on the right one
-            book:Lay(lw)
+            local lw = K.Sides(book, W)          -- the pages on the left page of the folio, the open page on the right one
             left:ClearAllPoints()
             left:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
             left:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 0, 0)
@@ -498,7 +498,7 @@ UI:RegisterView({
             self.edit:ClearFocus()
         end
         function v:Layout(w, h)
-            self.w, self.h = w - K.BOOK_W, h - K.BOOK_H          -- inside the book
+            self.w, self.fullH = w - K.BOOK_W, h          -- inside the book
             self:Arrange()
         end
         UI.OnRestyle(function() if host:IsVisible() then v:Arrange() end end)

@@ -824,6 +824,7 @@ UI:RegisterView({
                 for i = 1, self.n or 0 do cw = max(cw, self.rows[i].cols[k]:GetStringWidth()) end
                 cws[k] = ceil(cw) + 14
             end
+            local headH = 19
             local rights = { iw - cws[3] - cws[2], iw - cws[3], iw }
             for i, hd in ipairs(self.colHeads) do
                 hd:SetShown(any)
@@ -835,7 +836,9 @@ UI:RegisterView({
                 end
             end
             if any then
-                y = y + 18
+                local hh = max(18, ceil(self.colHeads[1]:GetStringHeight()) + 2)
+                headH = hh + 1
+                y = y + hh
                 self.rubric:Put(PAD, y, inner, 1)
                 y = y + 1
             end
@@ -857,8 +860,9 @@ UI:RegisterView({
                     r.day:ClearAllPoints()
                     r.day:SetPoint("LEFT", 2, 0)
                     r.mark:ClearAllPoints()
-                    r.mark:SetPoint("LEFT", r, "LEFT", 40, 0)
-                    r.mark:SetShown(40 + r.mark:GetStringWidth() + 6 <= rights[1] - cws[1])
+                    local mx = max(40, ceil(r.day:GetStringWidth()) + 10)
+                    r.mark:SetPoint("LEFT", r, "LEFT", mx, 0)
+                    r.mark:SetShown(mx + r.mark:GetStringWidth() + 6 <= rights[1] - cws[1])
                     for k, t in ipairs(r.cols) do
                         t:ClearAllPoints()
                         t:SetPoint("RIGHT", r, "LEFT", rights[k] - 6, 0)
@@ -872,7 +876,7 @@ UI:RegisterView({
             y = top + fit * rh
             -- the column rules run from the heads to the last line
             if any then
-                for k = 1, 3 do self.rubric:Put(PAD + rights[k] - cws[k], top - 19, 1, y - top + 19) end
+                for k = 1, 3 do self.rubric:Put(PAD + rights[k] - cws[k], top - headH, 1, y - top + headH) end
             end
             self.rubric:End()
             self.thin:End()
@@ -1160,10 +1164,7 @@ UI:RegisterView({
         function v:Arrange()
             local W = self.w or scroll:GetWidth() or 0
             if W <= 0 then return end
-            local hw = host:GetWidth() or 0
-            local half = K.Fold(hw > 0 and hw or W)
-            book:Lay(half)
-            local cw = min(half, W - half) - 40
+            local cw, x2, sheet = K.Columns(book, W)
             self.head = self.head or K.PageHead(area)
             local y = self.head:Place(20, 20, cw, UI.PartLabel("ledger"))
             local function put(cd, x, at, room)
@@ -1180,10 +1181,10 @@ UI:RegisterView({
             -- (the leaf is the height of the scroll area, less the foot of the page: 16 px left the hint of the days
             -- on the next leaf, play test 10.12.)
             local pageH = scroll:GetHeight() or host:GetHeight() or 0
-            local room = (K.IsBook() and pageH > 0) and (pageH - yl - 48) or nil
+            local room = (K.IsBook() and pageH > 0 and not sheet) and (pageH - yl - 48) or nil
             yl = put(dayCard, 20, yl, room)
-            local yr = put(acct, half + 20, 20)
-            yr = put(ah, half + 20, yr)
+            local yr = put(acct, x2, sheet and yl or 20)
+            yr = put(ah, x2, yr)
             scroll:SetContentHeight(max(yl, yr) + 6)
         end
         function v:Refresh()

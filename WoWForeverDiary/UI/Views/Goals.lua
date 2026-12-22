@@ -183,8 +183,16 @@ local function arrange(scroll, rows, W, head, title, book, pages, alt)
     if book then book:Lay(nil) end
     local inner = W - 40
     local y = head and head:Place(20, 20, inner, title) or 20
+    -- (a few pixels too many for the leaf: the cards stand closer, rather than a second leaf with nothing on it)
+    local GAP, H = GAP, leafHeight(scroll)
+    if H and not K.TwoPages() then
+        local sum, n = y, 0
+        for _, row in ipairs(rows) do for _, cd in ipairs(row) do sum, n = sum + cd:Measure(min(inner, 900)) + GAP, n + 1 end end
+        local over = sum - GAP + 6 - H
+        if over > 0 and over <= (n - 1) * (GAP - 2) then GAP = GAP - math.ceil(over / (n - 1)) end
+    end
     for _, row in ipairs(rows) do
-        local two = #row == 2 and inner >= 760
+        local two = #row == 2 and inner >= 760 and K.TwoPages()
         if two then
             local cw = (inner - GAP) / 2
             local h1, h2 = row[1]:Measure(cw), row[2]:Measure(cw)
@@ -205,7 +213,7 @@ local function arrange(scroll, rows, W, head, title, book, pages, alt)
             end
         end
     end
-    scroll:SetContentHeight(y + 6)
+    scroll:SetContentHeight(y - GAP + 6)          -- (the gap after the last card is no content)
 end
 
 ------------------------------------------------------------------------
@@ -432,7 +440,7 @@ UI:RegisterView({
             if W <= 0 then return end
             arrange(scroll, { { day, long }, { own } }, W, pageHead, UI.PartLabel("tasks"), book, { { day, long }, { own } },
                 { { day }, { long, own } })
-            scroll.onePage = true          -- (K.PageAudit: the tasks fit one leaf)
+            scroll.onePage = K.TwoPages() or nil          -- (K.PageAudit: the tasks fit one leaf, not one sheet of big writing)
         end
         function v:Refresh()
             for _, cd in ipairs(cards) do

@@ -2002,3 +2002,6 @@ L["For this character. Every day of the diary is told anew in it."] = "Para este
 L["Copy a report of errors"] = "Copiar un informe de errores"
 L["Report of errors"] = "Informe de errores"
 L["Ctrl+C copies. Paste it into a comment on the addon's page."] = "Ctrl+C copia. Pégalo después en un comentario en la página del addon."
+L["Bold writing"] = "Letra gruesa"
+L["Thicker letters in every size. No line breaks elsewhere."] = "Letras más gruesas en todos los tamaños. Ninguna línea se corta de otra forma."
+L["From 175% on the book opens as one broad sheet instead of two pages."] = "A partir del 175% el libro se abre como una sola hoja ancha en lugar de dos páginas."

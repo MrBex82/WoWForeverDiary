@@ -210,7 +210,16 @@ function UI:CoverTooltip(owner)
     GameTooltip:Show()
 end
 
-function UI:RefreshCover()
+-- the plates of the cover are painted: its writing grows no further than 120 %, larger lines lay on each other
+local function withCoverWriting(fn, ...)
+    local k = UI.FONT_SCALE
+    UI.FONT_SCALE = min(k or 1, 1.2)
+    local ok, err = pcall(fn, ...)
+    UI.FONT_SCALE = k
+    if not ok then WFD:Error("cover", err) end
+end
+
+local function refreshCover(self)
     local cv = self.cover
     if not cv or not WFD.C then return end
     local C = WFD.C
@@ -250,6 +259,7 @@ function UI:RefreshCover()
     if cv.hasArt then UI:CoverMap() end
     cv.demo:SetShown(WFD.demo and true or false)
 end
+function UI:RefreshCover() withCoverWriting(refreshCover, self) end
 
 -- The map in the leather: the zone where the journey began (else the one I stand in), in the round medallion of the
 -- board as a faint warm print (8.12.: a cover of its own for a travel diary; 10.12.: round, light, under the rose)
@@ -680,7 +690,7 @@ function UI:Build()
     measureFrame:ClearAllPoints()
     measureFrame:SetPoint("TOPLEFT", h, "TOPLEFT", 0, 0)
     measureFrame:SetFrameLevel(1)
-    buildCover(h)
+    withCoverWriting(buildCover, h)
 
     h:Hide()
 end

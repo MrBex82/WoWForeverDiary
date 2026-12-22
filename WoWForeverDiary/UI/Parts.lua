@@ -524,6 +524,16 @@ local function newCard(parent)
     -- the card grows with the size of the writing (its writing grows, so its picture and plate grow with it;
     -- at 150 % a name of three words did not fit the plate any more)
     function f:Fit(k)
+        -- (cards are used again: after another size of the writing was chosen their small texts take it too, else
+        -- those made at 200 % lay over each other at 100 %)
+        if self.fontK ~= UI.FONT_SCALE then
+            self.fontK = UI.FONT_SCALE
+            for _, t in ipairs({ { self.num, 10 }, { self.lvl, 10 }, { self.silNote, 9 }, { self.badge.text, 11 },
+                { self.new, 10, UI.HEAD }, { self.master, 8, UI.HEAD }, { self.sil, 34, UI.HEAD }, { self.q, 40, UI.HEAD },
+                { self.qsub, 10 } }) do
+                t[1]:SetFont(t[3] or UI.FONT, UI.FS(t[2]), "")
+            end
+        end
         if self.k == k then return end
         self.k = k
         self:SetSize(CARD_W * k, CARD_H * k)
@@ -638,6 +648,13 @@ local function newCard(parent)
         end
         fitName(self.name, m.name or "?", self.k)
         self.badge:SetCount(UI.ShortCount(m.kills), UI.BADGE_COLOURS[rarityOf(m)] or UI.BADGE_COLOURS.normal)
+        -- (the word of a connoisseur ends before the count: at 150 % it ran into one of three figures)
+        local size, room = UI.FS(8), self.window:GetWidth() - self.badge:GetWidth() - 12
+        self.master:SetFont(UI.HEAD, size, "")
+        while size > 9 and room > 20 and self.master:GetStringWidth() > room do
+            size = size - 1
+            self.master:SetFont(UI.HEAD, size, "")
+        end
         -- new since the bestiary was last looked at (shown once: the next look counts it as read)
         local isNew = UI.IsNew and UI.IsNew("bestiary", m.first)
         self.new:SetText(isNew and L["NEW"] or "")

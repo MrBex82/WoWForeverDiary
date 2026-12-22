@@ -107,7 +107,10 @@ local function shadePage(p, side)
     UI.Gradient(p.top, "VERTICAL", col(0), col(0.30))
     UI.Gradient(p.bottom, "VERTICAL", col(0.34), col(0))
     p.crease:SetVertexColor(0, 0, 0, light and 0.35 or 0.6)
-    p.crease:SetShown(side == "left")
+    -- (one broad sheet, large writing: no fold between the pages)
+    local sheet = S and S.sheet or false
+    p.crease:SetShown(side == "left" and not sheet)
+    inner:SetShown(not sheet)
     inner:SetWidth(48)
     outer:SetWidth(28)
 end
@@ -175,6 +178,7 @@ local function paintBook()
             p.paper:SetVertexColor(1, 1, 1, 1)
             -- (the right page further on in the pattern, so the two pages are not alike)
             local u, v = (i - 1) * 0.37, (i - 1) * 0.21
+            if S.sheet then u, v = (i - 1) * PW / 512, 0 end          -- (one sheet: the pattern goes on)
             p.paper:SetTexCoord(u, u + PW / 512, v, v + PH / 512)
         end
         shadePage(p, p.side)
@@ -195,6 +199,14 @@ local function paintBook()
     if UI.RefreshTabs then UI:RefreshTabs() end
 end
 UI.PaintBook = paintBook
+
+-- the open pages as one broad sheet (on) or as two with the fold between them: told by the book of the view (Lay)
+function UI.SetSheet(on)
+    on = on and true or false
+    if not S or (S.sheet or false) == on then return end
+    S.sheet = on
+    paintBook()
+end
 
 ------------------------------------------------------------------------
 -- The thumb tabs: Liber I to VII (the groups of the register), the register (search) and the settings
@@ -1856,6 +1868,8 @@ function UI:ShowRoute(route)
     if UI.EnterPart then UI.EnterPart(place and place[2]) end
     -- the controls of the place before go; the view shows its own again as it fills
     K.HideControls()
+    -- (a view without a book of its own, the endpapers, always lies on two pages)
+    if not (v.book or (v.host and v.host.book)) then UI.SetSheet(false) end
     v:Show(route)
     if place and UI.PartSeen then UI.PartSeen(place[2]) end
     self:RefreshTabs()

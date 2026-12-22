@@ -1997,3 +1997,6 @@ L["For this character. Every day of the diary is told anew in it."] = "Для э
 L["Copy a report of errors"] = "Скопировать отчёт об ошибках"
 L["Report of errors"] = "Отчёт об ошибках"
 L["Ctrl+C copies. Paste it into a comment on the addon's page."] = "Ctrl+C копирует. Затем вставьте текст в комментарий на странице аддона."
+L["Bold writing"] = "Жирный шрифт"
+L["Thicker letters in every size. No line breaks elsewhere."] = "Более толстые буквы при любом размере. Переносы строк не меняются."
+L["From 175% on the book opens as one broad sheet instead of two pages."] = "Начиная со 175% книга открывается одним широким листом вместо двух страниц."

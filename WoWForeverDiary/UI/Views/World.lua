@@ -367,7 +367,7 @@ UI:RegisterView({
         -- the leaves: fol. 1 the plate, then the pages of the report two by two
         function v:NumSpreads()
             local n = self.report.scroll:NumPages()
-            return 1 + math.ceil(n / 2)
+            return 1 + (K.TwoPages() and math.ceil(n / 2) or n)
         end
         function v:ShowSpread(k)
             k = max(1, min(self:NumSpreads(), k or 1))
@@ -375,8 +375,11 @@ UI:RegisterView({
             local plate = k == 1
             self.plate:SetShown(plate)
             self.side:SetShown(not plate)
-            self.sideL:SetShown(not plate)
-            if not plate then
+            local two = K.TwoPages()
+            self.sideL:SetShown(not plate and two)
+            if not plate and not two then
+                self.report.scroll:PageTo(k - 1)
+            elseif not plate then
                 self.reportL.scroll:PageTo(2 * k - 3)
                 self.report.scroll:PageTo(2 * k - 2, true)
             end
@@ -722,10 +725,11 @@ UI:RegisterView({
         -- the layout
         ------------------------------------------------------------------------
         function v:Arrange()
-            local W, H = self.w or host:GetWidth() or 0, self.h or host:GetHeight() or 0
+            local W, H = self.w or host:GetWidth() or 0, self.fullH and self.fullH - K.BookH() or host:GetHeight() or 0
             if W <= 0 or H <= 0 then return end
-            local fold = K.Fold(W)
-            book:Lay(fold)
+            local fold, two = K.Fold(W), K.TwoPages()
+            book:Lay(two and fold or nil)
+            self.fold:SetShown(two)          -- (the shadow of the fold on the map)
             -- the pages of the report (fol. 2 on): one column on each page, as far from the fold on both
             self.sideL:ClearAllPoints()
             self.sideL:SetPoint("TOPLEFT", host, "TOPLEFT", 12, -12)
@@ -734,7 +738,7 @@ UI:RegisterView({
             self.side:ClearAllPoints()
             self.side:SetPoint("TOPRIGHT", host, "TOPRIGHT", -12, -12)
             self.side:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -12, 12)
-            self.side:SetWidth(W - fold - 30)
+            self.side:SetWidth(two and (W - fold - 30) or (W - 24))
 
             -- the bar: on the left page the continent, the way up, the replay; on the right page the layers
             -- (nothing is written across the fold; lines break where the page ends)
@@ -745,7 +749,7 @@ UI:RegisterView({
                 self.up:SetLabel(e and e.name or L["World map"])
             end
             self.replay:SetShown(not zone and self.contID ~= nil and self.contID ~= OTHER)
-            local x0, x1, x, y, rowH, low = PAD, fold - PAD, PAD, -12, 0, 0
+            local x0, x1, x, y, rowH, low = PAD, (two and fold or W) - PAD, PAD, -12, 0, 0
             local function put(f, gap)
                 local fw, fh = f:GetWidth(), f:GetHeight()
                 if x > x0 and x + fw > x1 then x, y, rowH = x0, y - rowH - 8, 0 end
@@ -767,7 +771,8 @@ UI:RegisterView({
             for _, b in ipairs(self.chips) do b:SetShown(zone) end
             if zone then
                 self:PaintChips()
-                x0, x1, x, y, rowH = fold + PAD, W - PAD, fold + PAD, -12, 0
+                -- (one sheet: the layers go on in the line of the way up)
+                if two then x0, x1, x, y, rowH = fold + PAD, W - PAD, fold + PAD, -12, 0 end
                 for _, b in ipairs(self.chips) do put(b, 16) end
             end
             local barH = low + 10
@@ -776,7 +781,7 @@ UI:RegisterView({
             self.bar:SetSize(W, barH)
 
             -- the map: as large as fits, in the proportions of the game's maps, its middle on the fold
-            local footH = 24
+            local footH = two and 24 or floor(24 * UI.FK())
             local half = min(fold, W - fold) - PAD
             local aw, ah = 2 * half, H - barH - footH - 8
             local mw, mh = aw, floor(aw / 1.5)
@@ -791,7 +796,7 @@ UI:RegisterView({
             -- under the map: the key on a continent on the left page, the hint about the mouse on the right one
             self.legend:SetShown(not zone)
             self.hint:ClearAllPoints()
-            self.hint:SetWidth(max(60, mw / 2 - 12))
+            self.hint:SetWidth(max(60, (two or not zone) and mw / 2 - 12 or mw))
             self.hint:SetPoint("TOPRIGHT", self.mount, "BOTTOMRIGHT", 0, -6)
             if not zone then
                 local lx = 0
@@ -823,7 +828,7 @@ UI:RegisterView({
         end
 
         function v:Layout(w, h)
-            self.w, self.h = w - K.BOOK_W, h - K.BOOK_H          -- inside the book
+            self.w, self.fullH = w - K.BOOK_W, h          -- inside the book
             if not self.loaded then return end
             if self:Arrange() then self:QueueDraw() else self:FillSide() end
         end

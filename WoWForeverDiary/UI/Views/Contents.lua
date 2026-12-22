@@ -30,7 +30,7 @@ UI.ReportView({
     key = "contents", label = "Contents", spread = true,
     fill = function(rp, v)
         -- (K.PageAudit: the contents fit one spread)
-        for _, p in ipairs(v.pages) do p.scroll.onePage = true end
+        for _, p in ipairs(v.pages) do p.scroll.onePage = UI.Kit.TwoPages() or nil end
         local counts = UI.NewCounts and UI.NewCounts() or {}
         local M = margin()
         local function part(name, key, route)

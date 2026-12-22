@@ -115,10 +115,7 @@ UI:RegisterView({
             if W <= 0 or not self.levels then return end
             for k in pairs(used) do used[k] = 0 end
             nPips = 0
-            local hw = host:GetWidth() or 0
-            local half = K.Fold(hw > 0 and hw or W)
-            book:Lay(half)
-            local cw = min(half, W - half) - 40
+            local cw, x2, sheet = K.Columns(book, W)
             self.head = self.head or K.PageHead(area)
             local y = self.head:Place(20, 20, cw, UI.PartLabel("spells"))
             intro:SetWidth(cw)
@@ -208,7 +205,7 @@ UI:RegisterView({
             toggle:SetPoint("TOPRIGHT", area, "TOPLEFT", 20 + cw + 6, -yt)
 
             -- right page: the trees
-            local x, yr = half + 20, 20
+            local x, yr = x2, sheet and yl + 20 or 20
             local total = 0
             for _, t in ipairs(self.trees) do total = total + t.pts end
             talentHead:ClearAllPoints()

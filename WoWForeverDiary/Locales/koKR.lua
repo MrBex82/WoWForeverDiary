@@ -1983,3 +1983,6 @@ L["For this character. Every day of the diary is told anew in it."] = "이 캐�
 L["Copy a report of errors"] = "오류 보고서 복사"
 L["Report of errors"] = "오류 보고서"
 L["Ctrl+C copies. Paste it into a comment on the addon's page."] = "Ctrl+C로 복사합니다. 그런 다음 애드온 페이지의 댓글에 붙여 넣으세요."
+L["Bold writing"] = "굵은 글씨"
+L["Thicker letters in every size. No line breaks elsewhere."] = "모든 크기에서 글자가 더 굵어집니다. 줄바꿈은 달라지지 않습니다."
+L["From 175% on the book opens as one broad sheet instead of two pages."] = "175%부터는 책이 두 쪽 대신 넓은 한 장으로 펼쳐집니다."

@@ -297,16 +297,17 @@ local function every(combos, run, small)
     nextOne()
 end
 -- (styles: only these, e.g. { "codex", "parchment" } for /wfd layoutcheck book, the two styles of the book)
-function UI:LayoutCheckAll(small, styles)
+-- (sizes: only these sizes of the writing, e.g. { 1.75, 2 } for /wfd layoutcheck large)
+function UI:LayoutCheckAll(small, styles, sizes)
     -- the book open first: opening it gives the window its kept size, which would undo the smallest one
     if not self.inShell then
         if self.OpenStart then self:OpenStart() end
-        C_Timer.After(0.6, function() if self.inShell then self:LayoutCheckAll(small, styles) end end)
+        C_Timer.After(0.6, function() if self.inShell then self:LayoutCheckAll(small, styles, sizes) end end)
         return
     end
     local combos = {}
     for _, st in ipairs(styles or STYLES) do
-        for _, k in ipairs({ 1, 1.2, 1.5 }) do combos[#combos + 1] = { st, k } end
+        for _, k in ipairs(sizes or { 1, 1.2, 1.5 }) do combos[#combos + 1] = { st, k } end
     end
     WFD.S.layoutCheck = {}
     every(combos, function(done) UI:LayoutCheck(done) end, small)

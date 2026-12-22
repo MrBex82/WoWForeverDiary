@@ -718,6 +718,7 @@ function UI.CollectionView(def)
             function V:OpenDetail()
                 if not self.detail:IsShown() then
                     self.detail:Show()
+                    self.keepScroll = not K.TwoPages() or nil          -- (one sheet: the list keeps its leaf behind the entry)
                     self:Arrange()
                 end
                 return self.dock
@@ -728,6 +729,7 @@ function UI.CollectionView(def)
                 note("key", nil)
                 self.detail:Hide()
                 self.book:SetFolio(nil, nil)
+                self.keepScroll = not K.TwoPages() or nil
                 self:Arrange()
                 if UI.PaintBack then UI.PaintBack() end
             end
@@ -773,6 +775,10 @@ function UI.CollectionView(def)
             -- leafing: the list keeps the left page and turns a page at a time, beside the part at a glance or a card
             -- on the right page; only a part without anything at a glance lets its list run over both pages (left
             -- fol. n, right n + 1)
+            -- (one sheet: an open entry takes the whole sheet, its list waits behind it)
+            function V:Covered()
+                return not K.TwoPages() and self.detail:IsShown() and self.selected ~= nil or false
+            end
             function V:Flowing()
                 return K.TwoPages() and not self.detail:IsShown() and not self.glance and self.anyEntries and true or false
             end
@@ -780,6 +786,7 @@ function UI.CollectionView(def)
                 return math.ceil(p / 2)
             end
             function V:NumSpreads()
+                if self:Covered() and self.report then return max(1, self.report.scroll:NumPages()) end
                 local n = self.list.sf:NumPages()
                 if not self:Flowing() then return n end
                 return math.ceil(n / 2)
@@ -787,8 +794,9 @@ function UI.CollectionView(def)
             function V:ShowSpread(k)
                 local sf, sf2 = self.list.sf, self.list2.sf
                 if not self:Flowing() then
-                    sf:Show()
                     sf2:Hide()
+                    if self:Covered() then sf:Hide() return end
+                    sf:Show()
                     -- (the list alone on the left page: one leaf is one spread)
                     if k then
                         k = max(1, min(self:NumSpreads(), k))
@@ -811,6 +819,10 @@ function UI.CollectionView(def)
                     if to >= 1 and to <= self:NumSpreads() then self:ShowSpread(to) end
                     return
                 end
+                if self:Covered() then
+                    if not (self.report and self.report.scroll:Turn(dir)) then self:Step(dir) end
+                    return
+                end
                 if self.list.sf:Turn(dir) then
                     self.spread = self.list.sf.page
                     return
@@ -818,6 +830,7 @@ function UI.CollectionView(def)
                 if self.selected ~= nil and self.detail:IsShown() then self:Step(dir) end
             end
             function V:Folio()
+                if self:Covered() and self.report then return tostring(self.report.scroll.page or 1) end
                 return tostring(self:Flowing() and (self.spread or 1) or (self.list.sf.page or 1))
             end
             function V:Folios() return self:NumSpreads() end
@@ -1154,7 +1167,7 @@ function UI.CollectionView(def)
             -- the groups and their entries, laid out for the width of the list
             function V:Arrange()
                 local W = self.w or host:GetWidth() or 0
-                local H = self.h or host:GetHeight() or 0
+                local H = self.fullH and self.fullH - K.BookH() or host:GetHeight() or 0
                 if W <= 0 then return end
                 local dw = 0
                 -- nothing chosen and room for two pages: the part at a glance on the right page
@@ -1178,15 +1191,16 @@ function UI.CollectionView(def)
                     or false
                 self.side:SetShown(self.glance)
                 -- the list on the left page; on the right one the entry, or the part at a glance while none is chosen
-                dw = W - K.Fold(W)
+                local two = K.TwoPages()
+                dw = two and W - K.Fold(W) or W
                 self.detail:SetWidth(dw)
                 self.side:ClearAllPoints()
                 self.side:SetPoint("TOPRIGHT", host, "TOPRIGHT", 0, 0)
                 self.side:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", 0, 0)
                 self.side:SetWidth(dw)
                 if self.glance and not was then self:FillGlance() end
-                local lw = W - dw
-                V.book:Lay(lw)
+                local lw = two and W - dw or W
+                V.book:Lay(two and lw or nil)
                 -- the head of the page (title, telling, figures, filters) is the top of the scrolling page: it
                 -- scrolls away with the list, as the head of a printed page does, and leaves the room to the entries
                 local sf = self.list.sf
@@ -1230,10 +1244,17 @@ function UI.CollectionView(def)
                             if three >= 1 then gk = min(gk, three) end
                             -- (a page filled with rows: when one whole row more fits with the cards a little
                             -- smaller, they are made so; room kept for the heading of a group going on)
-                            local pageH = (self.h or H) - 46 - 16
+                            local pageH = H - 46 - 16
                             local rows = max(1, floor((pageH + gap) / (def.cell.h * gk + gap)))
                             local fit = ((pageH + gap) / (rows + 1) - gap) / def.cell.h
                             if fit >= gk * 0.85 then gk = fit end
+                            -- (one sheet: a row of cards fits under the head of the page, else fol. 1 stays half empty)
+                            -- (and two groups of one row each share a leaf)
+                            if not two and def.cell.grow then
+                                local under = y < H and (H - y - gap - 4) / def.cell.h or 0
+                                if under >= 1 then gk = min(gk, under) end
+                                gk = max(1, min(gk, (H / 2 - 46 - gap - 10) / def.cell.h))
+                            end
                             local cw, ch = floor(def.cell.w * gk), floor(def.cell.h * gk)
                             local cols = max(1, floor((inner + gap) / (cw + gap)))
                             local off = floor((inner - (cols * cw + (cols - 1) * gap)) / 2)
@@ -1337,7 +1358,7 @@ function UI.CollectionView(def)
             end
 
             function V:Layout(w, h)
-                self.w, self.h = w - K.BOOK_W, h - K.BOOK_H          -- inside the book
+                self.w, self.fullH = w - K.BOOK_W, h          -- inside the book
                 self:Arrange()
             end
 
@@ -1353,6 +1374,7 @@ function UI.CollectionView(def)
                 end
                 self.selected = nil
                 self.detail:Hide()
+                self.book:SetFolio(nil, nil)
                 self:Refresh()
                 if route.key ~= nil then
                     if def.detail then self:Select(route.key) elseif def.keyOf then self:Spotlight(route.key) end

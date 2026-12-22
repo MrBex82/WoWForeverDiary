@@ -21,7 +21,9 @@ local function paintText(fs)
     local r, g, b, a = Tok(fs.colorKey)
     fs:SetTextColor(r, g, b, a)
     -- light writing gets a soft shadow so it stands off the background; dark writing stays crisp
-    if 0.30 * r + 0.59 * g + 0.11 * b > 0.45 then
+    if UI.IsBold() then
+        UI.Embolden(fs)
+    elseif 0.30 * r + 0.59 * g + 0.11 * b > 0.45 then
         fs:SetShadowColor(0, 0, 0, 0.6)
         fs:SetShadowOffset(1, -1)
     else
@@ -35,6 +37,7 @@ function K.Text(parent, role, key, justify)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     fs.role, fs.colorKey = role or "body", key or "ink"
     fs:SetJustifyH(justify or "LEFT")
+    UI.FollowBold(fs)
     Skin.Add(fs, paintText)
     return fs
 end
@@ -2110,11 +2113,13 @@ function K.Spread(parent)
     b.headBtn:SetFrameLevel(b:GetFrameLevel() + 32)
     -- (b.headMenu: a book without an overview, Liber I, shows the menu of its parts instead)
     b.headBtn:SetScript("OnClick", function(self)
-        if b.headMenu then b.headMenu(self) elseif b.headRoute then UI.Router.Go(b.headRoute) end
+        local go = not b.split and b.sheetBack and b.headList and b.headList()
+        if go then GameTooltip:Hide() go() elseif b.headMenu then b.headMenu(self) elseif b.headRoute then UI.Router.Go(b.headRoute) end
     end)
     b.headBtn:SetScript("OnEnter", function(self)
-        if b.headRoute or b.headMenu then K.Recolor(b.heads[1], "title") end
-        if b.headMenu then K.ShowTip(self, b.headL or "", { { L["Click: its parts."], 0.5, 0.8, 1 } }, "ANCHOR_BOTTOM") end
+        local back = not b.split and b.sheetBack
+        if back or b.headRoute or b.headMenu then K.Recolor(b.heads[1], "title") end
+        if b.headMenu and not back then K.ShowTip(self, b.headL or "", { { L["Click: its parts."], 0.5, 0.8, 1 } }, "ANCHOR_BOTTOM") end
     end)
     b.headBtn:SetScript("OnLeave", function() K.Recolor(b.heads[1], "rubric") GameTooltip:Hide() end)
     -- the running head of the part leads back to its list (b.headList: a function that gives the way there, or
@@ -2203,17 +2208,34 @@ function K.Spread(parent)
             fitHead(h2, hw, plain2)
             h2:Show()
         else
+            local W = self:GetWidth() or 400
             h1:SetPoint("TOP", self, "TOP", 0, -11)
-            h1:SetWidth(max(40, (self:GetWidth() or 400) - 60))
             local both = (l and r and l ~= r) and (l .. "  -  " .. r) or (r or l)
-            h1:SetText(both and UI.Upper(both) or "")
-            fitHead(h1, max(40, (self:GetWidth() or 400) - 60), both)
+            -- (one sheet: an open entry covers its list, the head is the way back to it)
+            self.sheetBack = self.headList and self.headList() ~= nil or false
+            if self.sheetBack then both = "\194\171 " .. L["Back to the list"] end
+            -- (clear of "Leaf 1 of 3" at its right: in the middle where it fits so, else moved to the left, else only
+            -- the part without its book)
+            local function wide(t)
+                h1:SetText(t and UI.Upper(t) or "")
+                return (h1.GetUnboundedStringWidth and h1:GetUnboundedStringWidth()) or h1:GetStringWidth() or 0
+            end
+            local mid, left = max(40, W - 2 * K.HeadClear()), max(40, W - K.HeadClear() - 40)
+            if wide(both) > left and r then both = r end
+            local hw = mid
+            if wide(both) > mid then
+                hw = left
+                h1:ClearAllPoints()
+                h1:SetPoint("TOPLEFT", self, "TOPLEFT", 40, -11)
+            end
+            h1:SetWidth(hw)
+            fitHead(h1, hw, both)
             h2:Hide()
         end
         self.headBtn:ClearAllPoints()
         self.headBtn:SetPoint("CENTER", h1, "CENTER")
         self.headBtn:SetSize(max(1, h1:GetStringWidth() + 8), max(1, h1:GetStringHeight() + 8))
-        self.headBtn:SetShown(self.headRoute ~= nil or self.headMenu ~= nil)
+        self.headBtn:SetShown(self.headRoute ~= nil or self.headMenu ~= nil or (not self.split and self.sheetBack) or false)
         self.headBtn2:ClearAllPoints()
         self.headBtn2:SetPoint("CENTER", h2, "CENTER")
         self.headBtn2:SetSize(max(1, h2:GetStringWidth() + 8), max(1, h2:GetStringHeight() + 8))
@@ -2350,6 +2372,7 @@ function K.Spread(parent)
     end)
     function b:Lay(split)
         self.split = split
+        if self.PlaceHost then self:PlaceHost() end
         self.left:ClearAllPoints()
         self.right:ClearAllPoints()
         if split then
@@ -2370,27 +2393,62 @@ function K.Spread(parent)
             if self.PlaceHeads then self:PlaceHeads() end
         end
         if self.PaintWear then self:PaintWear() end
+        -- (the pages under the view lose or get back their fold)
+        if UI.SetSheet and self:IsVisible() then UI.SetSheet(split == nil) end
     end
     b:Lay(nil)
     return b
 end
 
 -- A view inside the open book: the book covers the two pages of the folio (outer), and everything of the view goes
--- into host, the book without the room of the running heads and the folio. K.BOOK_W and K.BOOK_H are what host is
--- smaller than outer; K.PAGE_HEAD and K.PAGE_FOOT the room at the top and the foot of a page.
-K.PAGE_HEAD, K.PAGE_FOOT = 30, 26
+-- into host, the book without the room of the running heads and the folio. K.BOOK_W and K.BookH() are what host is
+-- smaller than outer; K.HeadRoom() and K.PAGE_FOOT the room at the top and the foot of a page.
+K.PAGE_FOOT = 26
 -- (host keeps away from the fore-edge of the right page, so a scroll bar there stays on the page, clear of the tabs)
-K.BOOK_W, K.BOOK_H = 16, K.PAGE_HEAD + K.PAGE_FOOT
+K.BOOK_W = 16
 -- the folio always lies open on two pages of the same size: a view with a list and a report, or two columns, puts
 -- the fold in the middle of the room it has (W wide)
-function K.TwoPages() return true end
+-- (from 175 % on a page would hold few words to a line: the book becomes one broad sheet without a fold, 0.5.1 phase 4)
+K.SHEET_FROM = 1.75
+function K.TwoPages() return (UI.FONT_SCALE or 1) < K.SHEET_FROM end
+-- (the big running head of a sheet reaches further down: the first line of a later leaf stuck to it)
+function K.HeadRoom() return K.TwoPages() and 30 or 44 end
+function K.BookH() return K.HeadRoom() + K.PAGE_FOOT end
 function K.Fold(W) return UI.FOLIO and UI.FOLIO.pw or floor(W / 2) end
+-- the two columns of a view that writes both pages itself. Returns the width of a column, the left edge of the second
+-- one, and whether they stand below each other (one sheet)
+function K.Columns(book, W)
+    if K.TwoPages() then
+        local half = K.Fold(W)
+        book:Lay(half)
+        return min(half, W - half) - 40, half + 20, false
+    end
+    book:Lay(nil)
+    return W - 40, 20, true
+end
+-- a view whose left side chooses what its right side shows keeps both in sight on one sheet too: a narrower left side,
+-- more room for what is read. Returns where the right side begins.
+function K.Sides(book, W, share)
+    if K.TwoPages() then
+        local half = K.Fold(W)
+        book:Lay(half)
+        return half
+    end
+    book:Lay(nil)
+    return floor(W * (share or 0.36))
+end
 function K.BookHost(outer)
     local book = K.Spread(outer)
     book:SetAllPoints(outer)
     local host = CreateFrame("Frame", nil, book)
-    host:SetPoint("TOPLEFT", book, "TOPLEFT", 0, -K.PAGE_HEAD)
     host:SetPoint("BOTTOMRIGHT", book, "BOTTOMRIGHT", -K.BOOK_W, K.PAGE_FOOT)
+    function book:PlaceHost()
+        local room = K.HeadRoom()
+        if self.headRoom == room then return end
+        self.headRoom = room
+        host:SetPoint("TOPLEFT", book, "TOPLEFT", 0, -room)
+    end
+    book:PlaceHost()
     outer.book = book          -- (the shell writes the running heads on it)
     return book, host
 end

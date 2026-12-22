@@ -697,7 +697,7 @@ function K.Report(parent)
         b:SetValue(frac or 0)
         t:ClearAllPoints()
         t:SetPoint("TOPRIGHT", area, "TOPLEFT", PAD + self.w, -self.y + 4)
-        place(b, 20)
+        place(b, K.TwoPages() and 20 or max(20, ceil(t:GetStringHeight()) + 2))
     end
 
     function rp:Head(text, right)
@@ -980,12 +980,22 @@ function K.Report(parent)
         h = h or 170
         if not self.modelBox then self.modelBox = UI.ModelBox(area, 200, h) end
         local m = self.modelBox
-        m:SetSize(floor(self.w), h)
-        m.why:SetWidth(max(60, self.w - 40))
+        -- (one broad sheet: taller, and no wider than the camera shows a whole creature)
+        local w, y0 = floor(self.w), self.y
+        if not K.TwoPages() then
+            h = floor(h * 1.35)
+            w = min(w, floor(h * 2.2))
+        end
+        m:SetSize(w, h)
+        m.why:SetWidth(max(60, w - 40))
         m:SetFrameLevel(area:GetFrameLevel() + 2)
         m:Show()
         m:Show3D(npcId, why)
         place(m, h + 10)
+        if w < floor(self.w) then
+            m:ClearAllPoints()
+            m:SetPoint("TOP", area, "TOPLEFT", PAD + self.w / 2, -y0)
+        end
         self.modelShown = true
     end
 
