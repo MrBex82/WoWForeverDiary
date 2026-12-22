@@ -406,6 +406,94 @@ function WFD:DayFacts(idx)
     return f
 end
 
+-- A day in one short line, for the list of the days: where it was spent and what set it apart ("Dämmerwald, Stufe 24,
+-- Hogger besiegt"), three things at most, or the number of its quests or kills. nil: nothing to tell.
+-- The lines are kept: a day that is over does not change any more, only today is asked anew.
+local lines = {}
+local function byDay(list, was)
+    local n = #list
+    -- (the list keeps the last 300: then its number stays and only its last one is another)
+    if was and was.list == list and was.n == n and was.last == list[n] then return was end
+    local out = { list = list, n = n, last = list[n] }
+    for _, e in ipairs(list) do
+        if type(e) == "table" and e.day then
+            local of = out[e.day] or {}
+            out[e.day] = of
+            of[#of + 1] = e
+        end
+    end
+    return out
+end
+local NO_LIST = {}
+function WFD:DayLine(idx)
+    local C = self.C
+    local d = C and C.days and C.days[idx]
+    if not d then return nil end
+    if lines.C ~= C then lines = { C = C, text = {} } end
+    local kept = lines.text[idx]
+    if kept ~= nil then return kept or nil end
+
+    local found, waiting = {}, false              -- found: { rank, text, name }, the most remarkable first
+    local function add(rank, text, name)
+        for _, e in ipairs(found) do
+            if name and e.name == name then
+                if rank < e.rank then e.rank, e.text = rank, text end
+                return
+            end
+        end
+        found[#found + 1] = { rank = rank, text = text, name = name, at = #found }
+    end
+    local o = C.obituary
+    if o and o.day == idx then add(1, o.by and format(L["Fell, slain by %s"], o.by) or L["Fell"]) end
+    -- a boss before a rare creature, the one killed for the first time that day before all others
+    for id, n in pairs(d.kills or {}) do
+        local m = C.mobs and C.mobs[id]
+        if m and m.name and (m.boss or m.rare) then
+            local first = m.first and self:DayIndex(m.first) == idx
+            add((m.boss and 2 or 3) + (first and 0 or 0.5), format(L["%s defeated"], m.name), m.name)
+        end
+    end
+    local lvl
+    for _, lv in ipairs(d.levels or {}) do if not lvl or lv > lvl then lvl = lv end end
+    if lvl then add(4, format(L["Level %d"], lvl), "level") end
+    lines.deeds = byDay(C.deeds or NO_LIST, lines.deeds)
+    for _, e in ipairs(lines.deeds[idx] or NO_LIST) do
+        if (e.k == "elite" or e.k == "rare") and e.foe then add(5, format(L["%s defeated"], e.foe), e.foe)
+        elseif e.k == "escape" then add(6, L["Narrow escape"], "escape") end
+    end
+    local best
+    for id, e in pairs(d.loot or {}) do
+        if (e.q or 1) >= 3 and (not best or e.q > best.q or (e.q == best.q and tostring(id) < tostring(best.id))) then
+            best = { q = e.q, id = id, link = e.link }
+        end
+    end
+    if best then
+        local name = best.link and best.link:match("%[(.+)%]") or self:ItemInfo(best.id)
+        if name then add(7, name, name) else waiting = true end
+    end
+    sort(found, function(a, b)
+        if a.rank ~= b.rank then return a.rank < b.rank end
+        return (a.name or "") < (b.name or "")
+    end)
+
+    local out = {}
+    local zone = sortedByValue(d.zones or {}, 1)[1]
+    if zone then out[1] = zone.k end
+    local a, b = found[1], found[2]
+    -- (the level is told before the deed: "Level 24, Hogger defeated")
+    if a and b and b.name == "level" and a.rank > 1 then a, b = b, a end
+    if a then out[#out + 1] = a.text end
+    if b then out[#out + 1] = b.text end
+    if not a then
+        local quests, kills = #(d.qd or {}), d.killTotal or 0
+        if quests > 0 and quests / 6 >= kills / 80 then out[#out + 1] = self:Count("%d quests", quests)
+        elseif kills > 0 then out[#out + 1] = self:Count("%d kills", kills) end
+    end
+    local text = #out > 0 and table.concat(out, ", ") or nil
+    if idx < self:NumDays() and not waiting then lines.text[idx] = text or false end
+    return text
+end
+
 -- What kind of day it was, from its figures: the one that stands out most against what a busy day looks like
 -- (80 kills, 5 kilometres, 6 quests, 5 gold). Nothing stands out: a quiet day. A day without time online: nil.
 local MOOD = {

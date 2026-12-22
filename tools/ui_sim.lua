@@ -2829,6 +2829,86 @@ step("wardrobe", function()
     UI.SetFontScale(1)
     if wasDemo then WFD:ToggleDemo() end
 end)
+step("day lines", function()
+    -- one line for each day in the list of days: the place, what set the day apart, else its quests or kills
+    local keep = WFD.C
+    local L, now = WFD.L, os.time()
+    local zone = { ["Sehr langer Name eines Gebiets am Ende der Welt"] = 50, Westfall = 900 }
+    local link = function(name) return "|cff0070dd|Hitem:9900|h[" .. name .. "]|h|r" end
+    local C = { born = now - 9 * 86400, events = {}, mobs = { [1] = { name = "Hogger", rare = true, first = now - 9 * 86400 },
+        [2] = { name = "VanCleef", boss = true, first = now }, [3] = { name = "Wolf", first = now } },
+        deeds = { { day = 3, k = "elite", foe = "Hogger" }, { day = 4, k = "escape", foe = "Wolf" }, { day = 4, k = "tough", foe = "Wolf" } },
+        obituary = { day = 8, by = "Wolf" }, days = {
+            { zones = zone, levels = { 23, 24 }, kills = { [1] = 1, [3] = 9 }, killTotal = 10, qd = { 1 }, loot = {} },
+            { zones = zone, levels = {}, kills = { [3] = 90 }, killTotal = 90, qd = { 1 }, loot = { [5] = { q = 2, link = link("Tuch"), n = 1 } } },
+            { zones = zone, levels = {}, kills = { [1] = 2, [2] = 1 }, killTotal = 3, qd = {}, loot = { [6] = { q = 3, link = link("Klinge"), n = 1 } } },
+            { zones = zone, levels = {}, kills = {}, killTotal = 0, qd = { 1, 2, 3 }, loot = { [6] = { q = 4, link = link("Klinge"), n = 1 } } },
+            { zones = {}, levels = {}, kills = {}, killTotal = 0, qd = {}, loot = {} },
+            { zones = zone, levels = {}, kills = { [3] = 1 }, killTotal = 1, qd = { 1, 2, 3 }, loot = {} },
+            { zones = zone, levels = {}, kills = {}, killTotal = 0, qd = {}, loot = {} },
+            { zones = zone, levels = { 25 }, kills = { [2] = 1 }, killTotal = 1, qd = {}, loot = {} } } }
+    local function beaten(name) return string.format(L["%s defeated"], name) end
+    local ok, err = pcall(function()
+        WFD.C = C
+        local level = string.format(L["Level %d"], 24)
+        for day, want in pairs({ "Westfall, " .. level .. ", " .. beaten("Hogger"), "Westfall, " .. WFD:Count("%d kills", 90),
+            "Westfall, " .. beaten("VanCleef") .. ", " .. beaten("Hogger"), "Westfall, " .. L["Narrow escape"] .. ", Klinge", false,
+            "Westfall, " .. WFD:Count("%d quests", 3), "Westfall",
+            "Westfall, " .. string.format(L["Fell, slain by %s"], "Wolf") .. ", " .. beaten("VanCleef") }) do
+            local is = WFD:DayLine(day) or false
+            if is ~= want then error("day " .. day .. ": " .. tostring(is) .. " instead of " .. tostring(want), 0) end
+            if (WFD:DayLine(day) or false) ~= is then error("day " .. day .. ": the kept line is another", 0) end
+        end
+        if WFD:DayLine(99) then error("a day that is not there has a line", 0) end
+        -- today is asked anew
+        local d = { zones = { Westfall = 1 }, levels = {}, kills = {}, killTotal = 1, qd = {}, loot = {} }
+        C.days[WFD:NumDays()] = d
+        local before = WFD:DayLine(WFD:NumDays())
+        d.killTotal = 2
+        if WFD:DayLine(WFD:NumDays()) == before then error("the line of today stands still", 0) end
+    end)
+    WFD.C = keep
+    if not ok then error("day lines: " .. tostring(err), 0) end
+    -- the way back keeps clear of the arrow to the day before and of the number of the day
+    for _, k in ipairs({ 1, 1.5, 1.75, 2 }) do
+        UI.SetFontScale(k)
+        UI.Router.Go({ view = "start" })
+        UI.Router.Go({ view = "diary", day = WFD:NumDays() })
+        local v = UI.ViewInstance("diary")
+        local b = v.book.back
+        if b:IsShown() then
+            local _, _, _, x = b:GetPoint(1)
+            local left, right = x - b:GetWidth() / 2, x + b:GetWidth() / 2
+            if v.cprev:IsShown() and left < UI.Kit.CORNER_IN + v.cprev:GetWidth() then error("the way back runs into the day before at " .. k, 0) end
+            if not v.book.split and right > v.book:GetWidth() / 2 - v.book.orn[2].text:GetStringWidth() / 2 then
+                error("the way back runs into the number of the day at " .. k, 0)
+            end
+        elseif k == 1 then error("no way back from today to a day", 0) end
+    end
+    -- in the list: below the day, within the page, at every size
+    for _, k in ipairs({ 1, 1.2, 1.5, 2 }) do
+        UI.SetFontScale(k)
+        UI.Router.Go({ view = "diary" })
+        local v = UI.ViewInstance("diary")
+        v.indexOpen = true
+        v:Refresh()
+        local want, seen = WFD:DayLine(v.day), false
+        for _, r in ipairs({ v.list.scroll.content:GetChildren() }) do
+            if r.sub and r:IsShown() and want and r.sub:GetText() == want then
+                seen = true
+                local _, _, _, x = r.name:GetPoint(1)
+                if x + r.sub:GetWidth() > r:GetWidth() then error("day lines: the line runs over the page at " .. k, 0) end
+            end
+        end
+        if not UI.Kit.TwoPages() then
+            local _, _, _, _, y = v.index:GetPoint(1)
+            if -y < v.book:Room() then error("the folded list of days lies on the line of the neighbours", 0) end
+        end
+        if want and not seen then error("day lines: the open day has no line in the list at " .. k, 0) end
+        v.indexOpen = nil
+    end
+    UI.SetFontScale(1)
+end)
 step("spells and talents", function()
     -- a fake book and tree: first look counts as known, then a spell from the trainer and a talent rank are new that day
     local wasDemo = WFD.demo

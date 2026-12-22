@@ -2010,3 +2010,4 @@ L["Click to see them all."] = "Нажмите, чтобы увидеть всё.
 L["Click for the page of today."] = "Нажмите, чтобы открыть страницу «Сегодня»."
 L["To the page of today"] = "К странице «Сегодня»"
 L["%d more in the contents"] = "Ещё %d в содержании"
+L["%s defeated"] = "Победа: %s"

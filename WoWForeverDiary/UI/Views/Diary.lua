@@ -451,6 +451,7 @@ UI:RegisterView({
                         local cur = day == self.day
                         if cur then self.indexAt = rp.y end
                         rp:Line({ name = format(L["Day %d"], day), right = date(WFD.loc.dayMonth, WFD:DayTime(day)), bare = not cur, indent = 14,
+                            sub = WFD:DayLine(day),
                             nameKey = cur and "title" or "soft", mark = cur and "right" or nil, markKey = "gold",
                             go = function() R.Go({ view = "diary", day = day }, { noHistory = true }) end })
                     end
@@ -647,8 +648,9 @@ UI:RegisterView({
             self.index:ClearAllPoints()
             if narrow then
                 self.index:SetParent(host)
-                self.index:SetPoint("TOPLEFT", host, "TOPLEFT", 14, -14)
-                self.index:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 14, 56)
+                -- (between the line of the neighbours and the foot, whose word "Chapters" folds it away again)
+                self.index:SetPoint("TOPLEFT", host, "TOPLEFT", 14, -book:Room())
+                self.index:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 14, K.PAGE_FOOT + floor(30 * k))
                 self.index:SetWidth(min(iw + 40, W - 24))
                 self.indexCard:ClearAllPoints()
                 self.indexCard:SetAllPoints(self.index)

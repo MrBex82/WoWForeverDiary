@@ -1725,6 +1725,9 @@ function K.PlaceCornerArrows(prev, prevPage, nxt, nextPage)
     if prev then
         prev:ClearAllPoints()
         prev:SetPoint("BOTTOMLEFT", prevPage, "BOTTOMLEFT", K.CORNER_IN, 6)
+        -- (the way back after a link stands beside it)
+        prevPage.cornerPrev = prev
+        if prevPage.spread then prevPage.spread:PlaceBack() end
     end
     if nxt then
         nxt:ClearAllPoints()
@@ -1994,6 +1997,7 @@ function K.Spread(parent)
     local b = CreateFrame("Frame", nil, parent)
     b.left = CreateFrame("Frame", nil, b)
     b.right = CreateFrame("Frame", nil, b)
+    b.left.spread, b.right.spread = b, b
     -- (the shadow of the fold is on the pages of the folio; this one only marks the place, for the layout check)
     b.fold = CreateFrame("Frame", nil, b)
     b.fold.Place = function() end
@@ -2160,16 +2164,27 @@ function K.Spread(parent)
         local on = o.go ~= nil and not (not self.split and self.sheetBack)
         o:SetShown(on)
         if on then
-            -- (in the middle of the left page, between the dog's ear, an arrow in the corner and the fold; on one sheet
-            -- between the corner and the number of the leaf in the middle)
+            -- (in the middle of the left page, between the dog's ear or the arrow in the corner and the fold; on one
+            -- sheet between the corner and the number of the leaf in the middle)
             local W = self.split or self:GetWidth() or 400
-            local room = max(60, self.split and W - 200 or W / 2 - 140)
-            o:ClearAllPoints()
-            o:SetPoint("BOTTOM", self, "BOTTOMLEFT", self.split and W / 2 or W / 4 + 10, 4)
+            local prev = (self.split and self.left or self.right).cornerPrev
+            local x1 = prev and prev:IsShown() and K.CORNER_IN + (prev:GetWidth() or 0) + 8 or K.CORNER_IN
+            local x2 = W - K.CORNER_IN
+            if not self.split then
+                local t = self.orn[2].text
+                local tw = t:IsShown() and (t.GetUnboundedStringWidth and t:GetUnboundedStringWidth() or t:GetStringWidth()) or 0
+                x2 = W / 2 - max(24, tw / 2) - 8
+            end
+            local room = max(0, x2 - x1)
             o.fs:SetWidth(0)
             o.fs:SetText(string.format(L["Back: %s"], o.name or ""))
+            -- (no room for the name: "Back" alone; big writing on one sheet, play test 22.12.)
+            if (o.fs:GetStringWidth() or 0) > room then o.fs:SetText(L["Back"]) end
             local w = math.ceil(o.fs:GetStringWidth() or 0)
-            if w > room then w = floor(room) o.fs:SetWidth(w) end
+            if w > room then o:Hide() end
+            local mid = self.split and W / 2 or W / 4 + 10
+            o:ClearAllPoints()
+            o:SetPoint("BOTTOM", self, "BOTTOMLEFT", max(x1 + w / 2, min(mid, x2 - w / 2)), 4)
             o:SetSize(max(1, w), max(16, math.ceil(o.fs:GetStringHeight() or 0) + 4))
             o:Paint(false)
         end
@@ -2395,6 +2410,8 @@ function K.Spread(parent)
         self.orn[1].raw = l or nil
         self.orn[2].raw = r or nil
         self:PaintOrn()
+        -- (on one sheet the way back stands beside the number)
+        if self.back and self.back:IsShown() then self:PlaceBack() end
     end
     UI.Skin.Add(b.orn[1], function()
         local classic = CLASSIC[UI.THEME or "codex"]
