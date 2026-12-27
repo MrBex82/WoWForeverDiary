@@ -160,10 +160,20 @@ UI:RegisterView({
                     else
                         note:SetText("")
                     end
-                    name:SetWidth(max(80, cw - 14 - note:GetStringWidth() - 10))
+                    -- the note beside the name, or below it where the two do not fit one line ("Aura der Vergeltung
+                    -- Rang 1" was cut beside its trainer from 120 % on, layoutcheck 27.12.)
+                    name:SetWidth(0)
+                    local room = cw - 14 - note:GetStringWidth() - 10
+                    local below = (name.GetUnboundedStringWidth and name:GetUnboundedStringWidth() or name:GetStringWidth()) > room
+                    name:SetWidth(below and cw - 14 or room)
                     name:SetWordWrap(true)
                     pip(27, y + 7, isTalent)
                     y = y + max(name:GetStringHeight(), 14) + 3
+                    if below then
+                        note:ClearAllPoints()
+                        note:SetPoint("TOPRIGHT", area, "TOPLEFT", 20 + cw, -(y - 1))
+                        y = y + note:GetStringHeight() + 4
+                    end
                 end
                 y = y + 10
             end

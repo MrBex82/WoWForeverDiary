@@ -831,7 +831,7 @@ function K.SectionHead(parent, text, right)
     local f = CreateFrame("Frame", nil, parent)
     f:SetHeight(18)
     f.isHead = true          -- (a leafed page never ends right below it, see K.Scroll)
-    -- as in the book: a small diamond, the words in capitals, a gold line running out towards the figure
+    -- as in the book: a small diamond, the words (capitals until 0.5.3), a gold line running out towards the figure
     f.dia = UI.Diamond(f, 6, { 1, 1, 1, 1 }, "ARTWORK", 1)
     f.dia:SetPoint("LEFT", 2, 0)
     f.text = K.Text(f, "section", "rubric")
@@ -847,7 +847,7 @@ function K.SectionHead(parent, text, right)
         UI.Gradient(s.rule, "HORIZONTAL", { r, g, b, 0.55 }, { r, g, b, 0 })
     end
     function f:Set(t, r)
-        self.text:SetText(UI.Upper(t or "", 6))
+        self.text:SetText(t or "")
         self.right:SetText(r or "")
         self.rule:ClearAllPoints()
         self.rule:SetPoint("LEFT", self.text, "RIGHT", 8, 0)
@@ -1730,8 +1730,22 @@ function K.PlaceCornerArrows(prev, prevPage, nxt, nextPage)
         prev:ClearAllPoints()
         prev:SetPoint("BOTTOMLEFT", prevPage, "BOTTOMLEFT", K.CORNER_IN, 6)
         -- (the way back after a link stands beside it)
-        prevPage.cornerPrev = prev
-        if prevPage.spread then prevPage.spread:PlaceBack() end
+        prevPage.cornerPrev, prev.backPage = prev, prevPage
+        -- (and moves with it: the arrow may be shown, or grow with the writing, after it was placed; at 175 % the two
+        -- stood in each other, layoutcheck 27.12.)
+        if not prev.backHook then
+            prev.backHook = true
+            local function follow()
+                local page = prev.backPage
+                local sp = page.spread or page.PlaceBack and page
+                if sp and page.cornerPrev == prev then sp:PlaceBack() end
+            end
+            prev:HookScript("OnShow", follow)
+            prev:HookScript("OnHide", follow)
+            prev:HookScript("OnSizeChanged", follow)
+        end
+        local sp = prevPage.spread or prevPage.PlaceBack and prevPage          -- (one sheet: placed on the book itself)
+        if sp then sp:PlaceBack() end
     end
     if nxt then
         nxt:ClearAllPoints()
@@ -1801,7 +1815,7 @@ function K.PageHead(parent)
         self.sub:SetShown(sub ~= nil and sub ~= "")
         if self.sub:IsShown() then
             self.sub:SetWidth(w)
-            self.sub:SetText(UI.Upper(sub))
+            self.sub:SetText(sub)
             self.sub:ClearAllPoints()
             self.sub:SetPoint("TOP", parent, "TOPLEFT", x + w / 2, -y)
             y = y + self.sub:GetStringHeight() + 6
@@ -2179,6 +2193,7 @@ function K.Spread(parent)
             -- sheet between the corner and the number of the leaf in the middle)
             local W = self.split or self:GetWidth() or 400
             local prev = (self.split and self.left or self.right).cornerPrev
+            if not self.split and not (prev and prev:IsShown()) then prev = self.cornerPrev end
             local x1 = prev and prev:IsShown() and K.CORNER_IN + (prev:GetWidth() or 0) + 8 or K.CORNER_IN
             local x2 = W - K.CORNER_IN
             if not self.split then
@@ -2212,8 +2227,7 @@ function K.Spread(parent)
         h:SetFont(font, size, flags or "")
         local tw = (h.GetUnboundedStringWidth and h:GetUnboundedStringWidth()) or h:GetStringWidth() or 0
         if tw > w and tw > 0 then shrink(h, font, size, flags, floor(size * 0.8), tw) end
-        -- still too wide at 80 %: the head in its own letters, which take less room than capitals
-        -- ("SEHENSWÜRDIGKEITEN" was cut on a small page, layoutcheck 8.12.)
+        -- still too wide at 80 %: smaller still, rather than cut on a small page (layoutcheck 8.12.)
         if plain and tw * 0.8 > w then
             h:SetFont(font, size, flags or "")
             h:SetText(plain)
@@ -2235,17 +2249,17 @@ function K.Spread(parent)
             h2:SetWidth(hw)
             -- the left head whole, else without "Liber V" before it, so a long name is not cut (8.12.:
             -- "Gewässer und Angelze...")
-            h1:SetText(l and UI.Upper(l) or "")
+            h1:SetText(l or "")
             local lw1 = (h1.GetUnboundedStringWidth and h1:GetUnboundedStringWidth()) or h1:GetStringWidth() or 0
             local rest = l and l:match("^.-  %-  (.+)$")
             local plain1 = l
-            if rest and lw1 > max(40, self.split - 40) then h1:SetText(UI.Upper(rest)) plain1 = rest end
+            if rest and lw1 > max(40, self.split - 40) then h1:SetText(rest) plain1 = rest end
             -- the whole head, else the first shorter form that fits, else the shortest (cut)
             local tries = { r }
             for _, t in ipairs(self.headShorts or {}) do tries[#tries + 1] = t end
             local plain2
             for i, t in ipairs(tries) do
-                h2:SetText(t and UI.Upper(t) or "")
+                h2:SetText(t or "")
                 plain2 = t
                 local tw = (h2.GetUnboundedStringWidth and h2:GetUnboundedStringWidth()) or h2:GetStringWidth() or 0
                 if tw <= hw or i == #tries then break end
@@ -2275,7 +2289,7 @@ function K.Spread(parent)
             -- (clear of "Leaf 1 of 3" at its right: in the middle where it fits so, else moved to the left, else only
             -- the part without its book)
             local function wide(t)
-                h1:SetText(t and UI.Upper(t) or "")
+                h1:SetText(t or "")
                 return (h1.GetUnboundedStringWidth and h1:GetUnboundedStringWidth()) or h1:GetStringWidth() or 0
             end
             local mid, left = max(40, W - 2 * K.HeadClear()), max(40, W - K.HeadClear() - 40)

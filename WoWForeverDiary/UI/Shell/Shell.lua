@@ -212,13 +212,13 @@ end
 ------------------------------------------------------------------------
 -- the seven books of the book, each one or more groups of the register (UI.NAV)
 local LIBRI = {
-    { roman = "I", groups = { "start", "diary" }, col = "diary" },          -- (the notebook has a tab of its own)
-    { roman = "II", groups = { "goals" } },
-    { roman = "III", groups = { "chronicle" } },
-    { roman = "IV", groups = { "world" } },
-    { roman = "V", groups = { "hunt" } },
-    { roman = "VI", groups = { "people" } },
-    { roman = "VII", groups = { "keep" } },
+    { roman = "I", icon = "journal", groups = { "start", "diary" }, col = "diary" },          -- (the notebook has a tab of its own)
+    { roman = "II", icon = "album", groups = { "goals" } },
+    { roman = "III", icon = "time", groups = { "chronicle" } },
+    { roman = "IV", icon = "atlas", groups = { "world" } },
+    { roman = "V", icon = "beast", groups = { "hunt" } },
+    { roman = "VI", icon = "people", groups = { "people" } },
+    { roman = "VII", icon = "capsule", groups = { "keep" } },
 }
 UI.LIBRI = LIBRI
 local LIBER_OF = {}
@@ -358,7 +358,7 @@ local function newTab(i)
         for i = 1, 3 do m[i] = min(1, ((c[i] * 0.55 + grey * 0.45) * own + base[i] * (1 - own)) * k) end
         self.art:SetVertexColor(m[1], m[2], m[3], 1)
         self.cap:SetVertexColor(m[1], m[2], m[3], 1)
-        -- a tab shows its number only; the short name slides out beside it only while the tab is
+        -- a tab shows its picture only; the short name slides out beside it only while the tab is
         -- hovered or active, measured with its own name width plus 14 (Bedienung-Plan U3.1; play
         -- test 11.12.: the names always shown made the edge too wide)
         local showName = self.name and (self.hover or self.active)
@@ -412,10 +412,13 @@ local function buildTabs()
         local b = newTab(i)
         b.liber = lb
         b.col = UI.GROUP_COLOURS[lb.col or lb.groups[1]]
-        b.text:SetFont(UI.HEAD, 15, "")
-        b.text:SetText(lb.roman)
-        b.text:ClearAllPoints()
-        b.text:SetPoint("CENTER", b, "LEFT", TAB_W / 2 + 5, 0)
+        -- (a picture instead of the numeral, 27.12.: "IV" said nothing to a new reader; the numeral stays in the tooltip,
+        -- in the head of the page and in the contents)
+        b.icon = b:CreateTexture(nil, "OVERLAY")
+        b.icon:SetSize(22, 22)
+        b.icon:SetPoint("CENTER", b, "LEFT", TAB_W / 2, 0)          -- (clear of the name that slides out)
+        b.icon:SetTexture(UI.Icon(lb.icon))
+        b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         b.name = b:CreateFontString(nil, "OVERLAY")
         b.name:SetFont(UI.FONT, 12, "")
         b.name:SetText(TAB_NAME[i]())
@@ -530,13 +533,13 @@ local function buildTabs()
     quill.tipLines = function() return { L["Pages of my own, for all my characters"] } end
     quill:SetScript("OnClick", function() R.Go({ view = "notebook" }, { nav = true }) end)
     S.quill = quill
-    -- the contents, with a book, at the top (wish of the player, 6.12.: the spread behind the title page was only
+    -- the contents, with a scroll, at the top (wish of the player, 6.12.: the spread behind the title page was only
     -- reached by leafing or the reading ribbon)
     local toc = newTab(#LIBRI + 4)
     toc.icon = toc:CreateTexture(nil, "OVERLAY")
     toc.icon:SetSize(16, 16)
     toc.icon:SetPoint("CENTER", 5, 0)
-    toc.icon:SetTexture(UI.Icon("journal"))
+    toc.icon:SetTexture(UI.Icon("quests"))          -- (a scroll: the book is the picture of the diary)
     toc.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     tabName(toc, L["Contents"])
     placeTab(toc, BRD + 30)
@@ -1132,7 +1135,7 @@ end
 local CHIPS = { { nil, "All" }, { "part", "Parts" }, { "day", "Diary" }, { "person", "Acquaintance" }, { "creature", "Bestiary" },
     { "place", "Maps" }, { "quest", "Quest" }, { "treasure", "Treasures" }, { "catch", "Angler's log" }, { "honour", "Honour" } }
 local MAX_ROWS = 10
-local paintChips          -- below
+local paintChips, paintQuick          -- below
 
 local function closeResults()
     if S and S.results:IsShown() then S.results:Hide() return true end
@@ -1191,7 +1194,7 @@ local function showResults()
             if grouped and e.kind ~= lastKind then
                 lastKind, hi = e.kind, hi + 1
                 local head = groupHead(hi)
-                head:SetText(UI.Upper(UI.Search.KindLabel(e.kind)))
+                head:SetText(UI.Search.KindLabel(e.kind))
                 head:ClearAllPoints()
                 head:SetPoint("TOPLEFT", res, "TOPLEFT", 14, y - (hi > 1 and 6 or 0))
                 head:Show()
@@ -1206,7 +1209,7 @@ local function showResults()
             else
                 row.text:SetText(UI.Search.Mark(e.text, q))
             end
-            row.kind:SetText(UI.Upper(UI.Search.KindLabel(e.kind)))
+            row.kind:SetText(UI.Search.KindLabel(e.kind))
             row.go = e.go
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", res, "TOPLEFT", 6, y)
@@ -1250,6 +1253,7 @@ local function showResults()
         res.all:SetPoint("TOPLEFT", res, "TOPLEFT", 10, y - 4)
         y = y - 4 - res.all:GetHeight() - 2
     end
+    y = paintQuick(y - 8, text) + 8
     res.hint:ClearAllPoints()
     res.hint:SetPoint("TOPLEFT", res, "TOPLEFT", 14, y - 8)
     res:SetHeight(-y + 8 + res.hint:GetStringHeight() + 12)
@@ -1285,6 +1289,60 @@ paintChips = function()
         rowH = max(rowH, h)
     end
     res.chipsBottom = y - rowH - 8
+end
+
+-- The filters for days as words to click, so nobody has to know how they are written: each one writes itself into the
+-- field and takes itself out again. strip: what it replaces there (a region takes the place of another region).
+local QUICK = {
+    { strip = { "%f[%w]d:%d+%s*" }, token = function() return "d:7", format(L["Last %d days"], 7) end },
+    { strip = { "%f[%w]d:%d+%s*" }, token = function() return "d:30", format(L["Last %d days"], 30) end },
+    { strip = { '%f[%w]z:"[^"]*"%s*', "%f[%w]z:%S+%s*" }, token = function()
+        local zone = WFD.zoneName
+        if zone and zone ~= "" and not zone:find('"', 1, true) then return 'z:"' .. zone .. '"', zone end
+    end },
+    { strip = { "%f[%w]lv:%d+%-?%d*%s*" }, token = function()
+        local lvl = UnitLevel("player")
+        if lvl and lvl > 0 then return "lv:" .. lvl, format(L["Level %d"], lvl) end
+    end },
+}
+local function isSet(text, token) return (" " .. text .. " "):find(" " .. token .. " ", 1, true) ~= nil end
+
+local function toggleQuick(def)
+    local box = S.search
+    local text, token = box:GetText() or "", def.token()
+    if not token then return end
+    local on = isSet(text, token)
+    for _, p in ipairs(def.strip) do text = text:gsub(p, "") end
+    text = strtrim(text)
+    if not on then text = text == "" and token or (text .. " " .. token) end
+    box:SetText(text)
+    box:SetFocus()
+    showResults()
+end
+
+-- the row of them below the hits, in as many lines as it needs; gives where the next thing begins
+paintQuick = function(y, text)
+    local res = S.results
+    res.quickHead:ClearAllPoints()
+    res.quickHead:SetPoint("TOPLEFT", res, "TOPLEFT", 14, y - 6)
+    local x, rowH = 14 + (res.quickHead:GetStringWidth() or 0) + 8, 0
+    for i, def in ipairs(QUICK) do
+        local b = res.quick[i]
+        local token, label = def.token()
+        b:SetShown(token ~= nil)
+        if token then
+            b:SetLabel(label)
+            b.style = isSet(text, token) and "tabOn" or "tab"
+            K.Repaint(b)
+            local w, h = b:GetWidth(), b:GetHeight()
+            if x > 8 and x + w > res:GetWidth() - 8 then x, y = 8, y - max(rowH, h) - 2 end
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", res, "TOPLEFT", x, y)
+            x = x + w + 4
+            rowH = max(rowH, h)
+        end
+    end
+    return y - rowH
 end
 
 local function buildSearch(top)
@@ -1425,6 +1483,14 @@ local function buildSearch(top)
         R.Go({ view = "register", q = text, kind = kind, from = from })
     end)
     res.all.minH = 24
+    res.quickHead = K.Text(res, "small", "soft")
+    res.quickHead:SetText(L["Only days:"])
+    res.quick = {}
+    for i, def in ipairs(QUICK) do
+        local b = K.Button(res, "", "tab", function() toggleQuick(def) end)
+        b.minH = 26
+        res.quick[i] = b
+    end
     res.hint = K.Text(res, "small", "muted")
     res.hint:SetWidth(460 - 28)
     res.hint:SetText(L["Narrow down the days: z:region  lv:20-30  d:30 (the last 30 days)"])

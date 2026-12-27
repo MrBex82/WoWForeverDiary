@@ -620,6 +620,18 @@ local function everywhere(label)
         if res.kind ~= "day" then error("a filter for days did not choose the diary") end
         box:SetText("wolf")
         if res.kind ~= chosen then error("the chip chosen before did not come back") end
+        -- the filters as words to click: each writes itself into the field, takes the place of its like, and goes again
+        box:SetText("wolf")
+        res.quick[2]:Click()
+        if box:GetText() ~= "wolf d:30" or res.quick[2].style ~= "tabOn" then error("the word for 30 days did not set its filter: " .. box:GetText()) end
+        res.quick[1]:Click()
+        if box:GetText() ~= "wolf d:7" then error("7 days did not take the place of 30: " .. box:GetText()) end
+        res.quick[4]:Click()
+        if not box:GetText():find("^wolf d:7 lv:%d+$") then error("the level was not added: " .. box:GetText()) end
+        res.quick[4]:Click()
+        res.quick[1]:Click()
+        if box:GetText() ~= "wolf" or res.quick[1].style ~= "tab" then error("the filters did not go again: " .. box:GetText()) end
+        res.chips[4]:Click()
         -- nothing under one kind: the button searches everywhere
         res.chips[2]:Click()
         box:SetText("zzqx")
@@ -1891,10 +1903,10 @@ step("running head clear of the leaf number", function()
     if h2:GetWidth() > pw - 2 * K.HeadClear() + 0.5 then error("the right running head reaches to the leaf number: " .. h2:GetWidth() .. " of " .. pw) end
     local tw = h2:GetStringWidth()
     if tw > h2:GetWidth() then error("the right running head is cut though a shorter form was there: " .. tostring(h2:GetText())) end
-    if h2:GetText() ~= UI.Upper("Tag 10  -  IV.") then error("the shortest form that fits was not taken: " .. tostring(h2:GetText())) end
+    if h2:GetText() ~= "Tag 10  -  IV." then error("the shortest form that fits was not taken: " .. tostring(h2:GetText())) end
     -- a head that fits stays whole
     book:SetHeads("Liber I", "Tag 3", nil, { "x" })
-    if h2:GetText() ~= UI.Upper("Tag 3") then error("a head that fits was shortened: " .. tostring(h2:GetText())) end
+    if h2:GetText() ~= "Tag 3" then error("a head that fits was shortened: " .. tostring(h2:GetText())) end
 end)
 -- Book controls S3: back to the list or the place before by the reading ribbon at the head of the book (its tip
 -- names the way); the running head of the part leads to the list too; no cross on the card in the book
@@ -3520,6 +3532,20 @@ step("settings on two pages", function()
     if pages ~= 2 or at[2] ~= 1 or at[3] ~= 2 then error("the right page does not begin where the schema says") end
     at, pages = UI.SettingsPages({ 200, 200, 200 }, 3, 300, 50, true)
     if pages ~= 3 or at[1] ~= 1 or at[2] ~= 2 or at[3] ~= 3 then error("big writing does not flow on from page to page") end
+end)
+-- 0.5.3: the hint below the map stays on the page, also where big writing breaks it into two lines
+step("map hint in big writing", function()
+    for _, scale in ipairs({ 1, 1.2, 1.5, 1.75, 2 }) do
+        UI.SetFontScale(scale)
+        UI.Router.Go({ view = "world" })
+        local v = UI.ViewInstance("world")
+        local H = (v.fullH or 0) - v.book:Room() - UI.Kit.PAGE_FOOT
+        local h = v.hint:GetStringHeight()
+        local foot = v.bar:GetHeight() + v.mount:GetHeight() + 6 + h
+        if v.mount:GetHeight() > 144 and foot > H then error("at " .. scale .. ": the hint ends at " .. foot .. " of " .. H) end
+        if os.getenv("WFD_HINT") then print("hint", scale, h, foot, H) end
+    end
+    UI.SetFontScale(1)
 end)
 step("side windows", function()
     UI:ShowTranscript("text")

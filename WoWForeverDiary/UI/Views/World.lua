@@ -693,7 +693,7 @@ UI:RegisterView({
             local e = self:Continent(self.contID)
             if not e then
                 rp:Title(L["World map"])
-                rp:Text(L["No travels recorded yet."], "soft", "body")
+                rp:Empty(UI.Icon("atlas"), L["No travels recorded yet."], nil, UI.EmptyStep("atlas"))
                 return
             end
             rp:Title(e.name)
@@ -783,10 +783,17 @@ UI:RegisterView({
             -- the map: as large as fits, in the proportions of the game's maps, its middle on the fold
             local footH = two and 24 or floor(24 * UI.FK())
             local half = min(fold, W - fold) - PAD
-            local aw, ah = 2 * half, H - barH - footH - 8
-            local mw, mh = aw, floor(aw / 1.5)
-            if mh > ah then mh = ah mw = floor(ah * 1.5) end
-            mw, mh = max(200, mw), max(140, mh)
+            local mw, mh
+            -- (twice: where the hint below the map takes two lines, the map gives way to it; it hung over the edge at
+            -- 150 %, layoutcheck 27.12.)
+            for _ = 1, 2 do
+                local aw, ah = 2 * half, H - barH - footH - 8
+                mw, mh = aw, floor(aw / 1.5)
+                if mh > ah then mh = ah mw = floor(ah * 1.5) end
+                mw, mh = max(200, mw), max(140, mh)
+                self.hint:SetWidth(max(60, (two or not zone) and mw / 2 - 12 or mw))
+                footH = max(footH, math.ceil(self.hint:GetStringHeight() or 0) + 6)
+            end
             local MAT = 2
             self.mount:ClearAllPoints()
             self.mount:SetPoint("TOP", host, "TOPLEFT", fold, -barH)
@@ -796,7 +803,6 @@ UI:RegisterView({
             -- under the map: the key on a continent on the left page, the hint about the mouse on the right one
             self.legend:SetShown(not zone)
             self.hint:ClearAllPoints()
-            self.hint:SetWidth(max(60, (two or not zone) and mw / 2 - 12 or mw))
             self.hint:SetPoint("TOPRIGHT", self.mount, "BOTTOMRIGHT", 0, -6)
             if not zone then
                 local lx = 0

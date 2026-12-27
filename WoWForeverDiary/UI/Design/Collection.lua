@@ -1173,7 +1173,12 @@ function UI.CollectionView(def)
                 self.emptyPlace:SetShown(place)
                 self.emptyClear:SetShown(n == 0 and self:Filtered())
                 if place then
+                    -- (a button to where it begins: the one of the list, else the next step of the part)
                     local b = said.button
+                    if not b and UI.EmptyStep then
+                        local label, go = UI.EmptyStep(def.part or def.key)
+                        b = label and { label, go } or nil
+                    end
                     self.emptyPlace:Set(said.icon, said.title, said.hint, b and b[1], b and function()
                         if type(b[2]) == "table" then UI.Router.Go(b[2]) else b[2]() end
                     end)

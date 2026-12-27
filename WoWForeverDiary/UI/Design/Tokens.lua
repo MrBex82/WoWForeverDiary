@@ -108,8 +108,10 @@ end
 -- type roles: size in points (before the size of the writing is applied) and the font
 -- (head = the book's display font, body = the text font). Nothing readable is smaller than 11.
 UI.TYPE = {
-    display = { 26, "head" }, title = { 19, "head" }, heading = { 16, "head" }, section = { 11, "body" },
-    value = { 19, "body" }, strong = { 14, "body" }, body = { 13, "body" }, small = { 11, "body" },
+    display = { 26, "head" }, title = { 19, "head" }, heading = { 16, "head" }, section = { 12, "body", 11 },
+    value = { 19, "body" }, strong = { 14, "body" }, body = { 13, "body" }, small = { 12, "body", 11 },
+    -- (section and small were 11 until 0.5.3; the third figure is for the writing from 175 % on, which is large enough
+    -- and needs the room on its single sheet)
     -- the number of a page between tildes in the styles of the book (the text font has only a small raised tilde)
     folio = { 13, "head" },
     -- the Azeroth Herald: the name of the paper and its headline
@@ -126,7 +128,8 @@ function UI.LineGap() return UI.LINE_GAPS[WFD.S and WFD.S.lineGap or "normal"] o
 
 function UI.TypeFont(role)
     local r = UI.TYPE[role] or UI.TYPE.body
-    return (r[2] == "head" and not UI.PlainHeads()) and UI.HEAD or UI.FONT, UI.FS(r[1])
+    return (r[2] == "head" and not UI.PlainHeads()) and UI.HEAD or UI.FONT,
+        UI.FS(r[3] and (UI.FONT_SCALE or 1) >= 1.75 and r[3] or r[1])
 end
 
 ------------------------------------------------------------------------

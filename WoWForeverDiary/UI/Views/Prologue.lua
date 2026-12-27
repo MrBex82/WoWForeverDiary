@@ -164,7 +164,7 @@ UI:RegisterView({
             end
             if not fits then colW, shown = cw, min(shown, SHOW_QUESTS / 2) end
             local rowsN = fits and math.ceil(shown / 2) or shown
-
+            local tall = 0          -- (one column: a name longer than the page takes a second line)
             for i = 1, shown do
                 local q = quests[i]
                 if not q then
@@ -174,14 +174,16 @@ UI:RegisterView({
                 end
                 local col = (i <= rowsN) and 0 or 1
                 local row = (i <= rowsN) and i or (i - rowsN)
+                q:SetWordWrap(not fits)
                 q:SetWidth(colW)
                 q:SetText(names[i])
                 q:ClearAllPoints()
-                q:SetPoint("TOPLEFT", area, "TOPLEFT", 20 + col * (colW + 16), -(y + (row - 1) * rowH))
+                q:SetPoint("TOPLEFT", area, "TOPLEFT", 20 + col * (colW + 16), -(y + (fits and (row - 1) * rowH or tall)))
+                if not fits then tall = tall + max(rowH, q:GetStringHeight() + 4) end
                 q:Show()
             end
             for i = shown + 1, #quests do quests[i]:Hide() end
-            y = y + rowsN * rowH + 4
+            y = y + (fits and rowsN * rowH or tall) + 4
             local rest = n - shown
             if n == 0 then
                 more:SetText(L["The game knows no quest the diary did not see."])

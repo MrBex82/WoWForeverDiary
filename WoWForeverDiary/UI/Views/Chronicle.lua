@@ -623,7 +623,7 @@ UI.ReportView({
             { n, L["Levels"] },
             { n > 0 and WFD:DurationText(total / n) or "-", L["Per level"] },
         }, n > 0 and L["{2} {2:level|levels} in {1}, {3} per level on average."] or nil)
-        if #steps == 0 then rp:Text(L["No level-ups recorded yet."], "soft", "body") return end
+        if #steps == 0 then rp:Empty(UI.PartIcon("levels"), L["No level-ups recorded yet."], nil, UI.EmptyStep("levels")) return end
         for _, s in ipairs(slow == fast and { fast } or { fast, slow }) do
             local isFast = s == fast
             rp:Line({ name = isFast and L["Fastest level"] or L["Slowest level"],

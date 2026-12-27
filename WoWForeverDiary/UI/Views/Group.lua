@@ -17,5 +17,17 @@ function UI.EmptyHint(key)
     if UI.IsEmptyPart(key) and not SELF_WRITTEN[key] then return L["Fills as soon as there is something to tell."] end
 end
 
+-- Where to go from a part that is still empty: the words of the button and the way (nothing for a part that is better
+-- left empty, as the deaths). A part that would be empty as well gives way to the tasks, there is always one of those.
+local NEXT_STEP = { diary = "tasks", quests = "tasks", people = "tasks", atlas = "tasks", levels = "tasks", milestones = "tasks",
+    firsts = "tasks", deeds = "tasks", stories = "quests", gallery = "milestones", companions = "runs", treasures = "bestiary",
+    standing = "quests", library = "landmarks" }
+function UI.EmptyStep(key)
+    local to = NEXT_STEP[key or ""]
+    if to and UI.IsEmptyPart(to) then to = "tasks" end
+    if not to or not (UI.PART_VIEW and UI.PART_VIEW[to]) then return end
+    return UI.PartLabel(to), function() UI.Router.Go(UI.PartRoute(to)) end
+end
+
 -- the picture of a part (its empty page shows it too)
 function UI.PartIcon(key) return UI.Icon(VIEW_ICON[key] or "journal") end

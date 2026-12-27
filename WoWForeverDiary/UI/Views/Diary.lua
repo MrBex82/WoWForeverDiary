@@ -438,7 +438,7 @@ UI:RegisterView({
             -- the contents of the diary have the head of a page, as in the old book
             rp:Title(L["Chapters"])
             local nd = WFD:NumDays()
-            rp:Text(UI.Upper(nd > 1 and format(L["Days %d-%d"], 1, nd) or format(L["Day %d"], nd)), "muted", "small")
+            rp:Text(nd > 1 and format(L["Days %d-%d"], 1, nd) or format(L["Day %d"], nd), "muted", "small")
             for _, ch in ipairs(chapters) do
                 local first, last = ch.days[1], ch.days[#ch.days]
                 local here = ch == open
@@ -480,7 +480,8 @@ UI:RegisterView({
             local f = day and WFD:DayFacts(day)
             if not f then
                 rp:Gap(40)
-                rp:Empty(UI.Icon("journal"), L["The pages are still empty. Go and live an adventure!"], L["The diary writes itself while I play: every day gets its page, told as a story."])
+                rp:Empty(UI.Icon("journal"), L["The pages are still empty. Go and live an adventure!"], L["The diary writes itself while I play: every day gets its page, told as a story."],
+                    UI.EmptyStep("diary"))
                 rp:End()
                 return
             end
@@ -516,7 +517,7 @@ UI:RegisterView({
             if day == WFD:NumDays() then
                 local fb = flashback(day)
                 if fb then
-                    rp:Line({ name = fb.text, sub = UI.Upper(format(L["Today, %d days ago"], fb.n)), subKey = "gold", wrap = true,
+                    rp:Line({ name = fb.text, sub = format(L["Today, %d days ago"], fb.n), subKey = "gold", wrap = true,
                         icon = UI.Icon("time"), col = { 0.55, 0.40, 0.16 }, go = UI.DayGo(fb.day),
                         tip = { format(L["Today, %d days ago"], fb.n), L["Click to read this day."] } })
                     rp:Gap(6)
@@ -573,7 +574,7 @@ UI:RegisterView({
                     -- (not the name of the file: a screenshot is told, the click opens the moment with it)
                     tip[#tip + 1] = { ev.shot and L["Screenshot - click to open."] or L["Click to open."], 0.5, 0.8, 1 }
                     rp:Line({ name = momentSubject(ev), wrap = true, icon = path, col = { col[1], col[2], col[3] },
-                        sub = UI.Upper(L[UI.SEAL_LABEL[ev.k] or "Moment"]), subKey = "gold", right = date("%H:%M", ev.t),
+                        sub = L[UI.SEAL_LABEL[ev.k] or "Moment"], subKey = "gold", right = date("%H:%M", ev.t),
                         go = momentGo(ev, day), tip = tip })
                 end
                 rp:Gap(6)

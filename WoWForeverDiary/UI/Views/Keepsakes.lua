@@ -726,7 +726,7 @@ local function kinPage(rp, v, key, e)
     rp:Gap(10)
     rp:Kicker(over and L["In memoriam"] or L["Family book"], over and "muted" or nil)
     rp:Title(name, "display")
-    rp:Text(UI.Upper(table.concat(filled({ e.race, e.class, format(L["Level %d"], e.level or 0) }), "  -  ")), "soft", "small", 4)
+    rp:Text(table.concat(filled({ e.race, e.class, format(L["Level %d"], e.level or 0) }), "  -  "), "soft", "small", 4)
     local last = e.fell and e.fell.t or e.last
     if e.born and last then rp:Text(date(WFD.loc.date, e.born) .. "  -  " .. date(WFD.loc.date, last), "ink", "body", 12) end
     rp:Text(WFD:Count("%d days of life, %d creatures slain, %d quests completed", e.days or 0, e.kills or 0, e.quests or 0)
@@ -996,7 +996,7 @@ UI.ReportView({
             return
         end
         rp:Title(WFD:FullName(C) or "?", "display")
-        rp:Text(UI.Upper((C.race or "") .. "  -  " .. (C.class or "") .. "  -  " .. format(L["Level %d"], o.level or 0)), "soft", "small", 4)
+        rp:Text((C.race or "") .. "  -  " .. (C.class or "") .. "  -  " .. format(L["Level %d"], o.level or 0), "soft", "small", 4)
         rp:Text(date(WFD.loc.date, C.born) .. "  -  " .. date(WFD.loc.date, o.t), "ink", "body", 12)
         local killerId
         if o.by then for id, m in pairs(C.mobs or {}) do if m.name == o.by then killerId = id break end end end
