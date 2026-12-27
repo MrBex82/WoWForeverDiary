@@ -74,6 +74,7 @@ local NAV_SHORT = { prologue = "Before", runs = "Dungeons" }          -- (L["Bef
 -- lists = the groups of the book, group and part = what is open. Gives rows of { label, route, on }.
 function UI.NavRows(groups, group, part)
     local row, filters = {}, nil
+    local counts = UI.NewCounts and UI.NewCounts() or {}
     for _, gk in ipairs(groups) do
         local g = UI.NAV_GROUP[gk]
         if g.route then
@@ -83,17 +84,19 @@ function UI.NavRows(groups, group, part)
             for _, p in ipairs(UI.PartsOf(g, true)) do
                 local fam = UI.FAMILY_OF[p]
                 if not fam then
-                    row[#row + 1] = { label = NAV_SHORT[p] and WFD.L[NAV_SHORT[p]] or UI.PartLabel(p), route = UI.PartRoute(p), on = p == part }
+                    row[#row + 1] = { label = NAV_SHORT[p] and WFD.L[NAV_SHORT[p]] or UI.PartLabel(p), route = UI.PartRoute(p), on = p == part, new = counts[p] }
                 else
                     local open = UI.FAMILY_OF[part or ""] == fam
                     if not done[fam] then
                         done[fam] = true
-                        row[#row + 1] = { label = WFD.L[fam.label], route = UI.PartRoute(p), on = open }
+                        local new = 0
+                        for _, q in ipairs(fam.parts) do new = new + (counts[q] or 0) end
+                        row[#row + 1] = { label = WFD.L[fam.label], route = UI.PartRoute(p), on = open, new = new }
                     end
                     if open and #fam.parts > 1 then
                         filters = filters or {}
                         filters[#filters + 1] = { label = p == fam.parts[1] and fam.all and WFD.L[fam.all] or UI.PartLabel(p),
-                            route = UI.PartRoute(p), on = p == part }
+                            route = UI.PartRoute(p), on = p == part, new = counts[p] }
                     end
                 end
             end

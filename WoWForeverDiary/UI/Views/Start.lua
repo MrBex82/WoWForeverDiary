@@ -112,13 +112,24 @@ function cards.today(parent)
     c.find.text = K.Text(c.find, "small", "muted")
     c.find.text:SetPoint("LEFT", 30, 0)
     c.find.text:SetText(L["Search the diary"])
+    c.find.key = K.Text(c.find, "small", "muted", "RIGHT")
+    c.find.key:SetPoint("RIGHT", -8, 0)
+    c.find.key:SetText(L["Ctrl + F"])
     c.find:SetScript("OnEnter", function(self) self:SetSurface("inset", "gold") K.Recolor(self.text, "ink") end)
     c.find:SetScript("OnLeave", function(self) self:SetSurface("inset", "line") K.Recolor(self.text, "muted") end)
     c.find:SetScript("OnClick", function() UI:FocusSearch() end)
-    -- the day in three figures, each with the one of the day before
+    -- (the way to a day by its number, beside the search: Weniger-Klicks-Plan, 27.12.)
+    c.jump = K.Button(c, L["Go to day"], "ghost", function() UI:AskDay(WFD:NumDays()) end)
+    -- the day in three figures, each with the one of the day before; a click leads to what they count
     c.stats = {}
     for i = 1, 3 do
-        local t = K.Box(c, "inset", "line")
+        local t = K.Box(c, "inset", "line", "Button")
+        t:SetScript("OnEnter", function(self)
+            self:SetSurface("inset", "gold")
+            K.ShowTip(self, self.leads, { { L["Click to open."], 0.5, 0.8, 1 } })
+        end)
+        t:SetScript("OnLeave", function(self) self:SetSurface("inset", "line") GameTooltip:Hide() end)
+        t:SetScript("OnClick", function(self) if self.route then R.Go(self.route) end end)
         t.v = K.Text(t, "value", "gold", "CENTER")
         t.l = K.Text(t, "small", "ink", "CENTER")
         t.s = K.Text(t, "small", "muted", "CENTER")
@@ -151,8 +162,20 @@ function cards.today(parent)
             t.v:SetText(now[i])
             t.l:SetText(label)
             t.s:SetText(was and format(L["yesterday %s"], was[i]) or "")
+            -- (green where today is already ahead of yesterday)
+            local x = C.days[day - 1]
+            local ahead = x and ((i == 1 and (d.killTotal or 0) > (x.killTotal or 0)) or (i == 2 and #(d.qd or {}) > #(x.qd or {}))
+                or (i == 3 and (d.steps or 0) > (x.steps or 0)))
+            K.Recolor(t.s, ahead and "pos" or "muted")
         end
         self.hasWas = was and true or false
+        -- (the same places as the figures at the end of a day in the diary)
+        local zone = WFD:MainZone(d)
+        local map = zone and C.zoneMaps and C.zoneMaps[zone]
+        self.stats[1].route, self.stats[1].leads = { view = "bestiary", sort = "last" }, L["Bestiary"]
+        self.stats[2].route, self.stats[2].leads = { view = "quests", sort = "new" }, L["Quest Book"]
+        self.stats[3].route = type(map) == "number" and { view = "world", map = map } or UI.PartRoute("atlas")
+        self.stats[3].leads = L["Show on the world map"]
         self.margin:SetText(L["Gold"] .. ": " .. (net < 0 and "-" or "+") .. UI.CoinIcons(net, 13))
         self.margin:SetShown(net ~= 0)
         local story = WFD:Narrate(day) or ""
@@ -176,7 +199,12 @@ function cards.today(parent)
         local fh = floor(26 * UI.FK() + 0.5)
         self.find:ClearAllPoints()
         self.find:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -PAD + 6)
-        self.find:SetSize(w - 2 * PAD, fh)
+        local jw = self.jump:GetWidth()
+        self.find:SetSize(max(1, w - 2 * PAD - jw - 4), fh)
+        self.jump:ClearAllPoints()
+        self.jump:SetPoint("LEFT", self.find, "RIGHT", 4, 0)
+        -- (big writing: the keys give way to the words)
+        self.find.key:SetShown(30 + self.find.text:GetStringWidth() + 12 + self.find.key:GetStringWidth() + 8 <= self.find:GetWidth())
         local y = self.head:Place(PAD, PAD + fh, w - 2 * PAD, L["Today"], self.dateText)
         -- the mood of the day below the head, in the middle
         self.mood:ClearAllPoints()

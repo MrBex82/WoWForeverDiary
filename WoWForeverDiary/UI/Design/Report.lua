@@ -451,6 +451,17 @@ function K.Report(parent)
         head = stock(function(p) return K.SectionHead(p, "") end),
         line = stock(makeLine),
         figure = stock(makeFigure),
+        card = stock(function(p)
+            local t = K.Box(p, "inset", "line", "Button")
+            t.v = K.Text(t, "value", "gold", "CENTER")
+            t.l = K.Text(t, "small", "soft", "CENTER")
+            t.v:SetWordWrap(false)
+            t.l:SetWordWrap(true)          -- (a caption of several words may take a second line)
+            t:SetScript("OnEnter", function(self) if self.go then self:SetSurface("inset", "gold") end end)
+            t:SetScript("OnLeave", function(self) self:SetSurface("inset", "line") end)
+            t:SetScript("OnClick", function(self) if self.go then self.go() end end)
+            return t
+        end),
         icon = stock(makeIcon),
         pressed = stock(makePressed),
         bar = stock(function(p) return K.Bar(p, 6) end),
@@ -855,7 +866,55 @@ function K.Report(parent)
 
     -- figures: { { value, caption, go, key, n = number for the words that agree with it } }; say = a sentence for them
     -- (see rp:Say), without one they stand in a row, each with its caption
+    -- (two to four figures of an entry stand on cards beside each other, wish of the new design 27.12.; where one of
+    -- them is too long for its card, all of them are written as before)
+    function rp:Cards(list)
+        local n = #list
+        if n < 2 or n > 4 then return false end
+        local cw, high = floor((self.w - 8 * (n - 1)) / n), 0
+        local function width(fs) return (fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth() or 0 end
+        local cards, fits = {}, true
+        for i, it in ipairs(list) do
+            local t = st.card:Take(area)
+            cards[i] = t
+            t.go = it[3]
+            t:SetSurface("inset", "line")
+            t.v:SetWidth(0)
+            t.l:SetWidth(0)
+            t.v:SetText(tostring(it[1]))
+            K.Recolor(t.v, it[4] or "gold", "value")
+            K.Recolor(t.l, "soft", "small")
+            for word in tostring(it[2] or ""):gmatch("%S+") do
+                t.l:SetText(word)
+                if width(t.l) > cw - 10 then fits = false end
+            end
+            t.l:SetText("X")
+            local line = t.l:GetStringHeight() or 12
+            t.l:SetText(it[2] or "")
+            t.l:SetWidth(cw - 8)
+            if width(t.v) > cw - 10 or (t.l:GetStringHeight() or 0) > line * 2.5 then fits = false end
+            high = max(high, ceil(t.v:GetStringHeight() + t.l:GetStringHeight() + 15))
+        end
+        if not fits then
+            for _, t in ipairs(cards) do t:Hide() end
+            return false
+        end
+        for i, t in ipairs(cards) do
+            t:SetSize(cw, high)
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + (i - 1) * (cw + 8), -self.y)
+            t.v:ClearAllPoints()
+            t.v:SetPoint("TOP", t, "TOP", 0, -6)
+            t.l:ClearAllPoints()
+            t.l:SetPoint("TOP", t.v, "BOTTOM", 0, -2)
+        end
+        self.y = self.y + high + 12
+        mark(self)
+        return true
+    end
+
     function rp:Tiles(list, say)
+        if self:Cards(list) then return end
         if say then return self:Say(say, list) end
         if #list > 0 then proseTiles(self, list) end
     end
@@ -1107,9 +1166,62 @@ function K.Report(parent)
         return out
     end
 
+    -- from here on the names in the paragraphs are links (links: UI.Search.NameLinks()), until rp:LinkNames(nil)
+    function rp:LinkNames(links)
+        self.linkNames = links
+        if not links then return end
+        self.links = links
+        if self.linksOn then return end
+        self.linksOn = true
+        area:SetHyperlinksEnabled(true)
+        local function number(link) return tonumber((link or ""):match("^addon:WoWForeverDiary:name:(%d+)")) end
+        area:SetScript("OnHyperlinkClick", function(_, link)
+            local n = number(link)
+            GameTooltip:Hide()
+            if n and self.links then self.links:Go(n) end
+        end)
+        area:SetScript("OnHyperlinkEnter", function(_, link)
+            local n = number(link)
+            local name = n and self.links and self.links.labels[n]
+            if not name then return end
+            -- (at the mouse: the text as a whole is its owner, beside the book it would stand far from the name)
+            K.TipOwner(area, "ANCHOR_CURSOR")
+            GameTooltip:SetOwner(area, "ANCHOR_CURSOR")
+            GameTooltip:SetText(name, 1, 0.86, 0.5)
+            GameTooltip:AddLine(L["Click to open."], 0.5, 0.8, 1, true)
+            GameTooltip:Show()
+        end)
+        area:SetScript("OnHyperlinkLeave", function() GameTooltip:Hide() end)
+    end
+    -- gives the function that writes the links into the pieces of a text, one after the other (a name may go on in the
+    -- next piece: both ends lead there)
+    local function linker(links, text)
+        if not links or not text or text == "" then return function(part) return part end end
+        text = text:gsub("\n", " ")
+        local spans, at = links:Find(text), 1
+        if #spans == 0 then return function(part) return part end end
+        local r, g, b = UI.Tok("link")
+        local col = format("|cff%02x%02x%02x", floor(r * 255 + 0.5), floor(g * 255 + 0.5), floor(b * 255 + 0.5))
+        return function(part)
+            local s, e = text:find(part, at, true)
+            if not s or part == "" then return part end
+            at = e + 1
+            local out, from = "", s
+            for _, sp in ipairs(spans) do
+                local x, y = max(sp[1], s), min(sp[2], e)
+                if x <= y then
+                    out = out .. text:sub(from, x - 1) .. col .. "|Haddon:WoWForeverDiary:name:" .. sp[3] .. "|h" .. text:sub(x, y) .. "|h|r"
+                    from = y + 1
+                end
+            end
+            return out .. text:sub(from, e)
+        end
+    end
+
     -- a paragraph of reading text; cap = true: an illuminated initial, the first two lines beside it
     function rp:Paragraph(text, key, cap, bar)
         local spacing = UI.LineGap()
+        local dress = linker(self.linkNames, text)
         if cap then
             local list, sep = words(text)
             local letter = list[1] and list[1]:match("^[%z\1-\127\194-\244][\128-\191]*")
@@ -1157,7 +1269,7 @@ function K.Report(parent)
                 K.Recolor(t, key or "ink", "body")
                 t:SetSpacing(spacing)
                 t:SetWidth(inner)
-                t:SetText((table.concat(first, sep):gsub("^ ", "")))
+                t:SetText(dress((table.concat(first, sep):gsub("^ ", ""))))
                 t:ClearAllPoints()
                 t:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + capW, -self.y)
                 local capH = max(framed and box or (c:GetStringHeight() - 4), t:GetStringHeight())
@@ -1182,7 +1294,7 @@ function K.Report(parent)
             K.Recolor(t, key or "ink", "body")
             t:SetSpacing(spacing)
             t:SetWidth(width)
-            t:SetText(part)
+            t:SetText(dress(part))
             t:ClearAllPoints()
             t:SetPoint("TOPLEFT", area, "TOPLEFT", PAD + (bar and 12 or 0), -self.y)
             local h = t:GetStringHeight()
@@ -1361,7 +1473,7 @@ function K.Report(parent)
     end
 
     -- everything else ends the head of the page first (with its ornament under a title)
-    for _, name in ipairs({ "Progress", "Head", "Line", "Pair", "Tiles", "Bullets", "Icons", "Pressed", "Picture", "Model", "Paragraph",
+    for _, name in ipairs({ "Progress", "Head", "Line", "Pair", "Cards", "Tiles", "Bullets", "Icons", "Pressed", "Picture", "Model", "Paragraph",
         "Button", "Link", "DayLink", "Empty", "End" }) do
         local fn = rp[name]
         if fn then rp[name] = function(self, ...) flushHead(self) return fn(self, ...) end end

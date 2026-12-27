@@ -7,6 +7,7 @@ local L = WFD.L
 local K = UI.Kit
 local R = UI.Router
 local floor, min, max, format = math.floor, math.min, math.max, string.format
+local SIZES = { 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 2 }          -- the sizes of the writing
 
 local function S() return WFD.S end
 local function flag(key, after)
@@ -174,15 +175,16 @@ function UI.SettingsSchema()
                     UI:Reflow()
                 end,
                 hint = L["For this character. Every day of the diary is told anew in it."] },
-            -- (a list to open: eight sizes side by side ran over the page and stood as a long column)
-            { type = "dropdown", label = L["Size of the writing"], right = true,
-                options = function()
-                    local list = {}
-                    for i, k in ipairs({ 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 2 }) do list[i] = { k, floor(k * 100 + 0.5) .. "%" } end
-                    return list
-                end,
+            -- (smaller and larger, step by step: the open book itself is the sample)
+            { type = "stepper", label = L["Size of the writing"], right = true, lo = 1, hi = #SIZES, step = 1,
+                fmt = function(i) return floor(SIZES[i] * 100 + 0.5) .. "%" end,
                 hint = L["From 175% on the book opens as one broad sheet instead of two pages."],
-                get = function() return S().fontScale or 1 end, set = function(v) UI.SetFontScale(v) end },
+                get = function()
+                    local now, best = S().fontScale or 1, 1
+                    for i, k in ipairs(SIZES) do if math.abs(k - now) < math.abs(SIZES[best] - now) then best = i end end
+                    return best
+                end,
+                set = function(i) UI.SetFontScale(SIZES[i]) end },
             { type = "toggle", label = L["Bold writing"],
                 get = function() return S().boldText and true or false end,
                 set = function(v) UI.SetReading("boldText", v and true or nil) UI.RefreshBold() end,

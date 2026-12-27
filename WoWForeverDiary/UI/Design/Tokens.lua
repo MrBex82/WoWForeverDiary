@@ -114,6 +114,7 @@ end
 UI.TYPE = {
     display = { 26, "head" }, title = { 19, "head" }, heading = { 16, "head" }, section = { 14, "body", 12 },
     value = { 19, "body" }, strong = { 14, "body" }, body = { 14, "body", 13 }, small = { 12, "body", 11 },
+    nav = { 13, "body", 12 },          -- (the parts of a book over its left page)
     -- (section and small were 11 until 0.5.3, body 13 until the new design; the third figure is for the writing from 175 % on, which is large enough
     -- and needs the room on its single sheet)
     -- the number of a page between tildes in the styles of the book (the text font has only a small raised tilde)

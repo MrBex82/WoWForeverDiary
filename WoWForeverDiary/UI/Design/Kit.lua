@@ -137,6 +137,18 @@ function K.HoverTint(f, on) f:SetSurface(on and "hover" or nil, nil, on and 0.5 
 -- links (Bedienung-Plan U2.3, 11.12.; links themselves are gold all the time)
 function K.HoverGold(fs, on)
     if not fs then return end
+    -- (a name that is no text of the kit, as on the cards of an album: only its colour changes. Recolored it took the
+    -- font and size of the reading text and stayed dark on the dark card in Parchment, 27.12.)
+    if not fs.colorKey then
+        if on and not fs.restCol then
+            fs.restCol = { fs:GetTextColor() }
+            fs:SetTextColor(UI.Tok("railGold"))
+        elseif not on and fs.restCol then
+            fs:SetTextColor(unpack(fs.restCol))
+            fs.restCol = nil
+        end
+        return
+    end
     if on and not fs.goldOn then
         fs.restKey = fs.colorKey
         -- (the gold of the links, not the light "title": that one lay too near the ink, 11.12.)
@@ -1972,10 +1984,10 @@ end
 ------------------------------------------------------------------------
 function K.Empty(parent)
     local f = CreateFrame("Frame", nil, parent)
-    f.ring = UI.Circle(f, 52, { 1, 1, 1, 1 }, "ARTWORK", 0)
+    f.ring = UI.Circle(f, 72, { 1, 1, 1, 1 }, "ARTWORK", 0)
     f.ring:SetPoint("TOP", 0, 0)
     f.icon = f:CreateTexture(nil, "ARTWORK", nil, 2)
-    f.icon:SetSize(40, 40)
+    f.icon:SetSize(60, 60)
     f.icon:SetPoint("CENTER", f.ring, "CENTER")
     f.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     UI.Round(f.icon, f)
@@ -1983,6 +1995,8 @@ function K.Empty(parent)
     f.hint = K.Text(f, "body", "soft", "CENTER")
     f.hint:SetSpacing(3)
     f.button = K.Button(f, "", "primary")
+    -- (a second way, to what goes on today)
+    f.second = K.Button(f, L["To the page of today"], "ghost", function() UI.Router.Go({ view = "start" }) end)
     UI.Skin.Add(f, function(s) s.ring:SetVertexColor(UI.Tok("gold", 0.55)) end)
     function f:Set(icon, title, hint, label, onClick)
         self.icon:SetTexture(icon or UI.Icon("journal"))
@@ -1990,12 +2004,13 @@ function K.Empty(parent)
         self.title:SetShown(title ~= nil and title ~= "")
         self.hint:SetText(hint or "")
         self.button:SetShown(label ~= nil and onClick ~= nil)
+        self.second:SetShown(self.button:IsShown())
         if label then self.button:SetLabel(label) self.button.onClick = function() onClick() end end
     end
     function f:Measure(w)
         w = max(120, min(w, 480))
         self:SetWidth(w)
-        local y = 52 + 12
+        local y = 72 + 12
         if self.title:IsShown() then
             self.title:SetWidth(w)
             self.title:ClearAllPoints()
@@ -2009,7 +2024,10 @@ function K.Empty(parent)
         if self.button:IsShown() then
             self.button:ClearAllPoints()
             self.button:SetPoint("TOP", self, "TOP", 0, -y)
-            y = y + self.button:GetHeight()
+            y = y + self.button:GetHeight() + 8
+            self.second:ClearAllPoints()
+            self.second:SetPoint("TOP", self, "TOP", 0, -y)
+            y = y + self.second:GetHeight()
         end
         self:SetHeight(y)
         return y
@@ -2129,8 +2147,11 @@ function K.Spread(parent)
         if w then return w end
         w = CreateFrame("Button", nil, b)
         w:SetFrameLevel(b:GetFrameLevel() + 32)
-        w.fs = K.Text(w, "small", "soft")
+        w.fs = K.Text(w, "nav", "soft")
         w.fs:SetPoint("LEFT", 0, 0)
+        -- something new in this part: the same small diamond as at the tab, no figure
+        w.newDia = UI.Diamond(w, 5, { 1, 1, 1, 1 }, "OVERLAY", 2)
+        w.newDia:SetPoint("CENTER", w.fs, "TOPRIGHT", 5, -4)
         w.fs:SetWordWrap(false)
         w.line = w:CreateTexture(nil, "ARTWORK")
         w.line:SetTexture(UI.WHITE)
@@ -2144,9 +2165,14 @@ function K.Spread(parent)
             self.line:SetShown(on and true or false)
             local r, g, bl = UI.Tok("gold")
             self.line:SetVertexColor(r, g, bl, 1)
+            self.newDia:SetVertexColor(r, g, bl, 1)
+            self.newDia:SetShown(self.item ~= nil and not on and (self.item.new or 0) > 0)
         end
-        w:SetScript("OnEnter", function(self) self:Paint(true) end)
-        w:SetScript("OnLeave", function(self) self:Paint(false) end)
+        w:SetScript("OnEnter", function(self)
+            self:Paint(true)
+            if self.newDia:IsShown() then K.ShowTip(self, self.item.label, { string.format(L["%d new since I last read"], self.item.new) }) end
+        end)
+        w:SetScript("OnLeave", function(self) self:Paint(false) GameTooltip:Hide() end)
         w:SetScript("OnClick", function(self)
             if self.item then UI.Router.Go(self.item.route, self.item.opts or { nav = true }) end
         end)
@@ -2164,7 +2190,7 @@ function K.Spread(parent)
         local room = base
         if self.nav then
             local k = UI.FK()
-            local _, size = UI.TypeFont("small")
+            local _, size = UI.TypeFont("nav")
             local rowH = floor(size + 7.5)
             local W = self:GetWidth() or 0
             if W < 60 and self.navW then W = self.navW end
@@ -2189,7 +2215,8 @@ function K.Spread(parent)
                     w:ClearAllPoints()
                     w:SetPoint("TOPLEFT", self, "TOPLEFT", x, -y)
                     w:Paint(false)
-                    x = x + tw + gap
+                    -- (room for the diamond of something new, so that it does not lean on the next word)
+                    x = x + tw + gap + (w.newDia:IsShown() and 6 or 0)
                 end
                 y = y + rowH
             end

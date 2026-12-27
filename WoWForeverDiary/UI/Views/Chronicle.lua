@@ -140,7 +140,7 @@ UI.CollectionView({
             if ev.shot then lines[#lines + 1] = L["Screenshot - click to open."] end          -- (the file: in the report)
             lines[#lines + 1] = { L["Click: the report. Right-click: the day."], 0.5, 0.8, 1 }
             local day = dayGo(ev.day)
-            row:Set({ icon = path, ring = { col[1], col[2], col[3] }, name = ev.s or "?",
+            row:Set({ icon = path, ring = { col[1], col[2], col[3] }, name = ev.s or "?", thread = true,
                 sub = L[UI.SEAL_LABEL[ev.k] or "Moment"], right = date("%H:%M", ev.t),
                 go = function(button)
                     if button == "RightButton" then if day then day() end return end

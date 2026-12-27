@@ -248,6 +248,22 @@ function UI.DayGo(day)
     if not (day and WFD.C and WFD.C.days[day]) then return nil end
     return function() UI:OpenShell({ view = "diary", day = day }) end
 end
+-- asks for the number of a day and opens it, or the nearest one with an entry
+function UI:AskDay(day)
+    UI:Ask({
+        title = L["Go to day"], ok = L["Go to day"],
+        input = { value = tostring(day or ""), numeric = true, max = 5 },
+        onOk = function(text)
+            local want = tonumber(text)
+            if not want then return end
+            local best
+            for _, d in ipairs(dayList()) do
+                if not best or math.abs(d - want) < math.abs(best - want) then best = d end
+            end
+            if best then R.Go({ view = "diary", day = best }) end
+        end,
+    })
+end
 function UI:OpenDay(day) local go = UI.DayGo(day) if go then go() end end
 
 ------------------------------------------------------------------------
@@ -269,22 +285,7 @@ UI:RegisterView({
         v.list:SetPoint("BOTTOMRIGHT", v.index, "BOTTOMRIGHT", 0, 52)
         v.list.fill = function() v:FillIndex() end
         v.list.scroll:SetFade("card")
-        v.jump = K.Button(v.index, L["Go to day"], "secondary", function()
-            UI:Ask({
-                title = L["Go to day"], ok = L["Go to day"],
-                input = { value = tostring(v.day or ""), numeric = true, max = 5 },
-                onOk = function(text)
-                    local want = tonumber(text)
-                    if not want then return end
-                    -- the nearest day with an entry
-                    local best
-                    for _, d in ipairs(dayList()) do
-                        if not best or math.abs(d - want) < math.abs(best - want) then best = d end
-                    end
-                    if best then R.Go({ view = "diary", day = best }) end
-                end,
-            })
-        end)
+        v.jump = K.Button(v.index, L["Go to day"], "secondary", function() UI:AskDay(v.day) end)
         v.jump:SetPoint("BOTTOMLEFT", v.index, "BOTTOMLEFT", 14, 12)
 
         -- the page
@@ -524,14 +525,16 @@ UI:RegisterView({
                 end
             end
 
-            -- the story, with an initial
+            -- the story, with an initial; the places, people and creatures in it lead to their pages
             local first = true
+            rp:LinkNames(UI.Search.NameLinks())
             for p in (story(day) .. "\n\n"):gmatch("(.-)\n\n") do
                 if p:find("%S") then
                     rp:Paragraph(p, "ink", first)
                     first = false
                 end
             end
+            rp:LinkNames(nil)
 
             -- my own thoughts
             local own = WFD.C.dayNotes and WFD.C.dayNotes[day]

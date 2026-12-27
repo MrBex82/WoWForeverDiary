@@ -276,7 +276,7 @@ function FS:SetWordWrap(v) self._wrap = v end
 function FS:CanWordWrap() return self._wrap ~= false end
 function FS:SetSpacing(s) self._spacing = s end
 function FS:SetMaxLines(n) self._max = n end
-local function plain(t) return (t or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "WW") end
+local function plain(t) return (t or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "WW"):gsub("|H.-|h(.-)|h", "%1") end
 function FS:GetStringWidth()
     local t = plain(self._text)
     return #t * (self._size or 12) * 0.5
@@ -3546,6 +3546,90 @@ step("map hint in big writing", function()
         if os.getenv("WFD_HINT") then print("hint", scale, h, foot, H) end
     end
     UI.SetFontScale(1)
+end)
+step("shorter ways", function()
+    local C, Rt = WFD.C, UI.Router
+    -- the figures of Today lead on
+    local function button(view, i)
+        UI:OpenStart()
+        local v = UI.ViewInstance("start")
+        local seen, hit = {}, nil
+        local function walk(t, deep)
+            if type(t) ~= "table" or seen[t] or deep > 5 or hit then return end
+            seen[t] = true
+            if rawget(t, "stats") and rawget(t, "jump") and rawget(t, "find") then hit = t return end
+            for _, x in pairs(t) do walk(x, deep + 1) end
+        end
+        walk(v, 0)
+        assert(hit, "shorter ways: the card of today was not found")
+        hit.stats[i]._scripts.OnEnter(hit.stats[i])
+        hit.stats[i]._scripts.OnClick(hit.stats[i])
+        assert(Rt.cur.view == view, "shorter ways: figure " .. i .. " leads to " .. tostring(Rt.cur.view))
+    end
+    button("bestiary", 1) button("quests", 2) button("world", 3)
+    -- a number is a day, also a single figure; "day n" too
+    local day
+    for d in pairs(C.days) do if d >= 1 and d < 10 and (not day or d < day) then day = d end end
+    assert(day, "shorter ways: no day below 10")
+    UI.Search.Forget()
+    for _, q in ipairs({ tostring(day), string.format(WFD.L["Day %d"], day):upper():lower() }) do
+        local hits = UI.Search.Find(q)
+        assert(hits[1] and hits[1].exact and hits[1].e.day == day, "shorter ways: '" .. q .. "' does not find its day first")
+        for i = 2, #hits do assert(not hits[i].exact, "shorter ways: two exact days") end
+    end
+    assert(#UI.Search.Find("x") == 0, "shorter ways: one letter finds something")
+    -- names in a story
+    local keep = { C.zones, C.zoneMaps, C.npcs, C.mobs, C.quests, C.companions }
+    C.zones = { Westfall = { sub = { ["Westfall Lighthouse"] = 1 } } }
+    C.zoneMaps = { Westfall = 52 }
+    C.npcs = { a = { name = "Thor", talks = 1 }, b = { name = "Thor", talks = 5 }, c = { name = "Chest", obj = true } }
+    C.mobs = { [7] = { name = "Defias Thug", kills = 3 } }
+    C.quests = { [1] = { title = "The Killing Fields of Westfall" } }
+    C.companions = {}
+    UI.Search.Forget()
+    local ln = UI.Search.NameLinks()
+    local text = "I took \226\128\158The Killing Fields of Westfall\226\128\156 from Thor. Thorin saw a Defias Thug at the Westfall Lighthouse,"
+        .. " a Chest and |cffffffffWestfall|r. Westfall's Thor and Westfall."
+    local got = {}
+    for _, sp in ipairs(ln:Find(text)) do got[#got + 1] = text:sub(sp[1], sp[2]) .. "=" .. ln.routes[sp[3]].view end
+    assert(table.concat(got, ";") == "Thor=people;Defias Thug=bestiary;Westfall Lighthouse=world;Westfall=world",
+        "shorter ways: names found: " .. table.concat(got, ";"))
+    assert(ln.routes[1] and #ln:Find("Westfall and Thor again") == 0, "shorter ways: a name is a link twice")
+    for i, r in ipairs(ln.routes) do if r.view == "people" then assert(r.key == "b", "shorter ways: not the person met most") ln:Go(i) end end
+    assert(Rt.cur.view == "people", "shorter ways: the name did not open its page")
+    -- written on a page: the text without its links is the text (also in pieces and beside the initial)
+    local rp = UI.Kit.Report(UI.holder)
+    rp:SetSize(300, 400)
+    local long = ("Far away in Westfall the wind blows over the fields and Thor waits. "):rep(6) .. "Then a Defias Thug came."
+    local shown, links = {}, 0
+    local set = W.FontString.SetText
+    rp.fill = function(self)
+        self:LinkNames(UI.Search.NameLinks())
+        W.FontString.SetText = function(fs, t)
+            if type(t) == "string" and t:find("|Haddon", 1, true) then
+                links = links + 1
+                shown[#shown + 1] = (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h(.-)|h", "%1"))
+            end
+            return set(fs, t)
+        end
+        local ok, err = pcall(self.Paragraph, self, long, "ink", true)
+        W.FontString.SetText = set
+        self:LinkNames(nil)
+        if not ok then error(err, 0) end
+    end
+    rp:Begin() rp.fill(rp) rp:End()
+    assert(links >= 1, "shorter ways: no link was written on the page")
+    for _, t in ipairs(shown) do assert(long:find(t, 1, true), "shorter ways: a piece changed its words: " .. t) end
+    C.zones, C.zoneMaps, C.npcs, C.mobs, C.quests, C.companions = keep[1], keep[2], keep[3], keep[4], keep[5], keep[6]
+    UI.Search.Forget()
+    -- a part with something new says so in the line of parts, the open one does not
+    local counts = UI.NewCounts
+    UI.NewCounts = function() return { treasures = 2, bestiary = 1 } end
+    local rows = UI.NavRows({ "hunt" }, "hunt", "bestiary")
+    UI.NewCounts = counts
+    local n = 0
+    for _, it in ipairs(rows[1]) do n = n + (it.new or 0) end
+    assert(n == 3, "shorter ways: the line of parts does not know what is new: " .. n)
 end)
 step("side windows", function()
     UI:ShowTranscript("text")

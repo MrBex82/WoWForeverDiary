@@ -376,14 +376,8 @@ local function newTab(i)
         if self.name then
             if self.active then self.name:SetTextColor(0.10, 0.07, 0.04, 1) else self.name:SetTextColor(f, f * 0.90, f * 0.70, 1) end
         end
-        -- how much is new in the book, on a small red seal at the corner of the tab
-        if self.count then
-            local n = self.newN or 0
-            local on = n > 0
-            self.count:SetShown(on)
-            self.seal:SetShown(on)
-            if on then self.count:SetText(n > 99 and "99+" or tostring(n)) self.seal:SetWidth(max(14, (self.count:GetStringWidth() or 0) + 6)) end
-        end
+        -- (something new in the book: a small gold diamond, no figure and no red, 27.12.; how much, says the tooltip)
+        if self.newDia then self.newDia:SetShown(self.hasNew and not self.active or false) end
         if self.icon then self.icon:SetVertexColor(f, f * 0.90, f * 0.70, 1) end
     end
     S.tabs[i] = b
@@ -439,15 +433,9 @@ local function buildTabs()
         b.name:SetText(TAB_NAME[i]())
         b.name:SetPoint("LEFT", b, "LEFT", TAB_W - 6, 0)
         S.tabNameW = max(S.tabNameW or 0, b.name:GetStringWidth() or 0)
-        b.seal = b:CreateTexture(nil, "OVERLAY", nil, 1)
-        b.seal:SetTexture(UI.WHITE)
-        b.seal:SetVertexColor(0.70, 0.24, 0.15, 1)
-        b.seal:SetSize(14, 14)
-        b.seal:SetPoint("TOPRIGHT", b, "TOPRIGHT", 1, 3)
-        b.count = b:CreateFontString(nil, "OVERLAY", nil, 2)
-        b.count:SetFont(UI.FONT, 10, "")
-        b.count:SetTextColor(1, 1, 1, 1)
-        b.count:SetPoint("CENTER", b.seal, "CENTER", 0, 0)
+        b.newDia = UI.Diamond(b, 6, { 0.95, 0.76, 0.38, 0.95 }, "OVERLAY", 2)
+        b.newDia:SetPoint("CENTER", b, "RIGHT", -7, 0)
+        b.newDia:Hide()
         placeTab(b, y)
         y = y + TAB_STEP
         b.tip = function() return UI.LiberName(lb) end
@@ -583,9 +571,9 @@ function UI:RefreshTabs()
     for i, b in ipairs(S.tabs) do
         if b.liber then
             b.active = (i == open)
-            b.newN = 0
+            b.hasNew = false
             for _, g in ipairs(b.liber.groups) do
-                for _, p in ipairs(UI.PartsOf(UI.NAV_GROUP[g])) do b.newN = b.newN + (counts[p] or 0) end
+                for _, p in ipairs(UI.PartsOf(UI.NAV_GROUP[g])) do if (counts[p] or 0) > 0 then b.hasNew = true end end
             end
         elseif b == S.gear then
             b.active = (view == "settings" or view == "help")
@@ -1237,7 +1225,7 @@ local function showResults()
             end
             row.kind:SetShown(not grouped)
             row.icon:SetTexture(e.icon)
-            if e.kind == "day" and q == "" then
+            if e.kind == "day" and (q == "" or h.exact) then
                 row.text:SetText("|cffe8c26a" .. e.text .. "|r  " .. (e.zone or "") .. (e.level and (", " .. format(L["Level %d"], e.level)) or ""))
             elseif e.kind == "day" then
                 row.text:SetText("|cffe8c26a" .. e.text .. "|r  " .. UI.Search.Mark(UI.Search.Snippet(e.full, e.hay, q), q))
@@ -1294,8 +1282,10 @@ local function showResults()
     res:SetHeight(-y + 8 + res.hint:GetStringHeight() + 12)
     -- (the first hit was lit although Enter opened the register: only a hit chosen with the keys is lit now, or the
     -- only one there is)
-    res.moved = #hits == 1 or nil
-    chooseRow(#hits == 1 and 1 or nil)
+    -- (the day of a number typed is chosen too: Enter opens it)
+    local lead = #hits == 1 or (hits[1] and hits[1].exact) or nil
+    res.moved = lead
+    chooseRow(lead and 1 or nil)
 end
 
 local function openRow(row)

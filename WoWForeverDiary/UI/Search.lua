@@ -224,7 +224,9 @@ local function find(q, kind)
     q = lower(q):gsub("^%s+", ""):gsub("%s+$", "")
     local filters
     filters, q = parseFilters(q)
-    if not filters and #q < 2 then return {} end
+    -- (a number alone, or "day 12": that day comes first, 27.12.)
+    local number = not filters and tonumber(q:match("^%d+$") or q:match("^" .. lower(L["Day %d"]):gsub("[%^%$%(%)%.%[%]%*%+%-%?]", "%%%0"):gsub("%%d", "(%%d+)") .. "$"))
+    if not filters and #q < 2 and not number then return {} end
     if filters then kind = "day" end
     -- built again when it is older than half a minute (the diary grows while you play)
     if not index or not indexAt or time() - indexAt > 30 then buildIndex() end
@@ -244,11 +246,20 @@ local function find(q, kind)
                 pos, typed = matchAt(e.hay, q, words)
                 ok = pos ~= nil
             end
-            if ok then hits[#hits + 1] = { e = e, starts = typed and pos == 1, typed = typed } end
+            local exact = number ~= nil and e.day == number
+            -- (one figure alone finds its day only, not every text with that figure in it)
+            if number and #q < 2 then ok = false end
+            if ok or exact then hits[#hits + 1] = { e = e, starts = typed and pos == 1, typed = typed, exact = exact or nil } end
         end
     end
     -- by rank, and within a rank by kind (the results are shown in groups of one kind)
+    local dayFirst = false
+    for _, h in ipairs(hits) do if h.exact then dayFirst = true end end
     table.sort(hits, function(a, b)
+        if dayFirst then
+            if (a.exact or false) ~= (b.exact or false) then return a.exact == true end
+            if (a.e.kind == "day") ~= (b.e.kind == "day") then return a.e.kind == "day" end
+        end
         if a.e.rank ~= b.e.rank then return a.e.rank < b.e.rank end
         if a.e.kind ~= b.e.kind then return a.e.kind < b.e.kind end
         if a.typed ~= b.typed then return a.typed end
@@ -267,6 +278,103 @@ local KIND_LABEL = {
     honour = "Honour", day = "Diary", treasure = "Treasures", catch = "Angler's log",
 }
 
+------------------------------------------------------------------------
+-- The names in a story as links (Weniger-Klicks-Plan, 27.12.)
+------------------------------------------------------------------------
+-- name -> the way to its page: regions and the places in them (their map), companions, people, creatures; false for
+-- the title of a quest, in which no name is a link of its own
+local names, namesAt, namesOf
+local function nameList()
+    local C = WFD.C
+    if names and namesOf == C and time() - namesAt <= 30 then return names end
+    local out = {}
+    local function add(name, route)
+        if type(name) == "string" and #name >= 3 and out[name] == nil then out[name] = route end
+    end
+    for _, q in pairs(C.quests or {}) do add(q.title, false) end
+    for name, z in pairs(C.zones or {}) do
+        local map = C.zoneMaps and C.zoneMaps[name]
+        if type(map) == "number" then
+            add(name, { view = "world", map = map })
+            for sub in pairs(type(z) == "table" and z.sub or {}) do add(sub, { view = "world", map = map }) end
+        end
+    end
+    for key, e in pairs(C.companions or {}) do add(WFD:FullName(e), { view = "companions", key = key }) end
+    -- (several of one name: the one met or slain most, so that a name always leads to the same page)
+    local function best(list, view, count)
+        local top = {}
+        for key, e in pairs(list or {}) do
+            local n = type(e) == "table" and not e.obj and type(e.name) == "string" and e.name
+            if n then
+                local c, t = tonumber(e[count]) or 0, top[n]
+                if not t or c > t.c or (c == t.c and tostring(key) < tostring(t.key)) then top[n] = { c = c, key = key } end
+            end
+        end
+        for n, t in pairs(top) do add(n, { view = view, key = t.key }) end
+    end
+    best(C.npcs, "people", "talks")
+    best(C.mobs, "bestiary", "kills")
+    names, namesAt, namesOf = out, time(), C
+    return out
+end
+
+-- is there a letter right before (dir -1) or after (1) this place of a text? The quotation marks and dashes are none.
+local function letterAt(text, i, dir)
+    local b = text:byte(i)
+    if not b then return false end
+    if b < 128 then return b == 45 or text:sub(i, i):find("%w") ~= nil end
+    while dir < 0 and b and b >= 128 and b < 192 do i = i - 1 b = text:byte(i) end
+    return b ~= 226 and b ~= 194
+end
+
+-- the links of one story: Find(text) gives { from, to, number } of the names in it, each name only where it stands
+-- first (a page full of gold would be restless); Go(number) opens the page
+local function nameLinks()
+    local list = nameList()
+    local me = { used = {}, routes = {}, labels = {} }
+    function me:Find(text)
+        -- (nothing inside colours, pictures and links of the game)
+        local function blank(s) return ("\1"):rep(#s) end
+        local t = text:gsub("|c%x%x%x%x%x%x%x%x.-|r", blank):gsub("|H.-|h.-|h", blank):gsub("|T.-|t", blank):gsub("|A.-|a", blank)
+        local found = {}
+        for name in pairs(list) do if t:find(name, 1, true) then found[#found + 1] = name end end
+        table.sort(found, function(a, b) if #a ~= #b then return #a > #b end return a < b end)
+        local spans = {}
+        for _, name in ipairs(found) do
+            local route, at = list[name], 1
+            -- (languages written without spaces have no letter to stop at)
+            local dense = name:byte(1) >= 227
+            while true do
+                local a, b = t:find(name, at, true)
+                if not a then break end
+                at = b + 1
+                local after = b + 1
+                if text:sub(after, after) == "s" then after = after + 1 end          -- (Westfalls)
+                if dense or not (letterAt(t, a - 1, -1) or letterAt(t, after, 1)) then
+                    if route and not self.used[name] then
+                        self.used[name] = true
+                        local n = #self.routes + 1
+                        self.routes[n], self.labels[n] = route, name
+                        spans[#spans + 1] = { a, b, n }
+                    end
+                    -- (a shorter name inside this one is none of its own)
+                    t = t:sub(1, a - 1) .. ("\1"):rep(b - a + 1) .. t:sub(b + 1)
+                end
+            end
+        end
+        table.sort(spans, function(x, y) return x[1] < y[1] end)
+        return spans
+    end
+    function me:Go(n)
+        local r = self.routes[n]
+        if not r then return end
+        local route = {}
+        for k, v in pairs(r) do route[k] = v end
+        UI:OpenShell(route)
+    end
+    return me
+end
+
 -- for the search field in the head bar of the travel desk: the same index, the same ranking, the same marks
 -- (Find gives the hits, the words searched for, and whether filters for days were typed)
 UI.Search = {
@@ -274,5 +382,6 @@ UI.Search = {
     Snippet = snippet,
     Mark = mark,
     KindLabel = function(kind) return L[KIND_LABEL[kind] or "Diary"] end,
-    Forget = function() index = nil end,
+    Forget = function() index, names = nil, nil end,
+    NameLinks = nameLinks,
 }

@@ -499,6 +499,10 @@ function UI.CollectionView(def)
                 V.search.under:SetPoint("BOTTOMLEFT", 0, 2)
                 V.search.under:SetPoint("BOTTOMRIGHT", 0, 2)
                 V.search.under:Hide()
+                -- (a field one sees, not only a line)
+                local field = K.Fill(V.search, "inset", "BACKGROUND", 0, 0.7)
+                field:SetPoint("TOPLEFT", -6, 0)
+                field:SetPoint("BOTTOMRIGHT", 4, 2)
             end
             V.rule = K.Rule(host, "line")
 
@@ -506,12 +510,12 @@ function UI.CollectionView(def)
             V.list = K.Virtual(host)
             V.list.sf:SetTopFade("card")          -- (the head of the page scrolls away under the running head)
             local kinds = { head = { make = makeHead, fill = fillHead } }
-            -- what is new since the part was last read: a stroke of red ink in the margin beside it
+            -- what is new since the part was last read: a quiet stroke of gold in the margin beside it
             local part = def.part or def.key
             local function markNew(f, item)
                 local on = def.newAt and UI.IsNew(part, def.newAt(item.entry)) or false
                 if on and not f.newMark then
-                    f.newMark = K.Fill(f, "rubric", "OVERLAY", 6)
+                    f.newMark = K.Fill(f, "gold", "OVERLAY", 6, 0.55)
                     f.newMark:SetWidth(3)
                     f.newMark:SetPoint("TOPRIGHT", f, "TOPLEFT", -3, -4)
                     f.newMark:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", -3, 4)
@@ -624,7 +628,8 @@ function UI.CollectionView(def)
                     if ok and text then rp:Text(text, "ink", "body") end
                 end
                 local tiles = def.summary and def.summary(self.state) or {}
-                if #tiles > 0 then rp:Tiles(tiles, tiles.say) end
+                -- (one sentence here: the cards belong to a single entry)
+                if tiles.say then rp:Say(tiles.say, tiles) elseif #tiles > 0 then rp:Tiles(tiles) end
                 -- the cross reference of the part (beside the chips while a report stands here): below the sentence it
                 -- belongs to and in line with it (it stood above, indented as a line of a list)
                 for _, x in ipairs(def.extra or {}) do

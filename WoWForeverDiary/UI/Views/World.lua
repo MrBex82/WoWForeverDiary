@@ -295,14 +295,19 @@ UI:RegisterView({
             b.layer, b.indent = l.key, 12
             b.dot = UI.Circle(b, 6, { l.col[1], l.col[2], l.col[3], 1 }, "OVERLAY", 2)
             b.dot:SetPoint("LEFT", 1, 0)
+            -- (a small plate under each layer: they are switches, not links)
+            b.plate = K.Fill(b, "gold", "BACKGROUND", 0, 0.14)
+            b.plate:SetPoint("TOPLEFT", -6, 1)
+            b.plate:SetPoint("BOTTOMRIGHT", 6, -1)
             b.label:ClearAllPoints()
             b.label:SetPoint("LEFT", 12, 0)
             function b:Paint()
                 local on = layerOn(self.layer)
                 self.label:SetTextColor(unpack(on and UI.c.redInk or UI.c.inkFaint))
                 self.label:SetAlpha(on and 1 or 0.6)
-                self.rule:SetVertexColor(UI.c.redInk[1], UI.c.redInk[2], UI.c.redInk[3], 0.6)
-                self.rule:SetShown(on)
+                -- (through the tone, not SetAlpha: that takes the place of the tone's own alpha, and the plate stood in full gold)
+                self.plate.mul = on and 0.16 or 0.05
+                self.plate:SetVertexColor(UI.Tok("gold", self.plate.mul))
                 self.dot:SetAlpha(on and 0.9 or 0.3)
             end
             v.chips[#v.chips + 1] = b
@@ -601,6 +606,11 @@ UI:RegisterView({
                     for k, x in pairs(extra or {}) do route[k] = x end
                     R.Go(route)
                 end
+            end
+            if st then
+                rp:Cards({ { st.kills or 0, L["Kills"], (st.kills or 0) > 0 and list("bestiary", { sort = "zone" }) or nil },
+                    { ch.quests or 0, L["Quests"], (ch.quests or 0) > 0 and list("quests") or nil },
+                    { ch.visits or 1, L["Visits"] } })
             end
             rp:Tiles({
                 { st and WFD:DurationText(st.sec) or "-", L["Time spent"] },
