@@ -59,13 +59,13 @@ UI:RegisterView({
         end
         v.ends = line("body", "ink")           -- Here ends (for now)
         v.of = line("body", "ink")             -- the travel diary of
-        v.name = line("display", "rubric")
+        v.name = line("display", "link")
         v.who = line("small", "muted")         -- race - class
         v.begun = line("body", "ink")          -- begun on ...
         v.zone = line("body", "ink")           -- in ...
         v.days = line("body", "ink")           -- n days on the road
         v.close = line("body", "red")          -- reached level 60 on ... / fell on ...
-        v.finis = line("section", "rubric")    -- Finis / To be continued.
+        v.finis = line("section", "link")    -- Finis / To be continued.
 
         -- the printer's mark: the crest in red inside a ring
         local mark = CreateFrame("Frame", nil, box)

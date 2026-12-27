@@ -1229,6 +1229,7 @@ L["My week: %d kills, %d quests, %s km, %d levels, %d new places."] = "Meine Woc
 L["Narrow down the days: z:region  lv:20-30  d:30 (the last 30 days)"] = "Tage eingrenzen: z:Region  lv:20-30  d:30 (die letzten 30 Tage)"
 L["Last %d days"] = "Letzte %d Tage"
 L["Only days:"] = "Nur Tage:"
+L["yesterday %s"] = "gestern %s"
 L["Reputation"] = "Ruf"
 L["Reputation steps up: %d"] = "Rufstufen gestiegen: %d"
 L["Seen on day %d as %s"] = "Gesehen am Tag %d als %s"

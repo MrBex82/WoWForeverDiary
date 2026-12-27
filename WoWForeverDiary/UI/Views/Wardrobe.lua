@@ -195,7 +195,7 @@ UI:RegisterView({
                 for i, o in ipairs(older) do
                     local r = rows[i]
                     if not r then
-                        r = { day = K.Text(area, "body", "rubric"), name = K.Text(area, "body", "ink"), src = K.Text(area, "small", "muted") }
+                        r = { day = K.Text(area, "body", "link"), name = K.Text(area, "body", "ink"), src = K.Text(area, "small", "muted") }
                         r.name:SetJustifyH("LEFT")
                         r.src:SetJustifyH("LEFT")
                         rows[i] = r

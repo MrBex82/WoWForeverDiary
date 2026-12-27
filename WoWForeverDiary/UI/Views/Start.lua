@@ -16,7 +16,7 @@ local PAD, GAP = 16, 14
 -- a line of what is new: how many in red ink, the part as a link in gold, below it the newest of them by name
 local function newsRow(parent)
     local r = CreateFrame("Button", nil, parent)
-    r.count = K.Text(r, "strong", "rubric")
+    r.count = K.Text(r, "strong", "link")
     r.count:SetPoint("TOPLEFT", 6, 0)
     r.text = K.Text(r, "body", "gold")
     r.text:SetWordWrap(false)
@@ -102,7 +102,30 @@ function cards.today(parent)
     c.mood = CreateFrame("Frame", nil, c)
     c.mood.text = K.Text(c.mood, "small", "soft", "CENTER")
     c.mood.text:SetPoint("CENTER", 0, 0)
-    c.margin = K.Text(c, "small", "soft")
+    -- the line of the search, open to a click (the same as Ctrl + F)
+    c.find = K.Box(c, "inset", "line", "Button")
+    c.find.icon = c.find:CreateTexture(nil, "ARTWORK")
+    c.find.icon:SetTexture(UI.Icon("search"))
+    c.find.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    c.find.icon:SetSize(14, 14)
+    c.find.icon:SetPoint("LEFT", 8, 0)
+    c.find.text = K.Text(c.find, "small", "muted")
+    c.find.text:SetPoint("LEFT", 30, 0)
+    c.find.text:SetText(L["Search the diary"])
+    c.find:SetScript("OnEnter", function(self) self:SetSurface("inset", "gold") K.Recolor(self.text, "ink") end)
+    c.find:SetScript("OnLeave", function(self) self:SetSurface("inset", "line") K.Recolor(self.text, "muted") end)
+    c.find:SetScript("OnClick", function() UI:FocusSearch() end)
+    -- the day in three figures, each with the one of the day before
+    c.stats = {}
+    for i = 1, 3 do
+        local t = K.Box(c, "inset", "line")
+        t.v = K.Text(t, "value", "gold", "CENTER")
+        t.l = K.Text(t, "small", "ink", "CENTER")
+        t.s = K.Text(t, "small", "muted", "CENTER")
+        for _, fs in ipairs({ t.v, t.l, t.s }) do fs:SetWordWrap(false) end
+        c.stats[i] = t
+    end
+    c.margin = K.Text(c, "small", "soft", "CENTER")
     c.margin:SetWordWrap(true)
     c.story = K.Text(c, "body", "ink")
     c.story:SetSpacing(3)
@@ -119,10 +142,19 @@ function cards.today(parent)
         self.mood.text:SetText(mood and L[mood] or "")
         self.mood:SetShown(mood ~= nil)
         local net = WFD:Sum(d.income or {}) - WFD:Sum(d.spend or {})
-        -- the day in one sentence, the figures in gold
-        self.margin:SetText(UI.SayText(L["{1} {1:kill|kills}, {2} {2:quest|quests}, {3} on foot and {4} today."], {
-            { d.killTotal or 0 }, { #(d.qd or {}) }, { WFD:Dec((d.steps or 0) * 0.9144 / 1000) .. " km" },
-            { (net < 0 and "-" or "+") .. UI.CoinIcons(net, 13) } }))
+        local function figures(x)
+            return { tostring(x.killTotal or 0), tostring(#(x.qd or {})), WFD:Dec((x.steps or 0) * 0.9144 / 1000) }
+        end
+        local now, was = figures(d), C.days[day - 1] and figures(C.days[day - 1])
+        for i, label in ipairs({ L["Slain"], L["Quests"], L["km"] }) do
+            local t = self.stats[i]
+            t.v:SetText(now[i])
+            t.l:SetText(label)
+            t.s:SetText(was and format(L["yesterday %s"], was[i]) or "")
+        end
+        self.hasWas = was and true or false
+        self.margin:SetText(L["Gold"] .. ": " .. (net < 0 and "-" or "+") .. UI.CoinIcons(net, 13))
+        self.margin:SetShown(net ~= 0)
         local story = WFD:Narrate(day) or ""
         local paras = {}
         for p in (story .. "\n\n"):gmatch("(.-)\n\n") do
@@ -141,23 +173,45 @@ function cards.today(parent)
 
     function c:Measure(w)
         self:SetWidth(w)
-        local y = self.head:Place(PAD, PAD, w - 2 * PAD, L["Today"], self.dateText)
+        local fh = floor(26 * UI.FK() + 0.5)
+        self.find:ClearAllPoints()
+        self.find:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -PAD + 6)
+        self.find:SetSize(w - 2 * PAD, fh)
+        local y = self.head:Place(PAD, PAD + fh, w - 2 * PAD, L["Today"], self.dateText)
         -- the mood of the day below the head, in the middle
         self.mood:ClearAllPoints()
         self.mood:SetPoint("TOP", self, "TOPLEFT", w / 2, -y + 6)
         self.mood:SetSize(self.mood.text:GetStringWidth() + 20, 24)
         if self.mood:IsShown() then y = y + 24 + 6 end
         -- the figures as one line in the margin, the story right below
-        self.margin:SetWidth(w - 2 * PAD)
-        self.margin:ClearAllPoints()
-        self.margin:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y + 4)
-        y = y + self.margin:GetStringHeight() + 10
+        local tw, th = floor((w - 2 * PAD - 16) / 3), 0
+        for i, t in ipairs(self.stats) do
+            local ty = 6
+            for _, fs in ipairs({ t.v, t.l, t.s }) do
+                fs:SetWidth(tw - 6)
+                fs:ClearAllPoints()
+                fs:SetPoint("TOP", t, "TOP", 0, -ty)
+                if fs ~= t.s or self.hasWas then ty = ty + fs:GetStringHeight() + 2 end
+            end
+            t.s:SetShown(self.hasWas)
+            th = max(th, ty + 4)
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", self, "TOPLEFT", PAD + (i - 1) * (tw + 8), -y)
+        end
+        for _, t in ipairs(self.stats) do t:SetSize(tw, th) end
+        y = y + th + 8
+        if self.margin:IsShown() then
+            self.margin:SetWidth(w - 2 * PAD)
+            self.margin:ClearAllPoints()
+            self.margin:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
+            y = y + self.margin:GetStringHeight() + 8
+        end
         self.story:SetWidth(min(w - 2 * PAD, 640))
         self.story:ClearAllPoints()
         self.story:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
         y = y + self.story:GetStringHeight() + 10
         self.read:ClearAllPoints()
-        self.read:SetPoint("TOPLEFT", self, "TOPLEFT", PAD - 6, -y)
+        self.read:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
         self.resume:ClearAllPoints()
         -- side by side when both fit on the page, else the way back to the last day below (it ran over the fold)
         if not self.resume:IsShown() or self.read:GetWidth() + 6 + self.resume:GetWidth() <= w - 2 * PAD + 12 then
@@ -777,7 +831,8 @@ UI:RegisterView({
 
         function v:Layout(w, h) self.w = w - K.BOOK_W self:Arrange() end
         scroll.onResize = function(sf) v.w = sf:GetWidth() v:Arrange() end
-        UI.OnRestyle(function() if host:IsVisible() then v:Arrange() end end)
+        -- (filled anew: the metals of the tiers have their own tone in every style)
+        UI.OnRestyle(function() if host:IsVisible() then v:Refresh() end end)
 
         function v:Show() self:Refresh() end
 

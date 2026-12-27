@@ -119,10 +119,17 @@ function K.ChosenMark(f, on)
         f.chosenMark:SetWidth(3)
         f.chosenMark:SetPoint("TOPLEFT", 0, -5)
         f.chosenMark:SetPoint("BOTTOMLEFT", 0, 5)
+        f.chosenTint = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+        f.chosenTint:SetPoint("TOPLEFT", 0, -1)
+        f.chosenTint:SetPoint("BOTTOMRIGHT", 0, 1)
     end
     if f.chosenMark then
         f.chosenMark:SetShown(on and true or false)
-        if on then f.chosenMark:SetColorTexture(Tok("gold")) end
+        f.chosenTint:SetShown(on and true or false)
+        if on then
+            f.chosenMark:SetColorTexture(Tok("gold"))
+            f.chosenTint:SetColorTexture(Tok("gold", 0.10))
+        end
     end
 end
 function K.HoverTint(f, on) f:SetSurface(on and "hover" or nil, nil, on and 0.5 or nil) end
@@ -277,10 +284,10 @@ end
 -- something and is written in red; "tab" and "tabOn" are the words of a register, only the chosen one underlined;
 -- every other one ("primary", "secondary", "ghost") is a link, always underlined (a link that looks like the writing
 -- around it is not seen as one), the line darker under the mouse
-local LINK = { text = "rubric", hoverText = "title", link = true }
+local LINK = { text = "link", hoverText = "title", link = true }
 local BUTTON = {
     danger = { text = "danger", hoverText = "title", link = true },
-    tab = { text = "rubric", hoverText = "title" },
+    tab = { text = "link", hoverText = "title" },
     tabOn = { text = "title" },
 }
 
@@ -319,7 +326,19 @@ local function paintButton(b)
     paintText(b.label)
     if b.glyph then b.glyph:SetColorKey(b.label.colorKey) end
     b:SetAlpha(on and 1 or 0.8)
-    if on then
+    -- (the one thing to do next on a page stands in a box, every other way is a word with its line)
+    local boxed = b.style == "primary"
+    if boxed then
+        b.bgKey, b.bgMul = "gold", hot and 0.24 or 0.12
+        b.borderKey = hot and "gold" or "edge"
+        paintBox(b)
+    elseif b.hasBackdrop then
+        b.bgKey, b.borderKey = nil, nil
+        paintBox(b)
+    end
+    if on and boxed then
+        if b.under then b.under:Hide() end
+    elseif on then
         -- the line under a tab: under the chosen one always, under another while the mouse is on it
         if not b.under then
             b.under = b:CreateTexture(nil, "ARTWORK", nil, 2)
@@ -330,7 +349,7 @@ local function paintButton(b)
         b.under:ClearAllPoints()
         b.under:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -3)
         b.under:SetPoint("TOPRIGHT", b.label, "BOTTOMRIGHT", 0, -3)
-        local r, g, bl = Tok(st.link and st.text or b.style == "tabOn" and "title" or "rubric")
+        local r, g, bl = Tok(st.link and st.text or b.style == "tabOn" and "title" or "link")
         b.under:SetVertexColor(r, g, bl, (st.link and not hot) and 0.45 or 0.9)
         b.under:SetShown(st.link or b.style == "tabOn" or hot or false)
     elseif b.under then
@@ -339,14 +358,14 @@ local function paintButton(b)
     -- the width follows the label (it changes with the size of the writing and the language)
     -- (a word without a box needs little room, but one with an arrow keeps the room of a button for it)
     if not b.fixedW then
-        b:SetWidth(floor(b.label:GetStringWidth() + (b.glyph and 46 or 14) + 0.5))
+        b:SetWidth(floor(b.label:GetStringWidth() + (b.glyph and 46 or boxed and 28 or 14) + 0.5))
     end
     local _, size = UI.TypeFont("strong")
     b:SetHeight(max(b.minH or 30, size + 16))
 end
 
 function K.Button(parent, text, style, onClick, width)
-    local b = CreateFrame("Button", nil, parent)
+    local b = CreateFrame("Button", nil, parent, BT)
     b.style = style or "secondary"
     b.fixedW = width
     if width then b:SetWidth(width) end
@@ -431,11 +450,44 @@ end
 ------------------------------------------------------------------------
 -- Switches and choices
 ------------------------------------------------------------------------
+-- the slide of a switch: a track with round ends and a knob, to the right and gold while it is on
+function K.Slide(parent)
+    local b = CreateFrame("Frame", nil, parent)
+    b:EnableMouse(false)
+    b:SetSize(36, 18)
+    b.l = UI.Circle(b, 18, { 1, 1, 1, 1 }, "ARTWORK", 0)
+    b.l:SetPoint("LEFT")
+    b.r = UI.Circle(b, 18, { 1, 1, 1, 1 }, "ARTWORK", 0)
+    b.r:SetPoint("RIGHT")
+    b.m = b:CreateTexture(nil, "ARTWORK", nil, 0)
+    b.m:SetTexture(WHITE)
+    b.m:SetPoint("TOPLEFT", 9, 0)
+    b.m:SetPoint("BOTTOMRIGHT", -9, 0)
+    b.knob = UI.Circle(b, 12, { 1, 1, 1, 1 }, "ARTWORK", 2)
+    local function paint(s)
+        local r, g, bl = Tok(s.on and "edge" or "muted")
+        -- (opaque, or the round ends would show through the middle piece)
+        local br, bg, bb = Tok("inset")
+        local k = s.on and 1 or 0.35
+        r, g, bl = br + (r - br) * k, bg + (g - bg) * k, bb + (bl - bb) * k
+        for _, t in ipairs({ s.l, s.m, s.r }) do t:SetVertexColor(r, g, bl, 1) end
+        s.knob:SetVertexColor(Tok(s.on and "title" or "muted"))
+        s.knob:ClearAllPoints()
+        s.knob:SetPoint("CENTER", s, s.on and "RIGHT" or "LEFT", s.on and -9 or 9, 0)
+    end
+    Skin.Add(b, paint)
+    function b:SetOn(on)
+        self.on = on and true or false
+        paint(self)
+    end
+    return b
+end
+
 -- a switch with its label: get() and set(v) read and write the setting; hint is a line below
 function K.Toggle(parent, label, get, set, hint)
     local row = CreateFrame("Button", nil, parent)
     row.label = K.Text(row, "body", "ink")
-    row.label:SetPoint("TOPLEFT", 48, -4)
+    row.label:SetPoint("TOPLEFT", 0, -4)
     row.label:SetText(label)
     if hint then
         row.hint = K.Text(row, "small", "muted")
@@ -444,20 +496,19 @@ function K.Toggle(parent, label, get, set, hint)
     end
     function row:Refresh()
         local on = get() and true or false
-        -- a switch is a ring to tick, as on a form
-        if not self.ring then
-            self.ring = K.CheckBox(self)
-            self.ring:SetPoint("CENTER", self, "TOPLEFT", 18, -12)
+        -- the switch stands at the right end of its line
+        if not self.slide then
+            self.slide = K.Slide(self)
+            self.slide:SetPoint("TOPRIGHT", -2, -3)
         end
-        self.ring:Fit(18)
-        self.ring:SetDone(on)
+        self.slide:SetOn(on)
     end
     -- the height of the row at width w (the texts get their width first, so long ones wrap before measuring)
     function row:Measure(w)
         w = w or self:GetWidth() or 300
         self:SetWidth(w)
-        self.label:SetWidth(max(40, w - 48))
-        if self.hint then self.hint:SetWidth(max(40, w - 48)) end
+        self.label:SetWidth(max(40, w - 52))
+        if self.hint then self.hint:SetWidth(max(40, w - 52)) end
         local h = max(24, self.label:GetStringHeight() + 6)
         if self.hint then h = h + self.hint:GetStringHeight() + 3 end
         self:SetHeight(h)
@@ -789,18 +840,18 @@ end
 ------------------------------------------------------------------------
 -- A progress bar: the fill is a token or a colour of its own
 ------------------------------------------------------------------------
--- (in the book a stroke of ink on a faint ruled line, not a filled box as in an app: D7, 17.12.; the frame keeps its
--- height, so nothing around it moves)
+-- (a filled bar in its track, wish of the new design; the frame keeps its height, so nothing around it moves)
 function K.Bar(parent, h, key)
     local f = CreateFrame("Frame", nil, parent)
     f:SetHeight(h or 6)
-    f.track = K.Fill(f, "muted", "ARTWORK", 0, 0.35)
-    f.track:SetHeight(1)
+    local thick = max(4, min(6, h or 6))
+    f.track = K.Fill(f, "muted", "ARTWORK", 0, 0.22)
+    f.track:SetHeight(thick)
     f.track:SetPoint("LEFT")
     f.track:SetPoint("RIGHT")
     f.fill = f:CreateTexture(nil, "ARTWORK", nil, 1)
     f.fill:SetTexture(WHITE)
-    f.fill:SetHeight(max(2, min(3, floor((h or 6) / 2))))
+    f.fill:SetHeight(thick)
     f.fill:SetPoint("LEFT")
     f.key, f.frac = key or "gold", 0
     local function paint(s)
@@ -837,7 +888,10 @@ function K.SectionHead(parent, text, right)
     f.text = K.Text(f, "section", "rubric")
     f.text:SetPoint("LEFT", 12, 0)
     f.right = K.Text(f, "small", "soft", "RIGHT")
-    f.right:SetPoint("RIGHT", 0, 0)
+    f.right:SetPoint("RIGHT", -8, 0)
+    f.plate = K.Fill(f, "ink", "BACKGROUND", 1, 0.08)
+    f.plate:SetPoint("TOPLEFT", f.right, "TOPLEFT", -8, 2)
+    f.plate:SetPoint("BOTTOMRIGHT", f.right, "BOTTOMRIGHT", 8, -2)
     f.rule = f:CreateTexture(nil, "ARTWORK")
     f.rule:SetTexture(UI.WHITE)
     f.rule:SetHeight(1)
@@ -849,10 +903,11 @@ function K.SectionHead(parent, text, right)
     function f:Set(t, r)
         self.text:SetText(t or "")
         self.right:SetText(r or "")
+        self.plate:SetShown((r or "") ~= "")
         self.rule:ClearAllPoints()
         self.rule:SetPoint("LEFT", self.text, "RIGHT", 8, 0)
         if (r or "") ~= "" then
-            self.rule:SetPoint("RIGHT", self.right, "LEFT", -8, 0)
+            self.rule:SetPoint("RIGHT", self.right, "LEFT", -16, 0)
         else
             self.rule:SetPoint("RIGHT", self, "RIGHT", 0, 0)
         end
@@ -1710,7 +1765,7 @@ end
 -- the colour of the title of a page: the ink of the headings in the styles of the book (gold on leather, red on
 -- parchment), the colour of headings elsewhere
 function K.PageTitleKey()
-    return CLASSIC[UI.THEME or "codex"] and "rubric" or "title"
+    return UI.THEME == "parchment" and "rubric" or "title"
 end
 
 -- An arrow in the corner at the foot of a page, as in the old book (the spell book's arrows of the game):
@@ -2024,7 +2079,7 @@ function K.Spread(parent)
     -- outside the seven books; right: the book, or what is open)
     b.heads = {}
     for i = 1, 2 do
-        local t = K.Text(b, "section", "rubric", "CENTER")
+        local t = K.Text(b, "small", "gold", "CENTER")
         t:SetWordWrap(false)
         b.heads[i] = t
     end
@@ -2038,7 +2093,7 @@ function K.Spread(parent)
     b.headBtn:SetScript("OnEnter", function()
         if not b.split and b.sheetBack then K.Recolor(b.heads[1], "title") end
     end)
-    b.headBtn:SetScript("OnLeave", function() K.Recolor(b.heads[1], "rubric") GameTooltip:Hide() end)
+    b.headBtn:SetScript("OnLeave", function() K.Recolor(b.heads[1], "gold") GameTooltip:Hide() end)
     -- the running head of the part leads back to its list (b.headList: a function that gives the way there, or
     -- nil while the list is already in sight)
     b.headBtn2 = CreateFrame("Button", nil, b)
@@ -2055,7 +2110,7 @@ function K.Spread(parent)
             K.ShowTip(self, L["Back to the list"], name and { name } or nil, "ANCHOR_BOTTOM")
         end
     end)
-    b.headBtn2:SetScript("OnLeave", function() K.Recolor(b.heads[2], "rubric") GameTooltip:Hide() end)
+    b.headBtn2:SetScript("OnLeave", function() K.Recolor(b.heads[2], "gold") GameTooltip:Hide() end)
     -- shorts: shorter forms of the right head, tried in turn where the whole one does not fit
     function b:SetHeads(l, r, list, shorts)
         self.headL, self.headR, self.headList, self.headShorts = l, r, list, shorts
@@ -2222,7 +2277,7 @@ function K.Spread(parent)
         local shrink = function(fs, font, size, flags, lo, tw)
             K.ShrinkTo(fs, font, size, flags, lo, w, tw)
         end
-        local font, size = UI.TypeFont("section")
+        local font, size = UI.TypeFont("small")
         local _, _, flags = h:GetFont()
         h:SetFont(font, size, flags or "")
         local tw = (h.GetUnboundedStringWidth and h:GetUnboundedStringWidth()) or h:GetStringWidth() or 0
@@ -2316,6 +2371,13 @@ function K.Spread(parent)
         self.headBtn2:SetSize(max(1, h2:GetStringWidth() + 8), max(1, h2:GetStringHeight() + 8))
         self.headBtn2:SetShown(self.split ~= nil and self.headList ~= nil)
     end
+    -- a fine line over the foot of each page: below it stand the ways on and the number of the leaf
+    for _, side in ipairs({ b.left, b.right }) do
+        local t = K.Fill(side, "line", "ARTWORK", 0, 0.6)
+        K.Thin(t)
+        t:SetPoint("BOTTOMLEFT", 20, K.PAGE_FOOT)
+        t:SetPoint("BOTTOMRIGHT", -20, K.PAGE_FOOT)
+    end
     -- at the foot of each page a small flourish, as printed books have
     b.orn = {}
     for i, side in ipairs({ b.left, b.right }) do
@@ -2333,7 +2395,7 @@ function K.Spread(parent)
         o.r:SetTexture(UI.WHITE)
         o.r:SetSize(14, 1)
         o.r:SetPoint("LEFT", o.dia, "RIGHT", 3, 0)
-        o.text = K.Text(o, "small", "rubric", "CENTER")
+        o.text = K.Text(o, "small", "link", "CENTER")
         o.text:SetPoint("CENTER", 0, 1)
         b.orn[i] = o
     end

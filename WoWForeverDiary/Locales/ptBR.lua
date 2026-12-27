@@ -1144,6 +1144,7 @@ L["My week: %d kills, %d quests, %s km, %d levels, %d new places."] = "Minha sem
 L["Narrow down the days: z:region  lv:20-30  d:30 (the last 30 days)"] = "Filtrar os dias: z:região  lv:20-30  d:30 (os últimos 30 dias)"
 L["Last %d days"] = "Últimos %d dias"
 L["Only days:"] = "Só dias:"
+L["yesterday %s"] = "ontem %s"
 L["Reputation"] = "Reputação"
 L["Reputation steps up: %d"] = "Níveis de reputação subidos: %d"
 L["Seen on day %d as %s"] = "Vista no dia %d como %s"

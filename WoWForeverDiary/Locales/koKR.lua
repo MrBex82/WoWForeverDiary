@@ -1138,6 +1138,7 @@ L["My week: %d kills, %d quests, %s km, %d levels, %d new places."] = "나의 �
 L["Narrow down the days: z:region  lv:20-30  d:30 (the last 30 days)"] = "날짜 좁히기: z:지역  lv:20-30  d:30 (최근 30일)"
 L["Last %d days"] = "최근 %d일"
 L["Only days:"] = "날짜만:"
+L["yesterday %s"] = "어제 %s"
 L["Reputation"] = "평판"
 L["Reputation steps up: %d"] = "오른 평판 단계: %d"
 L["Seen on day %d as %s"] = "%d일째에 %s 상태로 확인"

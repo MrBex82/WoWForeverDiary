@@ -95,7 +95,7 @@ local function makeLine(parent)
     r.dots:SetText(string.rep(" .", 80))
     r.dots.mayCut = true          -- (filler, cut where the figure begins; see UI/LayoutCheck.lua)
     -- (a register line: the numeral of its book hanging in the margin, a red dot behind a name with something new)
-    r.lead = K.Text(r, "section", "rubric", "LEFT")
+    r.lead = K.Text(r, "section", "link", "LEFT")
     r.lead:SetWordWrap(false)
     r.newDot = UI.Circle(r, 6, { 1, 1, 1, 1 }, "ARTWORK", 2)
     -- (a link: the words in the gold of the links with a line under them, as every link of the book; no round
@@ -107,8 +107,8 @@ local function makeLine(parent)
     r.under:Hide()
     function r:PaintLink(hot)
         if not self.asLink then return end
-        K.Recolor(self.name, hot and "title" or "rubric")
-        local cr, cg, cb = UI.Tok(hot and "title" or "rubric")
+        K.Recolor(self.name, hot and "title" or "link")
+        local cr, cg, cb = UI.Tok(hot and "title" or "link")
         self.under:SetVertexColor(cr, cg, cb, hot and 0.9 or 0.45)
     end
     r:SetScript("OnEnter", function(self)
@@ -150,7 +150,7 @@ local function makeLine(parent)
         -- lead: a numeral hanging left of the name, in the margin of indent (Liber "V" in the contents)
         self.lead:SetShown(o.lead ~= nil)
         if o.lead then
-            K.Recolor(self.lead, o.nameKey or "rubric", "section")
+            K.Recolor(self.lead, o.nameKey or "link", "section")
             self.lead:SetText(o.lead)
             self.lead:ClearAllPoints()
             self.lead:SetPoint("BOTTOMLEFT", self.name, "BOTTOMLEFT", -ind, 0)
@@ -686,10 +686,17 @@ function K.Report(parent)
         local hd = st.head:Take(area)
         hd:Set(text, right)
         hd:SetWidth(self.w)
-        -- (big writing: where the capitals would run into the figure, the words stand in small letters; "Von meinen
-        -- Charakteren gefangen" beside its number at 150 %, layoutcheck 22.12.)
-        if (right or "") ~= "" and 12 + hd.text:GetStringWidth() + 8 + hd.right:GetStringWidth() > self.w then
-            hd.text:SetText(text or "")
+        -- (big writing: where the words would run into the figure they are set smaller; "Von meinen Charakteren
+        -- gefangen" beside its number at 150 %, layoutcheck 22.12. and 27.12.)
+        K.Recolor(hd.text, "rubric", "section")
+        if (right or "") ~= "" then
+            local room = self.w - 12 - hd.right:GetStringWidth() - 8 - 14
+            local tw = hd.text:GetStringWidth() or 0
+            if tw > room - 1 then
+                local font, size = UI.TypeFont("section")
+                local _, _, flags = hd.text:GetFont()
+                K.ShrinkTo(hd.text, font, size, flags, floor(size * 0.65), room, tw)
+            end
         end
         place(hd, 28)
     end
@@ -1038,7 +1045,7 @@ function K.Report(parent)
         for _, it in ipairs(list) do
             local b = st.chip:Take(area)
             b.text:SetText(it[1])
-            b.ink = it[2] or "rubric"
+            b.ink = it[2] or "link"
             K.Recolor(b.text, b.ink, "small")
             local bw, bh = b.text:GetStringWidth() + 4, b.text:GetStringHeight() + 4
             b:SetSize(bw, bh)

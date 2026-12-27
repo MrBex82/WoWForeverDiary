@@ -2241,7 +2241,7 @@ step("page flow", function()
     -- where they fit, not all on the next one
     rp:Begin()
     rp:Title("Day 10")
-    rp:Paragraph(string.rep("word ", 120), "ink", true)
+    rp:Paragraph(string.rep("word ", 100), "ink", true)
     local storyEnd = rp.y
     rp:Button("+ note", function() end, "ghost")
     rp:Head("Pressed and pasted in", "2")

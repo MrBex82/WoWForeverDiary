@@ -353,14 +353,18 @@ local function newTab(i)
         local fl = flat()
         local base = fl and fl.tab or TAB_LEATHER[UI.BindingKind()] or TAB_LEATHER.leder
         -- (in the flat styles the tab keeps less of its colour: a hint of the group on slate or black)
-        local own = fl and 0.35 or 0.6
+        local own = fl and 0.20 or 0.15          -- (one leather for all of them, the open one gilt: the new design)
         local m = {}
         for i = 1, 3 do m[i] = min(1, ((c[i] * 0.55 + grey * 0.45) * own + base[i] * (1 - own)) * k) end
+        if self.active then
+            m = { 0.98, 0.76, 0.38 }          -- (gilt, the same on every binding)
+        end
         self.art:SetVertexColor(m[1], m[2], m[3], 1)
         self.cap:SetVertexColor(m[1], m[2], m[3], 1)
         -- a tab shows its picture only; the short name slides out beside it only while the tab is
         -- hovered or active, measured with its own name width plus 14 (Bedienung-Plan U3.1; play
         -- test 11.12.: the names always shown made the edge too wide)
+        -- (the new design showed every name; the player wants them to slide out again, 27.12.)
         local showName = self.name and (self.hover or self.active)
         local out = showName and ((self.name:GetStringWidth() or 0) + 14) or 0
         if self.name then
@@ -369,7 +373,17 @@ local function newTab(i)
         self:SetWidth(TAB_W + (self.active and 7 or 0) + out)
         local f = (self.active or self.hover) and 0.97 or 0.80
         self.text:SetTextColor(f, f * 0.90, f * 0.70, 1)
-        if self.name then self.name:SetTextColor(f, f * 0.90, f * 0.70, 1) end
+        if self.name then
+            if self.active then self.name:SetTextColor(0.10, 0.07, 0.04, 1) else self.name:SetTextColor(f, f * 0.90, f * 0.70, 1) end
+        end
+        -- how much is new in the book, on a small red seal at the corner of the tab
+        if self.count then
+            local n = self.newN or 0
+            local on = n > 0
+            self.count:SetShown(on)
+            self.seal:SetShown(on)
+            if on then self.count:SetText(n > 99 and "99+" or tostring(n)) self.seal:SetWidth(max(14, (self.count:GetStringWidth() or 0) + 6)) end
+        end
         if self.icon then self.icon:SetVertexColor(f, f * 0.90, f * 0.70, 1) end
     end
     S.tabs[i] = b
@@ -400,6 +414,7 @@ local function tabName(b, text)
     b.name:SetFont(UI.FONT, 12, "")
     b.name:SetText(text)
     b.name:SetPoint("LEFT", b, "LEFT", TAB_W - 6, 0)
+    S.tabNameW = max(S.tabNameW or 0, b.name:GetStringWidth() or 0)
     b.name:Hide()
 end
 
@@ -424,6 +439,15 @@ local function buildTabs()
         b.name:SetText(TAB_NAME[i]())
         b.name:SetPoint("LEFT", b, "LEFT", TAB_W - 6, 0)
         S.tabNameW = max(S.tabNameW or 0, b.name:GetStringWidth() or 0)
+        b.seal = b:CreateTexture(nil, "OVERLAY", nil, 1)
+        b.seal:SetTexture(UI.WHITE)
+        b.seal:SetVertexColor(0.70, 0.24, 0.15, 1)
+        b.seal:SetSize(14, 14)
+        b.seal:SetPoint("TOPRIGHT", b, "TOPRIGHT", 1, 3)
+        b.count = b:CreateFontString(nil, "OVERLAY", nil, 2)
+        b.count:SetFont(UI.FONT, 10, "")
+        b.count:SetTextColor(1, 1, 1, 1)
+        b.count:SetPoint("CENTER", b.seal, "CENTER", 0, 0)
         placeTab(b, y)
         y = y + TAB_STEP
         b.tip = function() return UI.LiberName(lb) end
@@ -555,9 +579,14 @@ function UI:RefreshTabs()
     local group = openPlace()
     local open = group and LIBER_OF[group]
     local view = R.cur and R.cur.view
+    local counts = UI.NewCounts and UI.NewCounts() or {}
     for i, b in ipairs(S.tabs) do
         if b.liber then
             b.active = (i == open)
+            b.newN = 0
+            for _, g in ipairs(b.liber.groups) do
+                for _, p in ipairs(UI.PartsOf(UI.NAV_GROUP[g])) do b.newN = b.newN + (counts[p] or 0) end
+            end
         elseif b == S.gear then
             b.active = (view == "settings" or view == "help")
         elseif b == S.quill then
@@ -1103,16 +1132,22 @@ function UI:RefreshHead()
         local group, part = openPlace()
         local lb = group and LIBER_OF[group] and LIBRI[LIBER_OF[group]]
         local left, right = clean(path), clean(title)
+        local whole          -- (the head without the part before it, where the page has no room for both)
         if lb then
-            left = UI.LiberName(lb) .. "  -  " .. UI.LiberLabel(lb)
-            if part and right == UI.PartLabel(part) then right = left end
+            -- (the way to this place: the book, its part, the entry; "Liber V" said nothing to a new reader)
+            left = UI.LiberLabel(lb)
+            local label = part and UI.PartLabel(part)
+            if label and right == label then right = left .. "  \226\128\186  " .. label
+            elseif label and right and not v.BackTarget then
+                whole, right = right, label .. "  \226\128\186  " .. right
+            end
         end
         local list = v.BackTarget and function()
             local go, name = v:BackTarget()
             return go, name
         end or nil
-        local short = {}
-        for i, t in ipairs(shorts or {}) do short[i] = clean(t) end
+        local short = { whole }
+        for _, t in ipairs(shorts or {}) do short[#short + 1] = clean(t) end
         book:SetHeads(left, right, list, short)
         -- (the way back after a link, at the foot of the page)
         book:SetBack(UI.LinkedFrom())
@@ -1716,7 +1751,7 @@ function UI:BuildShell()
     local fol = CreateFrame("Frame", nil, f)
     fol:SetAllPoints(paper)
     fol:SetFrameLevel(content:GetFrameLevel() + 45)
-    S.folio = K.Text(fol, "section", "rubric", "RIGHT")
+    S.folio = K.Text(fol, "small", "link", "RIGHT")
     S.folio:SetWordWrap(false)
     S.folio:SetPoint("TOPRIGHT", S.pageR, "TOPRIGHT", -28, -11)
 

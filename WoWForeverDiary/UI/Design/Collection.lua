@@ -383,7 +383,7 @@ function UI.CollectionView(def)
             V.porn = K.Headpiece(V.top)
             V.lead = K.Text(V.top, "body", "ink")
             -- the figures are one line in the margin, as on the page of today
-            V.figline = K.Text(V.top, "small", "rubric")
+            V.figline = K.Text(V.top, "small", "link")
             V.figline:SetJustifyH("LEFT")
             V.figline:SetSpacing(2)
             V.lead:SetJustifyH("LEFT")
@@ -481,7 +481,7 @@ function UI.CollectionView(def)
             V.bk.whose = inkWord(V.top, function(self)
                 K.Menu(self, { { "own", L["This character"] }, { "account", L["All characters"] } }, V.state.scope or "own", V.SetScope)
             end)
-            V.bk.clear = inkWord(V.top, function() V:ClearFilter() end, "rubric")
+            V.bk.clear = inkWord(V.top, function() V:ClearFilter() end, "link")
             V.bk.filterPre = K.Text(V.top, "small", "muted")
             V.bk.filterPre:SetText(L["Showing:"])
             V.bk.clear:SetLabel(L["Reset filter"])
@@ -489,7 +489,7 @@ function UI.CollectionView(def)
             V.bk.seePre:SetText(L["See also:"])
             V.bk.see = {}
             for _, x in ipairs(def.extra or {}) do
-                local wd = inkWord(V.top, function() x[2]() end, "rubric")
+                local wd = inkWord(V.top, function() x[2]() end, "link")
                 wd:SetLabel(L[x[1]])
                 V.bk.see[#V.bk.see + 1] = wd
             end

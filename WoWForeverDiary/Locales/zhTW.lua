@@ -1141,6 +1141,7 @@ L["My week: %d kills, %d quests, %s km, %d levels, %d new places."] = "我的一
 L["Narrow down the days: z:region  lv:20-30  d:30 (the last 30 days)"] = "篩選日子：z:地區  lv:20-30  d:30（最近30天）"
 L["Last %d days"] = "最近%d天"
 L["Only days:"] = "只看日子："
+L["yesterday %s"] = "昨天 %s"
 L["Reputation"] = "聲望"
 L["Reputation steps up: %d"] = "聲望提升次數：%d"
 L["Seen on day %d as %s"] = "第%d天見到，當時為%s"

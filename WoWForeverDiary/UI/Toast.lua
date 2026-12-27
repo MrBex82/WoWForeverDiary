@@ -191,10 +191,10 @@ local function buildCard()
     f.paper:SetPoint("BOTTOMRIGHT", -1, 1)
     function f:Ink()
         self.paper:SetVertexColor(UI.Tok("card"))
-        K.Recolor(self.kicker, "rubric")
+        K.Recolor(self.kicker, "link")
         K.Recolor(self.name, "title")
         K.Recolor(self.hint, "soft")
-        K.Recolor(self.points, "rubric")
+        K.Recolor(self.points, "link")
     end
     f:SetFrameStrata("HIGH")
     local sh = UI.Fill(f, { 0, 0, 0 }, "BACKGROUND", -8, 0.4)
@@ -290,7 +290,7 @@ local function fill(f, ev)
     f.name:SetWidth(nameW)
     UI.FitText(f.name, nameW, UI.FS(16), UI.FS(12))
     f.metal:SetText(UI.Upper(d.metal or ""))
-    if d.metalCol then f.metal:SetTextColor(d.metalCol[1], d.metalCol[2], d.metalCol[3], 1) else K.Recolor(f.metal, "rubric") end
+    if d.metalCol then f.metal:SetTextColor(d.metalCol[1], d.metalCol[2], d.metalCol[3], 1) else K.Recolor(f.metal, "link") end
     local mw = (d.metal and d.metal ~= "") and (f.metal:GetStringWidth() + 10) or 0
     for i = 1, 5 do
         local p = f.pips[i]

@@ -347,7 +347,7 @@ local function themeCards(parent)
             local on = (UI.THEME or "codex") == b.key
             -- (only the colour: K.Recolor would set the writing back to its size, a name set smaller would be cut)
             b.name:SetTextColor(UI.Tok(on and "title" or "ink"))
-            local r, g, bl = UI.Tok(on and "title" or "rubric")
+            local r, g, bl = UI.Tok(on and "title" or "link")
             b.under:SetVertexColor(r, g, bl, on and 0.9 or 0.45)
             b.under:SetShown(on or b.hover or false)
             -- (the chosen book lies a little higher, as if just picked up)

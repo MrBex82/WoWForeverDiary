@@ -1152,6 +1152,7 @@ L["My week: %d kills, %d quests, %s km, %d levels, %d new places."] = "Моя н
 L["Narrow down the days: z:region  lv:20-30  d:30 (the last 30 days)"] = "Отобрать дни: z:регион  lv:20-30  d:30 (последние 30 дней)"
 L["Last %d days"] = "Последние дни: %d"
 L["Only days:"] = "Только дни:"
+L["yesterday %s"] = "вчера %s"
 L["Reputation"] = "Репутация"
 L["Reputation steps up: %d"] = "Повышений репутации: %d"
 L["Seen on day %d as %s"] = "Замечена в день %d как %s"

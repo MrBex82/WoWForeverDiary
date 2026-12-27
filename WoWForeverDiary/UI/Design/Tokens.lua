@@ -17,7 +17,7 @@ local TOKENS = {
         frame = { 0.110, 0.075, 0.047 }, edge = { 0.54, 0.42, 0.18 }, shell = { 0.165, 0.118, 0.082 },
         panel = { 0.192, 0.137, 0.102 }, card = { 0.227, 0.169, 0.122 }, inset = { 0.149, 0.106, 0.075 },
         hover = { 0.290, 0.212, 0.149 }, line = { 0.83, 0.66, 0.29, 0.26 },
-        gold = { 0.83, 0.66, 0.29 }, onGold = { 0.12, 0.08, 0.055 }, title = { 0.925, 0.816, 0.541 }, rubric = { 0.83, 0.66, 0.29 },
+        gold = { 0.886, 0.740, 0.390 }, onGold = { 0.12, 0.08, 0.055 }, title = { 0.941, 0.843, 0.541 }, rubric = { 0.880, 0.530, 0.390 },
         -- (red: the rubrics of a day, date and place, as in manuscripts; the reading version marks nothing by colour)
         red = { 0.88, 0.43, 0.31 },
         -- (on the page of the book, about 98 79 58: ink 6.3, soft 5.0, muted 4.5 to 1, so small writing stays readable)
@@ -59,6 +59,10 @@ local TOKENS = {
         shade = { 0, 0, 0, 0.6 },
     },
 }
+
+-- (link: a word that leads somewhere, and the names set in large writing. On leather gold, so the red ink stays with the
+-- heads of the sections; elsewhere the red ink itself)
+for name, t in pairs(TOKENS) do t.link = name == "codex" and t.gold or t.rubric end
 
 UI.TOKENS = TOKENS        -- the settings show a sample of every style in its own colours
 
@@ -108,9 +112,9 @@ end
 -- type roles: size in points (before the size of the writing is applied) and the font
 -- (head = the book's display font, body = the text font). Nothing readable is smaller than 11.
 UI.TYPE = {
-    display = { 26, "head" }, title = { 19, "head" }, heading = { 16, "head" }, section = { 12, "body", 11 },
-    value = { 19, "body" }, strong = { 14, "body" }, body = { 13, "body" }, small = { 12, "body", 11 },
-    -- (section and small were 11 until 0.5.3; the third figure is for the writing from 175 % on, which is large enough
+    display = { 26, "head" }, title = { 19, "head" }, heading = { 16, "head" }, section = { 14, "body", 12 },
+    value = { 19, "body" }, strong = { 14, "body" }, body = { 14, "body", 13 }, small = { 12, "body", 11 },
+    -- (section and small were 11 until 0.5.3, body 13 until the new design; the third figure is for the writing from 175 % on, which is large enough
     -- and needs the room on its single sheet)
     -- the number of a page between tildes in the styles of the book (the text font has only a small raised tilde)
     folio = { 13, "head" },

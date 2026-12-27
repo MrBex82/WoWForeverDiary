@@ -297,7 +297,7 @@ UI:RegisterView({
         v.rose:SetAlpha(0.32)
         v.head = K.Headpiece(box)
         v.kicker = K.Text(box, "section", "muted", "CENTER")
-        v.name = K.Text(box, "display", "rubric", "CENTER")
+        v.name = K.Text(box, "display", "link", "CENTER")
         v.who = K.Text(box, "small", "muted", "CENTER")
         -- the portrait in an oval gold frame
         local oval = CreateFrame("Frame", nil, box)

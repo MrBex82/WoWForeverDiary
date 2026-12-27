@@ -52,7 +52,7 @@ UI.ReportView({
         -- the rubric of a book: its numeral in the margin, its name in capitals; itself the way to its first part
         local function rubric(roman, name, route)
             rp:Line({ name = UI.Upper(name, 6), lead = roman, bare = true, tight = true, snug = snug, indent = M, heads = true,
-                nameKey = "rubric", go = route and function() UI.Router.Go(route, { nav = true }) end or nil })
+                nameKey = "link", go = route and function() UI.Router.Go(route, { nav = true }) end or nil })
         end
         -- (without the gilt headpiece: with it Liber IV no longer fitted on the left page, play test 10.12.)
         rp:Title(L["Contents"], "display", nil, true)
