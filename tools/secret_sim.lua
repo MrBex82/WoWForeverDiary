@@ -83,6 +83,8 @@ env.strsplit = function(sep, s, n)
     return table.unpack(out)
 end
 env.strsplit = noSecret(env.strsplit)
+-- (as the game: a secret value made to a text is a secret text, no error)
+env.tostring = function(v) if SECRET[v] then return secret() end return tostring(v) end
 env.tonumber = noSecret(tonumber)
 env.format, env.floor, env.min, env.max = noSecret(string.format), math.floor, math.min, math.max
 env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
@@ -98,7 +100,8 @@ env.CreateFrame = function()
     return f
 end
 env.C_Timer = { After = function() end, NewTicker = function() return stubObject() end }
-env.hooksecurefunc = function() end
+local hooks = {}
+env.hooksecurefunc = function(name, fn) if realType(name) == "string" then hooks[name] = fn end end
 env.SlashCmdList = {}
 env.IsInInstance = function() return true, "party" end
 env.GetInstanceInfo = function() return "Test Dungeon" end
@@ -123,6 +126,7 @@ env.UnitGUID = (function(real) return function(unit) if unit == "player" then re
 env.UnitName = (function(real) return function(unit) if unit == "player" then return "Tester" end return real(unit) end end)(env.UnitName)
 env.UnitLevel = (function(real) return function(unit) if unit == "player" then return 10 end return real(unit) end end)(env.UnitLevel)
 env.UnitClass = (function(real) return function(unit) if unit == "player" then return "Warrior", "WARRIOR", 1 end return real(unit) end end)(env.UnitClass)
+env.UnitRace = (function(real) return function(unit) if unit == "player" then return "Human", "Human", 1 end return real(unit) end end)(env.UnitRace)
 env.UnitIsPlayer = (function(real) return function(unit) if unit == "player" then return true end return real(unit) end end)(env.UnitIsPlayer)
 
 ------------------------------------------------------------------------ load the addon
@@ -200,6 +204,23 @@ for round = 1, 2 do
         fire(ev, secret())
         fire(ev, secret(), secret(), nil, nil, secret())
     end
+    -- quests, vendors and trainers inside: who one talks to is secret, now and then the words too
+    for id = 1, 2 do
+        local hide = id == 2
+        local function text(s) return function() if hide then return secret() end return s end end
+        env.GetTitleText, env.GetQuestText, env.GetRewardText = text("Quest " .. id), text("Bring me the heirlooms, quickly."), text("Well done.")
+        fire("QUEST_DETAIL")
+        fire("QUEST_ACCEPTED", 700 + id)
+        fire("QUEST_PROGRESS")
+        fire("QUEST_COMPLETE")
+        fire("QUEST_TURNED_IN", 700 + id, 100, 50)
+    end
+    for _, ev in ipairs({ "GOSSIP_SHOW", "QUEST_GREETING", "MERCHANT_SHOW", "TRAINER_SHOW" }) do fire(ev) end
+    env.GetMerchantItemLink = function() return "|cffffffff|Hitem:2589::::|h[Linen Cloth]|h|r" end
+    if hooks.BuyMerchantItem then hooks.BuyMerchantItem(1) end
+    env.GetTrainerServiceInfo = function() return "Fireball", "Rank 2" end
+    env.GetTrainerServiceCost = function() return 100 end
+    if hooks.BuyTrainerService then hooks.BuyTrainerService(1) end
     fire("ENCOUNTER_END", secret("number"), secret(), secret("number"), secret("number"), secret("number"))
     fire("ENCOUNTER_END", 1, "Boss", 1, 5, 1)
 end
@@ -222,17 +243,39 @@ local function setMode(secretFn)
         end
     end
 end
+-- Nothing secret may be kept: it throws only later, when the page that tells it is opened (the giver of a quest taken in
+-- the Hall of Thanes, 27.12.). The diary and the settings are searched after every round of events.
+local kept = {}
+local function search(t, path, done)
+    if done[t] then return end
+    done[t] = true
+    for k, v in next, t do
+        local at = path .. "." .. (SECRET[k] and "<secret key>" or tostring(k))
+        if SECRET[k] or SECRET[v] then
+            -- (a number in the way, the number of a quest or a day, says nothing new)
+            local key = "kept in the diary: " .. at:gsub("%.%d+", ".#")
+            if not kept[key] then kept[key] = true errors[#errors + 1] = key end
+        elseif realType(v) == "table" then
+            search(v, at, done)
+        end
+    end
+end
+
 for _, mode in ipairs({ "all", "UnitGUID", "UnitName", "UnitLevel", "UnitClassification", "UnitCreatureType", "UnitCreatureFamily",
     "UnitIsPlayer", "UnitIsDead", "UnitIsDeadOrGhost", "UnitCanAttack", "UnitIsTapDenied", "UnitThreatSituation" }) do
     setMode(mode)
-    mode = mode
     runEvents()
+    search(env.WFDiaryChar, "WFDiaryChar", {})
+    search(env.WFDiaryDB, "WFDiaryDB", {})
 end
 
 ------------------------------------------------------------------------ report
 for _, e in ipairs(loadErrors) do print("LOAD  " .. e) end
 if #errors == 0 then
-    print("OK: no handler threw an error with secret values (" .. #loadErrors .. " files did not load in the simulation)")
+    -- (a quiet run is no proof if the quests never came in)
+    local qs = WFD.C and WFD.C.quests or {}
+    if not (qs[701] and qs[701].quote and qs[701].done) then print("the quests of the test were not kept") os.exit(1) end
+    print("OK: no handler threw an error with secret values, none was kept (" .. #loadErrors .. " files did not load in the simulation)")
     os.exit(0)
 end
 print(#errors .. " error(s) with secret values:")

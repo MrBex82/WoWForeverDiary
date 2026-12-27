@@ -47,7 +47,8 @@ local function roster()
                 end
                 if not current[key] then e.groups = e.groups + 1 end
                 e.name, e.surname = name, select(2, WFD:PlayerNames(unit))
-                e.class, e.classFile = UnitClass(unit)
+                local class, classFile = UnitClass(unit)
+                e.class, e.classFile = WFD.Known(class) or e.class, WFD.Known(classFile) or e.classFile
                 local lvl = UnitLevel(unit)
                 if lvl and not (isSecret and isSecret(lvl)) and lvl > 0 then e.level = lvl end
                 e.last = now

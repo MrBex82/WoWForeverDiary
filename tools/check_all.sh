@@ -31,6 +31,12 @@ events() {
     echo "$text"
     return 1
 }
+# inside some dungeons the game keeps names secret: nothing throws on them and none is kept in the diary
+secrets() {
+    text=$(lua tools/secret_sim.lua WoWForeverDiary 2>&1) && return 0
+    echo "$text"
+    return 1
+}
 
 names=""
 # start NAME COMMAND...: runs the command in the background
@@ -47,6 +53,7 @@ start toc $PY tools/check_toc.py
 if command -v lua >/dev/null 2>&1; then
     start interface interface
     start events events
+    start secrets secrets
     # the update test: the saved diaries of real characters (newest backup) open in every view; only where they exist
     if [ -d /d/Git/WFD-Backups ]; then start update sh tools/update_sim.sh; fi
 fi

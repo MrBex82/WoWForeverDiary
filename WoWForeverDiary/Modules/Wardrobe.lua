@@ -27,7 +27,7 @@ if hooksecurefunc and BuyMerchantItem then
         if not C or WFD.paused or WFD.demo or not GetMerchantItemLink then return end
         local id = itemId(GetMerchantItemLink(index))
         if not id then return end
-        local who = UnitName and UnitName("npc")
+        local who = WFD.Known(UnitName and UnitName("npc") or nil)
         C.boughtFrom = C.boughtFrom or {}
         C.boughtFrom[id] = { who = (who ~= "" and who) or nil, t = time() }
     end)

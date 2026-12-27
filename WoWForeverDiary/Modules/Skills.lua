@@ -18,7 +18,7 @@ if BuyTrainerService and GetTrainerServiceInfo then
         local name, rank = GetTrainerServiceInfo(i)
         if not name then return end
         local cost = GetTrainerServiceCost and GetTrainerServiceCost(i) or nil
-        bought[#bought + 1] = { name = name, rank = rank, cost = cost, who = UnitName and UnitName("npc") or nil, t = time() }
+        bought[#bought + 1] = { name = name, rank = rank, cost = cost, who = WFD.Known(UnitName and UnitName("npc") or nil), t = time() }
     end)
 end
 

@@ -133,6 +133,7 @@ function scan(initial)
             local info = C_QuestLog.GetInfo(i)
             if info then title, level, isHeader, qid = info.title, info.level, info.isHeader, info.questID end
         end
+        title = WFD.Known(title)
         if isHeader then header = title end
         if not isHeader and qid and qid > 0 then
             seen[qid] = true
@@ -203,16 +204,17 @@ WFD:On("PLAYER_ENTERING_WORLD", function()
 end)
 
 WFD:On("QUEST_DETAIL", function()
-    detailTitle = GetTitleText()
-    detailText = GetQuestText and GetQuestText() or nil
-    detailNpc = UnitName("questnpc") or UnitName("npc")
+    detailTitle = WFD.Known(GetTitleText())
+    detailText = WFD.Known(GetQuestText and GetQuestText() or nil)
+    -- (secret in the Hall of Thanes: the quote then stands without its speaker)
+    detailNpc = WFD.Known((UnitName("questnpc"))) or WFD.Known((UnitName("npc")))
     trace(format("DETAIL %s npc=%s", tostring(detailTitle), tostring(detailNpc)))
 end)
 WFD:On("QUEST_COMPLETE", function()
-    completeTitle = GetTitleText()
-    rewardText = GetRewardText and GetRewardText() or nil
+    completeTitle = WFD.Known(GetTitleText())
+    rewardText = WFD.Known(GetRewardText and GetRewardText() or nil)
 end)
-WFD:On("QUEST_PROGRESS", function() completeTitle = GetTitleText() end)
+WFD:On("QUEST_PROGRESS", function() completeTitle = WFD.Known(GetTitleText()) end)
 
 WFD:On("QUEST_ACCEPTED", function(_, a, b)
     local qid = b or a

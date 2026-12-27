@@ -9,7 +9,7 @@ local function interact(role)
     local guid = UnitGUID("npc")
     local kind, id = WFD:ParseGUID(guid)
     if not id or (kind ~= "Creature" and kind ~= "GameObject") then return end
-    local name = UnitName("npc")
+    local name = WFD.Known((UnitName("npc")))
     if not name or name == "" then return end
 
     local key = (kind == "Creature") and id or ("o" .. id)

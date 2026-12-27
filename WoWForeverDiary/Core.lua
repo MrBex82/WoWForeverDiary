@@ -1054,6 +1054,14 @@ function WFD:MapName(mapID)
     return (info.name and fix and fix[info.name]) or info.name or ("Map " .. tostring(mapID))
 end
 
+-- A value the game keeps secret (who a unit is, inside some dungeons) as nil. Everything a unit or a window of the game
+-- tells goes through this before it is kept: a secret value can be stored without an error and throws only later, when
+-- the page that tells it is opened.
+function WFD.Known(v)
+    if issecretvalue and issecretvalue(v) then return nil end
+    return v
+end
+
 function WFD:ParseGUID(guid)
     if type(guid) ~= "string" or (issecretvalue and issecretvalue(guid)) then return end
     local kind, _, _, _, _, id = strsplit("-", guid)
