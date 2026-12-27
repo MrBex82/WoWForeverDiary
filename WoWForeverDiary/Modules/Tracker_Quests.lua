@@ -299,7 +299,8 @@ function WFD:QuestReport()
     print("|cffffd100WoW Forever Diary:|r " .. format(L["%d quests in the log or without an area"], n))
     local t = C.qtrace or {}
     print("|cffffd100WoW Forever Diary:|r " .. format(L["Quest trace, last %d lines:"], math.min(#t, 20)))
-    for i = math.max(1, #t - 19), #t do print("  " .. t[i]) end
+    -- (a line that held a secret name was saved as nothing and leaves a gap)
+    for i = math.max(1, #t - 19), #t do if t[i] then print("  " .. t[i]) end end
 end
 
 -- Quest stories (N2): quests that hang together, told as one story in the chronicle.
