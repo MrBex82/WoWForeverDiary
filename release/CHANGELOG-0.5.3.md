@@ -1,0 +1,69 @@
+# 0.5.3
+
+**Shorter ways through the book, and your own pictures in it.** A tab now opens the part you read last, every day in the list says in one line what set it apart, companions can have a note of yours, and the printed book takes your own screenshots. Pictures the diary takes show only the world, without chat and names. Everything you have written is kept, as always. This is what changed since 0.5.1, in short.
+
+## English
+
+**New: shorter ways**
+- A tab opens the part you read last at once; the overview pages in between are gone. The other parts of the open book stand as words above the left page.
+- After a link, "Back: ..." at the foot of the page leads to where you came from. Filters go back to "All" when you leave a part.
+- The chronicle has four parts instead of ten: milestones (with first times, heroic deeds and records as filters), stories, my path and looking back.
+- Start is called Today. It names what is new and leads straight to it, and beside it stands what comes next.
+- The bestiary and the angler's log show six cards on a page.
+
+**New in the diary**
+- The list of days: below each day stands where you were and what set it apart, such as a boss, a new level, a heroic deed or the best find.
+- Quick note: "/wfd note" and a few words add a line with the hour and the place to the notes of today. Without words the notes open.
+- Companions: write a note about each of them. Their tooltip in the game tells when you last travelled together, and your note (can be switched off under Settings, General). Companions with a note are never cleaned up.
+- A connoisseur's card in the bestiary carries a seal of golden wax.
+
+**New: pictures of the world alone**
+- "/wfd photo", or a key you choose under key bindings, takes a screenshot without interface, chat and names. For about a second the interface is invisible, then everything is back as it was.
+- Screenshots at milestones, if you have them switched on, are taken the same way; in a fight the picture follows right after it. You can switch this off under Settings, General.
+
+**The printed book: your own screenshots**
+- Book.html has a new button, "Add my pictures". Choose your screenshots, and each one finds the day it was taken on.
+- Privacy comes first: pictures that show the interface are never chosen by themselves. Before you take one in, it opens large, and you can cover chat and names. What is covered is gone from the picture for good.
+- Nothing leaves your computer. Please copy the diary in the game once more, older copies do not know the dates.
+
+**Fixed**
+- Wardrobe: in small books the weapons only came on the second leaf, and a ranged weapon took the place of the one in your hand. Pieces without a name in their link are named now.
+- At 200% writing the open list of chapters lay on the line beside it.
+
+**Good to know**
+- Your diary stays as it was.
+- In dungeons the game does not let addons hide speech bubbles. A picture with one is treated like a picture with the interface.
+
+## Deutsch
+
+**Kürzere Wege durchs Buch, und deine eigenen Bilder darin.** Ein Reiter öffnet jetzt den Teil, den du zuletzt gelesen hast, jeder Tag in der Liste sagt in einer Zeile, was ihn besonders gemacht hat, zu Gefährten kannst du dir eine Notiz schreiben, und das gedruckte Buch nimmt deine eigenen Screenshots auf. Bilder, die das Tagebuch macht, zeigen nur die Welt, ohne Chat und Namen. Alles, was du geschrieben hast, bleibt wie immer erhalten. Das hat sich seit 0.5.1 geändert, kurz gefasst.
+
+**Neu: kürzere Wege**
+- Ein Reiter öffnet sofort den Teil, den du zuletzt gelesen hast; die Übersichtsseiten dazwischen gibt es nicht mehr. Die anderen Teile des offenen Buchs stehen als Wörter über der linken Seite.
+- Nach einem Verweis führt „Zurück: ...“ unten auf der Seite dorthin, wo du herkamst. Filter springen auf „Alle“ zurück, wenn du einen Teil verlässt.
+- Die Chronik hat vier Teile statt zehn: Meilensteine (mit Premieren, Heldentaten und Rekorden als Filter), Geschichten, Werdegang und Rückblick.
+- Start heißt jetzt Heute. Die Seite nennt Neues beim Namen und führt direkt dorthin, daneben steht, was als Nächstes kommt.
+- Bestiarium und Anglerbuch zeigen sechs Karten je Seite.
+
+**Neu im Tagebuch**
+- Tagesliste: Unter jedem Tag steht, wo du warst und was ihn besonders gemacht hat, etwa ein Boss, eine neue Stufe, eine Heldentat oder der beste Fund.
+- Schnelle Notiz: „/wfd notiz“ und ein paar Worte schreiben eine Zeile mit Uhrzeit und Ort zur Notiz von heute. Ohne Worte öffnet sich die Notiz.
+- Gefährten: Schreib zu jedem eine Notiz. Der Tooltip im Spiel zeigt, wann ihr zuletzt zusammen unterwegs wart, und deine Notiz (abschaltbar unter Einstellungen, Allgemein). Gefährten mit Notiz werden nie aufgeräumt.
+- Eine Kenner-Karte im Bestiarium trägt ein Siegel aus goldenem Wachs.
+
+**Neu: Bilder nur von der Welt**
+- „/wfd foto“ oder eine Taste, die du in der Tastaturbelegung wählst, macht einen Screenshot ohne Oberfläche, Chat und Namen. Etwa eine Sekunde lang ist die Oberfläche unsichtbar, dann ist alles wieder wie vorher.
+- Screenshots bei Meilensteinen entstehen genauso, falls du sie eingeschaltet hast; im Kampf folgt das Bild direkt danach. Abschalten kannst du das unter Einstellungen, Allgemein.
+
+**Das gedruckte Buch: deine eigenen Screenshots**
+- Book.html hat einen neuen Knopf, „Eigene Bilder dazu“. Du wählst deine Screenshots, und jeder findet den Tag, an dem er entstanden ist.
+- Datenschutz geht vor: Bilder mit Oberfläche sind nie von selbst ausgewählt. Bevor du eines nimmst, öffnet es sich groß, und du kannst Chat und Namen abdecken. Was abgedeckt ist, ist aus dem Bild endgültig verschwunden.
+- Nichts verlässt deinen Rechner. Bitte kopiere das Tagebuch im Spiel noch einmal, ältere Kopien kennen die Daten der Tage nicht.
+
+**Behoben**
+- Kleiderpuppe: In kleinen Büchern standen die Waffen erst auf dem zweiten Blatt, und eine Fernwaffe verdrängte die Waffe in der Hand. Stücke ohne Namen im Link werden jetzt benannt.
+- Bei 200 % Schrift lag die aufgeklappte Kapitelliste auf der Nachbarzeile.
+
+**Gut zu wissen**
+- Dein Tagebuch bleibt, wie es war.
+- In Dungeons lässt das Spiel Addons keine Sprechblasen ausblenden. Ein Bild mit einer Sprechblase wird behandelt wie ein Bild mit Oberfläche.

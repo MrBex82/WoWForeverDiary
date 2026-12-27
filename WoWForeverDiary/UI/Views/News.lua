@@ -4,14 +4,23 @@ local ADDON, WFD = ...
 local UI = WFD.UI
 local L = WFD.L
 
-local LOOK, DATA = 2, 4          -- (sections of the settings)
+local GENERAL, LOOK, DATA = 1, 2, 4          -- (sections of the settings)
 local function part(key) return function() return UI.PartLabel(key), UI.PartRoute(key) end end
 local function settings(name, section) return function() return name, { view = "settings", section = section } end end
 
 -- the editions, newest first: { version, { name and route, what is new } ... }; only the first two are shown
--- L["Larger writing"] L["Voice of the narrator"] L["For the printed book"] L["Report of errors"] L["My journey so far"]
--- L["Pictures taken"] L["Several words in the search"]
+-- L["Larger writing"] L["For the printed book"] L["Report of errors"]
+-- L["Pictures taken"] L["Several words in the search"] L["Shorter ways"] L["A quick note"] L["Pictures of the world alone"]
 UI.NEWS = {
+    { "0.5.3",
+        { function() return "Shorter ways" end, "A tab opens the part you read last, and its neighbours stand above the left page." },
+        { function() return "Today", { view = "start" } end, "What is new, by name, and what comes next." },
+        { part("diary"), "Below each day stands in one line what set it apart." },
+        { function() return "A quick note" end, "/wfd note and a few words add a line to the notes of today." },
+        { part("companions"), "Write a note about each of them. Their tooltip tells when you last travelled together." },
+        { settings("Pictures of the world alone", GENERAL), "/wfd photo or a key takes one without interface, chat and names. Pictures at milestones are taken the same way." },
+        { settings("For the printed book", DATA), "Your own screenshots find their day in it. Chat and names can be covered." },
+    },
     { "0.5.1",
         { settings("Larger writing", LOOK), "Up to 200%. From 175% on the book is one broad sheet, and there is bold writing." },
         { part("bestiary"), "The bestiary and the angler's log count this character or all of them." },
@@ -21,22 +30,21 @@ UI.NEWS = {
         { settings("For the printed book", DATA), "The contents have page numbers, and several characters fit into one volume." },
         { settings("Report of errors", DATA), "Copies what went wrong, ready to paste into a comment." },
     },
-    { "0.5.0",
-        { part("recap"), "The week as a page of a newspaper." },
-        { part("deeds"), "Strong foes beaten alone, narrow escapes and hard fights." },
-        { part("stories"), "Quests that belong together, told as one story." },
-        { settings("Voice of the narrator", LOOK), "Wry, plain or heroic, chosen for each character." },
-        { settings("My journey so far", DATA), "The whole character in a few sentences, to share." },
-    },
 }
+-- L["A tab opens the part you read last, and its neighbours stand above the left page."]
+-- L["What is new, by name, and what comes next."]
+-- L["Below each day stands in one line what set it apart."]
+-- L["/wfd note and a few words add a line to the notes of today."]
+-- L["Write a note about each of them. Their tooltip tells when you last travelled together."]
+-- L["/wfd photo or a key takes one without interface, chat and names. Pictures at milestones are taken the same way."]
+-- L["Your own screenshots find their day in it. Chat and names can be covered."]
 -- L["Up to 200%. From 175% on the book is one broad sheet, and there is bold writing."]
 -- L["The bestiary and the angler's log count this character or all of them."]
 -- L["A page in memoriam for characters that are gone. Two of the same name are kept apart."]
--- L["A screenshot leaves the place and the hour in the diary of that day."] L["In any order, and each one is marked."]
+-- L["A screenshot leaves the place and the hour in the diary of that day."]
+-- L["In any order, and each one is marked."]
 -- L["The contents have page numbers, and several characters fit into one volume."]
--- L["Copies what went wrong, ready to paste into a comment."] L["The week as a page of a newspaper."]
--- L["Strong foes beaten alone, narrow escapes and hard fights."] L["Quests that belong together, told as one story."]
--- L["Wry, plain or heroic, chosen for each character."] L["The whole character in a few sentences, to share."]
+-- L["Copies what went wrong, ready to paste into a comment."]
 
 -- asked: the place the window was asked to open at (nil: none); the news are never in the way of a link or a command.
 -- "vorsatz" is the way through the cover, no wish for that page

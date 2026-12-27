@@ -701,6 +701,28 @@ do
     pass(1)
     check("milestone picture: then it is taken", boss.shot ~= nil and boss.clean, true)
     fire("SCREENSHOT_SUCCEEDED")
+    -- a milestone while the player's own picture is taken: right after it
+    pass(60)
+    local before2 = #shots
+    cmd("photo")
+    local late = WFD:Milestone("level", "Stufe 11", true)
+    pass(1)
+    fire("SCREENSHOT_SUCCEEDED")
+    pass(4)
+    check("milestone picture: after the player's own", #shots - before2 .. tostring(late.clean), "2true")
+    fire("SCREENSHOT_SUCCEEDED")
+    -- a speech bubble out of reach (in an instance): the picture is not called clean
+    pass(60)
+    env.C_ChatBubbles = { GetAllChatBubbles = function(all) return all and { { IsForbidden = function() return true end } } or {} end }
+    local spoken = WFD:Milestone("boss", "Boss 2", true)
+    pass(2)
+    check("milestone picture: with a bubble of an instance not clean", tostring(spoken.shot ~= nil) .. tostring(spoken.clean), "truenil")
+    fire("SCREENSHOT_SUCCEEDED")
+    env.C_ChatBubbles = nil
+    -- leaving the game in this very moment
+    cmd("photo")
+    fire("PLAYER_LOGOUT")
+    check("clean picture: back when the game is left", whole(), "1110nil")
     -- switched off: as before, with the interface
     pass(60)
     S.cleanShots = false

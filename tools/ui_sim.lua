@@ -2883,6 +2883,13 @@ step("quick note beside the open window", function()
     opt.onOk("Morgens, geändert")
     local is = C.dayNotes[idx]
     if not is:find("^Morgens, geändert\n%d%d:%d%d.*Mittags$") then error("the quick note was lost: " .. tostring(is)) end
+    -- (also below a note that ends with empty lines)
+    C.dayNotes[idx] = "Morgens \n\n"
+    UI:EditDayNote(idx)
+    WFD:AddDayNote("Abends")
+    opt.onOk("Morgens")
+    is = C.dayNotes[idx]
+    if not is:find("^Morgens\n%d%d:%d%d.*Abends$") then error("the quick note below empty lines was lost: " .. tostring(is)) end
     UI:EditDayNote(idx)
     opt.onOk("")
     if C.dayNotes[idx] then error("an emptied note stays: " .. tostring(C.dayNotes[idx])) end

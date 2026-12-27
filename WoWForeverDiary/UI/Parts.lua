@@ -164,8 +164,9 @@ function UI:EditDayNote(day)
         onOk = function(text)
             -- (a quick note written while the window was open is kept: it stands below)
             local now = C.dayNotes and C.dayNotes[day] or ""
-            if #now > #was and now:sub(1, #was) == was then
-                text = ((text or "") .. "\n" .. now:sub(#was + 1):gsub("^\n", "")):gsub("^%s+", "")
+            local old = was:gsub("%s+$", "")          -- (the quick note takes away empty lines at the end)
+            if now ~= was and #now > #old and now:sub(1, #old) == old then
+                text = ((text or "") .. "\n" .. now:sub(#old + 1):gsub("^\n", "")):gsub("^%s+", "")
             end
             C.dayNotes = C.dayNotes or {}
             C.dayNotes[day] = (text and text:find("%S")) and text or nil

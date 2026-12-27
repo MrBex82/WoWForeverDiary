@@ -17,6 +17,8 @@ local SAME = 120          -- seconds: several pictures in a row at one place are
 local NAMES = { "UnitNameOwn", "UnitNameFriendlyPlayerName", "UnitNameEnemyPlayerName", "UnitNameFriendlyPetName",
     "UnitNameEnemyPetName", "UnitNameFriendlyGuardianName", "UnitNameEnemyGuardianName", "UnitNameFriendlyTotemName",
     "UnitNameEnemyTotemName", "UnitNameFriendlyMinionName", "UnitNameEnemyMinionName", "UnitNameNonCombatCreatureName",
+    "UnitNameNPC", "UnitNameInteractiveNPC", "UnitNameHostleNPC", "UnitNameFriendlySpecialNPCName",          -- (the game spells it so)
+    "chatBubbles", "chatBubblesParty",          -- (a bubble that would open after the others are faded)
     "nameplateShowAll", "nameplateShowFriends", "nameplateShowFriendlyPlayers", "nameplateShowEnemies" }
 local SETTLE = 0.3        -- seconds until the names are gone
 local TOGETHER = 10       -- milestones closer together than this share one picture
@@ -89,6 +91,12 @@ local function cover()
         end
     end
     fadeOthers(v.others)
+    -- (in an instance the bubbles are out of reach for addons: a picture with one of them is not called clean)
+    if C_ChatBubbles and C_ChatBubbles.GetAllChatBubbles then
+        for _, b in pairs(C_ChatBubbles.GetAllChatBubbles(true) or {}) do
+            if b.IsForbidden and b:IsForbidden() then v.words = true end
+        end
+    end
     -- (the points on the minimap are drawn by the game and never fade: the map itself goes)
     if Minimap and Minimap.IsShown and Minimap:IsShown() and pcall(Minimap.Hide, Minimap) then v.map = Minimap end
     UIParent:SetAlpha(0)
@@ -126,7 +134,7 @@ local function take(ev)
             if fighting() then waiting = waiting or { ev = ev, t = GetTime() } end
             return
         end
-        local fine, why = pcall(shoot, ev, true)
+        local fine, why = pcall(shoot, ev, not mine.words)
         if not fine then lift() WFD:Error("picture", why) end
     end)
 end
@@ -136,7 +144,9 @@ function WFD:MomentShot(ev)
     if lastMoment and GetTime() - lastMoment < TOGETHER then return end
     lastMoment = GetTime()
     if self.S.cleanShots == false then return shoot(ev) end
-    if fighting() or veil then waiting = waiting or { ev = ev, t = GetTime() } return end
+    if fighting() then waiting = waiting or { ev = ev, t = GetTime() } return end
+    -- (a picture of the player's own is being taken: right after it)
+    if veil then C_Timer.After(2.5, function() if not veil and not fighting() then take(ev) end end) return end
     take(ev)
 end
 
@@ -165,6 +175,7 @@ WFD:On("PLAYER_REGEN_ENABLED", function()
     end
 end)
 WFD:On("SCREENSHOT_FAILED", lift)
+WFD:On("PLAYER_LOGOUT", lift)
 WFD:OnInit(namesBack)          -- (left over from a game that ended while a picture was taken)
 
 WFD:On("SCREENSHOT_SUCCEEDED", function()

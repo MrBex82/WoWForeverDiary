@@ -1,6 +1,6 @@
 # ENGLISH
 
-> **Version 0.5.1:** writing up to 200% and bold, a bestiary and an angler's log for all your characters together, a page in memoriam for characters that are gone, a search that takes several words, and a printed book with page numbers and several characters in one volume. Your diary survives updates; when the way it is saved changes, the addon keeps a copy of the old state for 30 days ("/wfd backup" brings it back). If you notice something, a comment helps a lot.
+> **Version 0.5.3:** shorter ways through the book, a line below every day that says what set it apart, notes about your companions, pictures of the world without interface and names, and your own screenshots in the printed book. Your diary survives updates; when the way it is saved changes, the addon keeps a copy of the old state for 30 days ("/wfd backup" brings it back). If you notice something, a comment helps a lot.
 
 **WoW Forever Diary** writes a book about your character while you play. You log in, you play, and it takes notes. Each evening there is a page in plain sentences, like "Today I helped three people in Elwynn Forest, lost 40 copper to a vendor and died once to a Defias Pillager", instead of a table of numbers.
 
@@ -80,7 +80,7 @@ The diary never writes into your chat on its own.
 
 # DEUTSCH
 
-> **Version 0.5.1:** Schrift bis 200 % und kräftig, Bestiarium und Anglerbuch für alle deine Charaktere zusammen, ein Gedenkblatt für Charaktere, die es nicht mehr gibt, eine Suche für mehrere Wörter und ein gedrucktes Buch mit Seitenzahlen und mehreren Charakteren in einem Band. Dein Tagebuch übersteht Updates; ändert sich die Art der Speicherung, legt das Addon 30 Tage lang eine Kopie des alten Stands an („/wfd backup“ holt sie zurück). Wenn dir etwas auffällt, hilft ein Kommentar sehr.
+> **Version 0.5.3:** kürzere Wege durchs Buch, unter jedem Tag eine Zeile, die sagt, was ihn besonders gemacht hat, Notizen zu deinen Gefährten, Bilder von der Welt ohne Oberfläche und Namen und deine eigenen Screenshots im gedruckten Buch. Dein Tagebuch übersteht Updates; ändert sich die Art der Speicherung, legt das Addon 30 Tage lang eine Kopie des alten Stands an („/wfd backup“ holt sie zurück). Wenn dir etwas auffällt, hilft ein Kommentar sehr.
 
 **WoW Forever Diary** schreibt ein Buch über deinen Charakter, während du spielst. Du loggst dich ein, spielst, und es schreibt mit. Am Abend steht eine Seite in ganz normalen Sätzen da, zum Beispiel „Heute habe ich drei Leuten im Wald von Elwynn geholfen, 40 Kupfer an einen Händler verloren und bin einmal an einem Defias-Räuber gestorben“, statt einer Tabelle voller Zahlen.
 
