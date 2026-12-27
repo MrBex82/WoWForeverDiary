@@ -505,6 +505,39 @@ do
     env.print, env.C_Timer.After, WFD.UI, WFD.zoneName, WFD.ready = wasPrint, wasAfter, wasUI, wasZone, wasReady
 end
 
+-- 7b. the creature of a boss: only one of its name, whether its kill is told before or after the end of the fight
+do
+    local C = WFD.C
+    local keep = { C.runs, C.events, C.mobs, C.encounters, env.IsInInstance, env.GetInstanceInfo }
+    local function text(name) return string.format(WFD.L["First victory over the boss %s!"], name) end
+    -- entries of before: a wrong creature goes, the right one is found, a number stays
+    C.mobs = { Geist = { name = "Geist" }, Faldrim = { name = "Faldrim" }, [639] = { name = "VanCleef" } }
+    C.events = { { k = "boss", s = text("Faldrim"), npc = "Geist" }, { k = "boss", s = text("Infurnus"), npc = "Geist" },
+        { k = "boss", s = text("Edwin"), npc = 639 } }
+    C.runs = { { name = "Halle", t0 = 1, t1 = 2, day = 1, party = {}, bosses = {}, deaths = {}, loot = {}, last = { name = "Infurnus", npc = "Geist" } } }
+    env.IsInInstance = function() return true, "party" end
+    env.GetInstanceInfo = function() return "Testhalle" end
+    fire("PLAYER_ENTERING_WORLD")
+    check("boss: old entries put right", tostring(C.events[1].npc) .. " " .. tostring(C.events[2].npc) .. " " .. tostring(C.events[3].npc)
+        .. " " .. tostring(C.runs[1].last.npc), "Faldrim nil 639 nil")
+    local function kill(name) C.mobs[name] = C.mobs[name] or { name = name } WFD:Signal("kill", name, C.mobs[name]) end
+    local function won(name) fire("ENCOUNTER_END", 1, name, 1, 5, 1) return C.events[#C.events] end
+    kill("Geist")
+    local ev = won("Durgen")
+    check("boss: not the creature slain before it", ev.s .. tostring(ev.npc), text("Durgen") .. "nil")
+    kill("Geist")
+    check("boss: nor the one after it", ev.npc, nil)
+    kill("Durgen")
+    check("boss: its own kill, told later", ev.npc, "Durgen")
+    check("boss: the run knows it too", C.runs[#C.runs].last.npc, "Durgen")
+    kill("Magmatus")
+    ev = won("Magmatus")
+    check("boss: its own kill, told before", ev.npc, "Magmatus")
+    env.IsInInstance = function() return false, "none" end
+    fire("PLAYER_ENTERING_WORLD")
+    C.runs, C.events, C.mobs, C.encounters, env.IsInInstance, env.GetInstanceInfo = table.unpack(keep, 1, 6)
+end
+
 -- 8. companions: a note of one's own, and the lines in the tooltip of a player
 do
     local C, S = WFD.C, WFD.S
@@ -574,7 +607,8 @@ do
     local C, S = WFD.C, WFD.S
     local keep = { env.C_Timer.After, env.C_CVar, env.UIParent, env.Screenshot, env.InCombatLockdown, env.GetTime, env.print, WFD.ready, C.events }
     local clock, timers, shots, said, fight, alpha = 5000, {}, {}, nil, false, 1
-    local vars = { UnitNameOwn = "0", UnitNameFriendlyPlayerName = "1", nameplateShowEnemies = "1", screenshotFormat = "jpeg" }
+    local vars = { UnitNameOwn = "0", UnitNameFriendlyPlayerName = "1", nameplateShowEnemies = "1", screenshotFormat = "jpeg",
+        MaxUnitNameDistance = "80", WorldTextScale_v2 = "1.000000" }
     local refuse
     env.C_Timer.After = function(s, fn) timers[#timers + 1] = { at = clock + s, fn = fn } end
     env.C_CVar = { GetCVar = function(n) return vars[n] end, SetCVar = function(n, v) if not refuse then vars[n] = v end end }
@@ -609,7 +643,8 @@ do
     env.InCombatLockdown = function() return fight end
     env.GetTime = function() return clock end
     env.print = function(s) said = s end
-    env.Screenshot = function() shots[#shots + 1] = { alpha = alpha, name = vars.UnitNameFriendlyPlayerName, plates = vars.nameplateShowEnemies, own = vars.UnitNameOwn } end
+    env.Screenshot = function() shots[#shots + 1] = { alpha = alpha, name = vars.UnitNameFriendlyPlayerName, plates = vars.nameplateShowEnemies, own = vars.UnitNameOwn,
+        far = vars.MaxUnitNameDistance, text = vars.WorldTextScale_v2 } end
     WFD.ready, S.screenshots, S.shotBlocked, S.cleanShots = true, true, nil, true
     local function pass(s)          -- so many seconds go by
         local till = clock + s
@@ -635,6 +670,8 @@ do
     fire("SCREENSHOT_SUCCEEDED")
     check("clean picture: everything is back", whole(), "1110nil")
     check("clean picture: the others are back", others(), before)
+    check("clean picture: name of the target and numbers of the fight away", shots[1].far .. shots[1].text, "00")
+    check("clean picture: and as they were", vars.MaxUnitNameDistance .. " " .. vars.WorldTextScale_v2, "80 1.000000")
     check("clean picture: noted as such", d.shots and #d.shots == 1 and d.shots[1].clean, true)
     fire("SCREENSHOT_SUCCEEDED")
     check("clean picture: one with the interface is another entry", #d.shots .. tostring(d.shots[2].clean), "2nil")
@@ -719,6 +756,24 @@ do
     check("milestone picture: with a bubble of an instance not clean", tostring(spoken.shot ~= nil) .. tostring(spoken.clean), "truenil")
     fire("SCREENSHOT_SUCCEEDED")
     env.C_ChatBubbles = nil
+    -- someone else's character is chosen: its name may stand in the picture, so it is not called clean; a creature is no
+    -- harm, and where the game keeps the target secret the picture is not called clean either
+    local units = { env.UnitExists, env.UnitIsUnit, env.UnitPlayerControlled, env.issecretvalue }
+    local function chosen(player, hidden)
+        pass(60)
+        env.UnitExists = function(u) return u == "target" end
+        env.UnitIsUnit = function() return false end
+        env.UnitPlayerControlled = function() return player end
+        env.issecretvalue = function(v) return v == hidden and hidden ~= nil end
+        local ev = WFD:Milestone("level", "Stufe 12", true)
+        pass(2)
+        fire("SCREENSHOT_SUCCEEDED")
+        env.UnitExists, env.UnitIsUnit, env.UnitPlayerControlled, env.issecretvalue = units[1], units[2], units[3], units[4]
+        return tostring(ev.shot ~= nil) .. tostring(ev.clean)
+    end
+    check("milestone picture: with a player chosen not clean", chosen(true), "truenil")
+    check("milestone picture: with a creature chosen clean", chosen(false), "truetrue")
+    check("milestone picture: with a secret target not clean", chosen("hidden", "hidden"), "truenil")
     -- leaving the game in this very moment
     cmd("photo")
     fire("PLAYER_LOGOUT")

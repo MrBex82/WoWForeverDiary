@@ -5,6 +5,7 @@ local format, max = string.format, math.max
 
 local run            -- the run in progress (it also lives in C.runs)
 local lastKillId     -- { id, t } of the most recent kill, to paint the last boss
+local bossMoment     -- { ev, name, t } a boss milestone still without its creature
 
 -- everyone in the group except the player: name -> { classFile, class, level }
 local function members()
@@ -47,6 +48,20 @@ local healed
 local function heal(C)
     if healed or not C.runs then return end
     healed = true
+    -- until 0.5.3 a boss could get the creature killed just before it: where the creature is known by its name only
+    -- (inside some dungeons), the milestone tells whether it is the right one
+    for _, ev in ipairs(C.events or {}) do
+        if ev.k == "boss" and type(ev.npc) == "string" and ev.s and not ev.s:find(ev.npc, 1, true) then
+            ev.npc = nil
+            for id, m in pairs(C.mobs or {}) do
+                if type(id) == "string" and m.name and ev.s == format(L["First victory over the boss %s!"], m.name) then ev.npc = id break end
+            end
+        end
+    end
+    for _, r in ipairs(C.runs) do
+        local l = r.last
+        if l and type(l.npc) == "string" and l.npc ~= l.name then l.npc = nil end
+    end
     for _, r in ipairs(C.runs) do
         if not r.t1 then r.t1 = r.seen or r.t0 end
     end
@@ -128,6 +143,15 @@ WFD:OnSignal("kill", function(id)
         local m = WFD.C and WFD.C.mobs and WFD.C.mobs[id]
         if l and not l.npc and time() - (l.t or 0) < 15 and m and m.name == l.name then l.npc = id end
     end
+    local b = bossMoment
+    if b then
+        local m = WFD.C and WFD.C.mobs and WFD.C.mobs[id]
+        if time() - b.t >= 15 then bossMoment = nil
+        elseif m and m.name == b.name then
+            b.ev.npc, bossMoment = id, nil
+            WFD:Touch()
+        end
+    end
 end)
 
 WFD:OnSignal("death", function(by)
@@ -138,6 +162,15 @@ WFD:OnSignal("loot", function(link, quality)
     if run and quality >= 2 and #run.loot < 30 then run.loot[#run.loot + 1] = link end
 end)
 
+-- The creature of a boss: only one of that name. The last kill alone says nothing, it may be one of its followers, or
+-- the one before it (Hall of Thanes, 27.12.: the first boss stood there as a wandering spirit).
+local function creatureNamed(name)
+    local mobs = WFD.C.mobs or {}
+    local last = lastKillId and time() - lastKillId.t < 15 and lastKillId.id
+    if last and mobs[last] and mobs[last].name == name then return last end
+    for id, m in pairs(mobs) do if m.name == name then return id end end
+end
+
 -- a boss encounter won: remember it, and paint the moment
 local lastBossMilestone
 WFD:On("ENCOUNTER_END", function(_, encounterID, name, _, _, success)
@@ -147,19 +180,13 @@ WFD:On("ENCOUNTER_END", function(_, encounterID, name, _, _, success)
     C.encounters[name] = (C.encounters[name] or 0) + 1
     if run then
         run.bosses[#run.bosses + 1] = name
-        local npc = lastKillId and time() - lastKillId.t < 15 and lastKillId.id or nil
-        if not npc then
-            -- no kill reported yet: a creature of this name slain before (the boss of an earlier run)
-            for id, m in pairs(C.mobs or {}) do
-                if m.name == name then npc = id break end
-            end
-        end
-        run.last = { name = name, gear = WFD:CaptureGear(), npc = npc, t = time() }
+        run.last = { name = name, gear = WFD:CaptureGear(), npc = creatureNamed(name), t = time() }
     end
     if C.encounters[name] == 1 and lastBossMilestone ~= name and WFD:FirstBossNoted(name) then
         lastBossMilestone = name
-        WFD:Milestone("boss", format(L["First victory over the boss %s!"], name), true,
-            { npc = lastKillId and time() - lastKillId.t < 15 and lastKillId.id or nil })
+        local ev = WFD:Milestone("boss", format(L["First victory over the boss %s!"], name), true, { npc = creatureNamed(name) })
+        -- (no kill reported yet: the creature comes with it)
+        if ev and not ev.npc then bossMoment = { ev = ev, name = name, t = time() } end
     end
     WFD:Touch()
 end)

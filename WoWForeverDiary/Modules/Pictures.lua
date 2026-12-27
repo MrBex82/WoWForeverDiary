@@ -20,6 +20,9 @@ local NAMES = { "UnitNameOwn", "UnitNameFriendlyPlayerName", "UnitNameEnemyPlaye
     "UnitNameNPC", "UnitNameInteractiveNPC", "UnitNameHostleNPC", "UnitNameFriendlySpecialNPCName",          -- (the game spells it so)
     "chatBubbles", "chatBubblesParty",          -- (a bubble that would open after the others are faded)
     "nameplateShowAll", "nameplateShowFriends", "nameplateShowFriendlyPlayers", "nameplateShowEnemies" }
+-- What is no switch but a number. The game keeps the name over the chosen target even with all names off, and numbers of
+-- the fight and experience float on for a moment after it (seen in the Hall of Thanes, 27.12.2026).
+local NUMBERS = { MaxUnitNameDistance = "0", WorldTextScale_v2 = "0" }
 local SETTLE = 0.3        -- seconds until the names are gone
 local TOGETHER = 10       -- milestones closer together than this share one picture
 local PATIENCE = 180      -- a picture that waits for the end of a fight waits no longer than this
@@ -37,7 +40,9 @@ local function namesBack()
     if not was then return end
     for name, v in pairs(was) do
         setVar(name, v)
-        if getVar(name) == v then was[name] = nil end
+        local is = getVar(name)
+        -- (a number may come back written in another way: "1" as "1.000000")
+        if is == v or (tonumber(is) and tonumber(is) == tonumber(v)) then was[name] = nil end
     end
     -- (refused in a fight: tried again when it is over)
     if next(was) == nil then WFD.S.namesWere = nil end
@@ -90,6 +95,14 @@ local function cover()
             setVar(name, "0")
         end
     end
+    for name, off in pairs(NUMBERS) do
+        local is = getVar(name)
+        if is and tonumber(is) ~= tonumber(off) then
+            -- (one the game did not take back yet is off already: what is remembered stays)
+            WFD.S.namesWere[name] = WFD.S.namesWere[name] or is
+            setVar(name, off)
+        end
+    end
     fadeOthers(v.others)
     -- (in an instance the bubbles are out of reach for addons: a picture with one of them is not called clean)
     if C_ChatBubbles and C_ChatBubbles.GetAllChatBubbles then
@@ -120,6 +133,17 @@ local function shoot(ev, clean)
     Screenshot()
 end
 
+-- Is someone else's character (or the pet of one) chosen? Its name may stand in the picture whatever is switched off, so
+-- the picture is not called clean then; nor when the game does not tell who it is (in some dungeons).
+local function someoneChosen()
+    for _, unit in ipairs({ "target", "softfriend" }) do
+        local there, me, player = UnitExists(unit), UnitIsUnit(unit, "player"), UnitPlayerControlled(unit)
+        if issecretvalue and (issecretvalue(there) or issecretvalue(me) or issecretvalue(player)) then return true end
+        if there and not me and player then return true end
+    end
+    return false
+end
+
 local function take(ev)
     local ok, err = pcall(cover)
     if not ok then
@@ -134,7 +158,7 @@ local function take(ev)
             if fighting() then waiting = waiting or { ev = ev, t = GetTime() } end
             return
         end
-        local fine, why = pcall(shoot, ev, not mine.words)
+        local fine, why = pcall(function() shoot(ev, not mine.words and not someoneChosen()) end)
         if not fine then lift() WFD:Error("picture", why) end
     end)
 end
