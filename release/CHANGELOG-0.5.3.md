@@ -10,6 +10,7 @@
 - The chronicle has four parts instead of ten: milestones (with first times, heroic deeds and records as filters), stories, my path and looking back.
 - Start is called Today. It names what is new and leads straight to it, and beside it stands what comes next.
 - The bestiary and the angler's log show six cards on a page.
+- The settings use both pages of the book: each of the four sections lies open at a glance instead of on two leaves. Only big writing needs more.
 
 **New in the diary**
 - The list of days: below each day stands where you were and what set it apart, such as a boss, a new level, a heroic deed or the best find.
@@ -44,6 +45,7 @@
 - Die Chronik hat vier Teile statt zehn: Meilensteine (mit Premieren, Heldentaten und Rekorden als Filter), Geschichten, Werdegang und Rückblick.
 - Start heißt jetzt Heute. Die Seite nennt Neues beim Namen und führt direkt dorthin, daneben steht, was als Nächstes kommt.
 - Bestiarium und Anglerbuch zeigen sechs Karten je Seite.
+- Die Einstellungen nutzen beide Buchseiten: Jeder der vier Abschnitte liegt auf einen Blick offen statt auf zwei Blättern. Nur große Schrift braucht mehr.
 
 **Neu im Tagebuch**
 - Tagesliste: Unter jedem Tag steht, wo du warst und was ihn besonders gemacht hat, etwa ein Boss, eine neue Stufe, eine Heldentat oder der beste Fund.

@@ -108,9 +108,10 @@ function UI.SettingsSchema()
     if UI.SETTINGS then return UI.SETTINGS end
     UI.SETTINGS = {
     {
+        -- (right = true: with this one begins the right page of a section, where both pages hold it)
         -- (four sections, each a page of its own: the notes belong to what the diary does in the game, the companion to
         -- the window; Einheit-Plan step 5, 9.12.)
-        key = "general", label = L["General"], sub = L["Minimap, tooltips, notes"],
+        key = "general", label = L["General"],
         items = {
             { type = "toggle", label = L["A memory on the page of today"], flag = "memoryPage" },
             { type = "toggle", label = L["Show when an item was first found in its tooltip"], flag = "itemTip" },
@@ -121,7 +122,7 @@ function UI.SettingsSchema()
             { type = "toggle", label = L["Show minimap button"], flag = "minimap", after = function() UI:UpdateMinimapButton() end },
             { type = "toggle", label = L["Lock the minimap button"], flag = "minimapLocked" },
             -- the notes: first how many, then which ones, then where they stand
-            { type = "toggle", label = L["Show a note for new discoveries"], flag = "toasts", head = L["Pop-up notes"],
+            { type = "toggle", label = L["Show a note for new discoveries"], flag = "toasts", head = L["Pop-up notes"], right = true,
                 hint = L["Switched off, no note comes at all; the diary still writes everything down."] },
             { type = "choice", label = L["Notifications"], get = notifyGet, set = notifySet,
                 options = { { "all", L["All"] }, { "important", L["Important only"] }, { "quiet", L["Quiet"] } },
@@ -153,7 +154,7 @@ function UI.SettingsSchema()
         },
     },
     {
-        key = "look", label = L["Appearance"], sub = L["Style and writing"],
+        key = "look", label = L["Appearance"],
         items = {
             { type = "theme", label = L["Style of the book"],
                 hint = L["Leather and gold is the classic book. Modern is flat and calm, strong contrast makes all writing brighter."] .. " "
@@ -164,8 +165,17 @@ function UI.SettingsSchema()
                     UI.SetReading("binding", v and "faction" or nil)
                     if UI.RefreshCover then UI:RefreshCover() end
                 end },
+            -- (N6: kept with the character, the days are told anew in it)
+            { type = "choice", label = L["Voice of the narrator"],
+                options = { { "wry", L["Wry"] }, { "plain", L["Plain"] }, { "heroic", L["Heroic"] } },
+                get = function() return WFD.C and WFD.C.voice or "wry" end,
+                set = function(v)
+                    if WFD.C then WFD.C.voice = (v ~= "wry") and v or nil end
+                    UI:Reflow()
+                end,
+                hint = L["For this character. Every day of the diary is told anew in it."] },
             -- (a list to open: eight sizes side by side ran over the page and stood as a long column)
-            { type = "dropdown", label = L["Size of the writing"],
+            { type = "dropdown", label = L["Size of the writing"], right = true,
                 options = function()
                     local list = {}
                     for i, k in ipairs({ 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 2 }) do list[i] = { k, floor(k * 100 + 0.5) .. "%" } end
@@ -182,15 +192,6 @@ function UI.SettingsSchema()
                 get = function() return S().lineGap or "normal" end,
                 set = function(v) UI.SetReading("lineGap", (v ~= "normal") and v or nil) end,
                 hint = L["For the diary and the reports: more space makes long text easier to follow."] },
-            -- (N6: kept with the character, the days are told anew in it)
-            { type = "choice", label = L["Voice of the narrator"],
-                options = { { "wry", L["Wry"] }, { "plain", L["Plain"] }, { "heroic", L["Heroic"] } },
-                get = function() return WFD.C and WFD.C.voice or "wry" end,
-                set = function(v)
-                    if WFD.C then WFD.C.voice = (v ~= "wry") and v or nil end
-                    UI:Reflow()
-                end,
-                hint = L["For this character. Every day of the diary is told anew in it."] },
             { type = "toggle", label = L["Plain headings"],
                 get = function() return S().plainHeads and true or false end,
                 set = function(v) UI.SetReading("plainHeads", v and true or nil) end,
@@ -202,7 +203,7 @@ function UI.SettingsSchema()
         },
     },
     {
-        key = "window", label = L["The window"], sub = L["Size, place, keys, companion"],
+        key = "window", label = L["The window"],
         items = {
             { type = "stepper", label = L["Size of the window"], lo = 0.6, hi = 1.4, step = 0.05,
                 get = function() return S().scale or 1 end,
@@ -214,19 +215,19 @@ function UI.SettingsSchema()
             { type = "buttons", label = L["Place and size"], buttons = {
                 { L["Reset the position and size"], resetWindow },
             } },
-            { type = "choice", label = L["When the window opens"],
-                options = { { "auto", L["Today after logging in"] }, { "start", L["Today"] }, { "last", L["Where I left it"] } },
-                get = function() return S().openAt or "auto" end, set = function(v) S().openAt = (v ~= "auto") and v or nil end,
-                hint = L["Back always leads to where the window was left, also after /reload."] },
-            { type = "choice", label = L["The cover"],
-                options = { { "never", L["Never"] }, { "once", L["Only the very first time"] }, { "session", L["After every login"] }, { "always", L["Every time"] } },
-                get = function() return S().coverMode or "once" end, set = function(v) S().coverMode = v end },
             { type = "toggle", label = L["Close the book in a fight"],
                 get = function() return S().combatClose ~= false end, set = function(v) S().combatClose = (not v) and false or nil end,
                 hint = L["Afterwards it opens again on the same page."] },
             { type = "buttons", label = L["Keys"], buttons = {
                 { L["Show all keys and commands"], function() R.Go({ view = "help" }) end },
             }, hint = L["A key to open the book can be set in the game's key bindings, under AddOns."] },
+            { type = "dropdown", label = L["When the window opens"], right = true,
+                options = function() return { { "auto", L["Today after logging in"] }, { "start", L["Today"] }, { "last", L["Where I left it"] } } end,
+                get = function() return S().openAt or "auto" end, set = function(v) S().openAt = (v ~= "auto") and v or nil end,
+                hint = L["Back always leads to where the window was left, also after /reload."] },
+            { type = "dropdown", label = L["The cover"],
+                options = function() return { { "never", L["Never"] }, { "once", L["Only the very first time"] }, { "session", L["After every login"] }, { "always", L["Every time"] } } end,
+                get = function() return S().coverMode or "once" end, set = function(v) S().coverMode = v end },
             { type = "toggle", label = L["Show the companion beside the game"], head = L["The companion"],
                 get = function() return S().companion and true or false end, set = function(v) UI:ShowCompanion(v) end,
                 hint = L["A small window with today's figures, the tasks and the honours closest to their next tier. Drag it by its title, fold it with the minus."] },
@@ -235,7 +236,7 @@ function UI.SettingsSchema()
         },
     },
     {
-        key = "data", label = L["Data"], sub = L["Language, export, moving, demo"],
+        key = "data", label = L["Data"],
         items = {
             { type = "dropdown", label = L["Language"], options = languages,
                 get = function() return WFDiaryDB.language or "game" end, set = setLanguage,
@@ -249,7 +250,7 @@ function UI.SettingsSchema()
                 { L["Copy for the printed book"], function() UI:ShowTranscript("book") end },
                 { L["Copy a report of errors"], function() UI:ShowTranscript("errors") end },
             } },
-            { type = "buttons", label = L["Moving to another computer"], buttons = {
+            { type = "buttons", label = L["Moving to another computer"], right = true, buttons = {
                 { L["Make a moving code"], function() UI:ShowMovingExport() end },
                 { L["Read a moving code"], function() UI:ShowMovingImport() end },
             }, hint = L["Or simply take the WTF folder of the game with you: it holds the diaries of all characters."] },
@@ -269,7 +270,7 @@ function UI.SettingsSchema()
             { type = "buttons", label = L["Demo"], buttons = {
                 { function() return WFD.demo and L["Leave demo mode"] or L["Start demo mode"] end, function() WFD:ToggleDemo() end },
             } },
-            { type = "copy", label = L["Support"], value = "https://ko-fi.com/mrbex",
+            { type = "copy", label = L["Support"], value = "https://linktr.ee/MrBex82",
                 hint = L["If you enjoy the diary, you can support its development:"] },
         },
     },
@@ -501,11 +502,14 @@ local function copyField(parent, value)
     return e
 end
 
--- one item of the schema as a control with its caption and hint: { frame, Measure(w) -> height }
+-- one item of the schema as a control with its caption and hint: { frame, x, Measure(w, y) -> height }; frame holds all
+-- of it, so a control stands as a whole on one page
 local controlBody
 -- a setting, with the heading of a part of its section above it where it begins one ("Pop-up notes" in General)
-local function control(parent, it)
+local function control(page, it)
+    local parent = CreateFrame("Frame", nil, page)
     local c = controlBody(parent, it)
+    c.frame, c.item, c.x = parent, it, 0
     if not it.head then return c end
     local h = K.Text(parent, "heading", "title")
     h:SetText(it.head)
@@ -574,6 +578,14 @@ function controlBody(parent, it)
         end
         body:ClearAllPoints()
         body:SetPoint("TOPLEFT", parent, "TOPLEFT", self.x, -y)
+        -- (a list to open is never wider than its page: 280 at 150 % are 420)
+        if it.type == "dropdown" then
+            K.Repaint(body)
+            if (body.fixedW or 0) > w then
+                body.fixedW = w
+                body:SetWidth(w)
+            end
+        end
         local bh
         if body.Measure then
             bh = body:Measure(w)
@@ -600,132 +612,166 @@ function controlBody(parent, it)
 end
 
 ------------------------------------------------------------------------
--- The view: the sections on the left, the chosen one on the right
+-- The view: the sections as words over the left page, as the parts of every book, and the chosen one on both pages
+-- (0.5.3: they stood alone on the left page, and every section ran on onto a second leaf of the right one)
 ------------------------------------------------------------------------
+-- Which page each control stands on. hs = their heights, first = the control that begins the right page, H = the
+-- height of a page, top = the room of the title on the first one, two = two pages lie side by side. The sides as
+-- the schema sorts them where they fit, with as much air between the controls as there is; else (big writing) the
+-- controls flow on from page to page. Returns the page of each control, the number of pages and the air.
+local GAPS = { 14, 10, 6 }
+local function sortPages(hs, first, H, top, two)
+    if two and first then
+        for _, gap in ipairs(GAPS) do
+            local l, r = top - gap, -gap
+            for i, h in ipairs(hs) do
+                if i < first then l = l + h + gap else r = r + h + gap end
+            end
+            if l <= H and r <= H then
+                local at = {}
+                for i = 1, #hs do at[i] = i < first and 1 or 2 end
+                return at, 2, gap
+            end
+        end
+    end
+    local best, pages, air
+    for _, gap in ipairs(GAPS) do
+        local at, page, y = {}, 1, top
+        for i, h in ipairs(hs) do
+            if y + h > H and y > (page == 1 and top or 0) then page, y = page + 1, 0 end
+            at[i] = page
+            y = y + h + gap
+        end
+        -- (less air only where it saves a leaf)
+        local leaves = two and math.ceil(page / 2) or page
+        if not best or leaves < (two and math.ceil(pages / 2) or pages) then best, pages, air = at, page, gap end
+    end
+    return best, pages, air
+end
+UI.SettingsPages = sortPages          -- (for the load test)
+
 UI:RegisterView({
     key = "settings",
     still = true,       -- (not redrawn when the diary changes)
     build = function(outer)
         local book, host = K.BookHost(outer)
-        local v = { section = 1, panes = {}, book = book }
-        local tabs = CreateFrame("Frame", nil, host)
-        tabs:SetPoint("TOPLEFT", 0, 0)
-        tabs:SetPoint("BOTTOMLEFT", 0, 0)
-        tabs:SetWidth(200)
-        v.tabs = {}
-        for i, sec in ipairs(UI.SettingsSchema()) do
-            local b = CreateFrame("Button", nil, tabs)
-            b:SetHeight(58)
-            b:SetPoint("TOPLEFT", tabs, "TOPLEFT", 10, -16 - (i - 1) * 62)
-            b:SetPoint("RIGHT", tabs, "RIGHT", -10, 0)
-            b.title = K.Text(b, "strong", "ink")
-            b.title:SetPoint("TOPLEFT", 12, -9)
-            b.title:SetText(sec.label)
-            b.sub = K.Text(b, "small", "muted")
-            b.sub:SetPoint("TOPLEFT", b.title, "BOTTOMLEFT", 0, -3)
-            b.sub:SetWidth(200 - 20 - 20)
-            b.sub:SetText(sec.sub)
-            if b.sub.SetMaxLines then b.sub:SetMaxLines(2) end
-            -- the chosen section is marked by a fine gold rule at its left, as a thumb index, not a
-            -- filled box (8.12.)
-            b.mark = b:CreateTexture(nil, "ARTWORK")
-            b.mark:SetWidth(2)
-            b.mark:SetPoint("TOPLEFT", 0, -8)
-            b.mark:SetPoint("BOTTOMLEFT", 0, 8)
-            b:SetScript("OnEnter", function(self)
-                if v.section == i then return end
-                K.Recolor(self.title, "gold")
-            end)
-            b:SetScript("OnLeave", function(self) v:PaintTabs() end)
-            b:SetScript("OnClick", function() R.Go({ view = "settings", section = i }, { noHistory = true }) end)
-            v.tabs[i] = b
-        end
-        function v:PaintTabs()
-            for i, b in ipairs(self.tabs) do
-                local on = i == self.section
-                K.Recolor(b.title, on and "title" or "ink")
-                b.mark:SetShown(on)
-                if on then b.mark:SetColorTexture(UI.Tok("gold")) end
-            end
-        end
+        local v = { section = 1, panes = {}, book = book, spread = 1, spreads = 1 }
+        host:EnableMouseWheel(true)
+        host:SetScript("OnMouseWheel", function(_, delta)
+            if IsControlKeyDown() and UI.StepScale then UI:StepScale(delta) return end
+            if UI.TurnPage then UI.TurnPage(delta > 0 and -1 or 1) end
+        end)
 
-        local scroll = K.Scroll(host)
-        scroll:SetPoint("TOPLEFT", tabs, "TOPRIGHT", 0, 0)
-        scroll:SetPoint("BOTTOMRIGHT", 0, 0)
+        -- the words over the left page (going through the sections makes no places in the history)
+        function v:NavRows(route)
+            local row = {}
+            local open = math.min(route and route.section or self.section or 1, #UI.SettingsSchema())
+            for i, sec in ipairs(UI.SettingsSchema()) do
+                row[i] = { label = sec.label, route = { view = "settings", section = i }, on = i == open, opts = { noHistory = true } }
+            end
+            return { row }
+        end
 
         local function pane(i)
             if v.panes[i] then return v.panes[i] end
-            local sec = UI.SETTINGS[i]
-            local p = CreateFrame("Frame", nil, scroll.content)
-            p:SetAllPoints(scroll.content)
-            p.head = K.PageHead(p)
+            local sec = UI.SettingsSchema()[i]
+            local p = CreateFrame("Frame", nil, host)
+            p:SetAllPoints(host)
+            p.first = CreateFrame("Frame", nil, p)
+            p.first:SetAllPoints(p)
+            p.head = K.PageHead(p.first)
             p.label = sec.label
             p.controls = {}
-            for k, it in ipairs(sec.items) do p.controls[k] = control(p, it) end
+            for k, it in ipairs(sec.items) do
+                p.controls[k] = control(p, it)
+                if it.right then p.right = k end
+            end
             v.panes[i] = p
             return p
         end
 
-        -- the tabs grow with the writing: wider, and each as tall as its two lines need
-        function v:PlaceTabs()
-            -- (the sections on the left page of the folio, the chosen one on the right page)
-            -- (on one sheet they stay beside each other, the sections narrower)
-            local tw = K.Sides(book, self.w or 2 * UI.FOLIO.pw)
-            tabs:SetWidth(tw)
-            local y = 16
-            for _, b in ipairs(self.tabs) do
-                b.sub:SetWidth(tw - 40)
-                local h = max(58, 9 + b.title:GetStringHeight() + 3 + b.sub:GetStringHeight() + 10)
-                b:SetHeight(h)
-                b:ClearAllPoints()
-                b:SetPoint("TOPLEFT", tabs, "TOPLEFT", 20, -y)
-                b:SetPoint("RIGHT", tabs, "RIGHT", -24, 0)
-                y = y + h + 4
-            end
-            return tw
-        end
-
         function v:Arrange()
-            local tw = self:PlaceTabs()
             local p = self.panes[self.section]
             if not p then return end
-            local w = min(720, ((self.w and self.w - tw) or scroll:GetWidth() or 0) - 2 * 28)
-            if w <= 0 then return end
-            -- (the title in the middle of the whole page, the switches in a column of reading width)
-            local y = p.head:Place(28, 22, ((self.w and self.w - tw) or scroll:GetWidth() or 0) - 56, p.label)
-            -- (a leaf may end before any switch, never inside one; told to the leaves, so nothing that hangs below a
-            -- switch, as an open list, can keep the next ones off a page that still has room)
-            -- (where the last switch alone would go onto a second leaf, the switches stand closer, so the section
-            -- fits one: "Plain headings" alone on fol. 2 of the look, layoutcheck 9.12.)
-            local H = scroll.slot and scroll.slot:GetHeight() or 0
-            local top, breaks = y, nil
-            for _, gap in ipairs({ 10, 4 }) do
-                y, breaks = top, { 0 }
-                for _, c in ipairs(p.controls) do
-                    c.x = 28
-                    breaks[#breaks + 1] = y - 4
-                    y = y + c:Measure(w, y) + gap          -- (close enough that a page of switches holds them all)
-                end
-                if H < 100 or y + 10 <= H then break end
+            local W = self.w or 2 * UI.FOLIO.pw
+            local w, x2, one = K.Columns(book, W)
+            local H = (self.h or UI.FOLIO.ph) - book:Room() - K.PAGE_FOOT - 8
+            if w <= 0 or H <= 0 then return end
+            w = w - 16          -- (a margin of 28 at the left, as the title has)
+            local top = p.head:Place(28, 14, w, p.label)
+            local hs = {}
+            for i, c in ipairs(p.controls) do
+                c.frame:SetWidth(w)
+                hs[i] = c:Measure(w, 0)
+                c.frame:SetHeight(max(1, hs[i]))
             end
-            scroll.breaks = breaks
-            scroll:SetContentHeight(y + 10)
+            local at, pages, gap = sortPages(hs, p.right, H - 14, top - 14, not one)
+            local page, y = 0, 0
+            for i, c in ipairs(p.controls) do
+                if at[i] ~= page then page, y = at[i], at[i] == 1 and top or 14 end
+                c.page = page
+                c.frame:ClearAllPoints()
+                c.frame:SetPoint("TOPLEFT", p, "TOPLEFT", (not one and page % 2 == 0) and x2 + 8 or 28, -y)
+                c.bottom = y + hs[i]
+                y = y + hs[i] + gap
+            end
+            self.pageH, self.one = H, one
+            self.spreads = one and pages or math.ceil(pages / 2)
+            self:ShowSpread(self.spread)
         end
+
+        -- the leaves of a section: one, unless the writing is big
+        function v:NumSpreads() return self.spreads end
+        function v:ShowSpread(k)
+            k = max(1, min(self.spreads, k or 1))
+            self.spread = k
+            local p = self.panes[self.section]
+            if not p then return end
+            p.first:SetShown(k == 1)
+            for _, c in ipairs(p.controls) do
+                c.frame:SetShown((self.one and c.page or math.ceil((c.page or 1) / 2)) == k)
+            end
+        end
+        function v:Turn(dir)
+            local to = self.spread + dir
+            if to >= 1 and to <= self.spreads then
+                K.CloseMenu()
+                self:ShowSpread(to)
+                UI:RefreshFolio()
+            end
+        end
+        -- what is wrong with the pages (for /wfd layoutcheck and the load test): a control over the foot of its page, a
+        -- second leaf though the writing is of the usual size
+        function v:PageAudit()
+            local out = {}
+            for i, c in ipairs(self.panes[self.section] and self.panes[self.section].controls or {}) do
+                if (c.bottom or 0) > (self.pageH or 0) + 1 then
+                    out[#out + 1] = format("switch %d reaches %d px down on a page of %d px", i, floor(c.bottom), floor(self.pageH or 0))
+                end
+            end
+            if (UI.FONT_SCALE or 1) <= 1.2 and self.spreads > 1 then
+                out[#out + 1] = format("the section takes %d leaves", self.spreads)
+            end
+            return out
+        end
+        function v:Folio() return tostring(self.spread) end
+        function v:Folios() return self.spreads end
 
         function v:Show(route)
             -- (a section kept from before there were four leads to the nearest one that is left)
-            self.section = math.min(route.section or self.section or 1, #UI.SETTINGS)
-            for i, p in pairs(self.panes) do p:SetShown(i == self.section) end
-            local p = pane(self.section)
+            local to = math.min(route.section or self.section or 1, #UI.SettingsSchema())
+            self.section, self.spread = to, 1
+            for i, p in pairs(self.panes) do p:SetShown(i == to) end
+            local p = pane(to)
             p:Show()
             for _, c in ipairs(p.controls) do if c.Refresh then c:Refresh() end end
-            self:PaintTabs()
-            scroll:ScrollTo(0)
             self:Arrange()
         end
-        function v:Layout(w, h) self.w = w - K.BOOK_W self:Arrange() end
-        scroll.onResize = function(sf) v.w = sf:GetWidth() + (tabs:GetWidth() or 200) v:Arrange() end
-        UI.OnRestyle(function() if host:IsVisible() then v:PaintTabs() v:Arrange() end end)
+        function v:Layout(w, h)
+            self.w, self.h = w, h
+            self:Arrange()
+        end
+        UI.OnRestyle(function() if host:IsVisible() then v:Arrange() end end)
         function v:Head() return L["Settings"], nil end
         return v
     end,

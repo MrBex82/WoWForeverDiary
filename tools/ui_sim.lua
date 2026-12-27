@@ -508,6 +508,7 @@ local function audit(tag)
     local v = Rt.cur and UI.ViewInstance(Rt.cur.view)
     local sf = v and v.host and UI.Kit.MainScroll(v.host, false)
     local found = UI.Kit.PageAudit(sf)
+    for _, msg in ipairs(v and v.PageAudit and v:PageAudit() or {}) do found[#found + 1] = msg end
     for _, msg in ipairs(found) do auditFound[#auditFound + 1] = tag .. ": " .. msg end
     -- (a real diary may end a list wherever it likes: told, but no failure)
     if #found > 0 and not SAVED then error(found[1]) end
@@ -1176,7 +1177,13 @@ step("settings in one step", function()
     UI:OpenShell({ view = "start" })
     UI.shell.gear:Click("LeftButton")
     local v = UI.ViewInstance("settings")
-    for _, b in ipairs(v.tabs) do b:Click() end
+    -- (the sections stand as words over the left page, 0.5.3)
+    local nav = v.host.book
+    if nav.navN ~= #UI.SettingsSchema() then error("not every section of the settings stands over the page: " .. tostring(nav.navN)) end
+    for i = 1, nav.navN do
+        nav.navWords[i]:Click()
+        if v.section ~= i or not nav.navWords[i].item.on then error("the word of section " .. i .. " does not open it") end
+    end
     -- the tab of the open settings: a menu with the settings and the help behind them
     UI.shell.gear:Click("LeftButton")
     local menu = env.WoWForeverDiaryMenu
@@ -3480,6 +3487,39 @@ step("narrator voices", function()
     WFD.loc.narratorVoices = voices
     C.voice = saved
     UI.Router.Go({ view = "settings", section = 2 })
+end)
+-- 0.5.3: a section of the settings lies open on two pages; with big writing it goes on onto further leaves, every
+-- switch is on exactly one of them and none reaches over the foot of its page
+step("settings on two pages", function()
+    local Rt = UI.Router
+    local most = {}
+    for _, scale in ipairs({ 1, 1.2, 1.5, 1.75, 2 }) do
+        UI.SetFontScale(scale)
+        for i, sec in ipairs(UI.SettingsSchema()) do
+            Rt.Go({ view = "settings", section = i })
+            local v = UI.ViewInstance("settings")
+            for _, msg in ipairs(v:PageAudit()) do error(sec.key .. " at " .. scale .. ": " .. msg) end
+            local seen, n = {}, v:NumSpreads()
+            for k = 1, n do
+                if v.spread ~= k then error(sec.key .. ": leaf " .. k .. " did not open") end
+                for c, ctl in ipairs(v.panes[i].controls) do
+                    if ctl.frame:IsShown() then seen[c] = (seen[c] or 0) + 1 end
+                end
+                if k < n then UI.TurnPage(1) end
+            end
+            for c = 1, #sec.items do
+                if seen[c] ~= 1 then error(sec.key .. " at " .. scale .. ": switch " .. c .. " stands on " .. tostring(seen[c]) .. " leaves") end
+            end
+            most[#most + 1] = n
+        end
+    end
+    if os.getenv("WFD_LEAVES") then print("settings, leaves: " .. table.concat(most, " ")) end
+    UI.SetFontScale(1)
+    -- the pages themselves: sides as sorted where they fit, else flowing on
+    local at, pages = UI.SettingsPages({ 100, 100, 100 }, 3, 400, 50, true)
+    if pages ~= 2 or at[2] ~= 1 or at[3] ~= 2 then error("the right page does not begin where the schema says") end
+    at, pages = UI.SettingsPages({ 200, 200, 200 }, 3, 300, 50, true)
+    if pages ~= 3 or at[1] ~= 1 or at[2] ~= 2 or at[3] ~= 3 then error("big writing does not flow on from page to page") end
 end)
 step("side windows", function()
     UI:ShowTranscript("text")

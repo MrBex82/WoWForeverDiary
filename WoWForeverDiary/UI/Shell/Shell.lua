@@ -1867,7 +1867,8 @@ function UI:ShowRoute(route)
     if v.host.book and v.host.book.SetNav then
         local group, part = openPlace()
         local li = group and LIBER_OF[group]
-        v.host.book:SetNav(li and UI.NavRows(LIBRI[li].groups, group, part) or nil)
+        -- (a place outside the seven books may have words of its own: the sections of the settings)
+        v.host.book:SetNav(li and UI.NavRows(LIBRI[li].groups, group, part) or v.NavRows and v:NavRows(route) or nil)
     end
     -- the size first, the arranging once: every view arranges itself when it is shown (Show -> Refresh -> Arrange),
     -- so the Arrange inside Layout is left out here

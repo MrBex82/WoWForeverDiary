@@ -80,6 +80,7 @@ local function checkView(tag, issues)
     local v = R and R.cur and UI.ViewInstance and UI.ViewInstance(R.cur.view)
     local sf = v and v.host and UI.Kit.MainScroll(v.host, false)
     for _, msg in ipairs(UI.Kit.PageAudit(sf)) do issues[#issues + 1] = format("%s: %s", tag, msg) end
+    for _, msg in ipairs(v and v.PageAudit and v:PageAudit() or {}) do issues[#issues + 1] = format("%s: %s", tag, msg) end
     stats.strings = stats.strings + #list
     local rects = {}
     for _, e in ipairs(list) do
@@ -383,6 +384,15 @@ function UI:PagesReport()
     local p = "|cffffd100WoW Forever Diary:|r "
     local v = R.cur and UI.ViewInstance(R.cur.view)
     if not (v and v.host and v.host:IsShown()) then print(p .. "Kein Teil offen.") return end
+    -- (the settings lay their switches out themselves, page by page)
+    if R.cur.view == "settings" and v.panes and v.panes[v.section] then
+        print(p .. format("settings %d: Seite %d hoch, %d Blätter", v.section, floor(v.pageH or 0), v:NumSpreads()))
+        for i, c in ipairs(v.panes[v.section].controls) do
+            print(format("  Schalter %d: Seite %d, unten %d", i, c.page or 0, floor(c.bottom or 0)))
+        end
+        for _, msg in ipairs(v:PageAudit()) do print("  Fund: " .. msg) end
+        return
+    end
     local sf = K.MainScroll(v.host, false)
     local list = {}
     if sf then list[1] = sf end
@@ -411,20 +421,5 @@ function UI:PagesReport()
     if R.cur.view == "diary" and ini then
         print(format("  Initiale: Zeile %.1f, Kasten %d (Rahmen %d), Buchstabe %s pt, Text daneben %d hoch",
             ini.lineH or 0, ini.box or 0, ini.frameH or 0, tostring(ini.font), floor(ini.beside or 0)))
-    end
-    if R.cur.view == "settings" and v.panes and v.panes[v.section] then
-        for i, c in ipairs(v.panes[v.section].controls) do
-            local f = c.frames and c.frames[1]
-            local top = f and f.GetTop and f:GetTop()
-            local base = sf and sf.content and sf.content:GetTop()
-            -- (how far the switch really reaches: the lowest of its parts, against the height it told)
-            local low
-            for _, fr in ipairs(c.frames or {}) do
-                local b = fr and fr.IsShown and fr:IsShown() and fr.GetBottom and fr:GetBottom()
-                if b and (not low or b < low) then low = b end
-            end
-            print(format("  Schalter %d: oben %s, unten %s", i, (top and base) and floor(base - top) or "?",
-                (low and base) and floor(base - low) or "?"))
-        end
     end
 end
