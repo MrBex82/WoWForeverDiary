@@ -672,7 +672,7 @@ local function everywhere(label)
             if Rt.cur.view == "register" then error("Enter on a single hit opened the register") end
             if #UI.Search.Find("wolf zzqx") > 0 then error("a word that is nowhere still finds something") end
             local m = UI.Search.Mark("Young Wolf", "wolf young")
-            if m ~= "|cffffb347Young|r |cffffb347Wolf|r" then error("the words are not marked: " .. m) end
+            if m ~= UI.TokCode("rubric") .. "Young|r " .. UI.TokCode("rubric") .. "Wolf|r" then error("the words are not marked: " .. m) end
             UI:OpenStart()
         end
     end)

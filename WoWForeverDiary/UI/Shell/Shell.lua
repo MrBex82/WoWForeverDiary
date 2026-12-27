@@ -1226,9 +1226,9 @@ local function showResults()
             row.kind:SetShown(not grouped)
             row.icon:SetTexture(e.icon)
             if e.kind == "day" and (q == "" or h.exact) then
-                row.text:SetText("|cffe8c26a" .. e.text .. "|r  " .. (e.zone or "") .. (e.level and (", " .. format(L["Level %d"], e.level)) or ""))
+                row.text:SetText(UI.TokCode("gold") .. e.text .. "|r  " .. (e.zone or "") .. (e.level and (", " .. format(L["Level %d"], e.level)) or ""))
             elseif e.kind == "day" then
-                row.text:SetText("|cffe8c26a" .. e.text .. "|r  " .. UI.Search.Mark(UI.Search.Snippet(e.full, e.hay, q), q))
+                row.text:SetText(UI.TokCode("gold") .. e.text .. "|r  " .. UI.Search.Mark(UI.Search.Snippet(e.full, e.hay, q), q))
             else
                 row.text:SetText(UI.Search.Mark(e.text, q))
             end

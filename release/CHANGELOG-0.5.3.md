@@ -42,6 +42,7 @@
 **Fixed**
 - Wardrobe: in small books the weapons only came on the second leaf, and a ranged weapon took the place of the one in your hand. Pieces without a name in their link are named now.
 - Bestiary and albums: under the mouse the name on a card changed its font and size.
+- Search in the Parchment style: the day in front of a hit and the marked words were too pale to read.
 - At 200% writing the open list of chapters lay on the line beside it.
 
 **Good to know**
@@ -50,13 +51,13 @@
 
 ## Deutsch
 
+**Ein neues Aussehen, kürzere Wege durchs Buch und deine eigenen Bilder darin.** Die Seiten haben farbige Titel, größere Schrift und ihre Zahlen auf Karten. Ein Reiter öffnet jetzt den Teil, den du zuletzt gelesen hast, jeder Tag in der Liste sagt in einer Zeile, was ihn besonders gemacht hat, zu Gefährten kannst du dir eine Notiz schreiben, und das gedruckte Buch nimmt deine eigenen Screenshots auf. Bilder, die das Tagebuch macht, zeigen nur die Welt, ohne Chat und Namen. Alles, was du geschrieben hast, bleibt wie immer erhalten. Das hat sich seit 0.5.1 geändert, kurz gefasst.
+
 **Neu: das Aussehen des Buchs**
 - Im Lederstil sind Titel und Links jetzt golden, Abschnittsüberschriften heben sich rötlich ab, und die Schrift ist größer. Alle Stile bleiben; deinen wählst du unter Einstellungen, Aussehen.
 - Heute zeigt den Tag in drei Zahlen, jede neben der von gestern: Erlegt, Quests und Kilometer. Auch die Seiten von Kreaturen, Personen und Gebieten tragen ihre Zahlen auf Karten.
 - Meilensteine hängen an einer goldenen Linie, die Ebenen der Karte sind Schalter, und in den Einstellungen gibt es Schiebeschalter und Stufen für die Schriftgröße.
 - Neues ist leise markiert: eine kleine goldene Raute am Reiter und an dem Teil, in dem es steht. Keine Zähler, keine roten Marken.
-
-**Ein neues Aussehen, kürzere Wege durchs Buch und deine eigenen Bilder darin.** Die Seiten haben farbige Titel, größere Schrift und ihre Zahlen auf Karten. Ein Reiter öffnet jetzt den Teil, den du zuletzt gelesen hast, jeder Tag in der Liste sagt in einer Zeile, was ihn besonders gemacht hat, zu Gefährten kannst du dir eine Notiz schreiben, und das gedruckte Buch nimmt deine eigenen Screenshots auf. Bilder, die das Tagebuch macht, zeigen nur die Welt, ohne Chat und Namen. Alles, was du geschrieben hast, bleibt wie immer erhalten. Das hat sich seit 0.5.1 geändert, kurz gefasst.
 
 **Neu: kürzere Wege**
 - Ein Reiter öffnet sofort den Teil, den du zuletzt gelesen hast; die Übersichtsseiten dazwischen gibt es nicht mehr. Die anderen Teile des offenen Buchs stehen als Wörter über der linken Seite.
@@ -90,6 +91,7 @@
 **Behoben**
 - Kleiderpuppe: In kleinen Büchern standen die Waffen erst auf dem zweiten Blatt, und eine Fernwaffe verdrängte die Waffe in der Hand. Stücke ohne Namen im Link werden jetzt benannt.
 - Bestiarium und Alben: Der Name auf einer Karte wechselte unter der Maus Schrift und Größe.
+- Suche im Stil Pergament: Der Tag vor einem Treffer und die markierten Wörter waren zu blass zum Lesen.
 - Bei 200 % Schrift lag die aufgeklappte Kapitelliste auf der Nachbarzeile.
 
 **Gut zu wissen**

@@ -185,11 +185,16 @@ local function snippet(full, hay, q)
     return text
 end
 
+-- a colour of the open style as the game writes it into a text (a fixed light gold could not be read on parchment)
+function UI.TokCode(key)
+    local r, g, b = UI.Tok(key)
+    return format("|cff%02x%02x%02x", math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
+end
 -- the words searched for, marked in a warm colour (lower case keeps the length of every letter)
 local function mark(text, q)
     local low = lower(text)
     local s, e = low:find(q, 1, true)
-    if s then return text:sub(1, s - 1) .. "|cffffb347" .. text:sub(s, e) .. "|r" .. text:sub(e + 1) end
+    if s then return text:sub(1, s - 1) .. UI.TokCode("rubric") .. text:sub(s, e) .. "|r" .. text:sub(e + 1) end
     -- (several words: each where it stands first; one inside another is marked once)
     local spans = {}
     for _, w in ipairs(wordsOf(q)) do
@@ -200,7 +205,7 @@ local function mark(text, q)
     local out, at = "", 1
     for _, sp in ipairs(spans) do
         if sp[1] >= at then
-            out = out .. text:sub(at, sp[1] - 1) .. "|cffffb347" .. text:sub(sp[1], sp[2]) .. "|r"
+            out = out .. text:sub(at, sp[1] - 1) .. UI.TokCode("rubric") .. text:sub(sp[1], sp[2]) .. "|r"
             at = sp[2] + 1
         end
     end
