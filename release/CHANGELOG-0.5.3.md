@@ -5,7 +5,7 @@
 ## English
 
 **New: the look of the book**
-- In the leather style titles and links are golden now, headings have a colour of their own in every style, and the writing is larger. All styles stay; you choose yours under Settings, Appearance.
+- In the leather style titles and links are golden now, section headings stand out in a reddish tone, and the writing is larger. All styles stay; you choose yours under Settings, Appearance.
 - Today shows the day in three figures, each beside the one of yesterday: slain, quests and kilometres. The pages of creatures, people and regions carry their figures on cards as well.
 - Milestones hang on a golden line, the layers of the map are switches, and the settings have sliding switches and steps for the size of the writing.
 - New things are marked quietly: a small golden diamond at the tab and at the part they are in. No counters, no red marks.
@@ -51,7 +51,7 @@
 ## Deutsch
 
 **Neu: das Aussehen des Buchs**
-- Im Lederstil sind Titel und Links jetzt golden, Überschriften haben in jedem Stil eine eigene Farbe, und die Schrift ist größer. Alle Stile bleiben; deinen wählst du unter Einstellungen, Aussehen.
+- Im Lederstil sind Titel und Links jetzt golden, Abschnittsüberschriften heben sich rötlich ab, und die Schrift ist größer. Alle Stile bleiben; deinen wählst du unter Einstellungen, Aussehen.
 - Heute zeigt den Tag in drei Zahlen, jede neben der von gestern: Erlegt, Quests und Kilometer. Auch die Seiten von Kreaturen, Personen und Gebieten tragen ihre Zahlen auf Karten.
 - Meilensteine hängen an einer goldenen Linie, die Ebenen der Karte sind Schalter, und in den Einstellungen gibt es Schiebeschalter und Stufen für die Schriftgröße.
 - Neues ist leise markiert: eine kleine goldene Raute am Reiter und an dem Teil, in dem es steht. Keine Zähler, keine roten Marken.
