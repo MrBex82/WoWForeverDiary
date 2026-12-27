@@ -1327,7 +1327,7 @@ SlashCmdList["WOWFOREVERDIARY"] = function(msg)
         print("|cffffd100WoW Forever Diary:|r " .. L["The notes are back at the top of the screen."])
     elseif msg == "restore backup" or msg == "backup" then
         WFD:RestoreBackup()
-    elseif msg == "help" then
+    elseif msg == "help" or msg == strlower(L["Help"]) then
         -- (L["open the look back at the week"] L["find strangers from battlegrounds among the companions"]
         -- L["list what the game blocked"] L["list the commands in the chat"])
         for _, h in ipairs({ { "/wfd", "open or close the diary" }, { "/wfd demo", "explore with invented data" },
