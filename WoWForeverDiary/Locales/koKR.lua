@@ -2010,3 +2010,7 @@ L["Write a note about each of them. Their tooltip tells when you last travelled 
 L["Pictures of the world alone"] = "세계만 담은 사진"
 L["/wfd photo or a key takes one without interface, chat and names. Pictures at milestones are taken the same way."] = "/wfd photo 또는 단축키로 인터페이스, 대화, 이름 없이 찍습니다. 이정표 사진도 같은 방식으로 찍습니다."
 L["Your own screenshots find their day in it. Chat and names can be covered."] = "직접 찍은 스크린샷이 책 속에서 제 날짜를 찾아갑니다. 대화와 이름은 가릴 수 있습니다."
+L["A new look"] = "새로운 모습"
+L["Titles in colour, larger writing, and the figures of a page on cards."] = "색을 입힌 제목, 더 큰 글씨, 그리고 카드에 담긴 페이지의 숫자들."
+L["Names in the story of a day"] = "하루 이야기 속 이름"
+L["Places, people and creatures lead to their pages."] = "장소, 인물, 생물의 이름이 해당 페이지로 이어집니다."

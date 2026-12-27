@@ -2024,3 +2024,7 @@ L["Write a note about each of them. Their tooltip tells when you last travelled 
 L["Pictures of the world alone"] = "Снимки одного лишь мира"
 L["/wfd photo or a key takes one without interface, chat and names. Pictures at milestones are taken the same way."] = "/wfd photo или клавиша делает снимок без интерфейса, чата и имён. Так же снимаются важные события."
 L["Your own screenshots find their day in it. Chat and names can be covered."] = "Ваши снимки экрана находят в ней свой день. Чат и имена можно закрыть."
+L["A new look"] = "Новый облик"
+L["Titles in colour, larger writing, and the figures of a page on cards."] = "Цветные заголовки, более крупный шрифт и цифры страницы на карточках."
+L["Names in the story of a day"] = "Имена в рассказе о дне"
+L["Places, people and creatures lead to their pages."] = "Места, люди и существа ведут на свои страницы."

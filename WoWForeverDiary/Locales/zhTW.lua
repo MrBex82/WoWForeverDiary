@@ -2013,3 +2013,7 @@ L["Write a note about each of them. Their tooltip tells when you last travelled 
 L["Pictures of the world alone"] = "只有世界的照片"
 L["/wfd photo or a key takes one without interface, chat and names. Pictures at milestones are taken the same way."] = "用 /wfd photo 或按鍵拍攝，不含介面、聊天和名字。里程碑的照片也以同樣方式拍攝。"
 L["Your own screenshots find their day in it. Chat and names can be covered."] = "你自己的截圖會在書中找到對應的日子，聊天和名字可以遮住。"
+L["A new look"] = "全新外觀"
+L["Titles in colour, larger writing, and the figures of a page on cards."] = "彩色標題、更大的文字，頁面上的數字也放在卡片上。"
+L["Names in the story of a day"] = "一天故事裡的名字"
+L["Places, people and creatures lead to their pages."] = "地點、人物和生物會通往各自的頁面。"

@@ -13,9 +13,11 @@ local function settings(name, section) return function() return name, { view = "
 -- L["Pictures taken"] L["Several words in the search"] L["Shorter ways"] L["A quick note"] L["Pictures of the world alone"]
 UI.NEWS = {
     { "0.5.3",
+        { settings("A new look", LOOK), "Titles in colour, larger writing, and the figures of a page on cards." },
         { function() return "Shorter ways" end, "A tab opens the part you read last, and its neighbours stand above the left page." },
         { function() return "Today", { view = "start" } end, "What is new, by name, and what comes next." },
         { part("diary"), "Below each day stands in one line what set it apart." },
+        { function() return "Names in the story of a day" end, "Places, people and creatures lead to their pages." },
         { function() return "A quick note" end, "/wfd note and a few words add a line to the notes of today." },
         { part("companions"), "Write a note about each of them. Their tooltip tells when you last travelled together." },
         { settings("Pictures of the world alone", GENERAL), "/wfd photo or a key takes one without interface, chat and names. Pictures at milestones are taken the same way." },
@@ -31,6 +33,9 @@ UI.NEWS = {
         { settings("Report of errors", DATA), "Copies what went wrong, ready to paste into a comment." },
     },
 }
+-- L["A new look"] L["Names in the story of a day"]
+-- L["Titles in colour, larger writing, and the figures of a page on cards."]
+-- L["Places, people and creatures lead to their pages."]
 -- L["A tab opens the part you read last, and its neighbours stand above the left page."]
 -- L["What is new, by name, and what comes next."]
 -- L["Below each day stands in one line what set it apart."]

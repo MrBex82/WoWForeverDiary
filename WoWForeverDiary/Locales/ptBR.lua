@@ -2016,3 +2016,7 @@ L["Write a note about each of them. Their tooltip tells when you last travelled 
 L["Pictures of the world alone"] = "Imagens só do mundo"
 L["/wfd photo or a key takes one without interface, chat and names. Pictures at milestones are taken the same way."] = "/wfd photo ou uma tecla tira uma sem interface, chat e nomes. As dos marcos são tiradas do mesmo jeito."
 L["Your own screenshots find their day in it. Chat and names can be covered."] = "Suas próprias capturas encontram o dia delas nele. O chat e os nomes podem ser cobertos."
+L["A new look"] = "Um novo visual"
+L["Titles in colour, larger writing, and the figures of a page on cards."] = "Títulos coloridos, letra maior e os números de cada página em cartões."
+L["Names in the story of a day"] = "Nomes no relato de um dia"
+L["Places, people and creatures lead to their pages."] = "Lugares, pessoas e criaturas levam às suas páginas."
